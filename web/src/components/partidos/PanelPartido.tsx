@@ -7,6 +7,7 @@ import { Link } from 'react-router';
 import { useI18n } from '../../i18n';
 import { useDialogo } from '../ui/useDialogo';
 import { rutaPartido } from '../../rutas';
+import { DentroDelPanel } from '../ui/EnlacePartido';
 import type { DeporteId } from '../../lib/partidos';
 
 const Ficha = lazy(() => import('../../pages/Partido').then((m) => ({ default: m.FichaPartido })));
@@ -36,7 +37,9 @@ export default function PanelPartido({ sport, id, clave, onCerrar }: { sport: De
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3">
           <Suspense fallback={<p className="text-[13px] text-(--ink-muted)">{t('comun.cargando')}</p>}>
-            <Ficha sport={sport} id={id} claveDada={clave} />
+            <DentroDelPanel.Provider value={true}>
+              <Ficha sport={sport} id={id} claveDada={clave} />
+            </DentroDelPanel.Provider>
           </Suspense>
         </div>
       </div>

@@ -1,0 +1,1027 @@
+{
+ "game": {
+  "id": "nhl-1",
+  "league": "nhl",
+  "season": 2026,
+  "game_id": 2026020400,
+  "commence_time": "2026-11-27T18:00:00.000Z",
+  "home_name": "Toronto Sintético",
+  "away_name": "Boston Sintético",
+  "home_id": "TOR",
+  "away_id": "BOS",
+  "odds_home": null,
+  "odds_away": null,
+  "total_line": null,
+  "odds_over": null,
+  "odds_under": null,
+  "books": 0,
+  "source": "schedule",
+  "updated_at": "2026-11-24T20:00:31.387Z"
+ },
+ "confianza": {
+  "sport": "nhl",
+  "matchKey": "nhl|e2e|1",
+  "outcomes": [
+   "Toronto Sintético",
+   "Boston Sintético"
+  ],
+  "probs": [
+   0.6452,
+   0.3548
+  ],
+  "calidadDatos": {
+   "puntuacion": 100,
+   "items": [
+    {
+     "estado": "desconocido",
+     "texto": "Portero titular: el calendario no lo trae y es lo que más mueve un partido",
+     "max": 0,
+     "puntos": 0
+    },
+    {
+     "estado": "desconocido",
+     "texto": "Lesiones y bajas: no hay fuente",
+     "max": 0,
+     "puntos": 0
+    },
+    {
+     "estado": "desconocido",
+     "texto": "Partidos seguidos (back-to-back): no se miran",
+     "max": 0,
+     "puntos": 0
+    },
+    {
+     "estado": "ok",
+     "texto": "1425 partidos del equipo con menos historia",
+     "max": 25,
+     "puntos": 25
+    },
+    {
+     "estado": "ok",
+     "texto": "Campo: Toronto Sintético en casa",
+     "max": 5,
+     "puntos": 5
+    },
+    {
+     "estado": "ok",
+     "texto": "Cuotas recientes (hace 4.5 h)",
+     "max": 15,
+     "puntos": 15
+    },
+    {
+     "estado": "ok",
+     "texto": "Resultados al día (último del archivo: 2026-11-23)",
+     "max": 10,
+     "puntos": 10
+    }
+   ],
+   "explicacion": "55 de 55 puntos posibles. 3 dato(s) marcados DESCONOCIDO no cuentan: la app no tiene esa fuente."
+  },
+  "incertidumbre": {
+   "ruidoRatingPp": 4.7,
+   "sesgoCalibracionPp": -1.7,
+   "nTramo": 7993,
+   "totalPp": 5,
+   "rango": {
+    "bajo": 0.5952968194549098,
+    "alto": 0.6951031805450902
+   },
+   "significado": "±1σ del ruido estimado de los ratings (propagado en primer orden por la curva del modelo) combinado con el error histórico de calibración de este tramo de probabilidad. No es un intervalo de confianza del 95 %: con supuestos normales cubriría aproximadamente el 68 %."
+  },
+  "estabilidad": {
+   "nivel": "ALTA",
+   "base": 0.6452,
+   "escenarios": [
+    {
+     "texto": "Ventaja de jugar en casa: extremo bajo (×0,75)",
+     "p": 0.6335889613307023
+    },
+    {
+     "texto": "predicción base",
+     "p": 0.6452
+    },
+    {
+     "texto": "Ventaja de jugar en casa: extremo alto (×1,25)",
+     "p": 0.6566424957647627
+    }
+   ],
+   "p10": 0.635861107141963,
+   "p90": 0.6544335043777239,
+   "anchoPp": 1.9,
+   "simulaciones": 2000,
+   "supuestos": [
+    "Ventaja de jugar en casa: +35 pts, entre ×0,75 y ×1,25 (ventaja de campo estimada con error: ±25 %)"
+   ],
+   "criterio": "Ancho entre los percentiles 10 y 90 de 2000 simulaciones moviendo a la vez cada factor (salvo el rating, que es la incertidumbre) dentro de su rango: menos de 4 pp ALTA, menos de 8 pp MEDIA, si no BAJA. Umbrales elegidos a mano, no ajustados a datos."
+  },
+  "desacuerdo": {
+   "nivel": "BAJO",
+   "rangoPp": 4.7,
+   "componentes": [
+    {
+     "nombre": "Elo sin ventaja de campo",
+     "p": 0.5978651552094838
+    },
+    {
+     "nombre": "Modelo (Elo + campo)",
+     "p": 0.6452
+    }
+   ],
+   "criterio": "Diferencia entre el componente más alto y el más bajo para el resultado más probable: menos de 5 pp BAJO, menos de 10 pp MEDIO, si no ALTO. Desacuerdo no es error: es una fuente de incertidumbre."
+  },
+  "sensibilidad": {
+   "base": 0.5,
+   "contribuciones": [
+    {
+     "etiqueta": "Diferencia de Elo",
+     "explicacion": {
+      "codigo": "nhl.factor.elo",
+      "params": {}
+     },
+     "pp": 9.6
+    },
+    {
+     "etiqueta": "Ventaja de jugar en casa",
+     "explicacion": {
+      "codigo": "nhl.factor.home",
+      "params": {}
+     },
+     "pp": 4.9
+    }
+   ],
+   "final": 0.6452,
+   "exacta": true,
+   "metodo": "Valores de Shapley sobre la curva logística del modelo: suman exactamente final − base y no dependen del orden."
+  },
+  "queSi": {
+   "pendiente": 0.005755592837494026,
+   "exacta": true,
+   "factores": [
+    {
+     "clave": "elo",
+     "etiqueta": "Diferencia de Elo",
+     "puntos": 68.9,
+     "rango": [
+      1,
+      1
+     ],
+     "porQue": "el rating es la incertidumbre, no un supuesto: va aparte",
+     "explicacion": {
+      "codigo": "nhl.factor.elo",
+      "params": {}
+     },
+     "porQueExplicacion": {
+      "codigo": "queSi.porQue.rating",
+      "params": {}
+     }
+    },
+    {
+     "clave": "home",
+     "etiqueta": "Ventaja de jugar en casa",
+     "puntos": 35,
+     "rango": [
+      0.75,
+      1.25
+     ],
+     "porQue": "ventaja de campo estimada con error: ±25 %",
+     "explicacion": {
+      "codigo": "nhl.factor.home",
+      "params": {}
+     },
+     "porQueExplicacion": {
+      "codigo": "queSi.porQue.home",
+      "params": {}
+     }
+    }
+   ],
+   "etiqueta": "Simulación, no predicción publicada: mueve cada factor dentro de su rango plausible y recalcula con la curva del modelo. No se registra en ningún sitio."
+  },
+  "mercado": {
+   "etiqueta": "proxy de calidad de mercado (no es liquidez real)",
+   "calidad": "SIN DATOS",
+   "dispersion": null,
+   "casas": 0,
+   "lineas": [],
+   "ultimaActualizacionMin": null,
+   "observaciones24h": 0,
+   "horasAlInicio": 65.5,
+   "motivos": [
+    "sin cotizaciones por casa guardadas para este partido (sin cuotas reales o aún no descargadas)"
+   ]
+  },
+  "ood": [],
+  "regimen": {
+   "etiqueta": "temporada regular",
+   "nota": null
+  },
+  "confianza": {
+   "nivel": "MEDIA",
+   "porQue": [
+    {
+     "ok": true,
+     "texto": "tramo histórico bien calibrado (sesgo −1,7 pp, n 7993)"
+    },
+    {
+     "ok": false,
+     "texto": "incertidumbre de rating alta (±4,7 pp)"
+    },
+    {
+     "ok": true,
+     "texto": "calidad de datos alta (100/100)"
+    },
+    {
+     "ok": true,
+     "texto": "predicción estable ante sus supuestos"
+    },
+    {
+     "ok": true,
+     "texto": "los componentes del modelo coinciden"
+    },
+    {
+     "ok": true,
+     "texto": "sin señales de fuera de distribución"
+    }
+   ],
+   "criterio": "ALTA si no hay ningún aviso; BAJA si hay tres o más, o uno grave (OOD grave, estabilidad BAJA o calidad de datos < 60); si no, MEDIA. No depende de la probabilidad: un 80 % puede ser de confianza baja y un 52 % de confianza alta."
+  },
+  "decision": {
+   "decision": "SIN MERCADO",
+   "seleccion": null,
+   "razones": [
+    "sin cuotas para este partido"
+   ],
+   "factorStake": 0,
+   "recortes": [],
+   "contrafactual": [],
+   "desaparece": null
+  },
+  "deriva": "sin muestra para medir deriva (38 de 100 predicciones en vivo resueltas)",
+  "nota": "No hay un «Trust Score» único a propósito: sumar calidad de datos, estabilidad, calibración y mercado exigiría pesos que no se han medido. Cada componente se enseña por separado, con su criterio."
+ },
+ "prePartido": {
+  "sport": "nhl",
+  "matchKey": "nhl|e2e|1"
+ },
+ "outcome": {
+  "started": false,
+  "result": null
+ },
+ "prediction": {
+  "league": "nhl",
+  "teams": {
+   "home": {
+    "id": "TOR",
+    "name": "Toronto Sintético",
+    "elo": 1533.7746926178875,
+    "eloRank": 10,
+    "gamesInDb": 1520,
+    "season": 2026,
+    "record": {
+     "wins": 15,
+     "losses": 8
+    },
+    "homeRecord": {
+     "wins": 9,
+     "losses": 4
+    },
+    "awayRecord": {
+     "wins": 6,
+     "losses": 4
+    },
+    "goalsFor": 3.61,
+    "goalsAgainst": 2.65,
+    "lastDate": "2026-11-21",
+    "form": [
+     {
+      "date": "2026-11-21",
+      "opponentId": "WSH",
+      "opponentName": "Rival Sintético 1",
+      "home": true,
+      "result": "W",
+      "goalsFor": 7,
+      "goalsAgainst": 5
+     },
+     {
+      "date": "2026-11-18",
+      "opponentId": "DET",
+      "opponentName": "Rival Sintético 2",
+      "home": false,
+      "result": "W",
+      "goalsFor": 4,
+      "goalsAgainst": 1
+     },
+     {
+      "date": "2026-11-17",
+      "opponentId": "LAK",
+      "opponentName": "Rival Sintético 3",
+      "home": true,
+      "result": "L",
+      "goalsFor": 0,
+      "goalsAgainst": 3
+     },
+     {
+      "date": "2026-11-14",
+      "opponentId": "MIN",
+      "opponentName": "Rival Sintético 4",
+      "home": true,
+      "result": "L",
+      "goalsFor": 2,
+      "goalsAgainst": 6
+     },
+     {
+      "date": "2026-11-12",
+      "opponentId": "MTL",
+      "opponentName": "Rival Sintético 5",
+      "home": true,
+      "result": "L",
+      "goalsFor": 2,
+      "goalsAgainst": 5
+     },
+     {
+      "date": "2026-11-08",
+      "opponentId": "FLA",
+      "opponentName": "Rival Sintético 6",
+      "home": true,
+      "result": "W",
+      "goalsFor": 4,
+      "goalsAgainst": 1
+     },
+     {
+      "date": "2026-11-05",
+      "opponentId": "PIT",
+      "opponentName": "Rival Sintético 7",
+      "home": false,
+      "result": "W",
+      "goalsFor": 6,
+      "goalsAgainst": 2
+     },
+     {
+      "date": "2026-11-02",
+      "opponentId": "VGK",
+      "opponentName": "Rival Sintético 8",
+      "home": true,
+      "result": "W",
+      "goalsFor": 3,
+      "goalsAgainst": 2
+     },
+     {
+      "date": "2026-10-31",
+      "opponentId": "CHI",
+      "opponentName": "Rival Sintético 9",
+      "home": true,
+      "result": "W",
+      "goalsFor": 5,
+      "goalsAgainst": 4
+     },
+     {
+      "date": "2026-10-29",
+      "opponentId": "STL",
+      "opponentName": "Rival Sintético 10",
+      "home": false,
+      "result": "L",
+      "goalsFor": 1,
+      "goalsAgainst": 4
+     }
+    ],
+    "last5": [
+     "W",
+     "W",
+     "L",
+     "L",
+     "L"
+    ],
+    "expectedGoals": 3.46
+   },
+   "away": {
+    "id": "BOS",
+    "name": "Boston Sintético",
+    "elo": 1464.8820780355097,
+    "eloRank": 26,
+    "gamesInDb": 1425,
+    "season": 2026,
+    "record": {
+     "wins": 9,
+     "losses": 17
+    },
+    "homeRecord": {
+     "wins": 4,
+     "losses": 12
+    },
+    "awayRecord": {
+     "wins": 5,
+     "losses": 5
+    },
+    "goalsFor": 3.15,
+    "goalsAgainst": 3.54,
+    "lastDate": "2026-11-23",
+    "form": [
+     {
+      "date": "2026-11-23",
+      "opponentId": "NYI",
+      "opponentName": "Rival Sintético 11",
+      "home": false,
+      "result": "W",
+      "goalsFor": 4,
+      "goalsAgainst": 2
+     },
+     {
+      "date": "2026-11-21",
+      "opponentId": "CBJ",
+      "opponentName": "Rival Sintético 12",
+      "home": true,
+      "result": "L",
+      "goalsFor": 3,
+      "goalsAgainst": 4
+     },
+     {
+      "date": "2026-11-19",
+      "opponentId": "LAK",
+      "opponentName": "Rival Sintético 3",
+      "home": true,
+      "result": "L",
+      "goalsFor": 3,
+      "goalsAgainst": 4
+     },
+     {
+      "date": "2026-11-17",
+      "opponentId": "CHI",
+      "opponentName": "Rival Sintético 9",
+      "home": false,
+      "result": "L",
+      "goalsFor": 3,
+      "goalsAgainst": 6
+     },
+     {
+      "date": "2026-11-14",
+      "opponentId": "EDM",
+      "opponentName": "Rival Sintético 13",
+      "home": true,
+      "result": "L",
+      "goalsFor": 0,
+      "goalsAgainst": 1
+     },
+     {
+      "date": "2026-11-12",
+      "opponentId": "MIN",
+      "opponentName": "Rival Sintético 4",
+      "home": true,
+      "result": "L",
+      "goalsFor": 2,
+      "goalsAgainst": 5
+     },
+     {
+      "date": "2026-11-10",
+      "opponentId": "COL",
+      "opponentName": "Rival Sintético 14",
+      "home": true,
+      "result": "L",
+      "goalsFor": 3,
+      "goalsAgainst": 6
+     },
+     {
+      "date": "2026-11-08",
+      "opponentId": "NJD",
+      "opponentName": "Rival Sintético 15",
+      "home": true,
+      "result": "L",
+      "goalsFor": 0,
+      "goalsAgainst": 4
+     },
+     {
+      "date": "2026-11-07",
+      "opponentId": "MTL",
+      "opponentName": "Rival Sintético 5",
+      "home": true,
+      "result": "L",
+      "goalsFor": 2,
+      "goalsAgainst": 4
+     },
+     {
+      "date": "2026-11-03",
+      "opponentId": "UTA",
+      "opponentName": "Rival Sintético 16",
+      "home": true,
+      "result": "L",
+      "goalsFor": 2,
+      "goalsAgainst": 3
+     }
+    ],
+    "last5": [
+     "W",
+     "L",
+     "L",
+     "L",
+     "L"
+    ],
+    "expectedGoals": 2.6
+   }
+  },
+  "model": {
+   "home": 0.6452,
+   "away": 0.3548
+  },
+  "final": {
+   "home": 0.6409,
+   "away": 0.3591
+  },
+  "postprocess": {
+   "calibrator": "ninguno",
+   "weight": null,
+   "disagreement": null,
+   "note": "sin post-proceso: no hay cuotas históricas de la NHL para ajustar la calibración ni la mezcla"
+  },
+  "regulation": {
+   "home": 0.5552,
+   "draw": 0.1568,
+   "away": 0.288
+  },
+  "goals": {
+   "home": 3.46,
+   "away": 2.6,
+   "total": 6.22
+  },
+  "total": {
+   "line": 6.5,
+   "over": 0.4507,
+   "under": 0.5493,
+   "push": 0,
+   "fromMarket": false,
+   "odds": null
+  },
+  "scorelines": [
+   {
+    "home": 3,
+    "away": 2,
+    "label": "3-2",
+    "probability": 0.0545
+   },
+   {
+    "home": 2,
+    "away": 2,
+    "label": "2-2",
+    "probability": 0.0472
+   },
+   {
+    "home": 3,
+    "away": 3,
+    "label": "3-3",
+    "probability": 0.0472
+   },
+   {
+    "home": 4,
+    "away": 2,
+    "label": "4-2",
+    "probability": 0.0471
+   },
+   {
+    "home": 3,
+    "away": 1,
+    "label": "3-1",
+    "probability": 0.0419
+   },
+   {
+    "home": 2,
+    "away": 3,
+    "label": "2-3",
+    "probability": 0.041
+   }
+  ],
+  "h2h": {
+   "total": 96,
+   "homeWins": 55,
+   "awayWins": 41,
+   "recent": [
+    {
+     "date": "2026-03-24",
+     "homeId": "TOR",
+     "awayId": "BOS",
+     "homeGoals": 2,
+     "awayGoals": 4
+    },
+    {
+     "date": "2025-11-11",
+     "homeId": "TOR",
+     "awayId": "BOS",
+     "homeGoals": 5,
+     "awayGoals": 3
+    },
+    {
+     "date": "2025-11-08",
+     "homeId": "BOS",
+     "awayId": "TOR",
+     "homeGoals": 3,
+     "awayGoals": 5
+    },
+    {
+     "date": "2025-02-25",
+     "homeId": "TOR",
+     "awayId": "BOS",
+     "homeGoals": 4,
+     "awayGoals": 5
+    },
+    {
+     "date": "2025-01-04",
+     "homeId": "BOS",
+     "awayId": "TOR",
+     "homeGoals": 6,
+     "awayGoals": 4
+    },
+    {
+     "date": "2024-11-05",
+     "homeId": "BOS",
+     "awayId": "TOR",
+     "homeGoals": 4,
+     "awayGoals": 0
+    }
+   ]
+  },
+  "market": {
+   "market": null,
+   "edge": null,
+   "verdict": "no_market"
+  },
+  "reasoning": {
+   "factors": [
+    {
+     "key": "elo",
+     "label": "Diferencia de Elo",
+     "pointsForHome": 68.9,
+     "explicacion": {
+      "codigo": "nhl.factor.elo",
+      "params": {}
+     }
+    },
+    {
+     "key": "home",
+     "label": "Ventaja de jugar en casa",
+     "pointsForHome": 35,
+     "explicacion": {
+      "codigo": "nhl.factor.home",
+      "params": {}
+     }
+    }
+   ]
+  },
+  "reliability": {
+   "level": "medium",
+   "label": "fiabilidad media",
+   "marginPp": 4.7,
+   "reasons": [
+    "No conoce al portero titular, que es lo que más mueve un partido de hockey."
+   ],
+   "explicaciones": [
+    {
+     "codigo": "nhl.fiab.sinPortero",
+     "params": {}
+    }
+   ],
+   "gamesBehind": {
+    "home": 1520,
+    "away": 1425
+   }
+  },
+  "verdict": {
+   "label": "Toronto Sintético",
+   "close": false,
+   "marginPp": 4.7
+  },
+  "summary": {
+   "headline": "Toronto Sintético gana con un 64,5 % (prórroga y tanda incluidas)",
+   "bullets": [
+    "Elo 1534 contra 1465, más 35 puntos de jugar en casa.",
+    "Goles esperados a 60 minutos: 3,46 – 2,60; 15,7 % de llegar empatados a la prórroga.",
+    "Total esperado en el acta 6,22: más de 6,5, 45,1 %."
+   ],
+   "explicaciones": {
+    "headline": {
+     "codigo": "nhl.titular",
+     "params": {
+      "fav": {
+       "t": "txt",
+       "v": "Toronto Sintético"
+      },
+      "p": {
+       "t": "pct",
+       "v": 0.6452109577685535,
+       "d": 1
+      }
+     }
+    },
+    "bullets": [
+     {
+      "codigo": "nhl.elo",
+      "params": {
+       "local": {
+        "t": "int",
+        "v": 1534
+       },
+       "visitante": {
+        "t": "int",
+        "v": 1465
+       },
+       "campo": {
+        "t": "int",
+        "v": 35
+       }
+      }
+     },
+     {
+      "codigo": "nhl.goles",
+      "params": {
+       "golesLocal": {
+        "t": "num",
+        "v": 3.4587449831190833,
+        "d": 2
+       },
+       "golesVisitante": {
+        "t": "num",
+        "v": 2.602099907314888,
+        "d": 2
+       },
+       "pEmpate": {
+        "t": "pct",
+        "v": 0.15681963470616464,
+        "d": 1
+       }
+      }
+     },
+     {
+      "codigo": "nhl.total",
+      "params": {
+       "total": {
+        "t": "num",
+        "v": 6.217664525140136,
+        "d": 2
+       },
+       "linea": {
+        "t": "num",
+        "v": 6.5,
+        "d": 1
+       },
+       "pMas": {
+        "t": "pct",
+        "v": 0.45070056691718824,
+        "d": 1
+       }
+      }
+     }
+    ]
+   }
+  },
+  "context": {
+   "homeAdvantageElo": 35,
+   "k": 6,
+   "leagueGoals": 6
+  },
+  "disclaimer": "Estimación estadística basada en un Elo por equipo con la diferencia de goles y una Poisson por equipo ajustada a ese Elo (prórroga y tanda a la mitad de fuerza). NO conoce al portero titular, las bajas ni el cansancio de los partidos seguidos, y no se mezcla con el mercado (no hay cuotas históricas de la NHL con las que medir esa mezcla). No es una certeza ni una recomendación para apostar.",
+  "publicada": {
+   "en": "2026-11-19T21:05:43.631Z",
+   "actual": [
+    0.6452,
+    0.3548
+   ],
+   "difiere": false
+  },
+  "versiones": {
+   "model_version": "nhl-d207e00d7a84",
+   "model_config_version": "68953701bf6a",
+   "calibration_version": "7a445a3ca9ea",
+   "strategy_version": "18e775ed1508",
+   "git_commit": "4f99d7144954",
+   "data_version": "20261123·22280"
+  }
+ },
+ "teams": {
+  "home": {
+   "id": "TOR",
+   "name": "Toronto Sintético",
+   "elo": 1533.7746926178875,
+   "eloRank": 10,
+   "gamesInDb": 1520,
+   "season": 2026,
+   "record": {
+    "wins": 15,
+    "losses": 8
+   },
+   "homeRecord": {
+    "wins": 9,
+    "losses": 4
+   },
+   "awayRecord": {
+    "wins": 6,
+    "losses": 4
+   },
+   "goalsFor": 3.61,
+   "goalsAgainst": 2.65,
+   "lastDate": "2026-11-21",
+   "form": [
+    {
+     "date": "2026-11-21",
+     "opponentId": "WSH",
+     "opponentName": "Rival Sintético 1",
+     "home": true,
+     "result": "W",
+     "goalsFor": 7,
+     "goalsAgainst": 5
+    },
+    {
+     "date": "2026-11-18",
+     "opponentId": "DET",
+     "opponentName": "Rival Sintético 2",
+     "home": false,
+     "result": "W",
+     "goalsFor": 4,
+     "goalsAgainst": 1
+    },
+    {
+     "date": "2026-11-17",
+     "opponentId": "LAK",
+     "opponentName": "Rival Sintético 3",
+     "home": true,
+     "result": "L",
+     "goalsFor": 0,
+     "goalsAgainst": 3
+    },
+    {
+     "date": "2026-11-14",
+     "opponentId": "MIN",
+     "opponentName": "Rival Sintético 4",
+     "home": true,
+     "result": "L",
+     "goalsFor": 2,
+     "goalsAgainst": 6
+    },
+    {
+     "date": "2026-11-12",
+     "opponentId": "MTL",
+     "opponentName": "Rival Sintético 5",
+     "home": true,
+     "result": "L",
+     "goalsFor": 2,
+     "goalsAgainst": 5
+    },
+    {
+     "date": "2026-11-08",
+     "opponentId": "FLA",
+     "opponentName": "Rival Sintético 6",
+     "home": true,
+     "result": "W",
+     "goalsFor": 4,
+     "goalsAgainst": 1
+    },
+    {
+     "date": "2026-11-05",
+     "opponentId": "PIT",
+     "opponentName": "Rival Sintético 7",
+     "home": false,
+     "result": "W",
+     "goalsFor": 6,
+     "goalsAgainst": 2
+    },
+    {
+     "date": "2026-11-02",
+     "opponentId": "VGK",
+     "opponentName": "Rival Sintético 8",
+     "home": true,
+     "result": "W",
+     "goalsFor": 3,
+     "goalsAgainst": 2
+    },
+    {
+     "date": "2026-10-31",
+     "opponentId": "CHI",
+     "opponentName": "Rival Sintético 9",
+     "home": true,
+     "result": "W",
+     "goalsFor": 5,
+     "goalsAgainst": 4
+    },
+    {
+     "date": "2026-10-29",
+     "opponentId": "STL",
+     "opponentName": "Rival Sintético 10",
+     "home": false,
+     "result": "L",
+     "goalsFor": 1,
+     "goalsAgainst": 4
+    }
+   ]
+  },
+  "away": {
+   "id": "BOS",
+   "name": "Boston Sintético",
+   "elo": 1464.8820780355097,
+   "eloRank": 26,
+   "gamesInDb": 1425,
+   "season": 2026,
+   "record": {
+    "wins": 9,
+    "losses": 17
+   },
+   "homeRecord": {
+    "wins": 4,
+    "losses": 12
+   },
+   "awayRecord": {
+    "wins": 5,
+    "losses": 5
+   },
+   "goalsFor": 3.15,
+   "goalsAgainst": 3.54,
+   "lastDate": "2026-11-23",
+   "form": [
+    {
+     "date": "2026-11-23",
+     "opponentId": "NYI",
+     "opponentName": "Rival Sintético 11",
+     "home": false,
+     "result": "W",
+     "goalsFor": 4,
+     "goalsAgainst": 2
+    },
+    {
+     "date": "2026-11-21",
+     "opponentId": "CBJ",
+     "opponentName": "Rival Sintético 12",
+     "home": true,
+     "result": "L",
+     "goalsFor": 3,
+     "goalsAgainst": 4
+    },
+    {
+     "date": "2026-11-19",
+     "opponentId": "LAK",
+     "opponentName": "Rival Sintético 3",
+     "home": true,
+     "result": "L",
+     "goalsFor": 3,
+     "goalsAgainst": 4
+    },
+    {
+     "date": "2026-11-17",
+     "opponentId": "CHI",
+     "opponentName": "Rival Sintético 9",
+     "home": false,
+     "result": "L",
+     "goalsFor": 3,
+     "goalsAgainst": 6
+    },
+    {
+     "date": "2026-11-14",
+     "opponentId": "EDM",
+     "opponentName": "Rival Sintético 13",
+     "home": true,
+     "result": "L",
+     "goalsFor": 0,
+     "goalsAgainst": 1
+    },
+    {
+     "date": "2026-11-12",
+     "opponentId": "MIN",
+     "opponentName": "Rival Sintético 4",
+     "home": true,
+     "result": "L",
+     "goalsFor": 2,
+     "goalsAgainst": 5
+    },
+    {
+     "date": "2026-11-10",
+     "opponentId": "COL",
+     "opponentName": "Rival Sintético 14",
+     "home": true,
+     "result": "L",
+     "goalsFor": 3,
+     "goalsAgainst": 6
+    },
+    {
+     "date": "2026-11-08",
+     "opponentId": "NJD",
+     "opponentName": "Rival Sintético 15",
+     "home": true,
+     "result": "L",
+     "goalsFor": 0,
+     "goalsAgainst": 4
+    },
+    {
+     "date": "2026-11-07",
+     "opponentId": "MTL",
+     "opponentName": "Rival Sintético 5",
+     "home": true,
+     "result": "L",
+     "goalsFor": 2,
+     "goalsAgainst": 4
+    },
+    {
+     "date": "2026-11-03",
+     "opponentId": "UTA",
+     "opponentName": "Rival Sintético 16",
+     "home": true,
+     "result": "L",
+     "goalsFor": 2,
+     "goalsAgainst": 3
+    }
+   ]
+  }
+ },
+ "linesFromMarket": false
+}

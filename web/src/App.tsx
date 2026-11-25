@@ -251,7 +251,22 @@ function Armazon() {
     return () => window.removeEventListener('keydown', onKey);
   }, [navigate]);
 
-  if (auth === null) return <div className="min-h-screen bg-(--surface-page)" aria-busy="true" />;
+  // Mientras se comprueba la sesión, la forma de la app y no una página en blanco (auditoría de la fase D,
+  // hallazgo 9: con el servidor lento, 2,5 s sin nada). Sin datos ni enlaces: aún no se sabe si hay
+  // que pedir la contraseña.
+  if (auth === null) {
+    return (
+      <div className="min-h-screen bg-(--surface-page)" aria-busy="true">
+        <div className={`mx-auto ${SHELL_WIDTH} flex items-center gap-2.5 px-4 py-2.5`}>
+          <AppMark size={30} className="shrink-0" />
+          <span className="text-[16px] font-semibold leading-tight text-(--ink-strong)">{t('app.nombre')}</span>
+        </div>
+        <div className={`mx-auto ${SHELL_WIDTH} px-4 pt-5`}>
+          <SkeletonList />
+        </div>
+      </div>
+    );
+  }
   if (auth.auth && !auth.dentro) {
     return <Login totp={auth.totp} onEntrar={() => void estadoAuth().then(setAuth)} />;
   }

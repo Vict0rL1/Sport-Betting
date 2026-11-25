@@ -1001,6 +1001,7 @@ export const es = {
   'dias.filtrar': 'Filtrar por día',
   'dias.todos': 'Todos',
   'resultado.enJuego': 'En juego, o el resultado aún no está descargado.',
+  'resultado.sinDescargar': 'Empezó hace más de 12 h y el resultado aún no está descargado.',
   'resultado.final': 'Final',
   'resultado.acerto': 'el modelo acertó',
   'resultado.fallo': 'el modelo falló',

@@ -57,6 +57,7 @@ export default function GameCard({
           history — see ResultBanner for the three states it distinguishes. */}
       <ResultBanner
         started={item.outcome.started}
+        inicio={game.commence_time}
         score={
           item.outcome.result
             ? `${item.outcome.result.awayScore}-${item.outcome.result.homeScore}`

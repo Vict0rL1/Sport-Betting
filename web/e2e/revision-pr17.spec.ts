@@ -211,6 +211,36 @@ test('D1: el historial dice de dónde partió, dónde está, cuánto se movió (
   expect(i('Lo que puedes hacer')).toBeGreaterThan(i('Historial'));
 });
 
+// La ficha con su tarjeta: `fixtures/nhl-ficha.json` tiene la FORMA de una respuesta real de
+// /api/nhl/games/:id, con todos los equipos renombrados a sintéticos. Sus cifras no se comprueban aquí.
+async function servirFicha(page: Page) {
+  const fs = await import('node:fs');
+  const item = JSON.parse(fs.readFileSync(new URL('./fixtures/nhl-ficha.json', import.meta.url), 'utf8'));
+  item.game.commence_time = hoyA(22);
+  item.prediction.publicada = { en: hoyA(7), actual: [0.6452, 0.3548], difiere: false };
+  await page.route('**/api/nhl/games/nhl-1', (r) => r.fulfill({ json: item }));
+  await page.route('**/api/prematch/nhl/*', (r) => r.fulfill({ json: PRE }));
+  await page.route('**/api/guardadas', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: { guardadas: [] } }) : r.continue()));
+}
+
+test('Cifra (decisión del 25-nov): la ficha dice la publicada y la última si se escriben distinto; el panel no repite «Abrir partido»', async ({ page }) => {
+  await servir(page);
+  await servirFicha(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/partidos?deporte=nhl');
+  await page.getByRole('link', { name: /Toronto Sintético/ }).first().click();
+  const panel = page.getByRole('dialog');
+  await expect(panel).toBeVisible();
+  // La tarjeta enseña la publicación (64,1 %); Partidos, la última instantánea (62,0 %). Las dos, dichas.
+  const nota = panel.locator('[data-vigente]');
+  await expect(nota).toHaveAttribute('data-vigente', 'distintas', { timeout: 15_000 });
+  await expect(nota).toContainText('Toronto Sintético 64,1 %');
+  await expect(nota).toContainText('Toronto Sintético 62,0 %');
+  // Dentro del panel ya está «Abrir la página completa»: la tarjeta no repite su «Abrir partido ›».
+  await expect(panel.getByRole('link', { name: 'Abrir la página completa' })).toHaveCount(1);
+  await expect(panel.getByRole('link', { name: /^Abrir partido/ })).toHaveCount(0);
+});
+
 test('D2: en una pantalla ancha el partido se abre en un panel lateral; Escape y «atrás» lo cierran y el foco vuelve a la fila', async ({ page }) => {
   await servir(page);
   await page.setViewportSize({ width: 1440, height: 900 });

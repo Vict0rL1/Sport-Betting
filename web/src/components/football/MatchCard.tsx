@@ -85,6 +85,7 @@ export default function MatchCard({
           the three the model rated highest — not just home against away. */}
       <ResultBanner
         started={item.outcome.started}
+        inicio={fixture.commence_time}
         score={
           item.outcome.result
             ? `${item.outcome.result.homeScore}-${item.outcome.result.awayScore}`

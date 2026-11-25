@@ -34,6 +34,7 @@ export default function FightCard({ item, onOpenFighter }: { item: UfcFightWithP
 
       <ResultBanner
         started={item.outcome.started}
+        inicio={fight.commence_time}
         score={resultado ? (ganador ?? t('ufcc.sinGanador')) : null}
         detail={resultado ? (ganador ? t('ufcc.gano', { nombre: ganador }) : t('ufcc.empateONc')) : null}
         modelCalledIt={prediction && ganador ? (ganador === fight.home_name) === prediction.final.home >= 0.5 : null}

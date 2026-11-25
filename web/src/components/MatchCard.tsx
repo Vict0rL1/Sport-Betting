@@ -56,6 +56,7 @@ export default function MatchCard({
           once it is over, the result is the news. */}
       <ResultBanner
         started={item.outcome.started}
+        inicio={match.commence_time}
         score={item.outcome.result?.winnerName ?? null}
         detail={
           item.outcome.result

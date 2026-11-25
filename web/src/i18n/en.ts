@@ -1001,6 +1001,7 @@ export const en: Partial<Record<Clave, string>> = {
   'dias.filtrar': 'Filter by day',
   'dias.todos': 'All',
   'resultado.enJuego': 'In play, or the result has not been downloaded yet.',
+  'resultado.sinDescargar': 'It started more than 12 h ago and the result has not been downloaded yet.',
   'resultado.final': 'Final',
   'resultado.acerto': 'the model got it right',
   'resultado.fallo': 'the model got it wrong',

@@ -30,6 +30,7 @@ export default function GameCard({ item, onOpenTeam }: { item: NhlGameWithPredic
 
       <ResultBanner
         started={item.outcome.started}
+        inicio={game.commence_time}
         score={resultado ? `${resultado.awayScore}-${resultado.homeScore}` : null}
         detail={resultado ? `${game.away_name} ${resultado.awayScore} · ${game.home_name} ${resultado.homeScore}` : null}
         modelCalledIt={prediction && resultado && resultado.homeScore !== resultado.awayScore ? resultado.homeScore > resultado.awayScore === prediction.final.home >= 0.5 : null}

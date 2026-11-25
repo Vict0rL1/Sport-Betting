@@ -229,6 +229,19 @@ test('D: a 390 px «Lo que el modelo ve más probable» empieza cerrado (los par
   await expect(page.getByRole('button', { name: /^Lo que el modelo ve más probable/ })).toHaveAttribute('aria-expanded', 'true', { timeout: 20_000 });
 });
 
+test('D (auditoría, hallazgo 9): mientras la app comprueba la sesión no sale una página en blanco, sino su forma', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('predictor.recorrido', '1'));
+  await page.route('**/api/auth/me', async (r) => {
+    await new Promise((ok) => setTimeout(ok, 2500));
+    await r.continue();
+  });
+  await page.goto('/partidos', { waitUntil: 'commit' });
+  // Antes: un <div> vacío hasta que respondía /api/auth/me (2,5 s en blanco con esta espera).
+  await expect(page.getByText('Sports Predictor').first()).toBeVisible({ timeout: 1500 });
+  await expect(page.locator('[aria-busy="true"]').first()).toBeVisible({ timeout: 1500 });
+  await expect(page.getByRole('heading', { name: 'Partidos', level: 1 })).toBeVisible({ timeout: 10_000 });
+});
+
 test('D: «Abrir partido» tiene un blanco de al menos 24 px de alto', async ({ page }) => {
   test.slow();
   await page.addInitScript(() => localStorage.setItem('predictor.recorrido', '1'));

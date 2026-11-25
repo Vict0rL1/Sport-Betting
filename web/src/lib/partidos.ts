@@ -105,6 +105,16 @@ export const nombrePartido = (p: Pick<PartidoComun, 'sport' | 'casa' | 'fuera'>)
  * contesta 404 y deja un error en consola). Sin hora conocida —un enlace con ?clave= a un partido
  * que ya no está en la lista—, se pregunta.
  */
+/**
+ * Un partido empezado sin resultado: ¿sigue en juego, o ya debería haber acabado y falta descargar el
+ * resultado? Pasadas 12 h desde el inicio ninguno de los siete deportes sigue en juego (auditoría de la
+ * fase D: 19 h después la tarjeta seguía diciendo «En juego»). Sin hora válida no se afirma nada.
+ */
+export function sinResultado(inicio: string | null | undefined, ahora: Date = new Date()): 'en-juego' | 'sin-descargar' {
+  const t = inicio ? Date.parse(inicio) : NaN;
+  return Number.isFinite(t) && ahora.getTime() - t >= 12 * 3_600_000 ? 'sin-descargar' : 'en-juego';
+}
+
 export function puedeTenerResultado(p: { cuando: string } | null, ahora: Date = new Date()): boolean {
   const t = p ? Date.parse(p.cuando) : NaN;
   return !Number.isFinite(t) || t <= ahora.getTime();
