@@ -15,7 +15,7 @@ import {
 import { HOME_COLOR, PROFIT_TEXT } from '../../lib/theme';
 import { Payout, ModeTab, Field, inputClass, selectClass, todayLocal } from './BetFormPartes';
 import { conNodos, existeClave, localeDe, useI18n, type Clave } from '../../i18n';
-import { num as numF } from '../../lib/formato';
+import { num as numF, porCiento } from '../../lib/formato';
 import { formatearInstante } from '../../lib/zona';
 
 const MARKETS = ['moneyline', 'spread', 'total', 'btts', 'score', 'other'];
@@ -174,7 +174,7 @@ export default function BetForm({
         <p className="mb-3 flex flex-wrap items-baseline gap-x-2 rounded-lg bg-(--raised) px-3 py-2 text-[13px] text-(--ink-body)">
           <span>
             {enlace.estimacion
-              ? t('form.enlazada', { cuando: formatearInstante(enlace.estimacion.captured_at, localeDe(idioma), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), probs: enlace.estimacion.outcomes.map((o, i) => `${o} ${numF(enlace.estimacion!.probs[i] * 100, 1)} %`).join(' · ') })
+              ? t('form.enlazada', { cuando: formatearInstante(enlace.estimacion.captured_at, localeDe(idioma), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), probs: enlace.estimacion.outcomes.map((o, i) => `${o} ${porCiento(enlace.estimacion!.probs[i] * 100, 1)}`).join(' · ') })
               : t('form.enlazadaSinDatos')}
           </span>
           <button type="button" onClick={() => setEnlace(null)} className="underline underline-offset-2 text-(--ink-soft) hover:text-(--ink-strong)">{t('form.quitarEnlace')}</button>

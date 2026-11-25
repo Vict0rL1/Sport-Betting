@@ -19,7 +19,7 @@ import { DeporteIcono, Verdict } from './icons';
 export { DeporteIcono };
 import { TeamCrest } from './ui';
 import { conNodos, localeDe, useI18n, type Clave, type Traducir } from '../i18n';
-import { num as numF } from '../lib/formato';
+import { num as numF, porCiento } from '../lib/formato';
 import { leerZona, formatearInstante } from '../lib/zona';
 import { Link } from 'react-router';
 import { rutaPartido } from '../rutas';
@@ -89,7 +89,7 @@ const CLAVE_VENTANA = 'predictor.results.window';
 
 /** 'YYYY-MM-DD' → fecha LOCAL (new Date('2026-10-05') sería medianoche UTC). */
 const fechaDe = (dia: string) => new Date(Number(dia.slice(0, 4)), Number(dia.slice(5, 7)) - 1, Number(dia.slice(8, 10)));
-const pctTxt = (x: number | null) => (x == null ? '—' : `${Math.round(x * 100)} %`);
+const pctTxt = (x: number | null) => (x == null ? '—' : porCiento(x * 100, 0));
 
 function veredicto(t: Traducir, r: Resumen): { texto: string; color: string } | null {
   if (!r.rangoNormal || r.esperado == null) return null;
@@ -264,7 +264,7 @@ function Fila({ r }: { r: Resultado }) {
           <span>
             {conNodos(t('acerto.dijo'), {
               favorito: <span className="text-(--ink-body)">{r.favorito}</span>,
-              pct: <span className="font-semibold tabular-nums text-(--ink-strong)">{Math.round(r.probabilidad * 100)} %</span>,
+              pct: <span className="font-semibold tabular-nums text-(--ink-strong)">{porCiento(r.probabilidad * 100, 0)}</span>,
             })}
           </span>
           {empate && <span className="text-(--ink-body)">{t('acerto.empate')}</span>}

@@ -264,6 +264,16 @@ test('D: la probabilidad del favorito es la cifra más visible de la fila, y la 
   expect(caja.width).toBeLessThanOrEqual(640);
 });
 
+test('Formato en inglés: la probabilidad de la fila se escribe «62.0%», como el resto de la app (no «62.0 %»)', async ({ page }) => {
+  await servir(page);
+  await page.addInitScript(() => localStorage.setItem('predictor.idioma', 'en'));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/partidos');
+  const fila = page.getByRole('link', { name: /Toronto Sintético/ });
+  await expect(fila).toBeVisible();
+  expect(await fila.innerText()).toContain('62.0%');
+});
+
 test('D: los enlaces pequeños de Partidos tienen un blanco de al menos 24 px también con ratón', async ({ page }) => {
   await servir(page);
   await page.setViewportSize({ width: 1280, height: 900 });

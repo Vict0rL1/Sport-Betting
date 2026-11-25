@@ -129,7 +129,10 @@ test('B5: cada fila dice de cuándo es la estimación y, al desplegar, versión,
   await servir(page);
   await page.goto('/partidos?deporte=nhl');
   const fila = page.getByRole('listitem').filter({ hasText: 'Toronto Sintético' });
-  await expect(fila.getByText(/Estimación de las 08:15/)).toBeVisible();
+  // Decisión del propietario (25-nov): la fila dice QUÉ estimación enseña. Partidos enseña la última
+  // instantánea; la ficha, la publicación (y dice las dos si se escriben distinto).
+  await expect(fila.getByText(/Última estimación, de las 08:15/)).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Empezado Sintético' }).getByText(/Publicada a las 00:30/)).toBeVisible();
   const detalles = fila.getByRole('button', { name: /Procedencia/ });
   await expect(detalles).toHaveAttribute('aria-expanded', 'false');
   await detalles.focus();
@@ -155,7 +158,7 @@ test('C: la densidad compacta se recuerda al recargar, no va en la URL y «Quita
   await expect(grupo.getByRole('button', { name: 'Compacta' })).toHaveAttribute('aria-pressed', 'true');
   const fila = page.getByRole('listitem').filter({ hasText: 'Toronto Sintético' });
   await expect(fila).toHaveAttribute('data-densidad', 'compacta');
-  await expect(fila.getByText(/Estimación de las/)).toHaveCount(0);
+  await expect(fila.getByText(/Última estimación/)).toHaveCount(0);
   await expect(fila.getByRole('button', { name: /Procedencia/ })).toBeVisible();
   expect(page.url()).not.toContain('densidad');
   await page.getByRole('button', { name: 'Quitar filtros' }).first().click();
@@ -306,7 +309,8 @@ test('E5: el borrador de la ficha abre el formulario con la estimación enlazada
     return r.fulfill({ status: 201, json: { id: 999 } });
   });
   await page.goto('/apuestas?borrador=1');
-  await expect(page.getByText(/Con la estimación del .*Toronto Sintético 62,0 %/)).toBeVisible();
+  // «62,0 %» con espacio duro (D5), como el resto de porcentajes: `\s` acepta los dos.
+  await expect(page.getByText(/Con la estimación del .*Toronto Sintético 62,0\s%/)).toBeVisible();
   await page.getByRole('textbox', { name: 'Selección' }).fill('Toronto Sintético');
   await page.getByRole('textbox', { name: 'Cuota (decimal)' }).fill('1,8');
   await page.getByRole('textbox', { name: 'Cantidad' }).fill('10');

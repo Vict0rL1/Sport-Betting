@@ -60,6 +60,15 @@ export function lineasEnIdioma(s: string, i: IdiomaFormato = activo): string {
   return s.replace(/\d+\.\d+/g, (m) => cifra(Number(m), i));
 }
 
+/**
+ * Un valor que YA está en puntos porcentuales (0–100), con el «%» del idioma: «56,8 %» (espacio duro)
+ * en español, «56.8%» en inglés; lo mismo que `pct` con la fracción. La pasada final de ui-tester
+ * vio «56.8 %» en inglés: varios componentes pegaban « %» a mano.
+ */
+export function porCiento(x: number, d = 1, i: IdiomaFormato = activo): string {
+  return `${num(x, d, i)}${i === 'en' ? '%' : '\u00a0%'}`;
+}
+
 /** Puntos porcentuales con signo: «+2,4 pp». */
 export function pp(x: number, d = 1, i: IdiomaFormato = activo): string {
   return `${x > 0 ? '+' : x < 0 ? '−' : ''}${num(Math.abs(x), d, i)} pp`;

@@ -21,6 +21,7 @@ import { useSeguimiento } from '../seguimiento';
 import FiltrosMovil from './FiltrosMovil';
 import { SkeletonList } from '../ui';
 import { conNodos, useI18n, type Clave } from '../../i18n';
+import { porCiento } from '../../lib/formato';
 import { deporteDe } from '../../lib/bets';
 
 export default function TopPicks() {
@@ -136,7 +137,7 @@ export default function TopPicks() {
           <span className="mx-1 h-4 w-px bg-(--raised-2)" aria-hidden />
           {[0, 0.6, 0.7, 0.8].map((m) => (
             <Chip key={m} activo={minP === m} onClick={() => setMinP(m)}>
-              {m === 0 ? t('tp.cualquiera') : `≥ ${m * 100} %`}
+              {m === 0 ? t('tp.cualquiera') : `≥ ${porCiento(m * 100, 0)}`}
             </Chip>
           ))}
           <Chip activo={soloAlta} onClick={() => setSoloAlta(!soloAlta)}>

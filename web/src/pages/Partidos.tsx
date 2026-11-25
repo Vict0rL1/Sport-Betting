@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useI18n, localeDe, type Clave } from '../i18n';
+import { porCiento } from '../lib/formato';
 import { useFiltrosQuery } from '../lib/rutas';
 import { RUTA_AJUSTES, RUTA_DE_PESTANA, RUTA_GUARDADAS, rutaPartido } from '../rutas';
 import { SportIcon } from '../components/icons';
@@ -258,7 +259,7 @@ export default function Partidos() {
             <select value={filtros.minimo ?? ''} onChange={(e) => set({ minimo: e.target.value || null })} className="h-10 rounded-lg border border-(--line-strong) bg-(--surface-card) px-2 text-[14px] text-(--ink-body)">
               <option value="">{t('partidos.sinMinimo')}</option>
               {MINIMOS.map((m) => (
-                <option key={m} value={m}>{`≥ ${Math.round(m * 100)} %`}</option>
+                <option key={m} value={m}>{`≥ ${porCiento(m * 100, 0)}`}</option>
               ))}
             </select>
           </label>

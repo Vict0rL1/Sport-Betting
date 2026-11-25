@@ -10,7 +10,7 @@ import { useI18n } from '../../i18n';
 import { diaEn, favorito, type FilaPartido as Fila } from '../../lib/explorador';
 import type { Densidad } from '../../lib/densidad';
 import { porcentajes } from '../../lib/mercado';
-import { num } from '../../lib/formato';
+import { porCiento } from '../../lib/formato';
 
 /** HH:MM en la zona elegida. */
 export function horaEn(iso: string, zona: string, locale: string): string {
@@ -105,9 +105,11 @@ export default function FilaPartido({ f, zona, locale, densidad = 'comoda', onAb
         <span className="inline-flex flex-wrap items-center gap-x-2">
           {f.prediccion && !compacta && (
             <span className="tabular-nums">
+              {/* Decisión del propietario (25-nov): la fila dice QUÉ estimación es. Con instantánea, la
+                  última (la ficha enseña la publicación, y dice las dos si se escriben distinto). */}
               {diaEn(f.prediccion.capturadaEn, zona) === diaEn(new Date(ahora), zona)
-                ? t('partidos.capturada', { hora: horaEn(f.prediccion.capturadaEn, zona, locale) })
-                : t('partidos.capturadaDia', { dia: fechaCorta(f.prediccion.capturadaEn, zona, locale), hora: horaEn(f.prediccion.capturadaEn, zona, locale) })}
+                ? t(f.prediccion.fuente === 'instantanea' ? 'partidos.capturada' : 'partidos.capturadaPublicada', { hora: horaEn(f.prediccion.capturadaEn, zona, locale) })
+                : t(f.prediccion.fuente === 'instantanea' ? 'partidos.capturadaDia' : 'partidos.capturadaPublicadaDia', { dia: fechaCorta(f.prediccion.capturadaEn, zona, locale), hora: horaEn(f.prediccion.capturadaEn, zona, locale) })}
             </span>
           )}
           <button
@@ -170,7 +172,7 @@ function Prob({ v, fuerte, pequeno = false }: { v: number; fuerte: boolean; pequ
   return (
     // Fase D: la probabilidad del favorito, la cifra más visible de la fila (antes, del tamaño de los nombres).
     <span className={`w-[3.75rem] shrink-0 text-right tabular-nums sm:w-[4.25rem] ${pequeno ? 'text-[13px]' : fuerte ? 'text-[18px]' : 'text-[15px]'} ${fuerte ? 'font-semibold text-(--ink-strong)' : 'text-(--ink-soft)'}`}>
-      {num(v, 1)} %
+      {porCiento(v, 1)}
     </span>
   );
 }

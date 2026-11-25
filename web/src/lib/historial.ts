@@ -60,3 +60,16 @@ export function resumirHistorial(xs: readonly EntradaHistorial[]): ResumenHistor
     favoritoCambia: comparables(original, ultima) && favorito(original.probs) !== favorito(ultima.probs),
   };
 }
+
+/**
+ * La cifra de la tarjeta frente a la última instantánea guardada, a la precisión con la que se
+ * enseñan (una décima de punto porcentual). Decisión del propietario (25-nov): cada pantalla
+ * conserva su cifra (Partidos, la última instantánea; la tarjeta y la ficha, la publicación), pero la
+ * ficha dice las dos siempre que se escriban distinto. `sin-ultima`: no hay con qué comparar, o los
+ * resultados no casan (otro número), y entonces no se afirma nada.
+ */
+export function frenteALaUltima(mostradas: readonly number[] | null, ultima: EntradaHistorial | null): 'sin-ultima' | 'iguales' | 'distintas' {
+  if (!mostradas || !ultima || mostradas.length !== ultima.probs.length) return 'sin-ultima';
+  const decima = (p: number) => Math.round(p * 1000);
+  return mostradas.every((p, i) => decima(p) === decima(ultima.probs[i])) ? 'iguales' : 'distintas';
+}

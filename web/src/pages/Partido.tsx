@@ -20,9 +20,10 @@ import { estaGuardada } from '../lib/remoto';
 import { aComun, nombrePartido, puedeTenerResultado, URL_PARTIDO, type DeporteId, type PartidoComun } from '../lib/partidos';
 import { rutaEquipo, rutaJugador, rutaLuchador, rutaPartido, RUTA_DE_PESTANA } from '../rutas';
 import { avisoSinDeriva, nombreDelPrePartido, type PrePartido } from '../lib/trust';
-import { resumirHistorial } from '../lib/historial';
+import { frenteALaUltima, resumirHistorial } from '../lib/historial';
 import { CLAVE_BORRADOR } from '../components/picks/acciones';
 import { useI18n, formato } from '../i18n';
+import { cifra, porCiento } from '../lib/formato';
 import { PROFIT_COLOR, LOSS_COLOR } from '../lib/theme';
 import { escribir } from '../lib/explicacion';
 
@@ -176,6 +177,25 @@ export function FichaPartido({ sport, id, claveDada }: { sport: string; id: stri
 
   const resumen = resumirHistorial(pre?.historial ?? []);
   const fecha = (iso: string) => f.fecha(iso, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  // Decisión del propietario (25-nov): la tarjeta conserva su cifra (la publicación, o la calculada al
+  // abrir si no hay registro) y Partidos la suya (la última instantánea); aquí se dicen las dos
+  // siempre que se escriban distinto. Antes, solo desde 0,5 pp, y la nota hablaba de la última
+  // instantánea encima de una tarjeta que enseñaba otra cifra.
+  const frente = frenteALaUltima(comun?.probs ?? null, resumen?.ultima ?? null);
+  const nombresResultados = comun ? (comun.probs?.length === 3 ? [comun.casa, t('partido.resultadoEmpate'), comun.fuera] : [comun.casa, comun.fuera]) : [];
+  const cifras = (ps: readonly number[]) => ps.map((p, i) => `${nombresResultados[i] ?? ''} ${f.porcentaje(p, 1)}`.trim()).join(' · ');
+  const notaVigente = (): string => {
+    if (!resumen) return publicada ? t('partido.vigentePublicada', { cuando: fecha(publicada.en) }) : t('partido.vigenteSinRegistro');
+    const u = resumen.ultima;
+    const ultima = { ultimaCuando: fecha(u.captured_at), version: u.model_version ?? t('partido.desconocido') };
+    if (publicada) {
+      if (frente === 'distintas') return t('partido.vigenteDistintaPublicada', { cuando: fecha(publicada.en), cifras: cifras(comun!.probs!), ultima: cifras(u.probs), ...ultima });
+      if (frente === 'iguales') return t('partido.vigenteIgualPublicada', { cuando: fecha(publicada.en), ...ultima });
+      return t('partido.vigentePublicadaYUltima', { cuando: fecha(publicada.en), ...ultima });
+    }
+    if (frente === 'distintas') return t('partido.vigenteDistintaCalculada', { cifras: cifras(comun!.probs!), ultima: cifras(u.probs), ...ultima });
+    return t('partido.vigenteNota', { cuando: ultima.ultimaCuando, version: ultima.version });
+  };
   const pctPp = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : '±'}${f.numero(Math.abs(x), 1)} pp`;
 
   // El orden de la ficha (D, revisión del PR 17): quién juega → la estimación vigente con su hora →
@@ -222,12 +242,8 @@ export function FichaPartido({ sport, id, claveDada }: { sport: string; id: stri
       {item && item !== 'error' && (
         <section aria-labelledby="ficha-vigente" className="mb-4">
           <h3 id="ficha-vigente" className="mb-1 text-[15px] font-semibold text-(--ink-strong)">{t('partido.vigente')}</h3>
-          <p className="mb-2 text-[12px] text-(--ink-muted)">
-            {resumen
-              ? t('partido.vigenteNota', { cuando: fecha(resumen.ultima.captured_at), version: resumen.ultima.model_version ?? t('partido.desconocido') })
-              : publicada
-                ? t('partido.vigentePublicada', { cuando: fecha(publicada.en) })
-                : t('partido.vigenteSinRegistro')}
+          <p className={`mb-2 text-[12px] ${frente === 'distintas' ? 'text-(--ink-soft)' : 'text-(--ink-muted)'}`} data-vigente={frente}>
+            {notaVigente()}
           </p>
           {publicada?.difiere && (
             <p className="mb-2 text-[13px] text-(--ink-soft)">
@@ -267,7 +283,7 @@ export function FichaPartido({ sport, id, claveDada }: { sport: string; id: stri
               <div key={e.clave ?? e.etiqueta} className="contents">
                 <dt className="text-(--ink-soft)">{escribir(t, idioma, e.explicacion, e.etiqueta)}</dt>
                 <dd className={`tabular-nums ${e.valor == null ? 'text-(--status-warning)' : 'text-(--ink-strong)'}`}>
-                  {e.valor == null ? t('partido.desconocido') : typeof e.valor === 'boolean' ? (e.valor ? t('comun.si') : t('comun.no')) : typeof e.valor === 'number' ? f.numero(e.valor, 1) : e.valor}
+                  {e.valor == null ? t('partido.desconocido') : typeof e.valor === 'boolean' ? (e.valor ? t('comun.si') : t('comun.no')) : typeof e.valor === 'number' ? cifra(Math.round(e.valor * 10) / 10) : e.valor}
                 </dd>
               </div>
             ))}
@@ -298,9 +314,9 @@ export function FichaPartido({ sport, id, claveDada }: { sport: string; id: stri
         )}
         {deriva.length > 1 ? (
           <>
-            <LineChart series={[{ nombre: (pre && nombreDelPrePartido(pre)) || '1', puntos: deriva }]} unidad=" %" formatoX={(x) => f.fecha(new Date(x).toISOString())} />
+            <LineChart series={[{ nombre: (pre && nombreDelPrePartido(pre)) || '1', puntos: deriva }]} formatoY={(y, eje) => porCiento(y, eje ? 0 : 1)} formatoX={(x) => fecha(new Date(x).toISOString())} />
             <ul className="mt-1 flex flex-wrap gap-x-3 text-[12px] text-(--ink-soft)">
-              {deriva.map((d) => <li key={d.etiqueta}>{d.etiqueta}: <span className="tabular-nums text-(--ink-strong)">{f.numero(d.y, 1)} %</span></li>)}
+              {deriva.map((d) => <li key={d.etiqueta}>{d.etiqueta}: <span className="tabular-nums text-(--ink-strong)">{porCiento(d.y, 1)}</span></li>)}
             </ul>
           </>
         ) : (

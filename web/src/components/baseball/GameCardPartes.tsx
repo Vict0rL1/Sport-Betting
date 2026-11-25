@@ -6,7 +6,7 @@ import { AWAY_COLOR, HOME_COLOR, pct } from '../../lib/theme';
 import { BarRow, CompareRow, EmptyState, FactorValue, FormDots, Panel, SectionTitle, SeriesDot, TeamCrest } from '../ui';
 import RunMatrix from './RunMatrix';
 import { conNodos, useI18n } from '../../i18n';
-import { num as numF } from '../../lib/formato';
+import { num as numF, porCiento } from '../../lib/formato';
 import { escribir, escribirJunto, escribirTodas } from '../../lib/explicacion';
 
 export function StarterChip({ side, color }: { side: BsbSide; color: string }) {
@@ -148,7 +148,7 @@ export function StarterPicker({
             {t('bsd.opcion', {
               nombre: p.name,
               n: p.starts,
-              r: p.rating != null ? `${p.rating < 1 ? '−' : '+'}${numF(Math.abs(Math.round((p.rating - 1) * 100)), 0)}\u00a0%` : t('bsd.sd'),
+              r: p.rating != null ? `${p.rating < 1 ? '−' : '+'}${porCiento(Math.abs(Math.round((p.rating - 1) * 100)), 0)}` : t('bsd.sd'),
             })}
           </option>
         ))}

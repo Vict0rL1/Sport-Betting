@@ -34,3 +34,18 @@ test('D1: filas con otro número de resultados no se comparan (Δ desconocido, n
   assert.equal(r.deltaPp, null);
   assert.equal(resumirHistorial([]), null);
 });
+
+// Decisión del propietario (25-nov): cada pantalla conserva su cifra, pero la ficha dice siempre las
+// dos cuando difieren a la precisión que se enseña (una décima de punto). Antes solo lo decía desde
+// 0,5 pp, y Partidos (la última instantánea) y la ficha (la publicación) daban 64,5 % y 64,1 % sin
+// decirlo.
+test('Cifra vigente: la tarjeta frente a la última instantánea, comparadas a una décima de punto', async () => {
+  const { frenteALaUltima } = await import('./historial.ts');
+  const u = (probs: number[]) => ({ ...e(9, probs, 'v3'), outcomes: ['Local', 'Visitante'] });
+  assert.equal(frenteALaUltima([0.6409, 0.3591], u([0.6452, 0.3548])), 'distintas', '64,1 % frente a 64,5 %');
+  assert.equal(frenteALaUltima([0.5389, 0.4611], u([0.5404, 0.4596])), 'distintas', '53,9 % frente a 54,0 %');
+  assert.equal(frenteALaUltima([0.6412, 0.3588], u([0.6408, 0.3592])), 'iguales', 'las dos se escriben 64,1 %');
+  assert.equal(frenteALaUltima([0.6, 0.4], null), 'sin-ultima');
+  assert.equal(frenteALaUltima(null, u([0.6, 0.4])), 'sin-ultima', 'sin cifra en la tarjeta no hay nada que comparar');
+  assert.equal(frenteALaUltima([0.5, 0.2, 0.3], u([0.5, 0.5])), 'sin-ultima', 'con otro número de resultados no se comparan');
+});
