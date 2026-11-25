@@ -490,9 +490,10 @@ export const SEGMENTOS_GENERICOS: Record<string, (j: Juego) => string | undefine
 export const WALKFORWARD_DIR = path.join(ROOT, 'experiments', 'walkforward');
 
 /** Guarda el resultado (uno por deporte, versionado en git como el resto de experiments/). */
-export function guardarWalkForward(r: ResultadoWalkForward): string {
-  fs.mkdirSync(WALKFORWARD_DIR, { recursive: true });
-  const f = path.join(WALKFORWARD_DIR, `${r.sport}.json`);
+export function guardarWalkForward(r: ResultadoWalkForward, dir = WALKFORWARD_DIR): string {
+  // `dir`, para los tests: escriben en una carpeta temporal y no en la referencia versionada.
+  fs.mkdirSync(dir, { recursive: true });
+  const f = path.join(dir, `${r.sport}.json`);
   const redondeo = (_k: string, v: unknown) => (typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 1e6) / 1e6 : v);
   const { pares: _pares, ...sinPares } = r;
   void _pares;
