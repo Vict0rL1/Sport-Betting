@@ -136,6 +136,7 @@ test('E: la calibración por partido y el Brier por periodo enseñan su muestra,
         umbrales: { puntoMin: 30, insuficiente: 100 },
         motivo: null,
         excluidas: { '2026-10': { 'final-invalida': 2 } },
+        pendientes: { '2026-10': 2 },
         series: [
           {
             cohorte: 'final',
@@ -170,7 +171,10 @@ test('E: la calibración por partido y el Brier por periodo enseñan su muestra,
   await expect(rend.getByText(/Mide la calidad de la probabilidad, no si se gana dinero/)).toBeVisible();
   // Las exclusiones, una vez para el deporte, no repetidas en cada serie.
   await expect(rend.getByText(/^No evaluados, por mes: 2026-10: la estimación congelada no se puede leer/)).toHaveCount(1);
+  // Lo que quedó de E: un periodo pasado con partidos aún sin resultado lo dice, y no se da por cerrado.
+  await expect(rend.getByText(/^Empezados y aún sin resultado, por mes: 2026-10: 2\./)).toHaveCount(1);
   await rend.getByText('Ver la tabla').click();
+  await expect(rend.getByRole('row').filter({ hasText: '2026-10 (provisional)' })).toContainText('120');
   await expect(rend.getByRole('row').filter({ hasText: '2026-11 (en curso)' })).toContainText('menos de 30');
   // Un punto por periodo con muestra, sin línea que los una.
   await expect(rend.locator('svg[role="img"] circle[r="4.5"]')).toHaveCount(1);

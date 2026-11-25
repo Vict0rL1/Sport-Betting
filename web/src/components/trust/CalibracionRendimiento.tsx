@@ -38,6 +38,8 @@ interface Rendimiento {
   series: { cohorte: Cohorte; version: string; puntos: Punto[] }[];
   resumen: { cohorte: Cohorte; version: string; n: number; brier: number | null; ic95: IC; logLoss: number | null; mercado: Mercado | null; nivel: string }[];
   excluidas: Record<string, Record<string, number>>;
+  /** Partidos empezados y aún sin resultado, por periodo: esos periodos todavía pueden cambiar. */
+  pendientes?: Record<string, number>;
   motivo: 'zona-invalida' | null;
 }
 
@@ -214,7 +216,7 @@ export function CalibracionPorPartido({ sport }: { sport: Deporte }) {
 // E2 · rendimiento por periodo
 // ---------------------------------------------------------------------------------------------------
 
-function GraficoPeriodos({ puntos, referencia, titulo, minimo }: { puntos: Punto[]; referencia: number; titulo: string; minimo: number }) {
+function GraficoPeriodos({ puntos, referencia, titulo, minimo, pendientes = {} }: { puntos: Punto[]; referencia: number; titulo: string; minimo: number; pendientes?: Record<string, number> }) {
   const { t } = useI18n();
   // Cada periodo, con sitio para su etiqueta («2026-W43») sin pisar la de al lado.
   const paso = 52;
@@ -246,8 +248,8 @@ function GraficoPeriodos({ puntos, referencia, titulo, minimo }: { puntos: Punto
               <>
                 <title>{t('rend.punto', { periodo: p.periodo, b: fmtN(p.brier), lo: fmtN(p.ic95?.lo), hi: fmtN(p.ic95?.hi), n: p.n })}</title>
                 {p.ic95 && <line x1={x(i)} x2={x(i)} y1={y(Math.max(0, p.ic95.lo))} y2={y(p.ic95.hi)} stroke={HOME_COLOR} strokeWidth={2} strokeLinecap="round" />}
-                {/* El periodo en curso, hueco: todavía no ha terminado. */}
-                <circle cx={x(i)} cy={y(p.brier)} r={4.5} fill={p.parcial ? 'var(--surface-card)' : HOME_COLOR} stroke={p.parcial ? HOME_COLOR : 'var(--surface-card)'} strokeWidth={2} />
+                {/* Hueco: el periodo en curso, o uno con partidos aún sin resultado. Los dos pueden cambiar. */}
+                <circle cx={x(i)} cy={y(p.brier)} r={4.5} fill={p.parcial || (pendientes[p.periodo] ?? 0) > 0 ? 'var(--surface-card)' : HOME_COLOR} stroke={p.parcial || (pendientes[p.periodo] ?? 0) > 0 ? HOME_COLOR : 'var(--surface-card)'} strokeWidth={2} />
                 <circle cx={x(i)} cy={y(p.brier)} r={12} fill="transparent" />
               </>
             )}
@@ -259,7 +261,7 @@ function GraficoPeriodos({ puntos, referencia, titulo, minimo }: { puntos: Punto
   );
 }
 
-function TablaPeriodos({ puntos, minimo }: { puntos: Punto[]; minimo: number }) {
+function TablaPeriodos({ puntos, minimo, pendientes = {} }: { puntos: Punto[]; minimo: number; pendientes?: Record<string, number> }) {
   const { t } = useI18n();
   return (
     <table className="w-full text-[12px] tabular-nums">
@@ -276,7 +278,7 @@ function TablaPeriodos({ puntos, minimo }: { puntos: Punto[]; minimo: number }) 
       <tbody>
         {puntos.map((p) => (
           <tr key={p.periodo} className="border-t border-(--line)">
-            <td className="py-0.5 pr-2">{p.periodo}{p.parcial ? ` (${t('rend.parcial')})` : ''}</td>
+            <td className="py-0.5 pr-2">{p.periodo}{p.parcial ? ` (${t('rend.parcial')})` : (pendientes[p.periodo] ?? 0) > 0 ? ` (${t('rend.provisional')})` : ''}</td>
             <td className="py-0.5 pr-2 text-right">{p.n}</td>
             <td className="py-0.5 pr-2 text-right">{p.brier == null ? (p.n ? t('cal.menosDe', { n: minimo }) : '—') : fmtN(p.brier)}</td>
             <td className="py-0.5 pr-2 text-right">{p.ic95 ? `${fmtN(p.ic95.lo)}–${fmtN(p.ic95.hi)}` : '—'}</td>
@@ -319,6 +321,18 @@ export function RendimientoPorPeriodo({ sport }: { sport: Deporte }) {
           })}
         </p>
       )}
+      {/* Lo que quedó de E: como las exclusiones, del deporte y el periodo, una vez. */}
+      {d && d !== 'error' && !d.motivo && Object.keys(d.pendientes ?? {}).length > 0 && (
+        <p className="mb-2 text-[12px] text-(--ink-muted)">
+          {t('rend.pendientes', {
+            periodo: t(periodo === 'mes' ? 'rend.mes' : 'rend.semana'),
+            lista: Object.entries(d.pendientes ?? {})
+              .sort(([a], [b]) => a.localeCompare(b))
+              .map(([p, n]) => `${p}: ${n}`)
+              .join(' · '),
+          })}
+        </p>
+      )}
       {d && d !== 'error' && !d.motivo && (
         <div className="space-y-4">
           {d.series.map((s) => {
@@ -336,10 +350,10 @@ export function RendimientoPorPeriodo({ sport }: { sport: Deporte }) {
                     {r.mercado?.delta != null && <span className="block">{t('rend.mercado', { n: r.mercado.n, delta: `${r.mercado.delta > 0 ? '+' : ''}${fmtN(r.mercado.delta)}`, lo: fmtN(r.mercado.ic95?.lo), hi: fmtN(r.mercado.ic95?.hi) })}</span>}
                   </p>
                 )}
-                <GraficoPeriodos puntos={s.puntos} referencia={d.referencia.uniforme} titulo={titulo} minimo={d.umbrales.puntoMin} />
+                <GraficoPeriodos puntos={s.puntos} referencia={d.referencia.uniforme} titulo={titulo} minimo={d.umbrales.puntoMin} pendientes={d.pendientes} />
                 <details className="mt-1">
                   <summary className="toque cursor-pointer text-[12px] text-(--ink-muted)">{t('cal.tabla')}</summary>
-                  <TablaPeriodos puntos={s.puntos} minimo={d.umbrales.puntoMin} />
+                  <TablaPeriodos puntos={s.puntos} minimo={d.umbrales.puntoMin} pendientes={d.pendientes} />
                 </details>
               </div>
             );

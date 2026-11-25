@@ -100,8 +100,8 @@ Además, vistos al trazar los llamadores:
 | B4 | Cálculo incompleto explícito (cuatro estados) | Hecho | `contabilidad.test.ts` (cotas, decisión), `e2e/seguimiento-pr18.spec.ts` (B) |
 | B5 | Fronteras e integración probadas | Hecho | `riesgo.test.ts` (R5, R7, R8), `contabilidad.test.ts` (igualdad, ±1 céntimo, cambio de hora, zona inválida), `paper/perdidas.test.ts` (sin cruces) |
 | C | Explicaciones estructuradas y bilingües, siete deportes | Hecho en los siete deportes (24-nov), salvo el texto del motor de confianza. Hechos: NHL, UFC y NFL (la tarjeta, y la lectura y los factores de la ficha), el tenis entero (C 2), el fútbol (C 3), el baloncesto y el béisbol (C 4), y en la ficha común lo que usó el modelo, el «¿Y si…?», qué mueve la probabilidad y el aviso (C 5). Falta: el texto del motor de confianza (ver «Diferido») | `web/src/i18n/explicaciones.test.ts`, `server/src/explicaciones/coherencia.ts` en `nhl/publicada.test.ts`, `ufc/publicada.test.ts` y `prediction/formatoTexto.test.ts` |
-| D | Jerarquía visual y móvil | Hecho (24-nov) lo que salió de la auditoría de ui-tester: la fila de Partidos, el panel de lo más probable en el móvil, las zonas de toque, el error de NHL y UFC y, de la pasada final (25-nov), el nombre del grupo a 320 px. Sin hacer: las insignias de las tarjetas, la carga, la fila de deportes a 320 px y el panel lateral (ver «Diferido») | `e2e/partidos.spec.ts` (D, cinco), `e2e/seguimiento-pr18.spec.ts` (D, tres), `e2e/movil.spec.ts` (K4 y K12) |
-| E | Calibración y rendimiento en el tiempo | Hecho (24-nov), con las definiciones de quant-reviewer. El corte del gráfico de deriva de siempre, hecho el 25-nov. Sin hacer: el panel del favorito (opcional) y los pendientes por periodo (ver «Decisiones», E) | `server/src/evaluation/calibracion.test.ts` (17), `calibracion.rutas.test.ts`, `e2e/seguimiento-pr18.spec.ts` (E, dos) |
+| D | Jerarquía visual y móvil | Hecho (24-nov) lo que salió de la auditoría de ui-tester: la fila de Partidos, el panel de lo más probable en el móvil, las zonas de toque, el error de NHL y UFC y, el 25-nov, el nombre del grupo a 320 px, el esqueleto de la carga, el panel lateral y «En juego» pasadas 12 h. Sin hacer, por diseño: tres puntos de las tarjetas (ver «Diferido») | `e2e/partidos.spec.ts` (D, cinco), `e2e/seguimiento-pr18.spec.ts` (D, tres), `e2e/movil.spec.ts` (K4 y K12) |
+| E | Calibración y rendimiento en el tiempo | Hecho (24-nov), con las definiciones de quant-reviewer. El 25-nov, el corte del gráfico de deriva de siempre y los pendientes por periodo. Sin hacer: el panel del favorito (opcional) | `server/src/evaluation/calibracion.test.ts` (17), `calibracion.rutas.test.ts`, `calibracion.revision.test.ts` (pendientes), `e2e/seguimiento-pr18.spec.ts` (E, dos) |
 | F | Vista previa de la importación CSV | Hecho | `server/src/bets/importar.vista.test.ts`, `e2e/seguimiento-pr18.spec.ts` (F) |
 | G | Fiabilidad de los avisos | Hecho | `server/src/notifications/entrega.test.ts`, `server/src/db/v32.test.ts`, `notifications/silencio.test.ts` |
 
@@ -400,6 +400,52 @@ arreglo tiene antes un test de Playwright que fallaba por el motivo del hallazgo
   principal y «Abrir partido» el enlace: añadir a la selección es el trabajo de esa página. El enlace
   sí sube a 24 px.
 
+### Diferidos (25-nov)
+
+El propietario pidió seguir con lo diferido. Cada arreglo tiene antes un test que fallaba.
+
+- **La cifra de un partido.** El propietario eligió decirlo, no cambiar las cifras.
+  - Cada pantalla conserva la suya: Partidos, la última instantánea; la tarjeta y la ficha, la
+    publicación.
+  - La ficha dice las dos siempre que se escriban distinto a una décima (`frenteALaUltima` en
+    `lib/historial.ts`). Antes la nota hablaba de la última instantánea encima de una tarjeta que
+    enseñaba la publicación, y solo contaba la diferencia desde 0,5 pp.
+  - La fila de Partidos dice «Última estimación» o «Publicada».
+  - Tests: `historial.test.ts`, y en `revision-pr17.spec.ts` B5 y «Cifra». Este último usa
+    `e2e/fixtures/nhl-ficha.json`: la forma de una respuesta real con todos los equipos renombrados.
+- **El registro de experimentos en los tests.**
+  - `recordExperiment`, `readRegistry`, `registrarRecalibracion` y `guardarWalkForward` aceptan una
+    ruta opcional; por defecto, la versionada.
+  - Sin variable de entorno: nada de fuera puede desviar el registro.
+  - Reproducido antes: los dos tests fallaban y dejaban cambiados los ficheros reales, que se
+    repusieron con git.
+- **«¿Acertó?» y el visitante del fútbol** (`today.ts`).
+  - Se lee `COALESCE(shown_away, prob_away)`, como en `live.ts`. Antes se armaba como 1 − local −
+    empate, que siempre suma 1.
+  - Una publicación que no suma 1 se excluye como en vivo, y sin empate guardado también.
+  - Test: `today.fuera.test.ts`.
+- **Pendientes por periodo** (`pendientesDeResultado` en `live.ts`; `rendimiento().pendientes`).
+  - Cuenta los partidos empezados y aún sin resultado, por periodo, con los mismos filtros de liga y
+    fechas.
+  - Es del deporte, sin cohorte ni versión: la cohorte depende de la final congelada.
+  - La web marca esos periodos «provisional» y los dibuja huecos.
+  - Test: `calibracion.revision.test.ts`, «pendientes».
+- **Números en inglés.**
+  - `porCiento()` en `lib/formato.ts`, para valores que ya están en puntos.
+  - Once componentes pegaban « %» a mano.
+  - `LineChart` acepta un `formatoY`; el historial de la ficha lo usa.
+  - Lo que usó el modelo, sin separador de miles.
+  - 37 porcentajes del catálogo inglés.
+- **No se cambia, con evidencia:**
+  - **La señal de la fila de deportes a 320 px ya existe.** `desliza-x` pone una máscara al borde
+    que tiene más; medida en Chromium a 320 px: `mask-image … calc(100% - 32px)`, y «Balon…» se
+    desvanece.
+    - En navegadores sin animaciones ligadas al desplazamiento no sale. Es mejora progresiva.
+  - **«CON RESERVAS» y «Estimación con reservas»** son la forma corta y la larga de la misma insignia
+    (`ConfianzaBadge`), a propósito.
+  - **El detalle técnico en el error de NHL y UFC.** Ver «Decisiones», D.
+
+La revisión de quant-reviewer de esta tanda (el registro, «¿Acertó?», los pendientes y el texto de la cifra), en «Revisiones y su destino», diferidos.
 ## Revisiones y su destino
 
 ### Fase B
@@ -600,41 +646,25 @@ estado vacío, y los dibujos los cubre Playwright con datos sintéticos.
 
 ## Diferido
 
-- **E, lo que queda.**
-  - El panel del favorito, opcional.
-  - Los pendientes por periodo: un periodo pasado puede crecer cuando llegan resultados tardíos sin
-    estar marcado como parcial.
-- **Anterior a este trabajo, encontrado en la fase E:**
-  - «¿Acertó?» (`today.ts`) arma la probabilidad del visitante del fútbol como 1 − local − empate, así
-    que una publicación que no suma 1 se puntúa allí de otra forma.
-  - La reconstrucción (`recent/reconstruct.ts`) reproduce temporadas de reserva sin cerrojo; la NHL
-    ignora `puntuable`. Hoy solo se enseña partido a partido; por eso la fase E la excluye.
+### Resuelto el 25-nov (tanda de diferidos)
 
-  Los dos piden su propia revisión.
-- **D, lo que queda** (de la auditoría de ui-tester; ver la tabla en «Revisiones», fase D).
-  - Las insignias de las tarjetas de NHL y NFL: juntar «Sin mercado» con la frescura en una línea,
-    llevar la frase del método a «¿Por qué?» y unificar «CON RESERVAS» con «Estimación con reservas»
-    (también en inglés). Toca el texto de siete deportes; pide su propia pasada.
-  - «En juego, o el resultado aún no está descargado» 19 h después del inicio: decir que falta el
-    resultado. Depende de cuándo se descarga cada deporte.
-  - Decir en la fila de Partidos qué resultado se espera, no solo su probabilidad.
-  - Un esqueleto mientras carga la primera respuesta.
-  - A 320 px, la señal de que la fila de deportes se desliza; los enlaces repetidos del panel lateral.
+El detalle de cada uno, en «Decisiones», diferidos.
+- **Qué cifra es «la» cifra de un partido.** Decisión del propietario: cada pantalla conserva la suya
+  y la ficha dice las dos siempre que se escriban distinto.
+- **E:**
+  - los pendientes por periodo;
+  - el corte del gráfico de deriva de siempre (ya del 25-nov, en la pasada final).
+- **«¿Acertó?» y el visitante del fútbol:** se lee el guardado, no 1 − local − empate.
+- **D:**
+  - el esqueleto mientras se comprueba la sesión;
+  - el panel lateral sin «Abrir partido» repetido;
+  - «En juego» 19 h después del inicio.
+- **Los números en inglés** de la ficha y de las páginas de cada deporte («60.71 %», «56.8 %»,
+  «1,560.7», «50 %»).
+- **El test intermitente** que escribía el registro de experimentos real.
 
-- **Qué cifra es «la» cifra de un partido** (pasada final de ui-tester, hallazgo 1). Anterior a este
-  trabajo.
-  - Partidos enseña la última instantánea pre-partido, que es la que se congela al empezar y se
-    puntúa.
-  - La tarjeta y la ficha enseñan la primera publicación, que es con la que apostaron el banco de
-    papel y las estrategias.
-  - La ficha solo cuenta la diferencia desde 0,5 pp; por debajo, dos pantallas dan dos cifras sin
-    decirlo.
+### Sigue diferido
 
-  Elegir una, o enseñar siempre las dos, toca lo que se compromete al publicar: pide al propietario y
-  a quant-reviewer.
-- **Texto del servidor en Confianza, en español** (pasada final de ui-tester, hallazgo 5): avisos de
-  muestra, nombres de las referencias («Elo básico») y notas de riesgo. Es el mismo trabajo que el del
-  motor de confianza: códigos en el servidor.
 - **C, lo que queda: el texto del motor de confianza** (`server/src/trust/`). Sigue en español:
   - las razones de BET y NO BET y lo que haría falta;
   - las señales de confianza;
@@ -653,29 +683,33 @@ estado vacío, y los dibujos los cubre Playwright con datos sintéticos.
   - la revisión de quant-reviewer, porque es el camino que decide si se apuesta.
 
   Es una pieza aparte, del tamaño de una fase.
-- **«60.71 %» en el historial de estimaciones** de la ficha en inglés: un formato distinto del resto
-  («60.7%»). Anterior a este trabajo. La pasada final vio más mezclas en inglés: «56.8 %» y «56.8%» en
-  la misma ficha, «1,560.7» junto a «Elo 1561», y los ejes del diagrama de siempre con «50 %».
+- **Texto del servidor en Confianza, en español** (pasada final de ui-tester, hallazgo 5): avisos de
+  muestra, nombres de las referencias («Elo básico») y notas de riesgo. Es el mismo trabajo que el del
+  motor de confianza: códigos en el servidor.
+- **La reconstrucción** (`recent/reconstruct.ts`) reproduce temporadas de reserva sin cerrojo, y la NHL
+  ignora `puntuable`. Encontrado en la fase E y anterior a este trabajo. Hoy solo se enseña partido a
+  partido, y la fase E la excluye. Toca las reservas: pide al propietario y a quant-reviewer.
+- **E: el panel del favorito**, opcional.
+- **D, por diseño:**
+  - «Sin mercado» junto a «sin cuota real · justa 1,51»: dicen cosas distintas (que no hay precio y
+    cuál sería el justo);
+  - la frase del método en cada tarjeta («Ganador con prórroga y tanda incluidas…»): dice qué mide
+    la cifra de esa tarjeta;
+  - decir en la fila qué resultado se espera: desde la fase D, el favorito va en negrita y con la
+    cifra más grande de la fila.
+
+  No se cambian sin una decisión de diseño.
 - **La hora del partido en las apuestas personales.** Sin enlace a una instantánea no se sabe el día
   del partido, y lo pendiente cuenta en el tope de cada día (R9, arreglado de forma estricta). Guardar
-  esa hora pediría una columna en `bets` (una migración nueva, v33, y data-guardian); no hace falta para que el
-  tope sea correcto.
-- **Un test intermitente, anterior a este trabajo.** `experiments/recalibracion.test.ts` escribe en el
-  `experiments/registry.jsonl` REAL del repositorio y lo restaura con `writeFileSync`, que vacía el
-  fichero antes de escribirlo.
-  - Si en ese instante `experiments/registry.test.ts` lo lee en otro proceso, lo encuentra vacío y falla
-    («el registro real se puede leer»). Pasó una vez el 24-nov, con el árbol de la fase B: la segunda
-    corrida dio 825/825 y el registro seguía intacto.
-  - Además, si el primer test se cortara a medias, dejaría experimentos de prueba en el registro real.
-  - Arreglarlo pide que el registro de los tests sea una copia temporal. Se deja anotado; no se toca aquí.
+  esa hora pediría una columna en `bets` (una migración nueva, v33, y data-guardian); no hace falta para
+  que el tope sea correcto.
+- **R11.** La reproducción histórica de estrategias no aplica el límite diario (`hoy: 0`). Es su
+  comportamiento; no se toca.
+- **Sincronizar las vistas guardadas con la cuenta.** Fuera de este trabajo por el brief; no se añaden
+  tablas de cuenta.
 - **Importar el `settled_at` del CSV.** Lo apuntó data-guardian en la fase B. **Resuelto en la fase F**
   (`7ced606`): se conserva si es un instante ISO con zona y coherente; si no, la fila se rechaza o entra
   con el aviso «día de liquidación desconocido».
-- **R11.** La reproducción histórica de estrategias no aplica el límite diario (`hoy: 0`). Es su
-  comportamiento; no se toca.
-
-- **Sincronizar las vistas guardadas con la cuenta.** Fuera de este trabajo por el brief; no se añaden
-  tablas de cuenta.
 
 ## Textos de PR
 

@@ -614,6 +614,8 @@ export const es = {
   'rend.resumenInsuficiente': "{n} partidos: hacen falta {min} para dar una cifra.",
   'rend.mercado': "Contra el mercado en los mismos {n} partidos: {delta} (IC 95 %: {lo}–{hi}; negativo, el modelo es mejor).",
   'rend.parcial': "en curso",
+  'rend.provisional': "provisional",
+  'rend.pendientes': "Empezados y aún sin resultado, por {periodo}: {lista}. Esos periodos todavía pueden cambiar.",
   'rend.punto': "{periodo}: Brier {b} (IC 95 %: {lo}–{hi}), {n} partidos",
   'rend.puntoSin': "{periodo}: {n} partidos, menos de {min}: no se dibuja",
   'rend.col.brier': "Brier",

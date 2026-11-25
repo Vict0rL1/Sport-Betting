@@ -97,3 +97,22 @@ test('11 · lo reconstruido (temporadas que pueden ser de reserva) no entra: el 
     assert.ok(!/recent\/reconstruct|desbloque|--unlock/.test(src), `${f} no toca la reconstrucción ni el holdout`);
   }
 });
+
+// Lo que quedó de la fase E: los pendientes por periodo. Un periodo pasado puede crecer cuando llegan
+// resultados tardíos; el informe dice cuántos partidos de cada periodo empezaron y aún no tienen
+// resultado, con los mismos filtros de liga y fechas.
+test('pendientes · cada periodo dice cuántos partidos empezados aún no tienen resultado', () => {
+  const xs = Array.from({ length: 40 }, () => partido([0.6, 0.4], 0, { cuando: '2026-10-10T18:00:00Z' }));
+  const sin = () => [
+    { cuando: '2026-10-30T20:00:00Z', liga: 'L' },
+    { cuando: '2026-11-03T20:00:00Z', liga: 'L' },
+    { cuando: '2026-11-04T20:00:00Z', liga: 'L' },
+    { cuando: '2026-11-04T21:00:00Z', liga: 'Otra' },
+  ];
+  const r = rendimiento('nhl', {}, 'mes', AHORA, fuente(xs), sin);
+  assert.deepEqual(r.pendientes, { '2026-10': 1, '2026-11': 3 });
+  assert.deepEqual(rendimiento('nhl', { liga: 'L' }, 'mes', AHORA, fuente(xs), sin).pendientes, { '2026-10': 1, '2026-11': 2 });
+  assert.deepEqual(rendimiento('nhl', { hasta: '2026-10-31' }, 'mes', AHORA, fuente(xs), sin).pendientes, { '2026-10': 1 });
+  // El 30 de octubre a las 20:00 UTC es el 30 en Madrid; el día se toma en la zona de la política.
+  assert.deepEqual(rendimiento('nhl', {}, 'semana', AHORA, fuente(xs), sin).pendientes, { '2026-W44': 1, '2026-W45': 3 });
+});

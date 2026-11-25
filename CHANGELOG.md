@@ -4,6 +4,30 @@ Por fases de la hoja de ruta (ver `docs/plans/`). Cada fase termina con doctor, 
 `verify:data`, typecheck, lint y build en verde; las cifras de antes y después van aquí cuando
 cambian.
 
+## Seguimiento del PR #18: lo diferido (2026-11-25)
+
+Cada arreglo, con un test que antes fallaba. El detalle, en «Decisiones», diferidos, del plan.
+
+- **La cifra de un partido, dicha** (decisión del propietario).
+  - Partidos enseña la última instantánea y la ficha la publicación, como antes.
+  - Ahora la ficha dice las dos siempre que se escriban distinto, y la fila dice «Última estimación»
+    o «Publicada». Antes, desde 0,5 pp, y con una nota que hablaba de otra cifra.
+- **Los tests ya no escriben el registro de experimentos real**, ni la referencia del walk-forward:
+  rutas opcionales con la versionada por defecto, y sin variable de entorno.
+- **«¿Acertó?» lee el visitante del fútbol guardado**, no 1 − local − empate: una publicación que no
+  suma 1 se excluye, como en la evaluación en vivo.
+- **Rendimiento en el tiempo: los pendientes por periodo.** Los partidos empezados y aún sin
+  resultado; esos periodos salen «provisional» y huecos.
+- **Números en inglés**: «56.8%», no «56.8 %», en once componentes, el historial de la ficha y 37
+  frases del catálogo; lo que usó el modelo, sin separador de miles.
+- **Lo que quedaba de D.**
+  - Un esqueleto mientras se comprueba la sesión, en vez de una página en blanco.
+  - El panel lateral ya no repite «Abrir partido».
+  - Pasadas 12 h sin resultado, «el resultado aún no está descargado» en vez de «En juego».
+- **No se cambia, con evidencia:**
+  - la señal de que la fila de deportes se desliza ya existe (máscara de `desliza-x`);
+  - «CON RESERVAS» es la forma corta de «Estimación con reservas».
+
 ## Seguimiento del PR #18, segunda tanda: revisiones finales (2026-11-25)
 
 - **quant-reviewer sobre C (2) a C (5): solo cambió el texto.** Con los dos árboles, 1.351

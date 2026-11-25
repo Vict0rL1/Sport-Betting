@@ -14,7 +14,7 @@
 //     el de conjunto nunca dice «calibrado», solo «sin evidencia de descalibración».
 //   · No se ajusta nada ni se lee ningún holdout: aquí solo se cuenta.
 
-import { prediccionesConMotivos, type ExcluidaEnVivo, type PrediccionEnVivo } from './live.ts';
+import { pendientesDeResultado, prediccionesConMotivos, type ExcluidaEnVivo, type PrediccionEnVivo } from './live.ts';
 import { avisoMuestra } from './sample.ts';
 import { POLITICA_EVALUACION, type TipoEvaluacion } from './evaluada.ts';
 import { zonaPolitica } from '../staking/contabilidad.ts';
@@ -411,6 +411,12 @@ export interface Rendimiento {
   resumen: Resumen[];
   /** Los partidos que no se evalúan, por periodo y motivo (no son de ninguna versión ni cohorte). */
   excluidas: Record<string, Record<string, number>>;
+  /**
+   * Partidos ya empezados que aún no tienen resultado, por periodo (con los filtros de liga y fechas).
+   * Un periodo con pendientes puede cambiar cuando lleguen: no es definitivo. Sin cohorte ni versión:
+   * la cohorte depende de la final congelada, que se resuelve con el resultado.
+   */
+  pendientes: Record<string, number>;
   motivo: 'zona-invalida' | null;
 }
 
@@ -420,6 +426,7 @@ export function rendimiento(
   periodo: Periodo = 'mes',
   ahora: Date = new Date(),
   fuente?: Parameters<typeof filasEvaluadas>[3],
+  sinResultado: (s: SportId, ahora: Date) => { cuando: string; liga: string | null }[] = pendientesDeResultado,
 ): Rendimiento {
   const K = sport === 'football' ? 3 : 2;
   const { zona, origen } = zonaPolitica();
@@ -439,11 +446,21 @@ export function rendimiento(
     umbrales: UMBRALES_RENDIMIENTO,
   } as const;
   // Sin una zona válida no hay días ni semanas que asignar, y no se finge otra.
-  if (!zona) return { ...base, series: [], resumen: [], excluidas: {}, motivo: 'zona-invalida' };
+  if (!zona) return { ...base, series: [], resumen: [], excluidas: {}, pendientes: {}, motivo: 'zona-invalida' };
 
   const { filas, excluidas } = filasEvaluadas(sport, filtros, zona, fuente);
   const usadas = filtros.cohorte ? filas.filter((r) => r.cohorte === filtros.cohorte) : filas;
   const hoy = clavePeriodo(local(ahora, zona).fecha, periodo);
+  const diaPendiente = diaEnZona(zona);
+  const pendientes: Record<string, number> = {};
+  for (const p of sinResultado(sport, ahora)) {
+    const d = new Date(p.cuando);
+    if (Number.isNaN(d.getTime())) continue;
+    const dia = diaPendiente(d);
+    if (!dentro(dia, filtros) || (filtros.liga && p.liga !== filtros.liga)) continue;
+    const k = clavePeriodo(dia, periodo);
+    pendientes[k] = (pendientes[k] ?? 0) + 1;
+  }
 
   const grupos = new Map<string, FilaEvaluada[]>();
   for (const r of usadas) {
@@ -519,7 +536,7 @@ export function rendimiento(
     const p = clavePeriodo(e.dia, periodo);
     (exc[p] ??= {})[e.motivo] = (exc[p][e.motivo] ?? 0) + 1;
   }
-  return { ...base, series, resumen, excluidas: exc, motivo: null };
+  return { ...base, series, resumen, excluidas: exc, pendientes, motivo: null };
 }
 
 /**

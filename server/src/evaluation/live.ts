@@ -174,6 +174,35 @@ export function publicacionesResueltas(deporte: SportId): PrediccionEnVivo[] {
   });
 }
 
+/**
+ * Lo que falta por puntuar (fase E, «pendientes por periodo»): publicaciones pre-partido de partidos
+ * que ya empezaron y aún no tienen resultado. Un periodo pasado con pendientes puede cambiar cuando
+ * lleguen; el informe por periodo lo dice. La condición es la contraria de la de `publicaciones`
+ * (sin marcador todavía), no un empate ni un «sin resultado» de la UFC, que sí están resueltos.
+ */
+const SIN_RESULTADO: Record<SportId, { tabla: string; falta: string; liga: string }> = {
+  tennis: { tabla: 'prediction_log', falta: 'resolved_at IS NULL', liga: 'tour' },
+  football: { tabla: 'fb_prediction_log', falta: 'resolved_at IS NULL', liga: 'league' },
+  basketball: { tabla: 'bb_prediction_log', falta: 'home_pts IS NULL', liga: 'league' },
+  baseball: { tabla: 'bsb_prediction_log', falta: 'home_runs IS NULL', liga: 'league' },
+  nfl: { tabla: 'naf_prediction_log', falta: 'home_points IS NULL', liga: 'league' },
+  nhl: { tabla: 'nhl_prediction_log', falta: 'home_goals IS NULL', liga: 'league' },
+  ufc: { tabla: 'ufc_prediction_log', falta: 'resolved_at IS NULL', liga: 'league' },
+};
+
+export function pendientesDeResultado(deporte: SportId, ahora: Date = new Date()): { cuando: string; liga: string | null }[] {
+  const s = SIN_RESULTADO[deporte];
+  try {
+    return (
+      getDb()
+        .prepare(`SELECT commence_time AS t, ${s.liga} AS l FROM ${s.tabla} WHERE ${s.falta} AND julianday(commence_time) <= julianday(?) AND ${PREPARTIDO}`)
+        .all(ahora.toISOString()) as { t: string; l: string | null }[]
+    ).map((r) => ({ cuando: String(r.t), liga: r.l == null ? null : String(r.l) }));
+  } catch {
+    return [];
+  }
+}
+
 /** Cuántas se evaluaron con la final, cuántas con la publicación (legado) y cuántas quedaron fuera. */
 export interface RecuentoEvaluacion {
   final: number;

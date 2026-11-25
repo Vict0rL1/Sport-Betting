@@ -86,6 +86,13 @@ export interface Fuente {
    */
   mostrado?: string;
   mostradoEmpate?: string;
+  /**
+   * El visitante, en los de tres resultados. Se lee de la fila (COALESCE como los otros dos) y no
+   * se arma como 1 − local − empate: así una publicación que no suma 1 se excluye aquí igual que en
+   * la evaluación en vivo (live.ts), en vez de puntuarse con un visitante inventado.
+   */
+  visitante?: string;
+  mostradoVisitante?: string;
 }
 
 /** La probabilidad a puntuar: la enseñada si existe, la cruda si no. */
@@ -97,9 +104,14 @@ export function empateSql(f: Fuente, alias = ''): string {
     ? `COALESCE(${alias}${f.mostradoEmpate}, ${alias}${f.empate})`
     : `${alias}${f.empate}`;
 }
+export function visitanteSql(f: Fuente, alias = ''): string {
+  return f.mostradoVisitante
+    ? `COALESCE(${alias}${f.mostradoVisitante}, ${alias}${f.visitante})`
+    : `${alias}${f.visitante}`;
+}
 
 export const FUENTES: Fuente[] = [
-  { deporte: 'Fútbol', log: 'fb_prediction_log', up: 'fb_upcoming', clave: 'match_key', casa: 'home_name', fuera: 'away_name', prob: 'prob_home', precio: 'odds_home', resuelto: 'resolved_at', empate: 'prob_draw', mostrado: 'shown_home', mostradoEmpate: 'shown_draw' },
+  { deporte: 'Fútbol', log: 'fb_prediction_log', up: 'fb_upcoming', clave: 'match_key', casa: 'home_name', fuera: 'away_name', prob: 'prob_home', precio: 'odds_home', resuelto: 'resolved_at', empate: 'prob_draw', mostrado: 'shown_home', mostradoEmpate: 'shown_draw', visitante: 'prob_away', mostradoVisitante: 'shown_away' },
   { deporte: 'Baloncesto', log: 'bb_prediction_log', up: 'bb_upcoming', clave: 'game_key', casa: 'home_name', fuera: 'away_name', prob: 'prob_home', precio: 'home_odds', resuelto: 'home_pts' },
   { deporte: 'Béisbol', log: 'bsb_prediction_log', up: 'bsb_upcoming', clave: 'match_key', casa: 'home_name', fuera: 'away_name', prob: 'prob_home', precio: 'odds_home', resuelto: 'resolved_at' },
   { deporte: 'NFL', log: 'naf_prediction_log', up: 'naf_upcoming', clave: 'match_key', casa: 'home_name', fuera: 'away_name', prob: 'prob_home', precio: 'odds_home', resuelto: 'home_points', mostrado: 'shown_home' },
@@ -357,7 +369,7 @@ export function historialReciente(now = new Date(), dias: number = VENTANAS[0], 
             .prepare(
               `SELECT l.commence_time AS cuando, l.league AS liga, l.${f.casa} AS casa, l.${f.fuera} AS fuera,
                       l.home_id AS casaId, l.away_id AS fueraId,
-                      ${probSql(f, 'l.')} AS p ${f.empate ? `, ${empateSql(f, 'l.')} AS pEmpate` : ''},
+                      ${probSql(f, 'l.')} AS p ${f.empate ? `, ${empateSql(f, 'l.')} AS pEmpate, ${visitanteSql(f, 'l.')} AS pFuera` : ''},
                       l.${f.marcador[0]} AS gc, l.${f.marcador[1]} AS gf,
                       g.${f.enlace!.fecha} AS gFecha, ${f.enlace!.casa ?? 'g.home_id'} AS gCasa, ${f.enlace!.fuera ?? 'g.away_id'} AS gFuera,
                       l.${f.clave} AS clave, l.predicted_at AS publicadaEn, l.model_version AS version, ${pf.columnas}
@@ -395,9 +407,13 @@ export function historialReciente(now = new Date(), dias: number = VENTANAS[0], 
           if (g.gFecha && g.gCasa && g.gFuera) vistos.add(`${f.deporte}|${String(g.gFecha).replace(/-/g, '')}|${g.gCasa}|${g.gFuera}`);
         }
         // La predicción a puntuar, con la misma regla que «¿Acertó?» y la evaluación en vivo.
-        const pEmpate = typeof (r as { pEmpate?: number }).pEmpate === 'number' ? (r as { pEmpate: number }).pEmpate : 0;
+        const pEmpate = typeof (r as { pEmpate?: number }).pEmpate === 'number' ? (r as { pEmpate: number }).pEmpate : NaN;
+        // El visitante, tal como se guardó (no 1 − local − empate): lo que no se puede leer, NaN, y la
+        // política lo excluye como en vivo.
+        const pf = (r as unknown as { pFuera?: unknown }).pFuera;
+        const pFuera = typeof pf === 'number' ? pf : NaN;
         const ev = resolverEvaluada(
-          typeof r.p === 'number' ? { probs: f.empate ? [r.p, pEmpate, 1 - r.p - pEmpate] : [r.p, 1 - r.p], mercado: null, version: (r as { version?: string | null }).version ?? null, en: String((r as { publicadaEn?: string }).publicadaEn) } : null,
+          typeof r.p === 'number' ? { probs: f.empate ? [r.p, pEmpate, pFuera] : [r.p, 1 - r.p], mercado: null, version: (r as { version?: string | null }).version ?? null, en: String((r as { publicadaEn?: string }).publicadaEn) } : null,
           finalDeFila(r as unknown as Record<string, unknown>),
           f.empate ? 3 : 2,
           { nombres: [r.casa, r.fuera], ordenLibre: ORDEN_LIBRE.has(ID_DEPORTE[f.deporte]) },
@@ -548,7 +564,7 @@ export function partidosDeHoy(now = new Date()): { partidos: PartidoDeHoy[]; not
         .prepare(
           `SELECT u.commence_time AS cuando, u.source AS fuente, u.${f.precio} AS precio,
                   l.${f.casa} AS casa, l.${f.fuera} AS fuera, ${probSql(f, 'l.')} AS p
-                  ${f.empate ? `, ${empateSql(f, 'l.')} AS pEmpate` : ''}
+                  ${f.empate ? `, ${empateSql(f, 'l.')} AS pEmpate, ${visitanteSql(f, 'l.')} AS pFuera` : ''}
              FROM ${f.up} u
              LEFT JOIN ${f.log} l ON l.upcoming_id = u.id
             WHERE u.commence_time >= ? AND u.commence_time < ?
@@ -562,6 +578,7 @@ export function partidosDeHoy(now = new Date()): { partidos: PartidoDeHoy[]; not
         fuera: string | null;
         p: number | null;
         pEmpate?: number | null;
+        pFuera?: number | null;
       }[];
 
       for (const r of rows) {
@@ -569,7 +586,8 @@ export function partidosDeHoy(now = new Date()): { partidos: PartidoDeHoy[]; not
         let favorito: string | null = null;
         let probabilidad: number | null = null;
         if (typeof r.p === 'number') {
-          const pFuera = 1 - r.p - (typeof r.pEmpate === 'number' ? r.pEmpate : 0);
+          // El visitante guardado en los de tres resultados (no 1 − local − empate).
+          const pFuera = typeof r.pFuera === 'number' ? r.pFuera : 1 - r.p - (typeof r.pEmpate === 'number' ? r.pEmpate : 0);
           const lados: [string, number][] = [
             [r.casa, r.p],
             [r.fuera, pFuera],

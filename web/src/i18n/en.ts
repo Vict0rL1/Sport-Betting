@@ -614,6 +614,8 @@ export const en: Partial<Record<Clave, string>> = {
   'rend.resumenInsuficiente': "{n} matches: {min} are needed to give a figure.",
   'rend.mercado': "Against the market on the same {n} matches: {delta} (95% CI: {lo}–{hi}; negative means the model is better).",
   'rend.parcial': "in progress",
+  'rend.provisional': "provisional",
+  'rend.pendientes': "Started and still without a result, by {periodo}: {lista}. Those periods can still change.",
   'rend.punto': "{periodo}: Brier {b} (95% CI: {lo}–{hi}), {n} matches",
   'rend.puntoSin': "{periodo}: {n} matches, fewer than {min}: not drawn",
   'rend.col.brier': "Brier",
