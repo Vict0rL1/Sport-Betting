@@ -66,6 +66,8 @@ export interface Respuesta {
   generado: string;
   partidos: Pick[];
   sinPrediccion: number;
+  /** Con predicción ilegible (las tres del fútbol no suman 1): no entran. */
+  invalidas?: number;
   demo: number;
 }
 

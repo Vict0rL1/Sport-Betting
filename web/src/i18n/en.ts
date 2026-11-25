@@ -1794,6 +1794,7 @@ export const en: Partial<Record<Clave, string>> = {
   'tp.seguimiento': 'Following',
   'tp.noJuega': 'What you follow ({lista}) does not play in this window.',
   'tp.sinPrediccionPie': '{n} {n|game|games} still without a recorded prediction. ',
+  'tp.invalidasPie': '{n} {n|game|games} with an unreadable estimate (it does not sum to 1): left out. ',
   'tp.demoPie': '{n} demo games are not included.',
   'tp.miSeleccion': 'My selection',
   'tp.comoLeer': 'How to read the list',

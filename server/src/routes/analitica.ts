@@ -16,7 +16,7 @@ import { buscar } from '../buscar/index.ts';
 import { getDb } from '../db.ts';
 import { ORDEN_LIBRE, POLITICA_EVALUACION, finalDeFila, indiceFavorito, joinFinal, resolverEvaluada } from '../evaluation/evaluada.ts';
 import { clasePrepartido } from '../prematch/tiempo.ts';
-import { FUENTES, probSql, empateSql } from '../today.ts';
+import { FUENTES, probSql, empateSql, visitanteSql } from '../today.ts';
 import { isSportId, SPORT_IDS, type SportId } from '../sports.ts';
 import { featureEncendida } from '../features.ts';
 import { ESQUEMA_ERROR, ESQUEMA_FIABILIDAD, ESQUEMA_SEGMENTOS, ESQUEMA_MONITORIZACION, ESQUEMA_SIMULACION, ESQUEMA_TORNEO, ESQUEMA_COMBINADA, ESQUEMA_INTEL, ESQUEMA_HISTORIA_ELO, ESQUEMA_HISTORIAL_SIMULACION, ESQUEMA_RESULTADO, ESQUEMA_BUSQUEDA, ESQUEMA_CUOTAS_POR_CASA } from '../api/schemas.ts';
@@ -180,7 +180,7 @@ export async function registerAnaliticaRoutes(app: FastifyInstance): Promise<voi
       let fila: Record<string, unknown> | undefined;
       const pf = joinFinal(s, 'l.', f.clave);
       try {
-        fila = getDb().prepare(`SELECT l.${f.casa} AS casa, l.${f.fuera} AS fuera, ${probSql(f, 'l.')} AS p ${f.empate ? `, ${empateSql(f, 'l.')} AS pe` : ''}, l.${f.resuelto} AS resuelto, l.commence_time AS cuando, l.predicted_at AS publicadaEn, l.model_version AS version ${extra}, ${pf.columnas} FROM ${f.log} l ${pf.join} WHERE l.${f.clave} = ? ORDER BY l.rowid DESC LIMIT 1`).get(req.params.key) as Record<string, unknown> | undefined;
+        fila = getDb().prepare(`SELECT l.${f.casa} AS casa, l.${f.fuera} AS fuera, ${probSql(f, 'l.')} AS p ${f.empate ? `, ${empateSql(f, 'l.')} AS pe, ${visitanteSql(f, 'l.')} AS pa` : ''}, l.${f.resuelto} AS resuelto, l.commence_time AS cuando, l.predicted_at AS publicadaEn, l.model_version AS version ${extra}, ${pf.columnas} FROM ${f.log} l ${pf.join} WHERE l.${f.clave} = ? ORDER BY l.rowid DESC LIMIT 1`).get(req.params.key) as Record<string, unknown> | undefined;
       } catch {
         fila = undefined;
       }
@@ -202,7 +202,9 @@ export async function registerAnaliticaRoutes(app: FastifyInstance): Promise<voi
       const p = Number(fila.p);
       const pe = fila.pe == null ? null : Number(fila.pe);
       const n = f.empate ? 3 : 2;
-      const publicadas = Number.isFinite(p) ? (pe == null ? [p, 1 - p] : [p, pe, 1 - p - pe]) : null;
+      // El visitante del fútbol, el guardado (no 1 − local − empate): una publicación que no suma 1 se
+      // excluye aquí igual que en vivo y en «¿Acertó?» (revisión quant de los diferidos, 25-nov).
+      const publicadas = Number.isFinite(p) ? (f.empate ? [p, pe ?? NaN, fila.pa == null ? NaN : Number(fila.pa)] : [p, 1 - p]) : null;
       const prepartido = clasePrepartido(fila.publicadaEn as string | null, fila.cuando as string | null) === 'prepartido';
       // El partido entra solo si su publicación es anterior al inicio, como en Rendimiento y en la
       // evaluación en vivo: una publicación tardía queda fuera aunque haya una final (hallazgo 6).

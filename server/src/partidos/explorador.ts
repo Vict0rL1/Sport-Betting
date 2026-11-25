@@ -27,7 +27,7 @@
 //     con `sinPrediccion: 'invalida'` (T07).
 
 import { getDb } from '../db.ts';
-import { FUENTES, probSql, empateSql, type Fuente } from '../today.ts';
+import { FUENTES, probSql, empateSql, visitanteSql, type Fuente } from '../today.ts';
 import { zonedToUtc } from '../timezone.ts';
 import { basketballConfig, baseballConfig, footballConfig, nflConfig, toursConfig } from '../config.ts';
 import type { SportId } from '../sports.ts';
@@ -265,7 +265,7 @@ export function explorarPartidos(
                   ${d.cuotas.map((c, i) => `u.${c} AS c${i}`).join(', ')}
                   ${d.torneo ? `, u.${d.torneo} AS torneo` : ''},
                   l.${f.clave} AS clave, l.predicted_at AS predichaEn, l.model_version AS version,
-                  ${probSql(f, 'l.')} AS p ${tresVias ? `, ${empateSql(f, 'l.')} AS pEmpate` : ''}
+                  ${probSql(f, 'l.')} AS p ${tresVias ? `, ${empateSql(f, 'l.')} AS pEmpate, ${visitanteSql(f, 'l.')} AS pFuera` : ''}
              FROM ${f.up} u
              LEFT JOIN ${f.log} l ON l.upcoming_id = u.id
             WHERE u.commence_time >= ? AND u.commence_time < ?
@@ -304,7 +304,9 @@ export function explorarPartidos(
           const pE = tresVias ? r.pEmpate : 0;
           // El resto es el complemento, redondeado a 9 decimales: 1 − 0,55 no puede salir 0,4499…96.
           const resto = (x: number) => Math.round(x * 1e9) / 1e9;
-          const probs = tresVias ? [r.p, pE, resto(1 - r.p - (finito(pE) ? pE : 0))] : [r.p, resto(1 - r.p)];
+          // Con tres resultados, el visitante guardado (no el complemento): si no suman 1, «invalida»,
+          // como la tarjeta y el banco de papel, que leen los tres (revisión quant de los diferidos).
+          const probs = tresVias ? [r.p, pE, r.pFuera] : [r.p, resto(1 - r.p)];
           if (distribucionValida(probs) && (!tresVias || finito(pE))) {
             prediccion = { probs, capturadaEn: String(r.predichaEn), version: (r.version as string | null) ?? null, fuente: 'registro' };
           } else sinPrediccion = 'invalida';

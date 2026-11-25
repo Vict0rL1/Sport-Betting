@@ -179,6 +179,7 @@ export default function TopPicks() {
                 <>
                   {t('tp.sinPartidos', { ventana: horas === 168 ? t('tp.dias7') : t('tp.horas', { h: horas }) })}
                   {datos.sinPrediccion > 0 && t('tp.sinPrediccion', { n: datos.sinPrediccion })}
+                  {(datos.invalidas ?? 0) > 0 && ` ${t('tp.invalidasPie', { n: datos.invalidas ?? 0 })}`}
                   {datos.demo > 0 && t('tp.demo', { n: datos.demo })}
                 </>
               ) : (
@@ -205,9 +206,10 @@ export default function TopPicks() {
               <Tarjeta key={clave(p)} p={p} puesto={listaSeguida.length + i + 1} elegido={sel.includes(clave(p))} onElegir={() => alternar(p)} />
             ))}
           </div>
-          {datos && (datos.sinPrediccion > 0 || datos.demo > 0) && lista.length > 0 && (
+          {datos && (datos.sinPrediccion > 0 || (datos.invalidas ?? 0) > 0 || datos.demo > 0) && lista.length > 0 && (
             <p className="mt-3 text-[12px] text-(--ink-muted)">
               {datos.sinPrediccion > 0 && t('tp.sinPrediccionPie', { n: datos.sinPrediccion })}
+              {(datos.invalidas ?? 0) > 0 && t('tp.invalidasPie', { n: datos.invalidas ?? 0 })}
               {datos.demo > 0 && t('tp.demoPie', { n: datos.demo })}
             </p>
           )}

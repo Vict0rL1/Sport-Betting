@@ -413,8 +413,10 @@ export interface Rendimiento {
   excluidas: Record<string, Record<string, number>>;
   /**
    * Partidos ya empezados que aún no tienen resultado, por periodo (con los filtros de liga y fechas).
-   * Un periodo con pendientes puede cambiar cuando lleguen: no es definitivo. Sin cohorte ni versión:
-   * la cohorte depende de la final congelada, que se resuelve con el resultado.
+   * Un periodo con pendientes puede cambiar cuando lleguen: no es definitivo. Del deporte, sin cohorte
+   * ni versión (ni sus filtros): la versión que se puntúa es la de la final congelada al empezar, no la
+   * de la publicación, y filtrar por esta sería una aproximación. Contar de más solo marca «provisional»
+   * un periodo de más, que es el lado prudente (revisión quant de los diferidos).
    */
   pendientes: Record<string, number>;
   motivo: 'zona-invalida' | null;

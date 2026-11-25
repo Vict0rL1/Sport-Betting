@@ -25,7 +25,7 @@
 // «probabilidad» sería del modelo contra un rival que no existe.
 
 import { getDb } from '../db.ts';
-import { CON_ARROBA, FUENTES, probSql, empateSql, type Fuente, type PartidoDeHoy } from '../today.ts';
+import { CON_ARROBA, FUENTES, probSql, empateSql, visitanteSql, type Fuente, type PartidoDeHoy } from '../today.ts';
 import { readCalibration } from '../staking/calibration.ts';
 import type { SportId } from '../sports.ts';
 
@@ -80,6 +80,8 @@ export interface MejoresPartidos {
   partidos: Pick[];
   /** Partidos reales de la ventana que todavía no tienen predicción registrada. */
   sinPrediccion: number;
+  /** Con predicción, pero ilegible (las tres del fútbol no suman 1): no entran y se cuentan. */
+  invalidas: number;
   /** Partidos de demostración que no entran. */
   demo: number;
 }
@@ -134,6 +136,7 @@ export function mejoresPartidos(now = new Date(), horas: number = HORIZONTES[1])
   const calibracion = readCalibration();
   const out: Pick[] = [];
   let sinPrediccion = 0;
+  let invalidas = 0;
   let demo = 0;
 
   const ultimaEvaluacion = db.prepare(
@@ -150,7 +153,7 @@ export function mejoresPartidos(now = new Date(), horas: number = HORIZONTES[1])
           `SELECT u.id AS uid, u.commence_time AS cuando, u.source AS fuente, u.${LIGA[f.deporte]} AS liga, u.books AS casas,
                   u.${cId} AS casaId, u.${fId} AS fueraId, ${cuotas.map((c, i) => `u.${c} AS c${i}`).join(', ')},
                   l.${f.clave} AS clave, l.${f.casa} AS casa, l.${f.fuera} AS fuera, l.reliability AS fiabilidad,
-                  ${probSql(f, 'l.')} AS p ${f.empate ? `, ${empateSql(f, 'l.')} AS pEmpate` : ''}
+                  ${probSql(f, 'l.')} AS p ${f.empate ? `, ${empateSql(f, 'l.')} AS pEmpate, ${visitanteSql(f, 'l.')} AS pFuera` : ''}
              FROM ${f.up} u
              LEFT JOIN ${f.log} l ON l.upcoming_id = u.id
             WHERE u.commence_time > ? AND u.commence_time <= ?`,
@@ -168,10 +171,15 @@ export function mejoresPartidos(now = new Date(), horas: number = HORIZONTES[1])
         }
         const casa = String(r.casa);
         const fuera = String(r.fuera);
-        const pE = typeof r.pEmpate === 'number' ? r.pEmpate : 0;
-        const ps = f.empate ? [r.p, pE, 1 - r.p - pE] : [r.p, 1 - r.p];
+        // El visitante del fútbol, el guardado, como la tarjeta y el banco de papel (no 1 − local −
+        // empate). Si los tres no suman 1, la publicación es ilegible: no entra y se cuenta.
+        const ps = f.empate ? [r.p, r.pEmpate, r.pFuera] : [r.p, 1 - r.p];
+        if (!ps.every((x) => typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= 1) || Math.abs((ps as number[]).reduce((a, b) => a + b, 0) - 1) > 1e-3) {
+          invalidas++;
+          continue;
+        }
         const nombres = f.empate ? [casa, 'Empate', fuera] : [casa, fuera];
-        const opciones: OpcionPick[] = ps.map((p, i) => {
+        const opciones: OpcionPick[] = (ps as number[]).map((p, i) => {
           const c = r[`c${i}`];
           return { nombre: nombres[i], p, cuota: typeof c === 'number' && c > 1 ? c : null };
         });
@@ -223,5 +231,5 @@ export function mejoresPartidos(now = new Date(), horas: number = HORIZONTES[1])
   }
 
   out.sort(ordenar);
-  return { horas, generado: now.toISOString(), partidos: out, sinPrediccion, demo };
+  return { horas, generado: now.toISOString(), partidos: out, sinPrediccion, invalidas, demo };
 }

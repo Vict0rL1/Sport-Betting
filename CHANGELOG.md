@@ -14,8 +14,13 @@ Cada arreglo, con un test que antes fallaba. El detalle, en «Decisiones», dife
     o «Publicada». Antes, desde 0,5 pp, y con una nota que hablaba de otra cifra.
 - **Los tests ya no escriben el registro de experimentos real**, ni la referencia del walk-forward:
   rutas opcionales con la versionada por defecto, y sin variable de entorno.
-- **«¿Acertó?» lee el visitante del fútbol guardado**, no 1 − local − empate: una publicación que no
-  suma 1 se excluye, como en la evaluación en vivo.
+- **El visitante del fútbol, el guardado, en todas partes**, no 1 − local − empate:
+  - «¿Acertó?», la lista y la ficha (`/api/resultado`);
+  - Partidos sin instantánea;
+  - Destacados.
+
+  Una publicación que no suma 1 se excluye, como en la evaluación en vivo; en Destacados se cuenta
+  aparte. Tres de estos sitios los encontró quant-reviewer al revisar la tanda.
 - **Rendimiento en el tiempo: los pendientes por periodo.** Los partidos empezados y aún sin
   resultado; esos periodos salen «provisional» y huecos.
 - **Números en inglés**: «56.8%», no «56.8 %», en once componentes, el historial de la ficha y 37

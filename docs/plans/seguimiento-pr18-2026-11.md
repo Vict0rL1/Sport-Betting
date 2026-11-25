@@ -419,11 +419,13 @@ El propietario pidió seguir con lo diferido. Cada arreglo tiene antes un test q
   - Sin variable de entorno: nada de fuera puede desviar el registro.
   - Reproducido antes: los dos tests fallaban y dejaban cambiados los ficheros reales, que se
     repusieron con git.
-- **«¿Acertó?» y el visitante del fútbol** (`today.ts`).
+- **El visitante del fútbol, el guardado en todas partes.**
+  - Dónde: «¿Acertó?» y «Hoy» (`today.ts`) y, tras la revisión de quant, `/api/resultado`, Partidos sin
+    instantánea y Destacados.
   - Se lee `COALESCE(shown_away, prob_away)`, como en `live.ts`. Antes se armaba como 1 − local −
     empate, que siempre suma 1.
-  - Una publicación que no suma 1 se excluye como en vivo, y sin empate guardado también.
-  - Test: `today.fuera.test.ts`.
+  - Una publicación que no suma 1 se excluye como en vivo; en Destacados se cuenta aparte.
+  - Tests: `today.fuera.test.ts` y `fuera.coherencia.test.ts`.
 - **Pendientes por periodo** (`pendientesDeResultado` en `live.ts`; `rendimiento().pendientes`).
   - Cuenta los partidos empezados y aún sin resultado, por periodo, con los mismos filtros de liga y
     fechas.
@@ -445,7 +447,7 @@ El propietario pidió seguir con lo diferido. Cada arreglo tiene antes un test q
     (`ConfianzaBadge`), a propósito.
   - **El detalle técnico en el error de NHL y UFC.** Ver «Decisiones», D.
 
-La revisión de quant-reviewer de esta tanda (el registro, «¿Acertó?», los pendientes y el texto de la cifra), en «Revisiones y su destino», diferidos.
+La revisión de quant-reviewer de esta tanda, en «Revisiones y su destino», diferidos.
 ## Revisiones y su destino
 
 ### Fase B
@@ -608,6 +610,30 @@ ni `strategy_version` cambian.
 | Bajo | `model_version` cambia en los siete deportes: sus `predict.ts` y `reliability.ts` están en `MODEL_FILES` (`versions.ts`), y la huella es del contenido. Al desplegar, cada partido próximo gana una instantánea inmutable más («nueva versión del modelo»), y la evaluación por versión empieza un grupo nuevo en n = 0 | Se acepta y se dice (CHANGELOG). La huella por contenido es a propósito («si el código del modelo cambia un byte, la huella cambia sola»): sacar de ella un cambio de texto rompería la trazabilidad de cada cifra. Los textos viven ahora en `catalogo.ts`, fuera de `MODEL_FILES`, así que retocarlos ya no cambiará la versión |
 | Bajo | El español no es idéntico byte a byte: espacios normales pasaron a duros (U+00A0) en «±25 %» (`porQue`, `supuestos`), alrededor de « – » en los marcadores, y «~5%» → «~5 %», «~-3%» → «~−3 %» en las bajas | Se acepta y se dice (CHANGELOG): es la regla de `es.ts` (D5). Nada guarda ni analiza esas frases |
 | Info | Cambios de texto buscados, ya en el CHANGELOG: plurales, coma decimal en la diferencia de Elo, «−3,8» en el h2h, «Gana» fuera del titular ajustado del béisbol, el abridor por id en vez de «null» | Nada que hacer |
+
+### Diferidos: quant-reviewer (25-nov)
+
+Sobre el registro, «¿Acertó?», los pendientes y el texto de la cifra. Corrió los siete ficheros de test
+relacionados (45/45), y `experiments/` y `data/` siguieron intactos.
+
+| Sev. | Hallazgo | Destino |
+| --- | --- | --- |
+| Medio | `/api/resultado` (el «¿Acertó?» de la ficha) también armaba el visitante del fútbol como complemento: 0,6 / 0,3 / 0,3 salía «acertó», como legado; en vivo y en «¿Acertó?» se excluye | Arreglado: lee el guardado (`fuera.coherencia.test.ts`) |
+| Bajo | Partidos, sin instantánea, inventaba el visitante: 0,45 / 0,25 / 0,40 salía 0,45 / 0,25 / 0,30, cuando la tarjeta y el banco de papel usan 0,40 | Arreglado: lee el guardado y, si no suma 1, «invalida» (mismo test) |
+| Bajo | Destacados, el mismo complemento | Arreglado: lee el guardado; si no suma 1 no entra y se cuenta aparte (`invalidas`, con su texto en la página) |
+| Bajo | Los pendientes no siguen el filtro de versión ni de cohorte, y el comentario decía que la final se congela con el resultado (se congela al empezar) | Se acepta, porque solo sobremarca «provisional». Filtrar por la versión de la publicación sería aproximar la que se puntúa. El comentario, corregido |
+| Info | La consulta de los pendientes no tenía un test contra la base | Añadido: empezados sin resultado sí; futuros, publicados tarde y un empate resuelto, no |
+| Info | El favorito de «Hoy» con el visitante guardado no tenía test | Añadido |
+
+Lo que comprobó y está bien:
+- **El registro.** Ninguno de los ~40 usos fuera de los tests pasa una ruta, ninguno se usa como
+  callback, y `ROOT` es fijo.
+- **El COALESCE del visitante.** Por columna, como en `live.ts`, la final del registro, `publicada.ts`
+  y el banco de papel. `prob_draw` y `prob_away` son NOT NULL, así que el NaN no cambia ningún recuento.
+- **El complemento de los pendientes**, deporte a deporte: un empate o un NC de la UFC están resueltos,
+  no pendientes.
+- **Cada afirmación del texto de la cifra** con su línea. «Se puntúa» describe el grupo de la final;
+  sin final se puntúa la publicación como legado.
 
 ### Pasada final de ui-tester (24-nov, sobre `941ad9c`)
 

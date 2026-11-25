@@ -1794,6 +1794,7 @@ export const es = {
   'tp.seguimiento': 'Seguimiento',
   'tp.noJuega': 'Lo que sigues ({lista}) no juega en esta ventana.',
   'tp.sinPrediccionPie': '{n} {n|partido|partidos} aún sin predicción registrada. ',
+  'tp.invalidasPie': '{n} {n|partido|partidos} con una estimación ilegible (no suma 1): no {n|entra|entran}. ',
   'tp.demoPie': '{n} de demostración no se incluyen.',
   'tp.miSeleccion': 'Mi selección',
   'tp.comoLeer': 'Cómo leer la lista',
