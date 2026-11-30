@@ -493,6 +493,11 @@ El propietario aprobó empujar la tanda de diferidos y seguir con las propuestas
   - Encontró un desborde real a 320 px: la fila de insignias de las tarjetas no se partía (el béisbol,
     con tres insignias, empujaba la página). Arreglado en las cinco tarjetas que la tienen.
   - Las cifras de las fichas no se comprueban aquí: eso lo hacen los tests del servidor.
+  - Abriendo lo plegado encontró cuatro frases del servidor en español en la web en inglés (la nota del
+    post-proceso, el aviso de calendario, los mercados poco líquidos y el «empate» de la NFL) y un
+    desborde en inglés a 320 px. Todo arreglado. Las dos frases del servidor llevan ahora código; la
+    nota medida del post-proceso pierde sus cifras en la ficha, y la API las conserva en `note`.
+  - El panel «¿Me puedo fiar?» sigue en español: es la propuesta 3.
 
 ## Revisiones y su destino
 

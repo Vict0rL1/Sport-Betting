@@ -151,8 +151,8 @@ export interface FbNews {
     away: { unexpectedlyOut: { id: string; name: string }[]; matched: number; confirmedAt: string } | null;
   };
   rotation: {
-    home: { recentMatches: number; daysRest: number | null; risk: number; reason: string } | null;
-    away: { recentMatches: number; daysRest: number | null; risk: number; reason: string } | null;
+    home: { recentMatches: number; daysRest: number | null; risk: number; reason: string; explicacion?: Explicacion } | null;
+    away: { recentMatches: number; daysRest: number | null; risk: number; reason: string; explicacion?: Explicacion } | null;
   };
   timing: FbNewsTiming[];
 }
@@ -190,6 +190,8 @@ export interface FbPostprocess {
   /** Discrepancia con el mercado, en nats. */
   disagreement: number | null;
   note?: string;
+  /** El mismo porqué, como código: se escribe en tu idioma. */
+  nota?: Explicacion;
 }
 
 export interface FbPrediction {

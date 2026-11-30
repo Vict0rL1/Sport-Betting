@@ -379,7 +379,11 @@
    "calibrator": "platt",
    "weight": null,
    "disagreement": null,
-   "note": "sin cuotas históricas suficientes (0 en entrenamiento, 0 en validación; el registro de predicciones aporta 0). La mezcla queda APAGADA: el peso se ajusta por backtest o no se pone."
+   "note": "sin cuotas históricas suficientes (0 en entrenamiento, 0 en validación; el registro de predicciones aporta 0). La mezcla queda APAGADA: el peso se ajusta por backtest o no se pone.",
+   "nota": {
+    "codigo": "postproceso.nota.sinCuotasHistoricas",
+    "params": {}
+   }
   },
   "thin": {
    "halves": {
@@ -1363,13 +1367,47 @@
      "recentMatches": 2,
      "daysRest": 1,
      "risk": 0.58,
-     "reason": "2 partidos en 10 días y solo 1 de descanso: es probable que rote."
+     "reason": "2 partidos en 10 días y solo 1 de descanso: es probable que rote.",
+     "explicacion": {
+      "codigo": "futbol.rotacion.sinDescanso",
+      "params": {
+       "n": {
+        "t": "int",
+        "v": 2
+       },
+       "dias": {
+        "t": "int",
+        "v": 10
+       },
+       "descanso": {
+        "t": "int",
+        "v": 1
+       }
+      }
+     }
     },
     "away": {
      "recentMatches": 2,
      "daysRest": 1,
      "risk": 0.58,
-     "reason": "2 partidos en 10 días y solo 1 de descanso: es probable que rote."
+     "reason": "2 partidos en 10 días y solo 1 de descanso: es probable que rote.",
+     "explicacion": {
+      "codigo": "futbol.rotacion.sinDescanso",
+      "params": {
+       "n": {
+        "t": "int",
+        "v": 2
+       },
+       "dias": {
+        "t": "int",
+        "v": 10
+       },
+       "descanso": {
+        "t": "int",
+        "v": 1
+       }
+      }
+     }
     }
    },
    "timing": []

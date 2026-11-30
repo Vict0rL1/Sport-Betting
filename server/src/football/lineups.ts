@@ -28,6 +28,7 @@
 // que este proyecto ya midió y descartó.
 
 import { getDb } from '../db.ts';
+import { explica, int, sinTexto, type Explicacion } from '../explicaciones/index.ts';
 import { getSquad, type SquadPlayer } from './players.ts';
 import type { LeagueId } from './types.ts';
 
@@ -135,6 +136,8 @@ export interface RotationRisk {
   /** 0..1. Cuánta más incertidumbre hay sobre quién sale de inicio. */
   risk: number;
   reason: string;
+  /** La misma frase, como código (explicaciones/): la web la escribe en su idioma. */
+  explicacion: Explicacion;
 }
 
 const WINDOW_DAYS = 10;
@@ -192,12 +195,12 @@ export function rotationRisk(
   if (daysRest != null && daysRest <= 3) risk += 0.25;
   risk = Math.min(1, Math.round(risk * 100) / 100);
 
-  const reason =
+  const e =
     recentMatches <= 1
-      ? 'Semana limpia: un partido o menos en los últimos diez días.'
+      ? explica('futbol.rotacion.limpia')
       : daysRest != null && daysRest <= 3
-        ? `${recentMatches} partidos en ${windowDays} días y solo ${daysRest} de descanso: es probable que rote.`
-        : `${recentMatches} partidos en ${windowDays} días.`;
+        ? explica('futbol.rotacion.sinDescanso', { n: int(recentMatches), dias: int(windowDays), descanso: int(daysRest) })
+        : explica('futbol.rotacion.cargada', { n: int(recentMatches), dias: int(windowDays) });
 
-  return { recentMatches, daysRest, risk, reason };
+  return { recentMatches, daysRest, risk, reason: e.texto, explicacion: sinTexto(e) };
 }

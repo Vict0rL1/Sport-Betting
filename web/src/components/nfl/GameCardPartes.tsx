@@ -213,7 +213,7 @@ export function Detail({ prediction, clima }: { prediction: NflPrediction; clima
           {bands.map((b) => (
             <BarRow
               key={b.label}
-              label={b.label.replace('local por ', '+').replace('visitante por ', '−')}
+              label={b.from === 0 && b.to === 0 ? t('nflc.margenEmpate') : b.label.replace('local por ', '+').replace('visitante por ', '−')}
               value={b.probability}
               max={maxBand}
               color={

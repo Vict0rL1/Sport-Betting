@@ -20,6 +20,26 @@ cambian.
   inglés: la fila de insignias de la tarjeta («abridores estimados», «bullpen cargado», «partido demo»)
   no se partía ni se encogía. Las tarjetas de fútbol, baloncesto, béisbol, NFL y NHL tenían la misma
   fila; en las cinco ahora se parte en líneas y se alinea a la derecha. El test fallaba antes del arreglo.
+- **Segunda pasada: lo plegado.** El test abre ahora lo plegado de la tarjeta («¿Por qué?», el detalle)
+  y busca más palabras del español. Encontró, cada cosa con el test fallando antes del arreglo:
+  - **Español en la web en inglés**, cuatro frases que escribía el servidor:
+    - la nota del post-proceso del fútbol y la NFL («sin precio para este partido», «sin cuotas
+      históricas suficientes…»). Lleva ahora un código (`postprocess.applied.nota`). La nota medida
+      tiene cifras dentro del texto; el código dice lo mismo sin ellas, y la API sigue dando la nota
+      con sus cifras en `note`. En español la ficha dice ahora «sin cuotas históricas suficientes para
+      ajustar el peso de la mezcla, así que queda apagada».
+    - El aviso de calendario del fútbol («2 partidos en 10 días y solo 1 de descanso…»): con código
+      (`rotation.explicacion`), la misma frase en español.
+    - Los nombres de los mercados poco líquidos del fútbol: la web los escribe por su clave.
+    - «empate» en el reparto del margen de la NFL.
+  - **Un desborde a 320 px en inglés**: la tabla de señales del detalle del baloncesto y del tenis no
+    dejaba encoger la columna de la etiqueta. Ahora se parte.
+  - Queda fuera el panel «¿Me puedo fiar?»: su texto es del motor de confianza (propuesta 3). El test lo
+    excluye por ahora (`data-panel="confianza"`).
+  - Test del servidor: `football/notasCodigo.test.ts`. Las probabilidades no cambian: 2.000 predicciones
+    de los siete deportes dan las mismas cifras y frases, y solo añaden `nota`.
+  - `postprocess/apply.ts` está en la huella del fútbol y la NFL. Su `model_version` ya cambiaba con
+    este PR, así que al desplegar sigue siendo un solo cambio.
 
 ## Propuesta 5 del 30-nov: «¿Acertó?» y «Hoy» ya no escriben al leer (2026-11-30)
 

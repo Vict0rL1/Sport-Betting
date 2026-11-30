@@ -22,6 +22,7 @@ import type {
 import { Panel, SectionTitle } from '../ui';
 import { conNodos, useI18n, type Clave } from '../../i18n';
 import { pct as pctF, num as numF } from '../../lib/formato';
+import { escribir } from '../../lib/explicacion';
 
 const KIND_LABEL: Record<string, Clave> = {
   lesion: 'np.kind.lesion',
@@ -148,7 +149,7 @@ export default function NewsPanel({
 }: {
   prediction: FbPrediction;
 }): React.ReactElement | null {
-  const { t } = useI18n();
+  const { t, idioma } = useI18n();
   const n = prediction.news;
   if (!n) return null;
   const anything =
@@ -229,7 +230,7 @@ export default function NewsPanel({
           ].map(([name, r]) =>
             r && typeof r === 'object' && r.risk > 0.3 ? (
               <p key={name as string} className="text-[12px] leading-relaxed text-(--ink-soft)">
-                <span className="text-(--ink-body)">{name as string}</span>: {r.reason}
+                <span className="text-(--ink-body)">{name as string}</span>: {escribir(t, idioma, r.explicacion, r.reason)}
               </p>
             ) : null,
           )}

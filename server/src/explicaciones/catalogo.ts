@@ -308,6 +308,14 @@ export const EXPLICACIONES = {
   'queSi.porQue.edad': 'peso estable en cada ajuste anual desde 2007 (−0,56 a −0,68 por década): ±25 %',
   'queSi.porQue.alcance': 'peso pequeño y sin medir por separado: ±50 %',
   'queSi.porQue.experiencia': 'su peso bajó de 0,43 a 0,13 entre 2007 y 2025: ±50 %',
+  // --- Fútbol: el calendario cargado (football/lineups.ts) y la nota del post-proceso (postprocess/apply.ts) ---
+  'futbol.rotacion.limpia': 'Semana limpia: un partido o menos en los últimos diez días.',
+  'futbol.rotacion.sinDescanso': '{n} partidos en {dias} días y solo {descanso} de descanso: es probable que rote.',
+  'futbol.rotacion.cargada': '{n} partidos en {dias} días.',
+  'postproceso.nota.sinParametros': 'sin parámetros ajustados: corre `npm run study:postprocess`',
+  'postproceso.nota.sinPrecio': 'sin precio para este partido',
+  'postproceso.nota.sinCuotasHistoricas': 'sin cuotas históricas suficientes para ajustar el peso de la mezcla, así que queda apagada',
+  'postproceso.nota.sinPeso': 'sin peso ajustado para este deporte',
 } as const satisfies Record<string, string>;
 
 export type CodigoExplicacion = keyof typeof EXPLICACIONES;

@@ -137,8 +137,8 @@ export default function GameDetail({ prediction }: { prediction: BbPrediction })
       </div>
 
       {/* Numbers table */}
-      <div className="grid grid-cols-[1fr_auto_auto] gap-2">
-        <div className="text-(--ink-soft)">{t('det.senal')}</div>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-2">
+        <div className="break-words text-(--ink-soft)">{t('det.senal')}</div>
         <div className="w-24 text-right font-semibold" style={{ color: AWAY_COLOR }}>
           {away.name}
           <span className="ml-1 text-[14px] font-normal text-(--ink-muted)">#{away.eloRank}</span>
@@ -149,8 +149,8 @@ export default function GameDetail({ prediction }: { prediction: BbPrediction })
         </div>
       </div>
       {rows.map((r) => (
-        <div key={r.label} className="-my-2 grid grid-cols-[1fr_auto_auto] gap-2">
-          <div className="text-(--ink-soft)">{r.label}</div>
+        <div key={r.label} className="-my-2 grid grid-cols-[minmax(0,1fr)_auto_auto] gap-2">
+          <div className="break-words text-(--ink-soft)">{r.label}</div>
           <div className="w-24 text-right tabular-nums">{typeof r.away === 'number' ? cifra(r.away) : r.away}</div>
           <div className="w-24 text-right tabular-nums">{typeof r.home === 'number' ? cifra(r.home) : r.home}</div>
         </div>
@@ -188,7 +188,7 @@ export default function GameDetail({ prediction }: { prediction: BbPrediction })
         <div className="mb-2 text-[14px] uppercase tracking-wide text-(--ink-muted)">
           {t('bkd.anotacion')}
         </div>
-        <div className="grid grid-cols-[1fr_auto_auto] gap-2 text-[14px]">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-2 text-[14px]">
           <div />
           <div className="w-20 text-right" style={{ color: AWAY_COLOR }}>
             {away.abbreviation ?? away.name}

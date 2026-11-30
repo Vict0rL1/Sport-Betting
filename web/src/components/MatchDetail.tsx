@@ -95,8 +95,8 @@ export default function MatchDetail({ prediction }: { prediction: Prediction }) 
       </div>
 
       {/* Player headers with rank */}
-      <div className="grid grid-cols-[1fr_auto_auto] gap-2">
-        <div className="text-(--ink-soft)">{t('det.senal')}</div>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-2">
+        <div className="break-words text-(--ink-soft)">{t('det.senal')}</div>
         <div className="w-24 text-right font-semibold" style={{ color: P1_COLOR }}>
           {players.p1.name}
           <span className="ml-1 text-[14px] font-normal text-(--ink-muted)">#{prediction.ranks.p1}</span>
@@ -107,8 +107,8 @@ export default function MatchDetail({ prediction }: { prediction: Prediction }) 
         </div>
       </div>
       {rows.map((r) => (
-        <div key={r.label} className="grid grid-cols-[1fr_auto_auto] gap-2 -my-2">
-          <div className="text-(--ink-soft)">{r.label}</div>
+        <div key={r.label} className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-2 -my-2">
+          <div className="break-words text-(--ink-soft)">{r.label}</div>
           <div className="w-24 text-right tabular-nums">{typeof r.p1 === 'number' ? cifra(r.p1) : r.p1}</div>
           <div className="w-24 text-right tabular-nums">{typeof r.p2 === 'number' ? cifra(r.p2) : r.p2}</div>
         </div>

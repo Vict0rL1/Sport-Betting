@@ -31,6 +31,27 @@ const DEPTH_STYLE: Record<string, string> = {
   'muy-fino': 'text-rose-300/90',
 };
 
+/** El nombre de cada mercado en tu idioma, por su clave (markets/liquidity.ts); una clave nueva enseña el nombre del servidor. */
+const MERCADO: Record<string, Clave> = {
+  '1x2': 'tm.m.1x2',
+  'doble-oportunidad': 'tm.m.dobleOportunidad',
+  'total-goles': 'tm.m.totalGoles',
+  'ambos-marcan': 'tm.m.ambosMarcan',
+  'handicap': 'tm.m.handicap',
+  'marcador-exacto': 'tm.m.marcadorExacto',
+  'descanso-1x2': 'tm.m.descanso1x2',
+  'descanso-total': 'tm.m.descansoTotal',
+  'gana-una-mitad': 'tm.m.ganaUnaMitad',
+  'descanso-final': 'tm.m.descansoFinal',
+  'corners': 'tm.m.corners',
+  'tarjetas': 'tm.m.tarjetas',
+  'prop-goleador': 'tm.m.propGoleador',
+  'prop-asistencia': 'tm.m.propAsistencia',
+  'prop-gol-o-asistencia': 'tm.m.propGolOAsistencia',
+  'prop-tarjeta': 'tm.m.propTarjeta',
+  'prop-2-goles': 'tm.m.prop2Goles',
+};
+
 const DEPTH_LABEL: Record<string, Clave> = {
   profundo: 'tm.muchas',
   medio: 'tm.bastantes',
@@ -235,7 +256,7 @@ export default function ThinMarkets({
         <div className="flex flex-wrap gap-x-4 gap-y-0.5">
           {liquidity.map((l) => (
             <span key={l.key} className="text-[12px] text-(--ink-soft)">
-              {l.label}{' '}
+              {MERCADO[l.key] ? t(MERCADO[l.key]) : l.label}{' '}
               <span className={DEPTH_STYLE[l.depth] ?? 'text-(--ink-soft)'}>
                 {DEPTH_LABEL[l.depth] ? t(DEPTH_LABEL[l.depth]) : undefined}
               </span>{' '}
