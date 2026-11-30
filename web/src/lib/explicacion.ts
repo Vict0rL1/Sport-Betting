@@ -92,7 +92,7 @@ export function escribir(t: Traducir, idioma: Idioma, e: Explicacion | null | un
 }
 
 /** Una lista de explicaciones junto a sus frases: por posición, con la frase si falta el código. */
-export function escribirTodas(t: Traducir, idioma: Idioma, es: readonly Explicacion[] | null | undefined, respaldo: readonly string[]): string[] {
+export function escribirTodas(t: Traducir, idioma: Idioma, es: readonly (Explicacion | null)[] | null | undefined, respaldo: readonly string[]): string[] {
   if (!es || es.length !== respaldo.length) return [...respaldo];
   return respaldo.map((r, i) => escribir(t, idioma, es[i], r));
 }

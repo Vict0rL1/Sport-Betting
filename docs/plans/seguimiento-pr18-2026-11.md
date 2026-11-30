@@ -481,6 +481,14 @@ El propietario aprobó empujar la tanda de diferidos y seguir con las propuestas
     - bajo, latente: la UFC reconstruía con pesos que incluían la propia pelea; ahora usa el
       walk-forward, como el backtest;
     - info: la NCAAF queda bajo el holdout de la NFL, anotado en el código.
+- **3. El motor de confianza en tu idioma**, por partes:
+  - **Primera (hecha):** razones, lo que haría falta, recortes, señales y criterio, con código. La frase
+    en español no cambia (se guarda y por ella se reconocen las familias).
+  - **Segunda:** fuera de distribución, componentes, calidad de datos y del mercado, régimen, deriva y
+    escenarios. Cuando esté, el test de las fichas deja de excluir el panel.
+  - **Tercera:** guardar los códigos con cada evaluación nueva (migración y data-guardian) y reconocer
+    las familias por código, con el texto para las filas de antes. Revisión de quant-reviewer: es el
+    camino que decide si se apuesta.
 - **4. Las frases de la tarjeta, fuera de la huella** (`<deporte>/explicar.ts`).
   - El resumen de los siete deportes sale de `predict.ts`; la fiabilidad, sus motivos, los factores y
     la lectura se quedan: deciden o resumen lo que el modelo decidió.

@@ -50,14 +50,17 @@ export interface EvaluacionConfianza {
   };
   ood: { grave: boolean; texto: string }[];
   regimen: { etiqueta: string; nota: string | null };
-  confianza: { nivel: 'ALTA' | 'MEDIA' | 'BAJA'; porQue: { ok: boolean; texto: string }[]; criterio: string };
+  confianza: { nivel: 'ALTA' | 'MEDIA' | 'BAJA'; porQue: { ok: boolean; texto: string; explicacion?: Explicacion | null }[]; criterio: string; criterioExplicacion?: Explicacion };
   decision: {
     decision: 'BET' | 'NO BET' | 'SIN MERCADO';
     seleccion: { indice: number; nombre: string; p: number; cuota: number; edge: number } | null;
     razones: string[];
+    /** Las mismas razones como códigos (propuesta 3 del 30-nov); ausentes en servidores de antes. */
+    razonesExplicadas?: (Explicacion | null)[];
     factorStake: number;
-    recortes: { texto: string; factor: number }[];
+    recortes: { texto: string; factor: number; explicacion?: Explicacion }[];
     contrafactual: string[];
+    contrafactualExplicado?: (Explicacion | null)[];
     desaparece: number | null;
   };
   deriva: string;

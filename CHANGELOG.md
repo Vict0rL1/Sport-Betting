@@ -4,6 +4,29 @@ Por fases de la hoja de ruta (ver `docs/plans/`). Cada fase termina con doctor, 
 `verify:data`, typecheck, lint y build en verde; las cifras de antes y después van aquí cuando
 cambian.
 
+## Propuesta 3 del 30-nov, primera parte: las razones del motor de confianza, en tu idioma (2026-11-30)
+
+- **Antes.** El panel «¿Me puedo fiar?» de cada tarjeta escribía en español también en inglés: por qué
+  apostar o no, lo que haría falta, los recortes del importe, las señales de la confianza y su criterio.
+- **Ahora** cada una de esas frases sale del catálogo de explicaciones con su código (58 códigos nuevos),
+  y la web las escribe en tu idioma. Una pieza sin código sale con la frase del servidor.
+- **La frase en español es la misma, byte a byte:** es la que se guarda en `prediction_assessments`
+  (inmutable) y por la que se reconocen las familias de motivo. Con los dos árboles, las 161 decisiones
+  del arnés dan las mismas decisiones, importes y frases; solo se añaden los códigos.
+- **Lo que queda para la segunda parte**, con su frase en español dentro de la traducida:
+  - el texto de fuera de distribución;
+  - los nombres de los componentes;
+  - los avisos de calidad de datos y del mercado;
+  - el régimen, la deriva y los escenarios de la sensibilidad.
+
+  Por eso el test de las fichas aún deja fuera el panel.
+- Tests:
+  - `web/src/i18n/confianza.test.ts`: 20 salidas reales del motor; en español, la frase guardada; en
+    inglés, sin español fuera de esos trozos;
+  - el catálogo comprueba los 58 códigos en los dos idiomas;
+  - `trust/mutantes.test.ts` reconoce las ayudas nuevas (`razon(…)`, `recorte(…)`), y cada mutante de
+    `decidir` sigue cayendo.
+
 ## Propuesta 7 del 30-nov, segunda parte: la hora del partido en las apuestas (migración v33) (2026-11-30)
 
 - **Antes.** Una apuesta personal sin enlace a una instantánea no sabía el día de su partido, y lo

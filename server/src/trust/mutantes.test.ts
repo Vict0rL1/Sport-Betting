@@ -134,7 +134,8 @@ function mutantesDeCodigo(fuente: string): { descripcion: string; codigo: string
   lineas.forEach((l, i) => {
     const t = l.trim();
     // Solo las condiciones de las reglas: la parte entre «if (» y el final de la condición.
-    const m = /^(\s*)if \((.*)\)( \{| razones\.push| recortes\.push| for| return)/.exec(l) ?? /^(\s*)if \((.*)\)\s*$/.exec(l);
+    // `razon(…)` y `recorte(…)`: desde la propuesta 3 del 30-nov cada regla escribe por su ayuda (la frase y su código).
+    const m = /^(\s*)if \((.*)\)( \{| razones\.push| recortes\.push| razon\(| recorte\(| for| return)/.exec(l) ?? /^(\s*)if \((.*)\)\s*$/.exec(l);
     if (m) {
       const cond = m[2];
       for (const [re, por, que] of OPS) {
@@ -146,8 +147,8 @@ function mutantesDeCodigo(fuente: string): { descripcion: string; codigo: string
     }
     if (/\.filter\(\(x\) => x\.grave\)/.test(t)) con(i, l.replace('(x) => x.grave', '(x) => !x.grave'), 'niega grave');
     if (/\.some\(\(o\) => !o\.grave\)/.test(t)) con(i, l.replace('(o) => !o.grave', '(o) => o.grave'), 'niega leve');
-    if (/^(if \(.*\) )?razones\.push\(/.test(t)) con(i, l.replace(/razones\.push\(/, 'void (').replace(/^(\s*)if \(.*?\) void/, '$1void'), 'quita la regla');
-    if (/recortes\.push\(/.test(t)) con(i, l.replace(/recortes\.push\(/, 'void ('), 'quita el recorte');
+    if (/^(if \(.*\) )?(razones\.push|razon)\(/.test(t)) con(i, l.replace(/(razones\.push|\brazon)\(/, 'void (').replace(/^(\s*)if \(.*?\) void/, '$1void'), 'quita la regla');
+    if (/recortes\.push\(|\brecorte\(/.test(t)) con(i, l.replace(/recortes\.push\(|\brecorte\(/, 'void ('), 'quita el recorte');
   });
   return out;
 }

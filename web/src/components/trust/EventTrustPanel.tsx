@@ -13,7 +13,7 @@ import { ConfianzaBadge } from './ConfianzaBadge';
 import { codigo, useI18n } from '../../i18n';
 import { cifra, pct as pctF, num as numF } from '../../lib/formato';
 import { formatearInstante } from '../../lib/zona';
-import { escribir } from '../../lib/explicacion';
+import { escribir, escribirTodas } from '../../lib/explicacion';
 
 const pct = (p: number) => `${pctF(p, 1)}`;
 const pp = (x: number) => `${x >= 0 ? '+' : '−'}${numF(Math.abs(x), 1)} pp`;
@@ -182,6 +182,10 @@ export default function EventTrustPanel({ confianza, prePartido }: { confianza?:
   if (!confianza) return null;
   const c = confianza;
   const top = c.probs.indexOf(Math.max(...c.probs));
+  // Propuesta 3 del 30-nov: las razones y lo que haría falta, en tu idioma; con la frase del servidor si
+  // no traen código (servidores de antes, o una pieza que aún no lo tiene).
+  const razones = escribirTodas(t, idioma, c.decision.razonesExplicadas, c.decision.razones);
+  const contrafactual = escribirTodas(t, idioma, c.decision.contrafactualExplicado, c.decision.contrafactual);
   return (
     <div data-panel="confianza" className="mt-2 rounded-lg border border-(--line) bg-(--tint) px-3 py-2">
       <button onClick={() => setOpen((o) => !o)} className="toque flex w-full [--toque-y:4px] items-center justify-between gap-2 text-left" aria-expanded={open}>
@@ -207,25 +211,25 @@ export default function EventTrustPanel({ confianza, prePartido }: { confianza?:
             {c.decision.decision === 'NO BET' && (
               <>
                 <p style={{ color: LOSS_TEXT }}>{t('fiarse.noBetRazones')}</p>
-                <ul className="text-(--ink-soft)">{c.decision.razones.map((r) => <li key={r}>– {r}</li>)}</ul>
-                <p className="mt-1 text-(--ink-soft)">{t('fiarse.haceFalta', { cosas: c.decision.contrafactual.join('; ') })}</p>
+                <ul className="text-(--ink-soft)">{razones.map((r) => <li key={r}>– {r}</li>)}</ul>
+                <p className="mt-1 text-(--ink-soft)">{t('fiarse.haceFalta', { cosas: contrafactual.join('; ') })}</p>
               </>
             )}
             {c.decision.decision === 'BET' && (
               <>
-                {c.decision.razones.length > 0 && <ul className="text-(--ink-soft)">{c.decision.razones.map((r) => <li key={r}>– {r}</li>)}</ul>}
-                <p className="text-(--ink-soft)">{t('fiarse.dejaDeCumplir', { cosas: c.decision.contrafactual.join(t('fiarse.o')) })}</p>
+                {razones.length > 0 && <ul className="text-(--ink-soft)">{razones.map((r) => <li key={r}>– {r}</li>)}</ul>}
+                <p className="text-(--ink-soft)">{t('fiarse.dejaDeCumplir', { cosas: contrafactual.join(t('fiarse.o')) })}</p>
               </>
             )}
-            {c.decision.decision === 'SIN MERCADO' && <p className="text-(--ink-soft)">{c.decision.razones.join(' · ')}</p>}
+            {c.decision.decision === 'SIN MERCADO' && <p className="text-(--ink-soft)">{razones.join(' · ')}</p>}
           </div>
 
           <div className="mt-2">
             <Fila titulo={t('fiarse.confianza')} valor={<Etiqueta texto={c.confianza.nivel} />}>
               {c.confianza.porQue.map((s) => (
-                <p key={s.texto}><StatusMark estado={s.ok ? 'ok' : 'aviso'} color={s.ok ? PROFIT_COLOR : AMBAR} />{s.texto}</p>
+                <p key={s.texto}><StatusMark estado={s.ok ? 'ok' : 'aviso'} color={s.ok ? PROFIT_COLOR : AMBAR} />{escribir(t, idioma, s.explicacion, s.texto)}</p>
               ))}
-              <p className="text-(--ink-faint)">{c.confianza.criterio}</p>
+              <p className="text-(--ink-faint)">{escribir(t, idioma, c.confianza.criterioExplicacion, c.confianza.criterio)}</p>
             </Fila>
             <Fila titulo={t('fiarse.calidadDatos')} valor={`${c.calidadDatos.puntuacion} / 100`}>
               {c.calidadDatos.items.map((i) => (
