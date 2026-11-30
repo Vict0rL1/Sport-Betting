@@ -167,7 +167,8 @@ const porMotivo = (xs: readonly { motivo: string }[]): Record<string, number> =>
 // ---------------------------------------------------------------------------------------------------
 
 export type NivelCubeta = 'sin-muestra' | 'orientativa' | 'suficiente';
-export type Veredicto = 'insuficiente' | 'descalibrado' | 'sin-evidencia';
+/** `sin-prueba`: un panel que solo describe (el del favorito): no hace pruebas ni da veredicto. */
+export type Veredicto = 'insuficiente' | 'descalibrado' | 'sin-evidencia' | 'sin-prueba';
 
 export interface Cubeta {
   desde: number;
@@ -271,11 +272,13 @@ export interface Calibracion {
   paneles: Panel[];
   /**
    * El favorito (propuesta 7 del 30-nov): cada partido una vez, x = la probabilidad más alta, y = si
-   * ganó ese resultado. Un empate exacto en lo más alto no tiene favorito y se cuenta en `empates`. Es
-   * otra pregunta que los paneles por resultado, con su propia familia de dos pruebas (z binario). null
-   * con la zona mal escrita.
+   * ganó ese resultado. Un empate exacto en lo más alto no tiene favorito y se cuenta en `empates`.
+   * Solo DESCRIBE: sin pruebas ni veredicto (revisión de quant-reviewer: con su propia familia de pruebas
+   * subía la probabilidad de que la página dijera «descalibrado» por azar, del 3,7 % al 7,6 % en el
+   * fútbol, y en los binarios su Spiegelhalter es el mismo número que el del local). null con la zona
+   * mal escrita.
    */
-  favorito: (Panel & { empates: number; zCritico: number }) | null;
+  favorito: (Panel & { empates: number }) | null;
   /** `zona-invalida`: APP_TIMEZONE no es una zona válida y se pidieron fechas (que dependen de ella). */
   motivo: 'zona-invalida' | null;
 }
@@ -313,7 +316,8 @@ export function calibracion(sport: SportId, filtros: Filtros = {}, fuente?: Para
     }
     obsFavorito.push({ x: max, y: r.y === arriba[0] ? 1 : 0 });
   }
-  const favorito = { ...panel('favorito', obsFavorito, Z_CRITICO.binario), empates, zCritico: Z_CRITICO.binario };
+  const pf = panel('favorito', obsFavorito, Z_CRITICO.binario);
+  const favorito = { ...pf, conjunto: { ...pf.conjunto, citlZ: null, spiegelhalterZ: null, veredicto: 'sin-prueba' as const }, empates };
   return {
     ...base,
     partidos: deCohorte.length,

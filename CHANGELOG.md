@@ -4,6 +4,57 @@ Por fases de la hoja de ruta (ver `docs/plans/`). Cada fase termina con doctor, 
 `verify:data`, typecheck, lint y build en verde; las cifras de antes y después van aquí cuando
 cambian.
 
+## Propuesta 7 del 30-nov, segunda parte: la hora del partido en las apuestas (migración v33) (2026-11-30)
+
+- **Antes.** Una apuesta personal sin enlace a una instantánea no sabía el día de su partido, y lo
+  pendiente contaba en el tope de pérdida de cada día (estricto, y correcto).
+- **Ahora** cada apuesta puede llevar la hora de su partido (`bets.commence_time`, migración v33,
+  aditiva; las de antes quedan sin hora, sin suponerles ninguna):
+  - el formulario la pide opcional, en la zona elegida, y la rellena sola desde la ficha del partido o al
+    elegir uno de la lista;
+  - la lista de Mis apuestas la enseña;
+  - el CSV la exporta y la importa; la vista previa de la importación la enseña.
+- **Exposición por día:** lo pendiente con hora cuenta en el día de su partido. La hora apuntada en la
+  apuesta manda sobre la de la instantánea enlazada (un aplazamiento se corrige en la apuesta). Sin hora
+  ni enlace, «día desconocido», como antes.
+- **Solo un instante con zona.** Una hora sin zona no se adivina, y una fecha que no existe (30 de
+  febrero) se rechaza en vez de correrse al 2 de marzo.
+- **Revisado por data-guardian:**
+  - la migración es aditiva e idempotente en las dos disposiciones (una base y libro mayor aparte);
+  - restaurar una copia anterior y volver atrás de versión funcionan;
+  - el CSV va y vuelve igual.
+
+  Arreglado lo que encontró, con su test:
+  - medio: las fechas imposibles se corrían de día. Lo arrastraba también el `settled_at` del CSV, desde
+    antes; arreglado igual;
+  - bajo: al editar, la hora se reenviaba rehecha desde el minuto local (perdía segundos y, en el cambio
+    de hora de otoño, podía caer en la otra 02:30). Ahora solo viaja si cambia;
+  - bajo: test de la migración sobre un libro mayor en v32 (`db/v33.test.ts`);
+  - bajo: la instantánea mandaba sobre una hora corregida;
+  - la vista previa del CSV la enseña.
+- Tests: `bets/horaPartido.test.ts`, `db/v33.test.ts`, `web/src/lib/horaLocal.test.ts` (horario de
+  verano, la hora que no existe) y uno de navegador.
+
+## Propuesta 7: lo que encontró quant-reviewer en el panel del favorito y en la huella (2026-11-30)
+
+- **Medio:** con su propia familia de dos pruebas, el panel del favorito subía la probabilidad de que la
+  página dijera «descalibrado» por puro azar: del 3,7 % al 7,6 % en el fútbol. En los binarios, además,
+  su Spiegelhalter es el mismo número que el del local. Ahora **solo describe**: cubetas con su intervalo,
+  lo dicho y lo pasado, sin pruebas ni veredicto. La definición (`calibracion-partido-v1`) y los umbrales
+  de los paneles de siempre no cambian.
+- **Bajo:** el texto prometía más de lo que mide. Ahora dice «sirve para mirar si…», «si pasó» (el
+  favorito puede ser el empate) y que es la estimación congelada más alta, no el favorito de la casa ni
+  siempre la cifra de la tarjeta.
+- **Bajo, en el test de la huella:**
+  - la infraestructura (base de datos, esquemas, ingestas) solo se acepta si llega por `db.ts`;
+  - se leen los imports con comillas simples y dobles;
+  - un import dinámico relativo hace fallar el test;
+  - la regla de `explicar.ts` vale para todos los ficheros de la huella.
+- Comprobado por quant-reviewer: elegir el favorito por la probabilidad más alta no sesga nada (en
+  20.000 simulaciones bien calibradas, el panel rechaza el 3,7 % y el 4,7 %), y la lista de excepciones
+  de la huella no deja fuera nada que mueva una cifra.
+- Anotado, sin tocar: la NFL corta la ventaja con `>` y el resto con `≥`; es de antes.
+
 ## Propuesta 7 del 30-nov: el panel del favorito y tres decisiones de las tarjetas (2026-11-30)
 
 - **El panel del favorito** (Confianza, «Calibración por partido»): cada partido una vez, la

@@ -16,7 +16,7 @@ import { HOME_COLOR, PROFIT_TEXT } from '../../lib/theme';
 import { Payout, ModeTab, Field, inputClass, selectClass, todayLocal } from './BetFormPartes';
 import { conNodos, existeClave, localeDe, useI18n, type Clave } from '../../i18n';
 import { num as numF, porCiento } from '../../lib/formato';
-import { formatearInstante } from '../../lib/zona';
+import { formatearInstante, horaLocalDe, instanteDeHoraLocal, leerZona } from '../../lib/zona';
 
 const MARKETS = ['moneyline', 'spread', 'total', 'btts', 'score', 'other'];
 const SPORTS = ['football', 'basketball', 'baseball', 'nfl', 'nhl', 'ufc', 'tennis', 'other'];
@@ -80,6 +80,8 @@ export default function BetForm({
     odds: editing ? String(editing.odds) : b('odds'),
     stake: editing ? String(editing.stake) : '',
     placed_on: editing?.placed_on ?? (b('placed_on') || todayLocal()),
+    // La hora del partido en la zona elegida (propuesta 7 del 30-nov); vacía = no se sabe.
+    commence_time: horaLocalDe(editing?.commence_time ?? (b('commence_time') || null)),
     notes: editing?.notes ?? b('notes'),
     // La moneda de la apuesta (D8): la de la apuesta que se edita (vacía si es antigua y no la
     // tiene), o la última que se usó en este navegador, o EUR.
@@ -144,7 +146,16 @@ export default function BetForm({
       tags: tags.split(',').map((t) => t.trim()).filter(Boolean),
       currency: form.currency || null,
       snapshot_id: enlace?.id ?? null,
+      // Escrita a mano manda; si no, la del partido elegido de la lista; si no, ninguna.
+      commence_time: form.commence_time ? instanteDeHoraLocal(form.commence_time) : (picked?.commenceTime ?? null),
     };
+    if (form.commence_time && !input.commence_time) {
+      setErrors([{ field: 'commence_time', message: t('form.horaPartidoInvalida') }]);
+      return;
+    }
+    // Al editar, la hora solo viaja si se cambió: rehecha desde el minuto local perdería los segundos y,
+    // en el cambio de hora de otoño, podría caer en la otra 02:30 (revisión de data-guardian).
+    if (editing && form.commence_time === horaLocalDe(editing.commence_time ?? null)) delete input.commence_time;
     if (form.currency) recordarMoneda(form.currency);
     try {
       if (editing) await patchBet(editing.id, input);
@@ -370,6 +381,16 @@ export default function BetForm({
               value={form.placed_on}
               onChange={(e) => setForm({ ...form, placed_on: e.target.value })}
             />
+          </Field>
+
+          <Field label={t('form.horaPartido')} error={errorFor('commence_time')}>
+            <input
+              type="datetime-local"
+              className={inputClass}
+              value={form.commence_time}
+              onChange={(e) => setForm({ ...form, commence_time: e.target.value })}
+            />
+            <span className="mt-1 block text-[12px] text-(--ink-muted)">{t('form.horaPartidoNota', { zona: leerZona() })}</span>
           </Field>
 
           <Field label={t('form.nota')} error={errorFor('notes')} full>

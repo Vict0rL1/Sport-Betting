@@ -43,6 +43,8 @@ export interface Bet {
   profit: number | null;
   risked: number;
   withModel: boolean | null;
+  /** El inicio del partido (UTC), si se apuntó; ausente en servidores de antes. */
+  commence_time?: string | null;
 }
 
 export interface BetGroupSummary {
@@ -110,6 +112,8 @@ export interface BetInput {
   currency?: string | null;
   /** E5: la instantánea con la que se hace; null = sin enlazar. */
   snapshot_id?: number | null;
+  /** El inicio del partido (UTC), si se sabe (propuesta 7 del 30-nov). */
+  commence_time?: string | null;
 }
 
 /** Lo que decía la estimación enlazada a una apuesta (E5), tal como se guardó. */

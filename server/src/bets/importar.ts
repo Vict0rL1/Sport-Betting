@@ -5,7 +5,7 @@
 // devuelve con su número de línea y NO se guarda nada de esa fila.
 
 import { normalizarEtiquetas, type Bet, type BetInput } from '../bets.ts';
-import { parseBet } from './validar.ts';
+import { instanteDe, parseBet } from './validar.ts';
 import { getDb } from '../db.ts';
 import { diaEn, zonaPolitica } from '../staking/contabilidad.ts';
 
@@ -104,7 +104,7 @@ export interface Analisis {
 }
 
 const OBLIGATORIAS = ['sport', 'event', 'market', 'selection', 'odds', 'stake'];
-const LEIDAS = new Set<string>([...COLUMNAS, 'settled_at', 'snapshot_id', 'created_at']);
+const LEIDAS = new Set<string>([...COLUMNAS, 'settled_at', 'snapshot_id', 'created_at', 'commence_time']);
 
 /** Un instante ISO con zona: «…Z» o «…±hh:mm», como lo escribe la exportación. Sin zona no se adivina. */
 const INSTANTE_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})$/;
@@ -189,6 +189,7 @@ export function analizarCsv(texto: string, maxFilas = 1000): Analisis {
         market_prob: opcional('market_prob'),
         match_key: opcional('match_key'),
         currency: opcional('currency'),
+        commence_time: opcional('commence_time'),
         tags: leerEtiquetas(v('tags')),
       },
       false,
@@ -203,7 +204,8 @@ export function analizarCsv(texto: string, maxFilas = 1000): Analisis {
     // Entró ya liquidada en su instalación (settled_at = created_at): su día no se sabía y no se sabe.
     const sinDia = sa && v('created_at') && Date.parse(sa) === Date.parse(v('created_at'));
     if (input && sa && !sinDia) {
-      const t = Date.parse(sa);
+      // Con el calendario comprobado: el 30 de febrero es ilegible, no el 2 de marzo (data-guardian).
+      const t = instanteDe(sa) ?? NaN;
       const colocada = input.placed_on || hoy;
       if (!INSTANTE_RE.test(sa)) errores.push({ campo: 'settled_at', codigo: 'importar.liquidacion-sin-zona', params: { valor: sa }, mensaje: `settled_at: «${sa}» no es una fecha y hora con zona (p. ej. 2026-11-21T19:00:00Z)` });
       else if (!Number.isFinite(t)) errores.push({ campo: 'settled_at', codigo: 'importar.liquidacion-ilegible', params: { valor: sa }, mensaje: `settled_at: «${sa}» no es una fecha y hora` });

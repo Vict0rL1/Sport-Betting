@@ -18,7 +18,7 @@ interface Panel {
   clase: 'local' | 'empate' | 'visitante' | 'favorito';
   n: number;
   cubetas: Cubeta[];
-  conjunto: { n: number; predichaMedia: number | null; observada: number | null; ic95: IC; citlZ: number | null; spiegelhalterZ: number | null; veredicto: 'insuficiente' | 'descalibrado' | 'sin-evidencia'; nivel: string };
+  conjunto: { n: number; predichaMedia: number | null; observada: number | null; ic95: IC; citlZ: number | null; spiegelhalterZ: number | null; veredicto: 'insuficiente' | 'descalibrado' | 'sin-evidencia' | 'sin-prueba'; nivel: string };
 }
 interface Calibracion {
   resultados: number;
@@ -27,7 +27,7 @@ interface Calibracion {
   versiones: { version: string; n: number }[];
   paneles: Panel[];
   /** El favorito: cada partido una vez, con sus propias pruebas (zCritico). Ausente en servidores de antes. */
-  favorito?: (Panel & { empates: number; zCritico: number }) | null;
+  favorito?: (Panel & { empates: number }) | null;
   umbrales: { cubetaMin: number; conjuntoMin: number; zCritico: number };
   motivo: 'zona-invalida' | null;
 }
@@ -129,12 +129,14 @@ function TextoConjunto({ panel, umbrales }: { panel: Panel; umbrales: Calibracio
     <p className="text-[12px] text-(--ink-soft)">
       {/* Con menos de 30 no se da lo observado (el servidor lo manda vacío): solo n y que no basta. */}
       {c.observada != null && t('cal.conjunto', { n: c.n, p: fmtP(c.predichaMedia), o: fmtP(c.observada), lo: fmtP(c.ic95?.lo), hi: fmtP(c.ic95?.hi) })}{' '}
-      {c.veredicto === 'insuficiente'
+      {c.veredicto === 'sin-prueba'
+        ? ''
+        : c.veredicto === 'insuficiente'
         ? t('cal.veredicto.insuficiente', { n: c.n, min: umbrales.conjuntoMin })
         : c.veredicto === 'descalibrado'
           ? t('cal.veredicto.descalibrado', { citl: fmtN(c.citlZ, 2), z: fmtN(c.spiegelhalterZ, 2), zc: fmtN(umbrales.zCritico, 2) })
           : t('cal.veredicto.sinEvidencia', { zc: fmtN(umbrales.zCritico, 2) })}
-      {c.nivel === 'orientativa' && c.veredicto !== 'insuficiente' ? ` ${t('cal.orientativa')}` : ''}
+      {c.nivel === 'orientativa' && c.veredicto !== 'insuficiente' && c.veredicto !== 'sin-prueba' ? ` ${t('cal.orientativa')}` : ''}
     </p>
   );
 }
@@ -211,7 +213,7 @@ export function CalibracionPorPartido({ sport }: { sport: Deporte }) {
               <h5 className="text-[12px] font-medium text-(--ink-body)">{t('cal.favorito.titulo')}</h5>
               <p className="mb-1 text-[12px] text-(--ink-muted)">{t('cal.favorito.explica')}</p>
               <PanelCalibracion panel={d.favorito} titulo={t('cal.favorito.titulo')} />
-              <TextoConjunto panel={d.favorito} umbrales={{ ...d.umbrales, zCritico: d.favorito.zCritico }} />
+              <TextoConjunto panel={d.favorito} umbrales={d.umbrales} />
               {d.favorito.empates > 0 && <p className="text-[12px] text-(--ink-muted)">{t('cal.favorito.empates', { n: d.favorito.empates })}</p>}
               <details className="mt-1">
                 <summary className="toque cursor-pointer text-[12px] text-(--ink-muted)">{t('cal.tabla')}</summary>

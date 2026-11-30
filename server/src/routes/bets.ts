@@ -85,7 +85,7 @@ export async function registerBetRoutes(app: FastifyInstance): Promise<void> {
         valida: f.valida,
         errores: f.errores,
         avisos: f.avisos,
-        apuesta: f.apuesta && { placed_on: f.apuesta.placed_on ?? null, sport: f.apuesta.sport, event: f.apuesta.event, selection: f.apuesta.selection, odds: f.apuesta.odds, stake: f.apuesta.stake, currency: f.apuesta.currency ?? null, status: f.apuesta.status ?? 'pending' },
+        apuesta: f.apuesta && { placed_on: f.apuesta.placed_on ?? null, sport: f.apuesta.sport, event: f.apuesta.event, selection: f.apuesta.selection, odds: f.apuesta.odds, stake: f.apuesta.stake, currency: f.apuesta.currency ?? null, status: f.apuesta.status ?? 'pending', commence_time: f.apuesta.commence_time ?? null },
       })),
     };
   });

@@ -479,3 +479,35 @@ test('Destacados: sin cuota real, «Sin mercado» va en la línea de la cuota y 
   await expect(sinCuota.getByTestId('insignia-confianza').getByText('Sin mercado')).toHaveCount(0);
   await expect(conCuota.getByTestId('insignia-confianza').getByText('Sin mercado')).toBeVisible();
 });
+
+// Propuesta 7 del 30-nov: la hora del partido en una apuesta personal se escribe en tu zona, viaja como
+// instante y la lista la enseña. La API está simulada aquí: no se escribe en el libro mayor de los e2e.
+test('Mis apuestas: la hora del partido se escribe en tu zona y la lista la enseña', async ({ page }) => {
+  const lista: Record<string, unknown>[] = [];
+  let enviada: Record<string, unknown> | null = null;
+  await page.addInitScript(() => {
+    localStorage.setItem('predictor.recorrido', '1');
+    localStorage.setItem('predictor.zona', 'Europe/Madrid');
+  });
+  await page.route((u) => u.pathname === '/api/bets', async (r) => {
+    if (r.request().method() === 'POST') {
+      enviada = r.request().postDataJSON();
+      const bet = { id: 1, created_at: new Date().toISOString(), placed_on: '2026-12-01', sport: 'nfl', league: null, event: enviada!.event, market: 'moneyline', selection: enviada!.selection, odds: 2, stake: 10, status: 'pending', payout: null, currency: 'EUR', settled_at: null, notes: null, model_prob: null, market_prob: null, match_key: null, tags: [], snapshot_id: null, commence_time: enviada!.commence_time, payoutGross: null, profit: null, risked: 10, withModel: null };
+      lista.push(bet);
+      return r.fulfill({ status: 201, json: bet });
+    }
+    return r.fulfill({ json: { bets: lista } });
+  });
+  await page.goto('/apuestas');
+  await page.getByRole('button', { name: '+ Registrar apuesta' }).click();
+  await page.getByRole('button', { name: 'A mano' }).click();
+  await page.getByLabel('Partido o evento').fill('Local Sintético vs Visitante Sintético');
+  await page.getByLabel('Selección').fill('Local Sintético');
+  await page.getByLabel('Cuota (decimal)').fill('2');
+  await page.getByLabel('Cantidad').fill('10');
+  await page.getByLabel('Hora del partido (opcional)').fill('2026-12-06T21:00');
+  await expect(page.getByText('En tu zona (Europe/Madrid).', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Registrar apuesta', exact: true }).click();
+  await expect.poll(() => enviada?.commence_time).toBe('2026-12-06T20:00:00.000Z');
+  await expect(page.getByText(/^Partido: .*6.*dic.*21:00/)).toBeVisible();
+});

@@ -502,6 +502,12 @@ El propietario aprobó empujar la tanda de diferidos y seguir con las propuestas
   - NHL: la frase del método, corta en la tarjeta y entera al pasar por encima.
   - Partidos: el nombre accesible de cada fila dice el resultado más probable y su cifra. A la vista no
     cambia: el favorito ya va en negrita y con la cifra más grande, y a 320 px no cabe más texto.
+  - Revisión de quant-reviewer del panel del favorito: con su propia familia de pruebas subía los falsos
+    «descalibrado» de la página. Ahora solo describe, sin veredicto, y el texto no promete más de lo que mide.
+  - **La hora del partido en las apuestas** (v33): opcional, en la zona elegida; la apuesta manda sobre la
+    instantánea; sin hora ni enlace, «día desconocido» como antes. Revisada por data-guardian; arreglado
+    lo que encontró (fechas imposibles, también en el `settled_at` del CSV; el reenvío al editar; el test
+    de la migración; quién manda).
 - **5. Sin escrituras al leer «¿Acertó?» y «Hoy».**
   - El relleno de `shown_*` de las filas antiguas pasa al arranque (antes de escuchar, con su registro)
     y al ciclo de resultados.
@@ -795,7 +801,7 @@ El detalle de cada uno, en «Decisiones», diferidos.
     cifra más grande de la fila.
 
   No se cambian sin una decisión de diseño.
-- **La hora del partido en las apuestas personales.** Sin enlace a una instantánea no se sabe el día
+- **La hora del partido en las apuestas personales.** **Hecho el 30-nov** (propuesta 7, v33). Sin enlace a una instantánea no se sabía el día
   del partido, y lo pendiente cuenta en el tope de cada día (R9, arreglado de forma estricta). Guardar
   esa hora pediría una columna en `bets` (una migración nueva, v33, y data-guardian); no hace falta para
   que el tope sea correcto.

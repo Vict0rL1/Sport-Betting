@@ -393,7 +393,7 @@ export function FichaPartido({ sport, id, claveDada }: { sport: string; id: stri
                 try {
                   localStorage.setItem(
                     CLAVE_BORRADOR,
-                    JSON.stringify({ sport: deporte, league: comun?.league ?? null, event: nombre, market: 'moneyline', match_key: clave, snapshot_id: resumen.ultima.id, estimacion: { captured_at: resumen.ultima.captured_at, outcomes: resumen.ultima.outcomes, probs: resumen.ultima.probs, model_version: resumen.ultima.model_version } }),
+                    JSON.stringify({ sport: deporte, league: comun?.league ?? null, event: nombre, market: 'moneyline', match_key: clave, snapshot_id: resumen.ultima.id, commence_time: comun?.cuando ?? null, estimacion: { captured_at: resumen.ultima.captured_at, outcomes: resumen.ultima.outcomes, probs: resumen.ultima.probs, model_version: resumen.ultima.model_version } }),
                   );
                 } catch {
                   // Sin almacenamiento: el formulario sale vacío y se apunta a mano.

@@ -1,6 +1,6 @@
 // Propuesta 7 del 30-nov: el panel del favorito. Cada partido, una vez: la probabilidad que se le dio
 // al favorito (la más alta) y si ganó. Los empates exactos en lo más alto no tienen favorito y se
-// cuentan aparte. Es otra pregunta que los paneles por resultado, con sus propias dos pruebas.
+// cuentan aparte. Solo describe: sin pruebas ni veredicto (revisión de quant-reviewer).
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { calibracion, Z_CRITICO } from './calibracion.ts';
@@ -33,11 +33,13 @@ test('binario: el favorito es el lado con más probabilidad, se mire desde el lo
   assert.equal(f.clase, 'favorito');
   assert.equal(f.n, 140, 'cada partido una vez; el 50-50 fuera');
   assert.equal(f.empates, 1);
-  assert.equal(f.zCritico, Z_CRITICO.binario, 'su propia familia de dos pruebas');
+  assert.equal(f.conjunto.citlZ, null, 'sin pruebas');
+  assert.equal(f.conjunto.spiegelhalterZ, null);
   const c7 = f.cubetas[7];
   assert.equal(c7.n, 140);
   assert.ok(Math.abs(c7.observada! - 0.7) < 1e-12, 'el favorito al 70 % ganó el 70 %');
-  assert.equal(f.conjunto.veredicto, 'sin-evidencia');
+  assert.equal(f.conjunto.veredicto, 'sin-prueba');
+  assert.equal(c.umbrales.zCritico, Z_CRITICO.binario, 'el umbral de los paneles de siempre no cambia');
   // Los paneles de siempre no cambian por tener al lado el del favorito.
   assert.equal(c.paneles.length, 1);
   assert.equal(c.paneles[0].n, 141);
@@ -56,7 +58,8 @@ test('fútbol: el favorito puede ser el empate, y un favorito sobrado que pierde
   assert.equal(f.cubetas[4].n, 1, 'el empate favorito al 40 %');
   assert.equal(f.cubetas[4].observada, null, 'menos de 30: no se dibuja');
   assert.equal(f.cubetas[8].n, 120);
-  assert.equal(f.conjunto.veredicto, 'descalibrado', 'dijo 80 % y ganó el 50 %');
+  assert.equal(f.conjunto.veredicto, 'sin-prueba', 'no da veredicto…');
+  assert.ok(Math.abs(f.conjunto.predichaMedia! - 0.796) < 0.01 && Math.abs(f.conjunto.observada! - 61 / 121) < 1e-12, '…pero lo dicho y lo pasado se ven');
   assert.equal(c.paneles.length, 3, 'los tres de siempre siguen');
 });
 

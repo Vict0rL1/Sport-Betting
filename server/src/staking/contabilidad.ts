@@ -365,7 +365,11 @@ export interface Pendiente {
   league: string | null;
   stake: number;
   currency: string | null;
-  /** El inicio del partido, si se sabe (la instantánea enlazada). */
+  /**
+   * El inicio del partido, si se sabe: el apuntado en la apuesta y, si no lo tiene, el de la instantánea
+   * enlazada. La apuesta manda (revisión de data-guardian): la instantánea congela la hora de cuando se
+   * capturó, y si el partido se aplaza la persona la corrige en su apuesta.
+   */
   commence_time?: string | null;
 }
 
@@ -411,7 +415,7 @@ export function evaluarExposicion(filas: readonly Pendiente[], moneda: Moneda | 
 export function exposicionPersonal(moneda: Moneda | null): Exposicion {
   const filas = getDb()
     .prepare(
-      `SELECT b.placed_on, b.league, b.stake, b.currency, s.commence_time
+      `SELECT b.placed_on, b.league, b.stake, b.currency, COALESCE(b.commence_time, s.commence_time) AS commence_time
          FROM bets b LEFT JOIN prediction_snapshots s ON s.id = b.snapshot_id
         WHERE b.status = 'pending'`,
     )

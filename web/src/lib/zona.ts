@@ -66,3 +66,40 @@ export function formatearInstante(iso: string | Date, locale: string, opciones: 
     return new Intl.DateTimeFormat(locale, opciones).format(d);
   }
 }
+
+/** La hora de pared de un instante en una zona, como «AAAA-MM-DDTHH:mm» (lo que lleva un `datetime-local`). */
+export function horaLocalDe(iso: string | null | undefined, zona: string = leerZona()): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const z = zonaValida(zona) ? zona : zonaDelNavegador();
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat('en-GB', { timeZone: z, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+      .formatToParts(d)
+      .map((x) => [x.type, x.value]),
+  );
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+
+/**
+ * El instante (ISO en UTC) de una hora de pared «AAAA-MM-DDTHH:mm» en una zona (propuesta 7 del 30-nov:
+ * la hora del partido de una apuesta se escribe en la zona elegida, no en la del servidor). null si no se
+ * entiende o si esa hora no existe en la zona (el salto de primavera).
+ */
+export function instanteDeHoraLocal(valor: string, zona: string = leerZona()): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(valor.trim());
+  if (!m) return null;
+  const [a, me, d, h, mi] = m.slice(1).map(Number);
+  const pared = Date.UTC(a, me - 1, d, h, mi);
+  const comprobada = new Date(pared);
+  if (comprobada.getUTCMonth() !== me - 1 || comprobada.getUTCDate() !== d || h > 23 || mi > 59) return null;
+  const z = zonaValida(zona) ? zona : zonaDelNavegador();
+  // Dos pasadas: el desfase de la zona en la hora supuesta y, si con él cambia (horario de verano), otra vez.
+  let t = pared;
+  for (let i = 0; i < 2; i++) {
+    const enZona = horaLocalDe(new Date(t).toISOString(), z);
+    const [ya, yme, yd, yh, ymi] = enZona.split(/[-T:]/).map(Number);
+    t += pared - Date.UTC(ya, yme - 1, yd, yh, ymi);
+  }
+  return horaLocalDe(new Date(t).toISOString(), z) === valor.trim() ? new Date(t).toISOString() : null;
+}

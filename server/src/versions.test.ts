@@ -36,57 +36,70 @@ test('versiones de los cinco deportes, con el formato esperado', () => {
 // Todo lo que corre al predecir está en la huella, salvo lo que no puede mover un número (revisión de
 // quant-reviewer de la propuesta 4: el blend, la calibración, el de-vig y los repos quedaban fuera, y
 // cambiarlos movía la cifra publicada sin cambiar ninguna versión).
-const SIN_HUELLA: [RegExp, string][] = [
-  [/^db(\.ts$|\/)/, 'la base de datos: conexión, capas y migraciones'],
-  [/(^|\/)(policy)?[sS]chema\.ts$/, 'definiciones de tablas, que db.ts carga todas'],
-  [/^(config|features|freshness|types)\.ts$/, 'configuración, interruptores, frescura y tipos'],
-  [/^(security\/errors|auth\/sessions|prematch\/tiempo)\.ts$/, 'infraestructura que arrastra db.ts'],
-  [/^(football\/ingest|baseball\/ingest)\//, 'ingestas que arrastran las migraciones de db.ts'],
-  [/^numeros\.ts$/, 'formato de cifras para texto'],
-  [/^explicaciones\//, 'el catálogo de frases'],
-  [/\/explicar\.ts$/, 'el resumen de la tarjeta (propuesta 4)'],
-  [/^nhl\/equipos\.ts$/, 'nombres de equipos'],
-  [/^(experiments\/registry|evaluation\/metrics|evaluation\/sample)\.ts$/, 'informes de evaluación de la UFC; no entran en la predicción'],
+// `soloPorDb`: infraestructura que solo puede estar ahí porque la arrastra db.ts (revisión de
+// quant-reviewer: si un predict.ts importara una ayuda que mueve números desde uno de estos ficheros,
+// la lista por patrón la habría dejado pasar).
+const SIN_HUELLA: { re: RegExp; porque: string; soloPorDb: boolean }[] = [
+  { re: /^db(\.ts$|\/)/, porque: 'la base de datos: conexión, capas y migraciones', soloPorDb: true },
+  { re: /(^|\/)(policy)?[sS]chema\.ts$/, porque: 'definiciones de tablas, que db.ts carga todas', soloPorDb: true },
+  { re: /^(config|features|types)\.ts$/, porque: 'configuración, interruptores y tipos', soloPorDb: true },
+  { re: /^freshness\.ts$/, porque: 'qué próximos se listan (frescura de las cuotas); no mueve ninguna cifra', soloPorDb: false },
+  { re: /^(security\/errors|auth\/sessions|prematch\/tiempo)\.ts$/, porque: 'infraestructura que arrastra db.ts', soloPorDb: true },
+  { re: /^(football\/ingest|baseball\/ingest)\//, porque: 'ingestas que arrastran las migraciones de db.ts', soloPorDb: true },
+  { re: /^numeros\.ts$/, porque: 'formato de cifras para texto', soloPorDb: false },
+  { re: /^explicaciones\//, porque: 'el catálogo de frases', soloPorDb: false },
+  { re: /\/explicar\.ts$/, porque: 'el resumen de la tarjeta (propuesta 4)', soloPorDb: false },
+  { re: /^nhl\/equipos\.ts$/, porque: 'nombres de equipos', soloPorDb: false },
+  { re: /^(experiments\/registry|evaluation\/metrics|evaluation\/sample)\.ts$/, porque: 'informes de evaluación de la UFC; no entran en la predicción', soloPorDb: false },
 ];
 const DIR_DEPORTE: Record<string, string> = { tennis: 'model', football: 'football', basketball: 'basketball', baseball: 'baseball', nfl: 'nfl', nhl: 'nhl', ufc: 'ufc' };
 const SRC_DIR = import.meta.dirname;
 /** Los imports de código (no los de solo tipos) relativos de un fichero, como rutas desde src/. */
 function importsDe(f: string): { ruta: string; nombres: string }[] {
   const texto = fs.readFileSync(path.join(SRC_DIR, f), 'utf8');
+  const ruta = (r: string) => path.posix.normalize(path.posix.join(path.posix.dirname(f), r));
   const out: { ruta: string; nombres: string }[] = [];
-  for (const m of texto.matchAll(/^\s*(?:import|export)\s+(?!type\b)([\s\S]*?)\s+from\s+'(\.[^']+)'/gm)) {
+  for (const m of texto.matchAll(/^\s*(?:import|export)\s+(?!type\b)([\s\S]*?)\s+from\s+(['"])(\.[^'"]+)\2/gm)) {
     if (/^\{\s*(type\s+\w+\s*,?\s*)+\}$/.test(m[1].trim())) continue;
-    out.push({ ruta: path.posix.normalize(path.posix.join(path.posix.dirname(f), m[2])), nombres: m[1] });
+    out.push({ ruta: ruta(m[3]), nombres: m[1] });
   }
-  for (const m of texto.matchAll(/^\s*import\s+'(\.[^']+)'/gm)) out.push({ ruta: path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1])), nombres: '' });
+  for (const m of texto.matchAll(/^\s*import\s+(['"])(\.[^'"]+)\1/gm)) out.push({ ruta: ruta(m[2]), nombres: '' });
+  // Un import dinámico relativo no se puede seguir aquí: mejor que falle y se mire a mano.
+  const dinamico = texto.split('\n').find((l) => /\bimport\(\s*['"`]\./.test(l) && !/^\s*(export\s+)?type\s|typeof\s+import\(|:\s*import\(/.test(l));
+  assert.equal(dinamico, undefined, `${f}: import dinámico relativo; el test de la huella no lo ve`);
   return out;
+}
+function cierre(desde: string[]): Set<string> {
+  const vistos = new Set<string>();
+  const cola = [...desde];
+  while (cola.length) {
+    const f = cola.pop()!;
+    if (vistos.has(f)) continue;
+    vistos.add(f);
+    assert.ok(fs.existsSync(path.join(SRC_DIR, f)), `${f} existe (un fichero que falta cuenta como «(falta)» en la huella)`);
+    for (const d of importsDe(f)) cola.push(d.ruta);
+  }
+  return vistos;
 }
 
 test('la huella cubre todo el código que corre al predecir, menos lo que no mueve números', () => {
+  const deDb = cierre(['db.ts']);
   for (const [sport, files] of Object.entries(MODEL_FILES)) {
     const dir = DIR_DEPORTE[sport];
     assert.ok(files.includes(`${dir}/predict.ts`), `${sport}: predict.ts en la huella`);
-    const vistos = new Set<string>();
-    const cola = [`${dir}/predict.ts`, ...files];
-    while (cola.length) {
-      const f = cola.pop()!;
-      if (vistos.has(f)) continue;
-      vistos.add(f);
-      assert.ok(fs.existsSync(path.join(SRC_DIR, f)), `${sport}: ${f} existe (un fichero que falta cuenta como «(falta)» en la huella)`);
-      for (const d of importsDe(f)) cola.push(d.ruta);
-    }
-    const fuera = [...vistos].filter((f) => !files.includes(f) && !SIN_HUELLA.some(([re]) => re.test(f)));
+    const vistos = cierre([`${dir}/predict.ts`, ...files]);
+    const fuera = [...vistos].filter((f) => !files.includes(f) && !SIN_HUELLA.some((x) => x.re.test(f) && (!x.soloPorDb || deDb.has(f))));
     assert.deepEqual(fuera, [], `${sport}: corre al predecir y no está en la huella`);
     for (const f of files) assert.ok(!/explicar\.ts$|^explicaciones\//.test(f), `${sport}: ${f} es texto y no debe abrir versiones`);
   }
 });
 
-test('predict.ts solo toma de explicar.ts el resumen: nada de lo que va fuera de él sale de un fichero sin huella', () => {
-  for (const dir of Object.values(DIR_DEPORTE)) {
-    assert.ok(fs.existsSync(path.join(SRC_DIR, dir, 'explicar.ts')), `${dir}: tiene su explicar.ts`);
-    for (const d of importsDe(`${dir}/predict.ts`).filter((x) => x.ruta.endsWith('/explicar.ts'))) {
+test('ningún fichero de la huella toma de explicar.ts nada más que el resumen', () => {
+  for (const dir of Object.values(DIR_DEPORTE)) assert.ok(fs.existsSync(path.join(SRC_DIR, dir, 'explicar.ts')), `${dir}: tiene su explicar.ts`);
+  for (const f of new Set(Object.values(MODEL_FILES).flat())) {
+    for (const d of importsDe(f).filter((x) => x.ruta.endsWith('/explicar.ts'))) {
       const nombres = d.nombres.replace(/[{}]/g, '').split(',').map((x) => x.trim()).filter(Boolean);
-      for (const n of nombres) assert.match(n, /^(resumen\w+|buildSummary)$/, `${dir}/predict.ts toma «${n}» de explicar.ts`);
+      for (const n of nombres) assert.match(n, /^(resumen\w+|buildSummary)$/, `${f} toma «${n}» de explicar.ts`);
     }
   }
 });

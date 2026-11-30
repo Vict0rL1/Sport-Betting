@@ -210,6 +210,11 @@ export function BetRow({
                 {bet.selection}
               </div>
               <div className="mt-0.5 break-words text-[13px] text-(--ink-soft)">{bet.event}</div>
+              {bet.commence_time && (
+                <div className="mt-0.5 text-[12px] text-(--ink-muted)">
+                  {t('registro.partidoA', { cuando: formatearInstante(bet.commence_time, localeDe(idioma), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) })}
+                </div>
+              )}
               <div className="mt-0.5 text-[11px] uppercase tracking-[0.06em] text-(--ink-faint)">
                 {deporteDe(t, bet.sport)} · {mercadoDe(t, bet.market)}
                 {bet.withModel != null && (

@@ -18,6 +18,22 @@ function text(v: unknown): string | null {
 }
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+/**
+ * Un instante ISO CON zona («…Z» o «…±hh:mm», hasta 9 decimales de segundo), en milisegundos; null si no
+ * lo es o si la fecha no existe. `Date.parse` corre el 30 de febrero al 2 de marzo: aquí se comprueba el
+ * día en el calendario antes (revisión de data-guardian de la propuesta 7: si no, se guardaba un día
+ * que nadie escribió).
+ */
+export function instanteDe(texto: string): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T([01]\d|2[0-3]):([0-5]\d)(:[0-5]\d(\.\d{1,9})?)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)$/.exec(texto.trim());
+  if (!m) return null;
+  const [a, me, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const dia = new Date(Date.UTC(a, me - 1, d));
+  if (dia.getUTCFullYear() !== a || dia.getUTCMonth() !== me - 1 || dia.getUTCDate() !== d) return null;
+  // Date.parse no lee más de 3 decimales en todos los motores: se recortan (no cambian el milisegundo).
+  const t = Date.parse(texto.trim().replace(/(\.\d{3})\d+/, '$1'));
+  return Number.isFinite(t) ? t : null;
+}
 
 /**
  * Un error de validación. `code` (y `params`) es estable y la web lo traduce (G2 de la revisión del
@@ -122,6 +138,17 @@ export function parseBet(body: unknown, partial: boolean): { input: Partial<BetI
     if (v === null) out.snapshot_id = null;
     else if (typeof v !== 'number' || !Number.isInteger(v) || v <= 0) errors.push({ field: 'snapshot_id', code: 'apuesta.enlace-invalido', message: 'La estimación enlazada tiene que ser el id de una instantánea.' });
     else out.snapshot_id = v;
+  }
+  // La hora del partido: un instante ISO CON zona (una hora sin zona no se adivina: el día del tope
+  // depende de ella). Se guarda en UTC.
+  if (has('commence_time')) {
+    const v = b.commence_time;
+    if (v === null) out.commence_time = null;
+    else {
+      const t = typeof v === 'string' ? instanteDe(v) : null;
+      if (t == null) errors.push({ field: 'commence_time', code: 'apuesta.hora-invalida', message: 'La hora del partido tiene que ser un instante con zona que exista (2026-12-06T21:00:00+01:00).' });
+      else out.commence_time = new Date(t).toISOString();
+    }
   }
   for (const key of ['model_prob', 'market_prob'] as const) {
     if (has(key)) {

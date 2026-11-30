@@ -408,6 +408,10 @@ export const MIGRACIONES: Migracion[] = [
   // error, para reintentar con espera y descartar con su nota en vez de dar por enviado lo que nadie
   // aceptó. Columnas nuevas, con valor por defecto: aditivo e idempotente.
   { version: 32, nombre: 'intentos-de-avisos', destino: 'ledger', up: (d) => addMissingColumns(d) },
+  // Propuesta 7 del 30-nov: la hora del partido de cada apuesta personal (instante UTC), para contar lo
+  // pendiente en el día de su partido sin enlace a una instantánea. Columna nueva y NULL en las de antes
+  // (no se les supone ninguna hora): aditivo e idempotente.
+  { version: 33, nombre: 'hora-del-partido-en-apuestas', destino: 'ledger', up: (d) => addMissingColumns(d) },
 ];
 
 export function aplicarPragmas(d: DatabaseSync, schemas: string[]): void {
@@ -1534,7 +1538,7 @@ export function addMissingColumns(d: DatabaseSync): void {
     scheduler_jobs: { cadence_override: 'REAL' },
     // Rediseño de noviembre: la moneda de cada apuesta. Las anteriores quedan NULL (sin indicar):
     // no se les supone ninguna.
-    bets: { tags: 'TEXT', currency: 'TEXT', snapshot_id: 'INTEGER' },
+    bets: { tags: 'TEXT', currency: 'TEXT', snapshot_id: 'INTEGER', commence_time: 'TEXT' },
     saved_predictions: { note: 'TEXT', note_updated_at: 'TEXT' },
     // La versión de la política bajo la que se evaluó cada señal (Fase 3.5).
     edge_signals: { policy_version_id: 'INTEGER' },

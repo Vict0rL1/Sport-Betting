@@ -75,6 +75,8 @@ export interface BetRow {
   tags: string[];
   /** La instantánea con la que se hizo (E5); null = sin enlazar (todas las de antes de v30). */
   snapshot_id: number | null;
+  /** El inicio del partido (UTC), si se apuntó; null = desconocido. Propuesta 7 del 30-nov (v33). */
+  commence_time: string | null;
 }
 
 export interface Bet extends BetRow {
@@ -180,7 +182,7 @@ export function problemaDeEnlace(snapshotId: number, sport: string | undefined, 
 
 const SELECT = `SELECT id, created_at, placed_on, sport, league, event, market, selection,
                        odds, stake, status, payout, currency, settled_at, notes,
-                       model_prob, market_prob, match_key, tags, snapshot_id
+                       model_prob, market_prob, match_key, tags, snapshot_id, commence_time
                   FROM bets`;
 
 export interface BetFilter {
@@ -248,6 +250,8 @@ export interface BetInput {
   currency?: string | null;
   /** E5: la instantánea con la que se hizo; null o ausente = sin enlazar. */
   snapshot_id?: number | null;
+  /** El inicio del partido (instante ISO en UTC), si se sabe; null = desconocido. */
+  commence_time?: string | null;
   /**
    * Cuándo se liquidó, si se sabe de antes (la importación por CSV, ya validada: legible, no antes de
    * colocarse, no en el futuro). Sin él, una apuesta que entra ya liquidada toma «ahora». La API no lo
@@ -302,8 +306,8 @@ export function createBet(input: BetInput): Bet {
     .prepare(
       `INSERT INTO bets (created_at, placed_on, sport, league, event, market, selection,
                          odds, stake, status, payout, settled_at, notes,
-                         model_prob, market_prob, match_key, tags, currency, snapshot_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                         model_prob, market_prob, match_key, tags, currency, snapshot_id, commence_time)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       now,
@@ -325,6 +329,7 @@ export function createBet(input: BetInput): Bet {
       JSON.stringify(input.tags ?? []),
       input.currency ?? null,
       input.snapshot_id ?? null,
+      input.commence_time ?? null,
     );
   return getBet(Number(info.lastInsertRowid)) as Bet;
 }
@@ -365,7 +370,7 @@ function actualizarApuesta(id: number, patch: Partial<BetInput>): Bet | null {
 
   for (const col of [
     'placed_on', 'sport', 'league', 'event', 'market', 'selection',
-    'odds', 'stake', 'status', 'payout', 'notes', 'model_prob', 'market_prob', 'match_key', 'currency', 'snapshot_id',
+    'odds', 'stake', 'status', 'payout', 'notes', 'model_prob', 'market_prob', 'match_key', 'currency', 'snapshot_id', 'commence_time',
   ] as const) {
     if (col in patch) put(col, ((patch as Record<string, unknown>)[col] ?? null) as SqlParam);
   }
