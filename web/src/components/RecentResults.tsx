@@ -80,6 +80,8 @@ export interface Historial {
   porDia: (Resumen & { dia: string })[];
   archivo: Archivo[];
   sinHistoria: number;
+  /** No reconstruidos por ser de una temporada del holdout final. */
+  reservadas?: number;
   /** La política de evaluación y cuántas partidas cayeron en cada caso (falta en respuestas viejas). */
   evaluacion?: { politica: string; final: number; legado: number; excluidas: number };
 }
@@ -489,7 +491,7 @@ export default function RecentResults({ estado, deporteInicial = null }: { estad
       )}
 
       <p className="border-t border-(--line) px-4 py-2.5 text-[12px] leading-relaxed text-(--ink-muted)">
-        {conNodos(t('acerto.pie', { sinHistoria: h.sinHistoria > 0 ? t('acerto.sinHistoria', { n: h.sinHistoria }) : '' }), {
+        {conNodos(t('acerto.pie', { sinHistoria: `${h.sinHistoria > 0 ? t('acerto.sinHistoria', { n: h.sinHistoria }) : ''}${(h.reservadas ?? 0) > 0 ? t('acerto.reservadas', { n: h.reservadas ?? 0 }) : ''}` }), {
           enVivo: <strong className="font-medium text-(--ink-soft)">{t('acerto.enVivoMayus')}</strong>,
           reconstruidos: <strong className="font-medium text-(--ink-soft)">{t('acerto.reconstruidos')}</strong>,
         })}

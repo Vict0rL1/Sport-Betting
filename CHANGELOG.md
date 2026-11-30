@@ -4,6 +4,33 @@ Por fases de la hoja de ruta (ver `docs/plans/`). Cada fase termina con doctor, 
 `verify:data`, typecheck, lint y build en verde; las cifras de antes y después van aquí cuando
 cambian.
 
+## Propuestas del 30-nov, 1 y 2: el estado de los datos y el holdout en la reconstrucción (2026-11-30)
+
+- **1. ¿Están al día los datos?** Comprobado sobre la última release publicada (bajada a una carpeta
+  temporal, sin `--force`); el servidor real no está al alcance de esta sesión.
+  - Al día: fútbol, baloncesto, NFL y NHL hasta el 29-30 de noviembre, y la UFC hasta el 21.
+  - El béisbol acaba el 28 de septiembre, con la temporada.
+  - El tenis ATP se queda en el 17 de enero de 2026: las dos fuentes de GitHub dejaron de
+    actualizarse (ver `docs/FUENTES.md`), y la de reserva, tennis-data.co.uk, no se alcanza desde aquí.
+    La página del tenis ya avisa de que su historia está atrasada.
+  - Los otros avisos de `doctor` eran de una copia vieja; con la release de hoy no salen.
+
+  No cambia código.
+- **2. La reconstrucción ya no puntúa el holdout final.**
+  - Antes, «¿Acertó?» rellenaba los huecos del registro en vivo con el modelo de hoy reproducido
+    sobre partidos pasados, también de temporadas reservadas (fútbol desde 2026, NFL desde 2024, NHL
+    desde la 2025-26, UFC desde 2026), y con ellos hacía porcentajes por deporte y por día.
+  - Ahora esos partidos no se reconstruyen: se cuentan como «reservados» y la página lo dice.
+  - Lo registrado en vivo sí se sigue puntuando: se predijo antes del partido.
+  - La NHL y la UFC usan además su `puntuable` (calentamiento y holdout), como sus backtests; antes lo
+    ignoraban.
+  - Efecto visible: en esos cuatro deportes, «¿Acertó?» enseña solo lo registrado en vivo de la
+    temporada en curso.
+  - Tests: `recent/reserva.test.ts`. Además:
+    - las comprobaciones de equivalencia con el backtest (`evaluation/replay.test.ts`) pasan a
+      temporadas abiertas;
+    - las de la NHL y la UFC dicen la regla nueva.
+
 ## Seguimiento del PR #18: lo diferido (2026-11-25)
 
 Cada arreglo, con un test que antes fallaba. El detalle, en «Decisiones», diferidos, del plan.

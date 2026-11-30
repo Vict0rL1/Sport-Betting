@@ -448,6 +448,34 @@ El propietario pidió seguir con lo diferido. Cada arreglo tiene antes un test q
   - **El detalle técnico en el error de NHL y UFC.** Ver «Decisiones», D.
 
 La revisión de quant-reviewer de esta tanda, en «Revisiones y su destino», diferidos.
+### Propuestas del 30-nov
+
+El propietario aprobó empujar la tanda de diferidos y seguir con las propuestas 1 a 7.
+
+- **Empuje.** Fast-forward a `924d00a`, sin `--force`.
+  - El repositorio se renombró a `Vict0rL1/Sport-Betting`.
+  - Esta sesión no puede escribir ni leer la API de GitHub con el nombre nuevo: los permisos rechazaron
+    `gh api` y añadir el repositorio.
+  - Así que la descripción del PR y la lectura de CI quedan para el propietario. El texto está
+    preparado.
+- **1. El estado de los datos.** Sobre la release publicada del 30-nov (copia temporal):
+  - al día fútbol, baloncesto, NFL, NHL y UFC; el béisbol, hasta el final de su temporada;
+  - el tenis ATP se queda en el 17-ene-2026, por la fuente (ver `docs/FUENTES.md`).
+    - tennis-data.co.uk y statsapi.mlb.com no se alcanzan desde esta sesión.
+    - En el servidor real hay que comprobarlo con `npm run doctor` (o `npm run update-data -- --source
+      tennis-data`).
+
+  La página del tenis ya avisa con `StaleHistoryWarning`.
+- **2. El holdout en la reconstrucción** (`recent/reconstruct.ts`).
+  - Reconstruir es puntuar el modelo de hoy sobre el pasado. Sobre una temporada reservada
+    (`isFinalHoldout`) eso es lo que prohíbe `experiments/holdout.ts`.
+  - Ahora se salta y se cuenta (`reservadas`), y «¿Acertó?» lo dice.
+  - Lo registrado en vivo se sigue puntuando: se predijo antes y sin elegir nada.
+  - La nota de la fase E decía «la NHL ignora `puntuable`»: lo ignoraban la NHL y la UFC. Las dos lo
+    usan ahora.
+  - El fútbol (todas sus ligas) y la NFL (con la NCAAF) se cierran por deporte: cerrar de más es el
+    lado prudente.
+
 ## Revisiones y su destino
 
 ### Fase B
@@ -712,9 +740,7 @@ El detalle de cada uno, en «Decisiones», diferidos.
 - **Texto del servidor en Confianza, en español** (pasada final de ui-tester, hallazgo 5): avisos de
   muestra, nombres de las referencias («Elo básico») y notas de riesgo. Es el mismo trabajo que el del
   motor de confianza: códigos en el servidor.
-- **La reconstrucción** (`recent/reconstruct.ts`) reproduce temporadas de reserva sin cerrojo, y la NHL
-  ignora `puntuable`. Encontrado en la fase E y anterior a este trabajo. Hoy solo se enseña partido a
-  partido, y la fase E la excluye. Toca las reservas: pide al propietario y a quant-reviewer.
+- **La reconstrucción y el holdout.** Resuelto el 30-nov (ver «Decisiones», propuestas del 30-nov).
 - **E: el panel del favorito**, opcional.
 - **D, por diseño:**
   - «Sin mercado» junto a «sin cuota real · justa 1,51»: dicen cosas distintas (que no hay precio y

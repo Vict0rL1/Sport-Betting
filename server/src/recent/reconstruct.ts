@@ -29,7 +29,18 @@
 // siendo la prueba de verdad.
 //
 // Y no se usa para ajustar nada: no escribe en el registro de experimentos ni en las
-// métricas de backtest. Es para mirar, no para elegir — el holdout sigue cerrado.
+// métricas de backtest. Es para mirar, no para elegir.
+//
+// ===========================================================================
+// EL HOLDOUT, CERRADO DE VERDAD (30-nov; encontrado en la fase E)
+// ===========================================================================
+// Reconstruir es puntuar el modelo de HOY sobre partidos pasados, y eso sobre una temporada
+// reservada es justo lo que prohíbe experiments/holdout.ts: «¿Acertó?» enseñaba aciertos, y
+// porcentajes por deporte y por día, de temporadas del holdout final. Ahora un partido de una
+// temporada reservada (fútbol, NFL, NHL, UFC; `isFinalHoldout`) no se reconstruye: se cuenta en
+// `reservadas`, y la pantalla lo dice. Lo registrado en vivo sí se puntúa: se predijo antes del
+// partido y sin elegir nada. La NHL y la UFC usan además su `puntuable` (calentamiento y holdout),
+// como sus backtests; antes lo ignoraban.
 //
 // Tenis: no se reconstruye. Su archivo (Sackmann) solo trae la fecha de INICIO del
 // torneo, no la del partido, y llega con semanas de retraso.
@@ -53,6 +64,7 @@ import { leerPartidos as partidosNhl } from '../nhl/evaluacion.ts';
 import { leerFichas as fichasUfc, leerPeleas as peleasUfc, recorrer as recorrerUfc } from '../ufc/evaluacion.ts';
 import { pesosVigentes as pesosUfc, predecirConPesos as predecirUfc } from '../ufc/combinado.ts';
 import { UFC } from '../ufc/model.ts';
+import { isFinalHoldout } from '../experiments/holdout.ts';
 
 export type DeporteReconstruible = 'Fútbol' | 'Baloncesto' | 'Béisbol' | 'NFL' | 'NHL' | 'UFC';
 
@@ -80,7 +92,11 @@ export interface Reconstruccion {
   partidos: PrediccionReconstruida[];
   /** Jugados en la ventana pero sin reconstruir (algún lado sin historia suficiente). */
   sinHistoria: Record<DeporteReconstruible, number>;
+  /** Jugados en la ventana, de una temporada del holdout final: no se reconstruyen (no se puntúan). */
+  reservadas: Record<DeporteReconstruible, number>;
 }
+
+const CEROS = (): Record<DeporteReconstruible, number> => ({ 'Fútbol': 0, 'Baloncesto': 0, 'Béisbol': 0, NFL: 0, NHL: 0, UFC: 0 });
 
 const ligasDe = (tabla: string): string[] => {
   try {
@@ -137,6 +153,10 @@ function nfl(desde: string, out: Reconstruccion): void {
     replayNfl(juegos, {
       onGame: ({ game, expectedMargin, expectedTotal }) => {
         if (game.game_date < desde || game.home_points === game.away_points) return;
+        if (isFinalHoldout('nfl', game.season)) {
+          out.reservadas.NFL++;
+          return;
+        }
         // El mismo camino que el backtest (evaluation/replay.ts).
         out.partidos.push({
           deporte: 'NFL', liga, fecha: game.game_date, casaId: game.home_id, fueraId: game.away_id,
@@ -159,7 +179,12 @@ function nhl(desde: string, out: Reconstruccion): void {
     jugados.set(g.home_id, (jugados.get(g.home_id) ?? 0) + 1);
     jugados.set(g.away_id, (jugados.get(g.away_id) ?? 0) + 1);
     if (fecha < desde) return;
-    if (pocos) {
+    if (isFinalHoldout('nhl', g.season)) {
+      out.reservadas.NHL++;
+      return;
+    }
+    // `puntuable` del recorrido (nhl/ajuste.ts): calentamiento y holdout, como el backtest.
+    if (pocos || !pasos[i].puntuable) {
       out.sinHistoria.NHL++;
       return;
     }
@@ -178,6 +203,15 @@ function ufc(desde: string, out: Reconstruccion): void {
   const desdeGuion = `${desde.slice(0, 4)}-${desde.slice(4, 6)}-${desde.slice(6, 8)}`;
   for (const x of pasos) {
     if (x.fecha < desdeGuion) continue;
+    if (isFinalHoldout('ufc', x.anio)) {
+      out.reservadas.UFC++;
+      continue;
+    }
+    // `puntuable` del recorrido (ufc/evaluacion.ts), como el backtest; antes se ignoraba.
+    if (!x.puntuable) {
+      out.sinHistoria.UFC++;
+      continue;
+    }
     const p = predecirUfc(x.rasgos, pesos).p;
     out.partidos.push({ deporte: 'UFC', liga: 'ufc', fecha: x.fecha.replace(/-/g, ''), casaId: x.ids[0], fueraId: x.ids[1], probs: [p, 1 - p], y: x.y === 1 ? 0 : 1 });
   }
@@ -194,6 +228,10 @@ function futbol(desde: string, out: Reconstruccion): void {
     replayMatches(partidos, {
       onMatch: ({ match, home, away, lambda }) => {
         if (match.match_date < desde) return;
+        if (isFinalHoldout('football', match.season)) {
+          out.reservadas['Fútbol']++;
+          return;
+        }
         if (home.matches < CALENTAMIENTO['Fútbol'] || away.matches < CALENTAMIENTO['Fútbol']) {
           out.sinHistoria['Fútbol']++;
           return;
@@ -244,13 +282,13 @@ const cache = new Map<string, { huella: string; r: Reconstruccion }>();
 
 /** Todos los partidos jugados desde `desde` (YYYYMMDD) con su predicción reconstruida. */
 export function reconstruirDesde(desde: string): Reconstruccion {
-  const total: Reconstruccion = { partidos: [], sinHistoria: { 'Fútbol': 0, 'Baloncesto': 0, 'Béisbol': 0, NFL: 0, NHL: 0, UFC: 0 } };
+  const total: Reconstruccion = { partidos: [], sinHistoria: CEROS(), reservadas: CEROS() };
   for (const deporte of Object.keys(TABLAS) as DeporteReconstruible[]) {
     const clave = `${deporte}|${desde}`;
     const h = huella(TABLAS[deporte]);
     let e = cache.get(clave);
     if (!e || e.huella !== h) {
-      const r: Reconstruccion = { partidos: [], sinHistoria: { 'Fútbol': 0, 'Baloncesto': 0, 'Béisbol': 0, NFL: 0, NHL: 0, UFC: 0 } };
+      const r: Reconstruccion = { partidos: [], sinHistoria: CEROS(), reservadas: CEROS() };
       try {
         CALCULO[deporte](desde, r);
       } catch {
@@ -262,6 +300,7 @@ export function reconstruirDesde(desde: string): Reconstruccion {
     }
     total.partidos.push(...e.r.partidos);
     total.sinHistoria[deporte] += e.r.sinHistoria[deporte];
+    total.reservadas[deporte] += e.r.reservadas[deporte];
   }
   return total;
 }

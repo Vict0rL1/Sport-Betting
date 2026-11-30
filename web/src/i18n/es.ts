@@ -1154,6 +1154,7 @@ export const es = {
   'acerto.enVivoMayus': 'En vivo',
   'acerto.reconstruidos': 'Reconstruidos',
   'acerto.sinHistoria': ' {n} {n|partido no se reconstruye|partidos no se reconstruyen} porque algún equipo tenía muy poca historia.',
+  'acerto.reservadas': ' {n} {n|partido no se reconstruye|partidos no se reconstruyen} porque {n|es|son} de una temporada reservada (el holdout final), que no se puntúa con el modelo de hoy.',
   'hoy.titulo': 'Hoy',
   'hoy.comoFue': 'Cómo le fue al modelo',
   'hoy.partidos1': '{n} partido en los siete deportes',

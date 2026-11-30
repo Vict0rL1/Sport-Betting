@@ -212,12 +212,13 @@ test('banco: el empate devuelve la apuesta y el «sin resultado» la anula; ¿Ac
   assert.equal(tr.resolved, 3, 'resueltas: la de Pereira y las dos sin ganador');
 });
 
-test('reconstrucción: las peleas recientes del archivo, con lo sabido antes de cada una', () => {
+// Desde el 30-nov la reconstrucción no puntúa el holdout final, y las peleas recientes son de 2026, el
+// año reservado de la UFC: se cuentan como reservadas, no se reconstruyen.
+test('reconstrucción: las peleas recientes de un año reservado se cuentan, no se puntúan', () => {
   cargar();
   const r = reconstruirDesde(ymd(dia(-200)).replace(/-/g, ''));
-  const ufc = r.partidos.filter((p) => p.deporte === 'UFC');
-  assert.ok(ufc.length > 0);
-  assert.ok(ufc.every((p) => /^\d{8}$/.test(p.fecha) && Math.abs(p.probs[0] + p.probs[1] - 1) < 1e-9 && p.casaId < p.fueraId));
+  assert.equal(r.partidos.filter((p) => p.deporte === 'UFC').length, 0);
+  assert.ok(r.reservadas.UFC > 0);
 });
 
 test('rutas: próximas con predicción y confianza, el debut sin número y dicho, ficha del luchador y errores claros', async () => {

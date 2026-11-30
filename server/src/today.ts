@@ -226,6 +226,8 @@ export interface HistorialReciente {
   archivo: ArchivoDeporte[];
   /** Jugados en la ventana sin reconstruir porque algún lado tenía poca historia. */
   sinHistoria: number;
+  /** Jugados en la ventana sin reconstruir porque su temporada es del holdout final (no se puntúa). */
+  reservadas: number;
   /** Qué se puntuó en «en vivo», con la política escrita (evaluation/evaluada.ts). */
   evaluacion: { politica: typeof POLITICA_EVALUACION; final: number; legado: number; excluidas: number };
 }
@@ -513,6 +515,7 @@ export function historialReciente(now = new Date(), dias: number = VENTANAS[0], 
     porDia,
     archivo,
     sinHistoria: Object.values(rec.sinHistoria).reduce((a, b) => a + b, 0),
+    reservadas: Object.values(rec.reservadas).reduce((a, b) => a + b, 0),
     evaluacion: {
       politica: POLITICA_EVALUACION,
       final: out.filter((x) => x.evaluacion === 'final').length,

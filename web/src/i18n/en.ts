@@ -1154,6 +1154,7 @@ export const en: Partial<Record<Clave, string>> = {
   'acerto.enVivoMayus': 'Live',
   'acerto.reconstruidos': 'Reconstructed',
   'acerto.sinHistoria': ' {n} {n|match is|matches are} not reconstructed because a team had too little history.',
+  'acerto.reservadas': ' {n} {n|match is|matches are} not reconstructed because {n|it belongs|they belong} to a reserved season (the final holdout), which is not scored with today\'s model.',
   'hoy.titulo': 'Today',
   'hoy.comoFue': 'How the model did',
   'hoy.partidos1': '{n} match across the seven sports',
