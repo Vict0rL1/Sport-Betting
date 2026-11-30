@@ -40,7 +40,8 @@ import {
 import { getHomePark, getParkFactor } from './parkFactors.ts';
 import { getLeagueRunsPerGame, PITCHER_CARRYOVER } from './ratings.ts';
 import type { BsbRecord, LeagueId } from './types.ts';
-import { dec, exacto, exactoSigno, explica, fecha, frases, int, motivos, porc, resumen, sinTexto, txt, type Explicacion, type ExplicacionConTexto, type ParamExp, type Resumen, EXPLICACIONES } from '../explicaciones/index.ts';
+import { describeStarter, resumenBeisbol } from './explicar.ts';
+import { exacto, explica, frases, int, motivos, sinTexto, txt, type Explicacion, type ExplicacionConTexto, type Resumen, EXPLICACIONES } from '../explicaciones/index.ts';
 
 /** El aviso de este deporte, del catálogo de explicaciones (la web lo escribe en su idioma con `aviso.baseball`). */
 export const DISCLAIMER: string = EXPLICACIONES['aviso.baseball'];
@@ -189,15 +190,6 @@ function humanGap(days: number): ExplicacionConTexto {
   const months = Math.round(days / 30);
   if (months < 24) return explica('tiempo.meses', { n: int(months) });
   return explica('tiempo.anios', { n: int(Math.round(days / 365)) });
-}
-
-function describeStarter(rating: number | null, starts: number): ExplicacionConTexto {
-  if (rating == null || starts === 0) return explica('beisbol.abridor.sinDatos');
-  const pctBetter = Math.round((1 - rating) * 100);
-  if (Math.abs(pctBetter) < 4) return explica('beisbol.abridor.media', { n: int(starts) });
-  return pctBetter > 0
-    ? explica('beisbol.abridor.mejor', { pct: int(pctBetter), n: int(starts) })
-    : explica('beisbol.abridor.peor', { pct: int(-pctBetter), n: int(starts) });
 }
 
 function buildStarter(league: LeagueId, id: string | null, weightApplied: number): BsbStarter {
@@ -437,97 +429,6 @@ export function buildBaseballPrediction(
         : explica('beisbol.lectura.mejorVisitante', { equipo: txt(away.name), puntos });
   const reasoningText = lectura.texto;
 
-  // ---- summary ----
-  const top = scorelines[0];
-  const headline = close
-    ? explica('beisbol.titular.igualado', { equipo: txt(outcome === 'home' ? home.name : away.name), p: porc(outcomeProb) })
-    : explica('beisbol.titular', { opcion: frases([veredicto], 'coma'), p: porc(outcomeProb), marcador: txt(top.label), pMarcador: porc(top.probability) });
-
-  const local = txt(home.name);
-  const visitante = txt(away.name);
-  const bullets: ExplicacionConTexto[] = [];
-  if (inviernos > 0) {
-    bullets.push(
-      inviernos === 1
-        ? explica('beisbol.invierno.uno', { fecha: fecha(ultimo!) })
-        : explica('beisbol.invierno.varios', { fecha: fecha(ultimo!), n: int(inviernos) }),
-    );
-  }
-  bullets.push(explica('beisbol.ganador', { local, pLocal: porc(win.home), visitante, pVisitante: porc(win.away) }));
-  const abridor = (x: BsbStarter): ParamExp => (x.name ? txt(x.name) : frases([explica('beisbol.sinAnunciar')], 'coma'));
-  const detalle = (x: BsbStarter): ParamExp => frases([describeStarter(x.rating, x.starts)], 'coma');
-  bullets.push(
-    explica('beisbol.abridores', {
-      local,
-      abridorLocal: abridor(home.starter),
-      detalleLocal: detalle(home.starter),
-      visitante,
-      abridorVisitante: abridor(away.starter),
-      detalleVisitante: detalle(away.starter),
-    }),
-  );
-  bullets.push(
-    explica('beisbol.carreras', { local, cLocal: exacto(home.expectedRuns), cVisitante: exacto(away.expectedRuns), visitante, total: exacto(round2(expectedTotalRuns(dist))) }),
-  );
-  bullets.push(
-    explica('beisbol.total', { linea: exacto(totalLine), pMas: porc(over), pMenos: porc(1 - over), local, hcp: exactoSigno(-1.5), pLinea: porc(line.homeCovers) }),
-  );
-  if (park && Math.abs(park.factor - 1) >= 0.02) {
-    const pct = Math.round((park.factor - 1) * 100);
-    const runs = round2(expectedTotal - expectedTotal / park.factor);
-    bullets.push(
-      explica(pct > 0 ? 'beisbol.estadio.sube' : 'beisbol.estadio.baja', { estadio: txt(park.name), pct: int(Math.abs(pct)), carreras: exactoSigno(runs), n: int(park.games) }),
-    );
-  }
-  bullets.push(explica('beisbol.extras', { p: porc(dist.extraInnings) }));
-  bullets.push(
-    explica('beisbol.elo', { local, eloLocal: int(home.elo), rankLocal: int(home.eloRank), visitante, eloVisitante: int(away.elo), rankVisitante: int(away.eloRank) }),
-  );
-  bullets.push(
-    explica('beisbol.balance', {
-      local,
-      g: int(home.record.wins),
-      p: int(home.record.losses),
-      gCasa: int(home.venueRecord.wins),
-      pCasa: int(home.venueRecord.losses),
-      visitante,
-      g2: int(away.record.wins),
-      p2: int(away.record.losses),
-      gFuera: int(away.venueRecord.wins),
-      pFuera: int(away.venueRecord.losses),
-    }),
-  );
-  if (home.pythagorean != null && away.pythagorean != null) {
-    bullets.push(explica('beisbol.pitagorico', { local, pLocal: porc(home.pythagorean), visitante, pVisitante: porc(away.pythagorean) }));
-  }
-  if (home.last10.length && away.last10.length) {
-    bullets.push(explica('beisbol.ultimos10', { local, fLocal: txt(home.last10.join('')), visitante, fVisitante: txt(away.last10.join('')) }));
-  }
-  if (meetings.length > 0) {
-    bullets.push(explica('beisbol.h2h', { local, g: int(hw), p: int(aw), visitante, n: int(meetings.length) }));
-  }
-  if (marketComparison.market) {
-    const m = marketComparison.market;
-    if (marketComparison.verdict === 'agree') {
-      bullets.push(explica('beisbol.mercado.coincide', { pLocal: porc(m.home), pVisitante: porc(m.away) }));
-    } else {
-      const which = marketComparison.verdict === 'value_home' ? local : visitante;
-      const diff = marketComparison.verdict === 'value_home' ? marketComparison.edge!.home : marketComparison.edge!.away;
-      bullets.push(explica('beisbol.mercado.value', { pp: dec(diff * 100, 1), quien: which }));
-    }
-  } else {
-    bullets.push(explica('beisbol.mercado.sin'));
-  }
-  if (reliability.level !== 'high') {
-    const margen = dec(reliability.marginPp, 1);
-    const primero = reliability.explicaciones[0];
-    bullets.push(
-      primero
-        ? explica(`beisbol.aviso.${reliability.level}.motivo`, { margen, motivo: { t: 'frases', v: [primero], sep: 'coma' } })
-        : explica(`beisbol.aviso.${reliability.level}`, { margen }),
-    );
-  }
-
   return {
     league,
     teams: { home, away },
@@ -572,7 +473,28 @@ export function buildBaseballPrediction(
     h2h: { total: meetings.length, homeWins: hw, awayWins: aw, recent: meetings },
     reasoning: { factors, text: reasoningText, explicaciones: [sinTexto(lectura)] },
     reliability,
-    summary: resumen(headline, bullets),
+    // Las frases, fuera de la huella del modelo: ver explicar.ts.
+    summary: resumenBeisbol({
+      home,
+      away,
+      close,
+      outcome,
+      outcomeProb,
+      veredicto,
+      top: scorelines[0],
+      inviernos,
+      ultimo,
+      win,
+      expectedTotal,
+      totalLine,
+      over,
+      homeCoversRunLine: line.homeCovers,
+      park,
+      pExtras: dist.extraInnings,
+      h2h: { n: meetings.length, hw, aw },
+      marketComparison,
+      reliability,
+    }),
     verdict: { outcome, label: outcomeLabel, explicacion: sinTexto(veredicto), probability: outcomeProb, close },
     disclaimer: DISCLAIMER,
   };

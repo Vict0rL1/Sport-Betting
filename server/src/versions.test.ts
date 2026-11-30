@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import './test/setup.ts';
 
-const { fingerprint, versionsFor, stampPredictionVersions, _resetVersionCache } = await import('./versions.ts');
+const { fingerprint, versionsFor, stampPredictionVersions, _resetVersionCache, MODEL_FILES } = await import('./versions.ts');
 const { getDb } = await import('./db.ts');
 
 test('la huella cambia si cambia UN byte, y no cambia si no cambia nada', () => {
@@ -31,6 +31,19 @@ test('versiones de los cinco deportes, con el formato esperado', () => {
   }
   // Modelos distintos, huellas distintas: un cambio en el fútbol no mueve la del tenis.
   assert.notEqual(versionsFor('tennis').model_version.split('-')[1], versionsFor('football').model_version.split('-')[1]);
+});
+
+test('las frases de la tarjeta quedan fuera de la huella del modelo, y el modelo dentro', () => {
+  const SRC = path.join(import.meta.dirname);
+  const DIR: Record<string, string> = { tennis: 'model', football: 'football', basketball: 'basketball', baseball: 'baseball', nfl: 'nfl', nhl: 'nhl', ufc: 'ufc' };
+  for (const [sport, files] of Object.entries(MODEL_FILES)) {
+    assert.ok(files.includes(`${DIR[sport]}/predict.ts`), `${sport}: predict.ts sigue en la huella`);
+    assert.ok(fs.existsSync(path.join(SRC, DIR[sport], 'explicar.ts')), `${sport}: tiene su explicar.ts`);
+    for (const f of files) {
+      assert.ok(!/explicar\.ts$|explicaciones\//.test(f), `${sport}: ${f} es texto y no debe abrir versiones`);
+      assert.ok(fs.existsSync(path.join(SRC, f)), `${sport}: ${f} existe (un fichero que falta cuenta como «(falta)» en la huella)`);
+    }
+  }
 });
 
 const db = getDb();

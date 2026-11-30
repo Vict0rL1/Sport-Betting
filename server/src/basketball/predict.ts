@@ -22,21 +22,18 @@
 import {
   calibratedHomeWinProbability,
   carryOver,
-  SEASON_CARRYOVER,
   coverProbability,
   expectedMargin,
   expectedPoints,
   marginBands,
   overProbability,
   restAdjustment,
-  LONG_LAYOFF_DAYS,
   TOTAL_SIGMA,
   type MarginBand,
 } from './elo.ts';
 import {
   compareToMarket,
   impliedProbabilities,
-  VALUE_THRESHOLD,
   type MarketComparison,
   type MarketProbabilities,
 } from '../model/market.ts';
@@ -56,7 +53,8 @@ import {
 } from './repo.ts';
 import { daysBetween } from './ratings.ts';
 import type { LeagueId, TeamRecord } from './types.ts';
-import { dec, exactoSigno, explica, frases, int, motivos, porc, resumen, sinTexto, txt, type Explicacion, type ExplicacionConTexto, type ParamExp, type Resumen, EXPLICACIONES } from '../explicaciones/index.ts';
+import { humanGap, resumenBaloncesto } from './explicar.ts';
+import { dec, explica, frases, int, motivos, sinTexto, txt, type Explicacion, type ExplicacionConTexto, type Resumen, EXPLICACIONES } from '../explicaciones/index.ts';
 
 /** El aviso de este deporte, del catálogo de explicaciones (la web lo escribe en su idioma con `aviso.basketball`). */
 export const DISCLAIMER: string = EXPLICACIONES['aviso.basketball'];
@@ -210,13 +208,6 @@ function confidenceTier(prob: number): ConfidenceTier {
 }
 
 /** A gap in the largest unit that reads naturally ("~4 años", not "1489 días"). */
-function humanGap(days: number): ExplicacionConTexto {
-  if (days < 60) return explica('tiempo.dias', { n: int(days) });
-  const months = Math.round(days / 30);
-  if (months < 24) return explica('tiempo.meses', { n: int(months) });
-  return explica('tiempo.anios', { n: int(Math.round(days / 365)) });
-}
-
 function sigmaFor(games: number, monthsStale: number): number {
   const sample = ELO_SIGMA_C / Math.sqrt(games + 1);
   const stale = Math.min(monthsStale * STALE_SIGMA_PER_MONTH, STALE_SIGMA_CAP);
@@ -364,19 +355,6 @@ function spreadLabel(margin: number, homeName: string, awayName: string): Explic
   return explica('baloncesto.spread', { equipo: txt(fav), linea: dec(-Math.abs(margin), 1) });
 }
 
-function describeRest(side: TeamSide): ExplicacionConTexto | null {
-  if (side.daysRest == null) return null;
-  if (side.backToBack) return explica('baloncesto.descanso.b2b', { equipo: txt(side.name) });
-  if (side.daysRest === 1) return null; // the normal case; not worth a bullet
-  // Past a week the gap is no longer "rest" but a layoff of unknown cause — most
-  // often that the results simply end there. Saying "llega con 4064 días de
-  // descanso" would be technically true and completely misleading.
-  if (side.daysRest >= LONG_LAYOFF_DAYS) {
-    return explica('baloncesto.descanso.parado', { equipo: txt(side.name), tiempo: frases([humanGap(side.daysRest)], 'coma') });
-  }
-  return explica('baloncesto.descanso.dias', { equipo: txt(side.name), n: int(side.daysRest) });
-}
-
 /** Días sin partidos a partir de los cuales el siguiente es de otra temporada. */
 export const OFFSEASON_GAP_DAYS = 60;
 
@@ -494,7 +472,6 @@ export function buildGamePrediction(
   const top = ranked[0] ?? null;
   const favoredIsHome = probHome >= 0.5;
   const favName = favoredIsHome ? home.name : away.name;
-  const dogName = favoredIsHome ? away.name : home.name;
 
   let lectura: ExplicacionConTexto;
   if (!top || Math.abs(top.pointsForHome) < 1) {
@@ -520,111 +497,6 @@ export function buildGamePrediction(
   const spread = spreadLabel(margin, home.name, away.name);
   const confidence = confidenceTier(probHome);
 
-  // ---------------- Plain-Spanish summary ----------------
-  // Everything below restates figures computed above; no new modelling, so the
-  // prose can never disagree with the numbers next to it.
-  const favProb = porc(Math.max(probHome, probAway));
-  const headline =
-    confidence === 'toss_up'
-      ? explica('baloncesto.titular.parejo', { fav: txt(favName), p: favProb })
-      : Math.abs(margin) >= 0.5
-        ? explica('baloncesto.titular.margen', { fav: txt(favName), p: favProb, puntos: dec(Math.abs(margin), 1) })
-        : explica('baloncesto.titular.ajustado', { fav: txt(favName), p: favProb });
-
-  const local = txt(home.name);
-  const visitante = txt(away.name);
-  const bullets: ExplicacionConTexto[] = [];
-
-  bullets.push(
-    neutral
-      ? explica('baloncesto.cancha.neutral')
-      : // Del número y no de una frase fija: la frase antigua decía «~60 %», que era
-        // la NBA de hace veinte años y justo el error que la ventaja aprendida corrige.
-        explica('baloncesto.cancha.casa', { equipo: local, puntos: int(homeAdvantage), p: porc(1 / (1 + Math.pow(10, -homeAdvantage / 400)), 0) }),
-  );
-
-  if (pretemporada) bullets.push(explica('baloncesto.pretemporada', { p: porc(SEASON_CARRYOVER, 0) }));
-
-  bullets.push(
-    explica('baloncesto.elo', { local, eloLocal: int(home.elo), rankLocal: int(home.eloRank), visitante, eloVisitante: int(away.elo), rankVisitante: int(away.eloRank) }),
-  );
-
-  if (projHome != null && projAway != null) {
-    bullets.push(explica('baloncesto.marcador', { local, pLocal: int(projHome), pVisitante: int(projAway), visitante, total: int(projHome + projAway) }));
-  }
-
-  bullets.push(explica('baloncesto.diferencia', { dif: frases([spread], 'coma') }));
-
-  // Records, split by venue because that's the relevant one for each side.
-  bullets.push(
-    explica('baloncesto.balance', {
-      local,
-      g: int(home.record.wins),
-      p: int(home.record.losses),
-      gCasa: int(home.venueRecord.wins),
-      pCasa: int(home.venueRecord.losses),
-      visitante,
-      g2: int(away.record.wins),
-      p2: int(away.record.losses),
-      gFuera: int(away.venueRecord.wins),
-      pFuera: int(away.venueRecord.losses),
-    }),
-  );
-
-  const formOf = (s: TeamSide): ExplicacionConTexto | null => {
-    const last = s.last10.slice(0, 5);
-    if (last.length === 0) return null;
-    const w = last.filter((g) => g.won).length;
-    return explica('baloncesto.forma.equipo', { equipo: txt(s.name), g: int(w), p: int(last.length - w), n: int(last.length) });
-  };
-  const f1 = formOf(home);
-  const f2 = formOf(away);
-  if (f1 && f2) bullets.push(explica('baloncesto.forma', { partes: frases([f1, f2], 'pyc') }));
-
-  const restNotes = [describeRest(home), describeRest(away)].filter((x): x is ExplicacionConTexto => x != null);
-  if (restNotes.length) bullets.push(explica('baloncesto.descanso', { partes: frases(restNotes, 'pyc') }));
-
-  if (h2h.total > 0) {
-    const rs = h2h.recentSeasons;
-    const base = { local, visitante, hg: int(h2h.homeWins), hp: int(h2h.awayWins), total: int(h2h.total) };
-    const margen: Record<string, ParamExp> = h2h.averageMargin != null ? { margen: exactoSigno(h2h.averageMargin) } : {};
-    const conMargen = h2h.averageMargin != null;
-    bullets.push(
-      rs
-        ? explica(conMargen ? 'baloncesto.h2h.reciente.margen' : 'baloncesto.h2h.reciente', { ...base, ...margen, temporadas: int(rs.seasons), g: int(rs.homeWins), p: int(rs.awayWins) })
-        : explica(conMargen ? 'baloncesto.h2h.margen' : 'baloncesto.h2h', { ...base, ...margen }),
-    );
-  } else {
-    bullets.push(explica('baloncesto.h2h.nunca'));
-  }
-
-  if (marketComparison.market) {
-    const mFav = favoredIsHome
-      ? marketComparison.market.implied1
-      : marketComparison.market.implied2;
-    const gapPp = (Math.max(probHome, probAway) - mFav) * 100;
-    const pMercado = porc(mFav);
-    if (Math.abs(gapPp) < VALUE_THRESHOLD * 100) {
-      bullets.push(explica('baloncesto.mercado.coincide', { pMercado, fav: txt(favName) }));
-    } else if (gapPp > 0) {
-      bullets.push(explica('baloncesto.mercado.optimista', { fav: txt(favName), pModelo: favProb, pMercado }));
-    } else {
-      bullets.push(explica('baloncesto.mercado.pesimista', { fav: txt(favName), pMercado, pModelo: favProb, dog: txt(dogName) }));
-    }
-  } else {
-    bullets.push(explica('baloncesto.mercado.sin'));
-  }
-
-  if (reliability.level !== 'high') {
-    const banda = { p: favProb, margen: dec(reliability.marginPp, 1) };
-    const primero = reliability.explicaciones[0];
-    bullets.push(
-      primero
-        ? explica(`baloncesto.aviso.${reliability.level}.motivo`, { ...banda, motivo: { t: 'frases', v: [primero], sep: 'coma' } })
-        : explica(`baloncesto.aviso.${reliability.level}`, banda),
-    );
-  }
-
   return {
     league,
     neutral,
@@ -643,7 +515,24 @@ export function buildGamePrediction(
     h2h,
     reasoning: { factors, topFactor: top, text: reasoningText, explicaciones: [sinTexto(lectura)] },
     reliability,
-    summary: resumen(headline, bullets),
+    // Las frases, fuera de la huella del modelo: ver explicar.ts.
+    summary: resumenBaloncesto({
+      home,
+      away,
+      neutral,
+      confidence,
+      probHome,
+      probAway,
+      margin,
+      homeAdvantage,
+      pretemporada,
+      projHome,
+      projAway,
+      spread,
+      h2h,
+      marketComparison,
+      reliability,
+    }),
     verdict: {
       favored: probHome === 0.5 ? null : favoredIsHome ? 'home' : 'away',
       favoredName: probHome === 0.5 ? null : favName,

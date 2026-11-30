@@ -43,7 +43,8 @@ import { carryOver, SCORING_CARRYOVER, SEASON_CARRYOVER } from './model.ts';
 import { postprocess } from '../postprocess/apply.ts';
 import type { LeagueId, NafRecord } from './types.ts';
 import { num } from '../numeros.ts';
-import { dec, exacto, exactoSigno, explica, int, miles, motivos, porc, resumen, signo, sinTexto, textos, txt, type Explicacion, type ExplicacionConTexto, type Resumen, EXPLICACIONES } from '../explicaciones/index.ts';
+import { resumenNfl } from './explicar.ts';
+import { exacto, explica, int, motivos, porc, sinTexto, textos, txt, type Explicacion, type ExplicacionConTexto, type Resumen, EXPLICACIONES } from '../explicaciones/index.ts';
 
 /** El aviso de este deporte, del catálogo de explicaciones (la web lo escribe en su idioma con `aviso.nfl`). */
 export const DISCLAIMER: string = EXPLICACIONES['aviso.nfl'];
@@ -715,35 +716,6 @@ export function buildPrediction(input: PredictInput): NafPrediction | null {
 
   const h2h = getHeadToHead(league, homeId, awayId);
 
-  const bullets: ExplicacionConTexto[] = [
-    explica('nfl.margen', { margen: signo(expectedMargin, 1), local: txt(home.name), puntosLocal: dec(points.home, 1), puntosVisitante: dec(points.away, 1) }),
-    explica('nfl.marcador', { marcador: txt(scorelines[0]?.label ?? '—'), p: porc(scorelines[0]?.probability ?? 0) }),
-    explica('nfl.numerosClave', { p: porc(keyNumbers[0].probability + keyNumbers[1].probability) }),
-    explica('nfl.total', {
-      total: dec(expectedTotal, 1),
-      linea: exacto(totalLine),
-      pOver: porc(ou.over),
-      aFavorLocal: dec(homePf, 1),
-      aFavorVisitante: dec(awayPf, 1),
-      enContraLocal: dec(homePa, 1),
-      enContraVisitante: dec(awayPa, 1),
-    }),
-    explica(input.neutral ? 'nfl.campoNeutral' : 'nfl.campo', { puntos: dec(edge / ELO_PER_POINT, 1) }),
-  ];
-  if (market) {
-    // The wording says WHERE the number came from, because the two are not equally
-    // strong evidence and the reader should not have to guess which one they got.
-    bullets.push(
-      market.odds && market.overround != null
-        ? explica('nfl.mercado.cuotas', { p: porc(market.home), cuotaLocal: exacto(market.odds.home), cuotaVisitante: exacto(market.odds.away), margen: porc(market.overround - 1) })
-        : explica('nfl.mercado.linea', { p: porc(market.home), linea: exactoSigno(market.line!), n: miles(7276), brierMercado: dec(0.2115, 4), brierModelo: dec(0.218, 4) }),
-    );
-  }
-  if (h2h.total > 0) {
-    const base = { victoriasLocal: int(h2h.homeWins), victoriasVisitante: int(h2h.awayWins), n: int(h2h.total) };
-    bullets.push(h2h.ties ? explica('nfl.h2hEmpates', { ...base, empates: int(h2h.ties) }) : explica('nfl.h2h', base));
-  }
-
   const side = (info: typeof homeInfo, expected: number): NafSide => ({
     id: info.id,
     name: info.name,
@@ -817,7 +789,28 @@ export function buildPrediction(input: PredictInput): NafPrediction | null {
     reasoning: { text: reasoningText, explicaciones: lectura.map(sinTexto), factors },
     reliability,
     verdict,
-    summary: resumen(explica('nfl.titular', { ganador: txt(winner), p: porc(Math.max(outcome.home, outcome.away)), marcador: txt(scorelines[0]?.label ?? '—') }), bullets),
+    // Las frases, fuera de la huella del modelo: ver explicar.ts.
+    summary: resumenNfl({
+      margenEsperado: expectedMargin,
+      local: home.name,
+      puntosLocal: points.home,
+      puntosVisitante: points.away,
+      marcador: scorelines[0],
+      pNumerosClave: keyNumbers[0].probability + keyNumbers[1].probability,
+      totalEsperado: expectedTotal,
+      lineaTotal: totalLine,
+      pOver: ou.over,
+      pfLocal: homePf,
+      pfVisitante: awayPf,
+      paLocal: homePa,
+      paVisitante: awayPa,
+      neutral: Boolean(input.neutral),
+      campoPuntos: edge / ELO_PER_POINT,
+      mercado: market,
+      h2h,
+      ganador: winner,
+      pGanador: Math.max(outcome.home, outcome.away),
+    }),
     context: {
       homeAdvantageElo: Math.round(state.homeAdvantage),
       homeAdvantagePoints: Number((state.homeAdvantage / ELO_PER_POINT).toFixed(2)),

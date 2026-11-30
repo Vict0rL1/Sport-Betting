@@ -20,7 +20,8 @@ import { CANDIDATOS, MODELO_PUBLICADO, predecirConPesos } from './combinado.ts';
 import { rasgosDe, type RasgosUfc } from './evaluacion.ts';
 import { UFC } from './model.ts';
 import { estadoUfc, getFighterInfo, getHeadToHead, HOLDOUT_UFC, type UfcFighterInfo } from './repo.ts';
-import { dec, explica, int, lista, motivos, porc, resumen, txt, type Explicacion, type ExplicacionConTexto, type Resumen, EXPLICACIONES } from '../explicaciones/index.ts';
+import { resumenUfc } from './explicar.ts';
+import { explica, int, lista, motivos, type Explicacion, type ExplicacionConTexto, type Resumen, EXPLICACIONES } from '../explicaciones/index.ts';
 
 /** El aviso de este deporte, del catálogo de explicaciones (la web lo escribe en su idioma con `aviso.ufc`). */
 export const DISCLAIMER: string = EXPLICACIONES['aviso.ufc'];
@@ -174,24 +175,7 @@ export function buildPrediction(input: PredictInput): UfcPrediction | null {
   const reliability = fiabilidad(A, B, ahora, rasgos, Math.abs(p - 0.5));
   const close = Math.abs(p - 0.5) * 100 < reliability.marginPp;
   const fav = p >= 0.5 ? A : B;
-  const otro = p >= 0.5 ? B : A;
-  const pFav = Math.max(p, 1 - p);
   const side = (x: UfcFighterInfo): UfcSide => ({ ...x, last5: x.form.slice(0, 5).map((f) => f.result) });
-
-  // Los dos rasgos que más empujan, dichos en claro.
-  const fuertes = [...factors].filter((f) => Math.abs(f.pp) >= 0.5).sort((a, b) => Math.abs(b.pp) - Math.abs(a.pp));
-  const frase = (f: UfcFactor): ExplicacionConTexto => {
-    const comun = { quien: txt(f.pp > 0 ? A.name : B.name), pp: dec(Math.abs(f.pp), 1) };
-    if (f.key === 'elo') return explica('ufc.factor.elo', { ...comun, eloA: int(A.elo), eloB: int(B.elo) });
-    if (f.key === 'record') return explica('ufc.factor.record', { ...comun, victoriasA: int(A.record.wins), derrotasA: int(A.record.losses), victoriasB: int(B.record.wins), derrotasB: int(B.record.losses) });
-    if (f.key === 'edad' && f.diff != null) return explica('ufc.factor.edad', { ...comun, joven: txt(f.diff < 0 ? A.name : B.name), anios: dec(Math.abs(f.diff), 1) });
-    if (f.key === 'alcance' && f.diff != null) return explica('ufc.factor.alcance', { ...comun, largo: txt(f.diff > 0 ? A.name : B.name), cm: dec(Math.abs(f.diff), 0) });
-    if (f.key === 'experiencia') return explica('ufc.factor.experiencia', { ...comun, peleasA: int(A.fightsInDb), peleasB: int(B.fightsInDb) });
-    return explica('ufc.factor.otro', { ...comun, factor: txt(f.label) });
-  };
-  const bullets = fuertes.slice(0, 3).map(frase);
-  if (market) bullets.push(explica('ufc.mercado', { pMercado: porc(market.home), luchador: txt(A.name), pModelo: porc(p) }));
-  if (A.weightClass && B.weightClass && A.weightClass !== B.weightClass) bullets.push(explica('ufc.categorias', { categoriaA: txt(A.weightClass), categoriaB: txt(B.weightClass) }));
 
   return {
     league: 'ufc',
@@ -205,7 +189,8 @@ export function buildPrediction(input: PredictInput): UfcPrediction | null {
     market: { market, edge, verdict: verdictMercado },
     reliability,
     verdict: { label: fav.name, close, marginPp: reliability.marginPp },
-    summary: resumen(explica('ufc.titular', { fav: txt(fav.name), rival: txt(otro.name), p: porc(pFav) }), bullets),
+    // Las frases, fuera de la huella del modelo: ver explicar.ts.
+    summary: resumenUfc({ A, B, factors, p, pMercadoA: market ? market.home : null }),
     context: {
       modelo: MODELO_PUBLICADO,
       pesos: Object.fromEntries(CANDIDATOS[MODELO_PUBLICADO].map((k, i) => [k, r4(e.pesos[i] ?? 0)])),

@@ -33,7 +33,15 @@ export { isSportId } from './sports.ts';
 
 const SRC = path.join(ROOT, 'server', 'src');
 
-/** El código que DEFINE cada modelo. Si se añade un fichero al modelo, va aquí. */
+/**
+ * El código que DEFINE cada modelo. Si se añade un fichero al modelo, va aquí.
+ *
+ * Las frases de la tarjeta NO van: el resumen de cada deporte vive en `<deporte>/explicar.ts`
+ * (`model/explicar.ts` en el tenis) y su texto en `explicaciones/catalogo.ts`. Cambiar qué se
+ * cuenta o cómo no cambia ningún número, y antes abría una versión nueva del modelo, una
+ * instantánea más por partido y otro grupo en la evaluación por versión. Lo que decide algo (las
+ * probabilidades, la fiabilidad y sus motivos, los factores) sigue en los ficheros de aquí.
+ */
 export const MODEL_FILES: Record<SportId, string[]> = {
   tennis: ['model/elo.ts', 'model/predict.ts', 'model/form.ts', 'model/h2h.ts', 'model/reliability.ts', 'model/scoreline.ts', 'model/market.ts'],
   football: ['football/model.ts', 'football/predict.ts', 'football/ratings.ts', 'football/strength.ts', 'football/momentum.ts', 'football/promotion.ts', 'football/bayes/dixonColes.ts', 'football/bayes/walkforward.ts', 'postprocess/apply.ts'],

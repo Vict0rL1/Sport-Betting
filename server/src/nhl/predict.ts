@@ -18,8 +18,8 @@
 import { VALUE_THRESHOLD } from '../model/market.ts';
 import { NHL, predecir, resultado60 } from './model.ts';
 import { estadoElo, getHeadToHead, getTeamInfo, type NhlTeamInfo } from './repo.ts';
-import { nombreDe } from './equipos.ts';
-import { dec, explica, int, lista, motivos, porc, resumen, txt, type Explicacion, type ExplicacionConTexto, type Resumen, EXPLICACIONES } from '../explicaciones/index.ts';
+import { resumenNhl } from './explicar.ts';
+import { explica, int, lista, motivos, type Explicacion, type ExplicacionConTexto, type Resumen, EXPLICACIONES } from '../explicaciones/index.ts';
 
 /** El aviso de este deporte, del catálogo de explicaciones (la web lo escribe en su idioma con `aviso.nhl`). */
 export const DISCLAIMER: string = EXPLICACIONES['aviso.nhl'];
@@ -166,13 +166,6 @@ export function buildPrediction(input: PredictInput): NhlPrediction | null {
   const close = Math.abs(pr.local - 0.5) * 100 < reliability.marginPp;
   const side = (t: NhlTeamInfo, g: number): NhlSide => ({ ...t, last5: t.form.slice(0, 5).map((f) => f.result), expectedGoals: Math.round(g * 100) / 100 });
 
-  const bullets = [
-    explica('nhl.elo', { local: int(home.elo), visitante: int(away.elo), campo: int(NHL.campo) }),
-    explica('nhl.goles', { golesLocal: dec(pr.golesLocal, 2), golesVisitante: dec(pr.golesVisitante, 2), pEmpate: porc(r60.empata) }),
-    explica('nhl.total', { total: dec(totalEsperado, 2), linea: dec(linea, Number.isInteger(linea) ? 0 : 1), pMas: porc(over) }),
-  ];
-  if (market) bullets.push(explica('nhl.mercado', { pMercado: porc(market.home), pModelo: porc(pr.local) }));
-
   return {
     league: 'nhl',
     teams: { home: side(home, pr.golesLocal), away: side(away, pr.golesVisitante) },
@@ -201,7 +194,22 @@ export function buildPrediction(input: PredictInput): NhlPrediction | null {
     reliability,
     // El nombre del favorito; `close` dice si lo es solo por poco (dentro de la banda).
     verdict: { label: fav.name, close, marginPp: reliability.marginPp },
-    summary: resumen(explica('nhl.titular', { fav: txt(nombreDe(fav.id)), p: porc(pFav) }), bullets),
+    // Las frases, fuera de la huella del modelo: ver explicar.ts.
+    summary: resumenNhl({
+      eloLocal: home.elo,
+      eloVisitante: away.elo,
+      campo: NHL.campo,
+      golesLocal: pr.golesLocal,
+      golesVisitante: pr.golesVisitante,
+      pEmpate: r60.empata,
+      totalEsperado,
+      linea,
+      pMas: over,
+      pMercadoLocal: market ? market.home : null,
+      pModeloLocal: pr.local,
+      favId: fav.id,
+      pFav,
+    }),
     context: { homeAdvantageElo: NHL.campo, k: NHL.k, leagueGoals: NHL.golesLiga },
     disclaimer: DISCLAIMER,
   };

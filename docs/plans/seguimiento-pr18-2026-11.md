@@ -481,6 +481,12 @@ El propietario aprobó empujar la tanda de diferidos y seguir con las propuestas
     - bajo, latente: la UFC reconstruía con pesos que incluían la propia pelea; ahora usa el
       walk-forward, como el backtest;
     - info: la NCAAF queda bajo el holdout de la NFL, anotado en el código.
+- **4. Las frases de la tarjeta, fuera de la huella** (`<deporte>/explicar.ts`).
+  - El resumen de los siete deportes sale de `predict.ts`; la fiabilidad, sus motivos, los factores y
+    la lectura se quedan: deciden o resumen lo que el modelo decidió.
+  - 2.000 predicciones iguales byte a byte con los dos árboles; `versions.test.ts` vigila que no
+    vuelvan a entrar.
+  - `model_version` cambia una vez más al desplegar, dentro del mismo cambio que ya traía el PR.
 - **5. Sin escrituras al leer «¿Acertó?» y «Hoy».**
   - El relleno de `shown_*` de las filas antiguas pasa al arranque (antes de escuchar, con su registro)
     y al ciclo de resultados.

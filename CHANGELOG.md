@@ -4,6 +4,28 @@ Por fases de la hoja de ruta (ver `docs/plans/`). Cada fase termina con doctor, 
 `verify:data`, typecheck, lint y build en verde; las cifras de antes y después van aquí cuando
 cambian.
 
+## Propuesta 4 del 30-nov: las frases de la tarjeta, fuera de la huella del modelo (2026-11-30)
+
+- **Antes.** `model_version` es la huella del contenido de los ficheros del modelo, y el resumen de
+  cada tarjeta (el titular y las viñetas) se armaba dentro de `predict.ts`. Cambiar qué se cuenta o
+  con qué cifras abría una versión nueva del modelo sin que cambiara ningún número: una instantánea
+  más por partido próximo y otro grupo en la evaluación por versión. (El texto ya vivía en
+  `explicaciones/catalogo.ts`, fuera de la huella, desde la fase C.)
+- **Ahora** el resumen de cada deporte vive en `<deporte>/explicar.ts` (`model/explicar.ts` en el
+  tenis), fuera de `MODEL_FILES`, junto a dos ayudas que solo escriben (`describeStarter` del béisbol;
+  `humanGap` y el descanso del baloncesto).
+- **Sigue en la huella** lo que decide algo: las probabilidades, la fiabilidad con sus motivos, los
+  factores y su lectura, y el veredicto.
+- **Mismo resultado.** Con los dos árboles, 2.000 predicciones de los siete deportes, 756 casos de
+  fiabilidad del tenis y 161 decisiones de confianza salen iguales byte a byte.
+- **Efecto al desplegar.** Esta vez `model_version` cambia en los siete deportes porque se mueve
+  código; este PR ya lo cambiaba, así que sigue siendo un solo cambio. Desde aquí, una frase nueva no
+  abre versión.
+- Test: `versions.test.ts` comprueba que ningún `explicar.ts` ni el catálogo entran en la huella, y
+  que cada fichero de la huella existe.
+- Queda como texto de la API, sin que la web lo enseñe: `reliability.label` («fiabilidad alta»), la
+  nota del tenis sobre los sets y la nota de post-proceso de la NHL y la UFC.
+
 ## Propuesta 6 del 30-nov: la ficha de los siete deportes, probada en el navegador (2026-11-30)
 
 - **Antes.** El servidor de los e2e arranca sin datos, así que la tarjeta completa de cada deporte solo

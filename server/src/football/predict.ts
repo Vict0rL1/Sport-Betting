@@ -26,7 +26,6 @@ import {
   type ScoreLine,
 } from './model.ts';
 import {
-  describeAvailability,
   hasSquadData,
   listLeaguePlayers,
   listPlayers,
@@ -57,7 +56,8 @@ import { newsForTeam, newsTiming, type NewsTiming, type StoredNews } from '../ne
 import { absenceImpacts, combinedImpact, type AbsenceImpact } from '../news/impact.ts';
 import { diffLineup, rotationRisk, type LineupDiff, type RotationRisk } from './lineups.ts';
 import type { FbRecord, LeagueId } from './types.ts';
-import { dec, exacto, explica, frases, int, motivos, porc, resumen, sinTexto, txt, type Explicacion, type ExplicacionConTexto, type ParamExp, type Resumen, EXPLICACIONES } from '../explicaciones/index.ts';
+import { resumenFutbol } from './explicar.ts';
+import { exacto, explica, frases, int, motivos, sinTexto, txt, type Explicacion, type ExplicacionConTexto, type Resumen, EXPLICACIONES } from '../explicaciones/index.ts';
 
 /** El aviso de este deporte, del catálogo de explicaciones (la web lo escribe en su idioma con `aviso.football`). */
 export const DISCLAIMER: string = EXPLICACIONES['aviso.football'];
@@ -939,96 +939,6 @@ export function buildFootballPrediction(
           : explica('futbol.lectura.mejorVisitante', { equipo: txt(away.name), puntos });
   const reasoningText = lectura.texto;
 
-  // ---- summary ----
-  const top = scorelines[0];
-  // Never lowercase the label: it contains a club name, and "gana manchester
-  // city fc" reads like a bug even though the number is right.
-  const una = (e: ExplicacionConTexto): ParamExp => frases([e], 'coma');
-  const headline = open
-    ? explica('futbol.titular.abierto', { doble: una(doble), pDoble: porc(doubleChance.probability), opcion: una(veredicto), pOpcion: porc(outcomeProb) })
-    : explica('futbol.titular', { opcion: una(veredicto), pOpcion: porc(outcomeProb), marcador: txt(top.label), pMarcador: porc(top.probability) });
-
-  const local = txt(home.name);
-  const visitante = txt(away.name);
-  const bullets: ExplicacionConTexto[] = [];
-  bullets.push(explica('futbol.1x2', { local, pLocal: porc(probs.home), pEmpate: porc(probs.draw), visitante, pVisitante: porc(probs.away) }));
-  bullets.push(
-    explica('futbol.goles', { local, gLocal: exacto(home.expectedGoals), gVisitante: exacto(away.expectedGoals), visitante, total: exacto(round2(expectedTotalGoals(dist))) }),
-  );
-  bullets.push(explica('futbol.overUnder', { pMas: porc(over25), pMenos: porc(1 - over25), pAmbos: porc(bts) }));
-  bullets.push(
-    explica('futbol.marcadores', {
-      lista: frases(scorelines.slice(0, 3).map((x) => explica('futbol.marcador', { marcador: txt(x.label), p: porc(x.probability) })), 'coma'),
-    }),
-  );
-  const homeAbsences = homeSquad ? describeAvailability(homeSquad, home.name) : null;
-  const awayAbsences = awaySquad ? describeAvailability(awaySquad, away.name) : null;
-  if (homeAbsences) bullets.push(homeAbsences);
-  if (awayAbsences) bullets.push(awayAbsences);
-  if (squadsKnown && !homeAbsences && !awayAbsences) bullets.push(explica('futbol.sinBajas'));
-  bullets.push(neutral ? explica('futbol.campo.neutral') : explica('futbol.campo.casa', { equipo: local, puntos: exacto(HOME_ADVANTAGE) }));
-  bullets.push(
-    explica('futbol.elo', { local, eloLocal: int(home.elo), rankLocal: int(home.eloRank), visitante, eloVisitante: int(away.elo), rankVisitante: int(away.eloRank) }),
-  );
-  bullets.push(
-    explica('futbol.balance', {
-      local,
-      g: int(home.record.wins),
-      e: int(home.record.draws),
-      p: int(home.record.losses),
-      gCasa: int(home.venueRecord.wins),
-      eCasa: int(home.venueRecord.draws),
-      pCasa: int(home.venueRecord.losses),
-      visitante,
-      g2: int(away.record.wins),
-      e2: int(away.record.draws),
-      p2: int(away.record.losses),
-      gFuera: int(away.venueRecord.wins),
-      eFuera: int(away.venueRecord.draws),
-      pFuera: int(away.venueRecord.losses),
-    }),
-  );
-  if (home.last5.length && away.last5.length) {
-    bullets.push(explica('futbol.forma', { local, formaLocal: txt(home.last5.join('')), visitante, formaVisitante: txt(away.last5.join('')) }));
-  }
-  if (h2h.total > 0) {
-    const rs = h2h.recentSeasons;
-    const historico = { hg: int(hw), he: int(hd), hp: int(ha), total: int(h2h.total) };
-    bullets.push(
-      rs
-        ? explica('futbol.h2h.reciente', { temporadas: int(rs.seasons), local, g: int(rs.homeWins), e: int(rs.draws), p: int(rs.awayWins), visitante, ...historico })
-        : explica('futbol.h2h', { local, visitante, ...historico }),
-    );
-  }
-  if (marketComparison.market) {
-    const m = marketComparison.market;
-    const e = marketComparison.edge!;
-    if (marketComparison.verdict === 'agree') {
-      bullets.push(explica('futbol.mercado.coincide', { pLocal: porc(m.home), pEmpate: porc(m.draw), pVisitante: porc(m.away) }));
-    } else {
-      const quien =
-        marketComparison.verdict === 'value_home'
-          ? local
-          : marketComparison.verdict === 'value_away'
-            ? visitante
-            : una(explica('futbol.elEmpate'));
-      const diff =
-        marketComparison.verdict === 'value_home' ? e.home : marketComparison.verdict === 'value_away' ? e.away : e.draw;
-      bullets.push(explica('futbol.mercado.value', { pp: dec(diff * 100, 1), quien }));
-    }
-  } else {
-    bullets.push(explica('futbol.mercado.sin'));
-  }
-  if (reliability.level !== 'high') {
-    const margen = dec(reliability.marginPp, 1);
-    const primero = reliability.explicaciones[0];
-    bullets.push(
-      primero
-        ? explica(`futbol.aviso.${reliability.level}.motivo`, { margen, motivo: { t: 'frases', v: [primero], sep: 'coma' } })
-        : explica(`futbol.aviso.${reliability.level}`, { margen }),
-    );
-  }
-
   return {
     league,
     neutral,
@@ -1062,7 +972,29 @@ export function buildFootballPrediction(
     h2h,
     reasoning: { factors, text: reasoningText, explicaciones: [sinTexto(lectura)] },
     reliability,
-    summary: resumen(headline, bullets),
+    // Las frases, fuera de la huella del modelo: ver explicar.ts.
+    summary: resumenFutbol({
+      home,
+      away,
+      neutral,
+      ventajaCampo: HOME_ADVANTAGE,
+      probs,
+      open,
+      outcomeProb,
+      veredicto,
+      doble,
+      pDoble: doubleChance.probability,
+      scorelines,
+      totalGoles: round2(expectedTotalGoals(dist)),
+      over25,
+      bts,
+      squadsKnown,
+      homeSquad,
+      awaySquad,
+      h2h,
+      marketComparison,
+      reliability,
+    }),
     verdict: { outcome, label: outcomeLabel, explicacion: sinTexto(veredicto), enFrase: sinTexto(veredictoEnFrase), probability: outcomeProb, open, doubleChance },
     disclaimer: DISCLAIMER,
   };
