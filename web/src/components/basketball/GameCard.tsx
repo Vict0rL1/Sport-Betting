@@ -62,7 +62,7 @@ export default function GameCard({
     <Card as="article" className="p-4">
       <div className="mb-3 flex items-center justify-between gap-2 text-[13px] text-(--ink-muted)">
         <MatchTime iso={game.commence_time} />
-        <div className="flex items-center gap-1.5">
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
           {prediction?.neutral && <Badge>{t('bkc.neutral')}</Badge>}
           {game.source === 'fixture' && <Badge tone="warning">{t('eq.partidoDemo')}</Badge>}
         </div>

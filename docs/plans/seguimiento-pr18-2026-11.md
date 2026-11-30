@@ -487,6 +487,12 @@ El propietario aprobó empujar la tanda de diferidos y seguir con las propuestas
   - Revisado por data-guardian: lo permite el disparador de una sola escritura, y no hay ventana con la
     probabilidad cruda.
   - Otras rutas GET escriben a propósito: registran la predicción al servirla.
+- **6. La ficha de los siete deportes en el navegador** (`web/e2e/fichas.spec.ts`).
+  - Una respuesta real de la API por deporte, con nombres e ids sintéticos, servida al navegador: siete
+    deportes, dos idiomas y dos anchos.
+  - Encontró un desborde real a 320 px: la fila de insignias de las tarjetas no se partía (el béisbol,
+    con tres insignias, empujaba la página). Arreglado en las cinco tarjetas que la tienen.
+  - Las cifras de las fichas no se comprueban aquí: eso lo hacen los tests del servidor.
 
 ## Revisiones y su destino
 

@@ -72,7 +72,7 @@ export default function MatchCard({
     <Card as="article" className="p-4">
       <div className="mb-3 flex items-center justify-between gap-2 text-[13px] text-(--ink-muted)">
         <MatchTime iso={fixture.commence_time} />
-        <div className="flex items-center gap-1.5">
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
           {dirty && <Badge tone="accent">{adjusting ? t('eq.recalculando') : t('fbc.conBajas')}</Badge>}
           {fixture.source === 'fixture' && <Badge tone="warning">{t('eq.partidoDemo')}</Badge>}
         </div>

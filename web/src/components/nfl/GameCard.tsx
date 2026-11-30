@@ -45,7 +45,7 @@ export default function GameCard({
           iso={game.commence_time}
           extra={game.week != null ? <span className="ml-1.5">{t('nflc.semana', { n: game.week })}</span> : undefined}
         />
-        <div className="flex items-center gap-1.5">
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
           {game.neutral === 1 && <Badge>{t('nflc.neutral')}</Badge>}
           {game.source === 'schedule' && <Badge>{t('nflc.calendario')}</Badge>}
           {game.source === 'fixture' && <Badge tone="warning">{t('eq.partidoDemo')}</Badge>}

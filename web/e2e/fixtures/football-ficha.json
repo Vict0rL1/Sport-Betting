@@ -1,0 +1,2435 @@
+{
+ "fixture": {
+  "id": "fixture-epl-2026-11-30T21:00:00.000Z-0",
+  "league": "epl",
+  "commence_time": "2026-11-30T21:00:00.000Z",
+  "home_name": "Local Sintético",
+  "away_name": "Visitante Sintético",
+  "home_id": "SINTA",
+  "away_id": "SINTB",
+  "odds_home": 2.07,
+  "odds_draw": 3.63,
+  "odds_away": 3.32,
+  "books": 0,
+  "source": "fixture",
+  "updated_at": "2026-11-30T20:00:58.087Z"
+ },
+ "confianza": {
+  "sport": "football",
+  "matchKey": "epl|SINTA|SINTB|20261130",
+  "outcomes": [
+   "Local Sintético",
+   "Empate",
+   "Visitante Sintético"
+  ],
+  "probs": [
+   0.44387,
+   0.27022,
+   0.28591
+  ],
+  "calidadDatos": {
+   "puntuacion": 70,
+   "items": [
+    {
+     "estado": "ok",
+     "texto": "278 partidos en el archivo del equipo con menos historia",
+     "max": 25,
+     "puntos": 25
+    },
+    {
+     "estado": "aviso",
+     "texto": "Alineaciones sin publicar a menos de hora y media del inicio",
+     "max": 20,
+     "puntos": 0
+    },
+    {
+     "estado": "ok",
+     "texto": "Ningún recién ascendido",
+     "max": 10,
+     "puntos": 10
+    },
+    {
+     "estado": "ok",
+     "texto": "Campo: Local Sintético en casa (según el calendario del proveedor)",
+     "max": 5,
+     "puntos": 5
+    },
+    {
+     "estado": "aviso",
+     "texto": "Sin noticias de bajas para este partido (puede no haber, o no haberse consultado)",
+     "max": 5,
+     "puntos": 2.5
+    },
+    {
+     "estado": "desconocido",
+     "texto": "Cuotas de demostración: no hay precio real (no cuenta en la calidad de datos)",
+     "max": 0,
+     "puntos": 0
+    },
+    {
+     "estado": "ok",
+     "texto": "Resultados al día (último del archivo: 2026-11-29)",
+     "max": 10,
+     "puntos": 10
+    }
+   ],
+   "explicacion": "53 de 75 puntos posibles. 1 dato(s) marcados DESCONOCIDO no cuentan: la app no tiene esa fuente."
+  },
+  "incertidumbre": {
+   "ruidoRatingPp": 1.3,
+   "sesgoCalibracionPp": null,
+   "nTramo": null,
+   "totalPp": 1.3,
+   "rango": {
+    "bajo": 0.43087,
+    "alto": 0.45687
+   },
+   "significado": "±1σ del ruido estimado de los ratings (propagado en primer orden por la curva del modelo) combinado con el error histórico de calibración de este tramo de probabilidad. No es un intervalo de confianza del 95 %: con supuestos normales cubriría aproximadamente el 68 %."
+  },
+  "estabilidad": {
+   "nivel": "ALTA",
+   "base": 0.44387,
+   "escenarios": [
+    {
+     "texto": "Ventaja de campo: extremo bajo (×0,75)",
+     "p": 0.43506481452212764
+    },
+    {
+     "texto": "Bajas y lesiones: extremo alto (×1,5)",
+     "p": 0.43683302558640674
+    },
+    {
+     "texto": "predicción base",
+     "p": 0.44387
+    },
+    {
+     "texto": "Ventaja de campo: extremo alto (×1,25)",
+     "p": 0.4525797290583872
+    },
+    {
+     "texto": "Bajas y lesiones: extremo bajo (×0)",
+     "p": 0.4577558525228036
+    }
+   ],
+   "p10": 0.43675316465131764,
+   "p90": 0.45820377883928265,
+   "anchoPp": 2.1,
+   "simulaciones": 2000,
+   "supuestos": [
+    "Ventaja de campo: +35 pts, entre ×0,75 y ×1,25 (ventaja de campo estimada con error: ±25 %)",
+    "Bajas y lesiones: −14 pts, entre ×0 y ×1,5 (bajas según noticias, sin alineación publicada: pueden no jugar o pesar más)"
+   ],
+   "criterio": "Ancho entre los percentiles 10 y 90 de 2000 simulaciones moviendo a la vez cada factor (salvo el rating, que es la incertidumbre) dentro de su rango: menos de 4 pp ALTA, menos de 8 pp MEDIA, si no BAJA. Umbrales elegidos a mano, no ajustados a datos."
+  },
+  "desacuerdo": {
+   "nivel": "BAJO",
+   "rangoPp": 0.7,
+   "componentes": [
+    {
+     "nombre": "Elo (con el empate del modelo)",
+     "p": 0.44915417230911014
+    },
+    {
+     "nombre": "Dixon-Coles (crudo)",
+     "p": 0.44263
+    },
+    {
+     "nombre": "Publicada (calibrada)",
+     "p": 0.44387
+    }
+   ],
+   "criterio": "Diferencia entre el componente más alto y el más bajo para el resultado más probable: menos de 5 pp BAJO, menos de 10 pp MEDIO, si no ALTO. Desacuerdo no es error: es una fuente de incertidumbre."
+  },
+  "sensibilidad": {
+   "base": 0.37393130498415017,
+   "contribuciones": [
+    {
+     "etiqueta": "Elo (nivel del equipo)",
+     "explicacion": {
+      "codigo": "futbol.factor.rating",
+      "params": {}
+     },
+     "pp": 4.8
+    },
+    {
+     "etiqueta": "Ventaja de campo",
+     "explicacion": {
+      "codigo": "futbol.factor.home",
+      "params": {}
+     },
+     "pp": 3.6
+    },
+    {
+     "etiqueta": "Bajas y lesiones",
+     "explicacion": {
+      "codigo": "futbol.factor.squad",
+      "params": {}
+     },
+     "pp": -1.4
+    }
+   ],
+   "final": 0.44387,
+   "exacta": false,
+   "metodo": "Valores de Shapley sobre una APROXIMACIÓN logística local del modelo (que no es logístico en estos factores): suman exactamente final − base, pero el reparto entre factores es aproximado."
+  },
+  "queSi": {
+   "pendiente": 0.005756462732485115,
+   "exacta": false,
+   "factores": [
+    {
+     "clave": "rating",
+     "etiqueta": "Elo (nivel del equipo)",
+     "puntos": 46.8,
+     "rango": [
+      1,
+      1
+     ],
+     "porQue": "el rating es la incertidumbre, no un supuesto: va aparte",
+     "explicacion": {
+      "codigo": "futbol.factor.rating",
+      "params": {}
+     },
+     "porQueExplicacion": {
+      "codigo": "queSi.porQue.rating",
+      "params": {}
+     }
+    },
+    {
+     "clave": "home",
+     "etiqueta": "Ventaja de campo",
+     "puntos": 35,
+     "rango": [
+      0.75,
+      1.25
+     ],
+     "porQue": "ventaja de campo estimada con error: ±25 %",
+     "explicacion": {
+      "codigo": "futbol.factor.home",
+      "params": {}
+     },
+     "porQueExplicacion": {
+      "codigo": "queSi.porQue.home",
+      "params": {}
+     }
+    },
+    {
+     "clave": "squad",
+     "etiqueta": "Bajas y lesiones",
+     "puntos": -14,
+     "rango": [
+      0,
+      1.5
+     ],
+     "porQue": "bajas según noticias, sin alineación publicada: pueden no jugar o pesar más",
+     "explicacion": {
+      "codigo": "futbol.factor.squad",
+      "params": {}
+     },
+     "porQueExplicacion": {
+      "codigo": "queSi.porQue.bajasNoticias",
+      "params": {}
+     }
+    }
+   ],
+   "etiqueta": "Simulación, no predicción publicada: mueve cada factor dentro de su rango plausible y recalcula con la curva del modelo. No se registra en ningún sitio."
+  },
+  "mercado": {
+   "etiqueta": "proxy de calidad de mercado (no es liquidez real)",
+   "calidad": "SIN DATOS",
+   "dispersion": null,
+   "casas": 0,
+   "lineas": [],
+   "ultimaActualizacionMin": null,
+   "observaciones24h": 0,
+   "horasAlInicio": 1,
+   "motivos": [
+    "sin cotizaciones por casa guardadas para este partido (sin cuotas reales o aún no descargadas)"
+   ]
+  },
+  "ood": [],
+  "regimen": {
+   "etiqueta": "temporada",
+   "nota": null
+  },
+  "confianza": {
+   "nivel": "MEDIA",
+   "porQue": [
+    {
+     "ok": false,
+     "texto": "tramo de probabilidad sin calibración histórica medida"
+    },
+    {
+     "ok": true,
+     "texto": "incertidumbre de rating baja (±1,3 pp)"
+    },
+    {
+     "ok": false,
+     "texto": "calidad de datos 70/100"
+    },
+    {
+     "ok": true,
+     "texto": "predicción estable ante sus supuestos"
+    },
+    {
+     "ok": true,
+     "texto": "los componentes del modelo coinciden"
+    },
+    {
+     "ok": true,
+     "texto": "sin señales de fuera de distribución"
+    }
+   ],
+   "criterio": "ALTA si no hay ningún aviso; BAJA si hay tres o más, o uno grave (OOD grave, estabilidad BAJA o calidad de datos < 60); si no, MEDIA. No depende de la probabilidad: un 80 % puede ser de confianza baja y un 52 % de confianza alta."
+  },
+  "decision": {
+   "decision": "SIN MERCADO",
+   "seleccion": null,
+   "razones": [
+    "partido de demostración: no hay mercado real"
+   ],
+   "factorStake": 0,
+   "recortes": [],
+   "contrafactual": [],
+   "desaparece": null
+  },
+  "deriva": "sin muestra para medir deriva (0 de 100 predicciones en vivo resueltas)",
+  "nota": "No hay un «Trust Score» único a propósito: sumar calidad de datos, estabilidad, calibración y mercado exigiría pesos que no se han medido. Cada componente se enseña por separado, con su criterio."
+ },
+ "prePartido": null,
+ "outcome": {
+  "started": false,
+  "result": {
+   "homeScore": 2,
+   "awayScore": 2,
+   "playedOn": "20261129"
+  }
+ },
+ "prediction": {
+  "league": "epl",
+  "neutral": false,
+  "teams": {
+   "home": {
+    "id": "SINTA",
+    "name": "Local Sintético",
+    "elo": 1738.2,
+    "eloRank": 1,
+    "matchesInDb": 278,
+    "seededFrom": null,
+    "gf": 1.8,
+    "ga": 0.72,
+    "record": {
+     "wins": 163,
+     "draws": 58,
+     "losses": 57
+    },
+    "venueRecord": {
+     "wins": 91,
+     "draws": 26,
+     "losses": 22
+    },
+    "last5": [
+     "D",
+     "D",
+     "W",
+     "W",
+     "W"
+    ],
+    "expectedGoals": 1.49
+   },
+   "away": {
+    "id": "SINTB",
+    "name": "Visitante Sintético",
+    "elo": 1691.4,
+    "eloRank": 2,
+    "matchesInDb": 278,
+    "seededFrom": null,
+    "gf": 2.02,
+    "ga": 1.02,
+    "record": {
+     "wins": 189,
+     "draws": 45,
+     "losses": 44
+    },
+    "venueRecord": {
+     "wins": 84,
+     "draws": 26,
+     "losses": 29
+    },
+    "last5": [
+     "D",
+     "D",
+     "L",
+     "L",
+     "L"
+    ],
+    "expectedGoals": 1.15
+   }
+  },
+  "model": {
+   "home": 0.44263,
+   "draw": 0.27037,
+   "away": 0.28701
+  },
+  "final": {
+   "home": 0.44387,
+   "draw": 0.27022,
+   "away": 0.28591
+  },
+  "postprocess": {
+   "calibrator": "platt",
+   "weight": null,
+   "disagreement": null,
+   "note": "sin cuotas históricas suficientes (0 en entrenamiento, 0 en validación; el registro de predicciones aporta 0). La mezcla queda APAGADA: el peso se ajusta por backtest o no se pone."
+  },
+  "thin": {
+   "halves": {
+    "htHome": 0.3401852500054938,
+    "htDraw": 0.373104719265079,
+    "htAway": 0.2867100307294272,
+    "htOver05": 0.7531545174730249,
+    "htOver15": 0.3511698380412207,
+    "homeWinsAHalf": 0.5876418966087711,
+    "awayWinsAHalf": 0.48880732637095997,
+    "homeScoresBoth": 0.29860749890002897,
+    "awayScoresBoth": 0.23760347878580956,
+    "htFt": [
+     [
+      0.2625266899702452,
+      0.059396484078699956,
+      0.018262075955936714
+     ],
+     [
+      0.13992903714595914,
+      0.12746347810165107,
+      0.10571220401693378
+     ],
+     [
+      0.025974081426921796,
+      0.06446705303227687,
+      0.19626889626975236
+     ]
+    ],
+    "expected": {
+     "first": 1.27650479001682,
+     "second": 1.5081313316741893
+    },
+    "calibration": {
+     "descanso-1": 1.67,
+     "descanso-X": -1.72,
+     "descanso-2": 0.05,
+     "descanso-over-0.5": 2.26,
+     "descanso-over-1.5": 1.01,
+     "local-gana-una-mitad": 3.23,
+     "visitante-gana-una-mitad": 1.78
+    },
+    "calibrationMatches": 3634
+   },
+   "corners": {
+    "market": "corners",
+    "home": 4.090139264320822,
+    "away": 4.958805804371641,
+    "total": 9.048945068692463,
+    "lines": [
+     {
+      "line": 7.5,
+      "over": 0.604454297528387
+     },
+     {
+      "line": 8.5,
+      "over": 0.5057239112076717
+     },
+     {
+      "line": 9.5,
+      "over": 0.41211946373145036
+     },
+     {
+      "line": 10.5,
+      "over": 0.32764277926661
+     },
+     {
+      "line": 11.5,
+      "over": 0.25455521883116056
+     },
+     {
+      "line": 12.5,
+      "over": 0.1935934456240489
+     }
+    ],
+    "distribution": "negbin",
+    "dispersion": 1.528096003838102
+   },
+   "cards": {
+    "market": "cards",
+    "home": 1.5819687884418627,
+    "away": 1.6756912221419267,
+    "total": 3.2576600105837894,
+    "lines": [
+     {
+      "line": 1.5,
+      "over": 0.8361723460877087
+     },
+     {
+      "line": 2.5,
+      "over": 0.6319996088332139
+     },
+     {
+      "line": 3.5,
+      "over": 0.4102911550314145
+     },
+     {
+      "line": 4.5,
+      "over": 0.2297284640417929
+     },
+     {
+      "line": 5.5,
+      "over": 0.11208609247373535
+     }
+    ],
+    "distribution": "poisson",
+    "dispersion": 0.9565052456794093
+   },
+   "players": [
+    {
+     "playerId": "800001",
+     "name": "Nombre Sintético 1",
+     "position": "FWD",
+     "teamId": "SINTB",
+     "minutes": {
+      "points": [
+       {
+        "minutes": 90,
+        "probability": 0.4822222222222222
+       },
+       {
+        "minutes": 70,
+        "probability": 0.2177777777777778
+       },
+       {
+        "minutes": 45,
+        "probability": 0.07777777777777778
+       },
+       {
+        "minutes": 25,
+        "probability": 0.07555555555555556
+       },
+       {
+        "minutes": 10,
+        "probability": 0.06222222222222223
+       },
+       {
+        "minutes": 0,
+        "probability": 0.08444444444444445
+       }
+      ],
+      "expected": 64.65555555555555,
+      "pDidNotPlay": 0.08444444444444445
+     },
+     "minutesPlayed": 889,
+     "priorWeight": 0.5030743432084964,
+     "starterShare": 0.7777777777777778,
+     "teamMatches": 10,
+     "goals": {
+      "pmf": [
+       0.6596501139439219,
+       0.25709466392292774,
+       0.06831457876835624,
+       0.012839154810156156,
+       0.0018590909992928586
+      ],
+      "atLeastOne": 0.3403498860560781,
+      "atLeastTwo": 0.08325522213315034,
+      "expected": 0.44091547108875223
+     },
+     "assists": {
+      "pmf": [
+       0.9509563645868171,
+       0.04752398410009353,
+       0.0014866391056427683,
+       0.000032461347540482456,
+       5.434012867665935e-7
+      ],
+      "atLeastOne": 0.04904363541318291,
+      "atLeastTwo": 0.0015196513130893777,
+      "expected": 0.05059685733805354
+     },
+     "cards": {
+      "pmf": [
+       0.954358531617173,
+       0.04432708313951958,
+       0.0012878591284947085
+      ],
+      "atLeastOne": 0.04564146838282701,
+      "atLeastTwo": 0.001314385243307431,
+      "expected": 0.046982796099621145
+     },
+     "goalOrAssist": 0.3689720353423425
+    },
+    {
+     "playerId": "800002",
+     "name": "Nombre Sintético 2",
+     "position": "MID",
+     "teamId": "SINTB",
+     "minutes": {
+      "points": [
+       {
+        "minutes": 90,
+        "probability": 0.35822222222222216
+       },
+       {
+        "minutes": 70,
+        "probability": 0.16177777777777777
+       },
+       {
+        "minutes": 45,
+        "probability": 0.057777777777777775
+       },
+       {
+        "minutes": 25,
+        "probability": 0.14355555555555558
+       },
+       {
+        "minutes": 10,
+        "probability": 0.11822222222222224
+       },
+       {
+        "minutes": 0,
+        "probability": 0.16044444444444447
+       }
+      ],
+      "expected": 50.93555555555555,
+      "pDidNotPlay": 0.16044444444444447
+     },
+     "minutesPlayed": 562,
+     "priorWeight": 0.615595075239398,
+     "starterShare": 0.5777777777777777,
+     "teamMatches": 10,
+     "goals": {
+      "pmf": [
+       0.8066467385085095,
+       0.16254519324851058,
+       0.0271478124125724,
+       0.0033188432244155826,
+       0.00031533587696131366
+      ],
+      "atLeastOne": 0.19335326149149046,
+      "atLeastTwo": 0.03080806824297988,
+      "expected": 0.22819085707917253
+     },
+     "assists": {
+      "pmf": [
+       0.8858986119818446,
+       0.10377429064923394,
+       0.00964143044700885,
+       0.0006501879386397997,
+       0.000033981342390830286
+      ],
+      "atLeastOne": 0.11410138801815539,
+      "atLeastTwo": 0.010327097368921456,
+      "expected": 0.12515118393370916
+     },
+     "cards": {
+      "pmf": [
+       0.8728671884737218,
+       0.11423379486283089,
+       0.011936522976333646
+      ],
+      "atLeastOne": 0.1271328115262782,
+      "atLeastTwo": 0.01289901666344731,
+      "expected": 0.14105312899252714
+     },
+     "goalOrAssist": 0.27485528137928633
+    },
+    {
+     "playerId": "800009",
+     "name": "Nombre Sintético 3",
+     "position": "MID",
+     "teamId": "SINTA",
+     "minutes": {
+      "points": [
+       {
+        "minutes": 90,
+        "probability": 0.4917241379310344
+       },
+       {
+        "minutes": 70,
+        "probability": 0.22206896551724137
+       },
+       {
+        "minutes": 45,
+        "probability": 0.0793103448275862
+       },
+       {
+        "minutes": 25,
+        "probability": 0.07034482758620693
+       },
+       {
+        "minutes": 10,
+        "probability": 0.05793103448275865
+       },
+       {
+        "minutes": 0,
+        "probability": 0.07862068965517245
+       }
+      ],
+      "expected": 65.70689655172414,
+      "pDidNotPlay": 0.07862068965517245
+     },
+     "minutesPlayed": 822,
+     "priorWeight": 0.5226480836236934,
+     "starterShare": 0.793103448275862,
+     "teamMatches": 10,
+     "goals": {
+      "pmf": [
+       0.9429518409249784,
+       0.05501390531227183,
+       0.0019834488277137583,
+       0.000049830403715297075,
+       9.593620890938753e-7
+      ],
+      "atLeastOne": 0.05704815907502159,
+      "atLeastTwo": 0.002034253762749759,
+      "expected": 0.05913420767429776
+     },
+     "assists": {
+      "pmf": [
+       0.7833355911682777,
+       0.18531418634865274,
+       0.02810286439427366,
+       0.0029865265655710594,
+       0.00024374573801578088
+      ],
+      "atLeastOne": 0.21666440883172233,
+      "atLeastTwo": 0.031350222483069595,
+      "expected": 0.2515408983064839
+     },
+     "cards": {
+      "pmf": [
+       0.8915544133128379,
+       0.10094333730629534,
+       0.007136381126420757
+      ],
+      "atLeastOne": 0.10844558668716209,
+      "atLeastTwo": 0.007502249380866743,
+      "expected": 0.11632787727027304
+     },
+     "goalOrAssist": 0.25871444953389655
+    },
+    {
+     "playerId": "800010",
+     "name": "Nombre Sintético 4",
+     "position": "FWD",
+     "teamId": "SINTA",
+     "minutes": {
+      "points": [
+       {
+        "minutes": 90,
+        "probability": 0.4503908045977011
+       },
+       {
+        "minutes": 70,
+        "probability": 0.2034022988505747
+       },
+       {
+        "minutes": 45,
+        "probability": 0.07264367816091953
+       },
+       {
+        "minutes": 25,
+        "probability": 0.0930114942528736
+       },
+       {
+        "minutes": 10,
+        "probability": 0.07659770114942531
+       },
+       {
+        "minutes": 0,
+        "probability": 0.10395402298850577
+       }
+      ],
+      "expected": 61.13356321839079,
+      "pDidNotPlay": 0.10395402298850577
+     },
+     "minutesPlayed": 731,
+     "priorWeight": 0.5518087063151441,
+     "starterShare": 0.7264367816091953,
+     "teamMatches": 10,
+     "goals": {
+      "pmf": [
+       0.7992720765126924,
+       0.17223577369794285,
+       0.025571020116736603,
+       0.0026883424930860245,
+       0.00021764823935625696
+      ],
+      "atLeastOne": 0.2007279234873076,
+      "atLeastTwo": 0.028492149789364762,
+      "expected": 0.23239000119805206
+     },
+     "assists": {
+      "pmf": [
+       0.9492723739226001,
+       0.049021374128828864,
+       0.0016657206030928746,
+       0.000039790295681628755,
+       7.300491080446187e-7
+      ],
+      "atLeastOne": 0.05072762607739989,
+      "atLeastTwo": 0.0017062519485710262,
+      "expected": 0.05247516156085047
+     },
+     "cards": {
+      "pmf": [
+       0.9184365703368735,
+       0.07709649051961537,
+       0.004293439258092801
+      ],
+      "atLeastOne": 0.08156342966312646,
+      "atLeastTwo": 0.004466939143511095,
+      "expected": 0.08620919399282576
+     },
+     "goalOrAssist": 0.23834643785464452
+    },
+    {
+     "playerId": "800003",
+     "name": "Nombre Sintético 5",
+     "position": "MID",
+     "teamId": "SINTB",
+     "minutes": {
+      "points": [
+       {
+        "minutes": 90,
+        "probability": 0.44088888888888883
+       },
+       {
+        "minutes": 70,
+        "probability": 0.1991111111111111
+       },
+       {
+        "minutes": 45,
+        "probability": 0.07111111111111111
+       },
+       {
+        "minutes": 25,
+        "probability": 0.09822222222222225
+       },
+       {
+        "minutes": 10,
+        "probability": 0.08088888888888893
+       },
+       {
+        "minutes": 0,
+        "probability": 0.10977777777777781
+       }
+      ],
+      "expected": 60.082222222222214,
+      "pDidNotPlay": 0.10977777777777781
+     },
+     "minutesPlayed": 766,
+     "priorWeight": 0.5402160864345739,
+     "starterShare": 0.711111111111111,
+     "teamMatches": 10,
+     "goals": {
+      "pmf": [
+       0.9461175327612086,
+       0.05192650384441849,
+       0.0019056820139092406,
+       0.000049285712548002644,
+       9.796554024355572e-7
+      ],
+      "atLeastOne": 0.05388246723879142,
+      "atLeastTwo": 0.001955963394372928,
+      "expected": 0.05588972391334228
+     },
+     "assists": {
+      "pmf": [
+       0.8228043720979066,
+       0.15489215211133417,
+       0.020278066993163594,
+       0.0018825685901528106,
+       0.00013462438023659068
+      ],
+      "atLeastOne": 0.17719562790209342,
+      "atLeastTwo": 0.022303475790759253,
+      "expected": 0.20167598457350888
+     },
+     "cards": {
+      "pmf": [
+       0.9295973205925423,
+       0.06704073195788104,
+       0.003247995491559012
+      ],
+      "atLeastOne": 0.0704026794074577,
+      "atLeastTwo": 0.0033619474495766577,
+      "expected": 0.07388162133750041
+     },
+     "goalOrAssist": 0.2186022704743114
+    },
+    {
+     "playerId": "800011",
+     "name": "Nombre Sintético 6",
+     "position": "MID",
+     "teamId": "SINTA",
+     "minutes": {
+      "points": [
+       {
+        "minutes": 90,
+        "probability": 0.4917241379310344
+       },
+       {
+        "minutes": 70,
+        "probability": 0.22206896551724137
+       },
+       {
+        "minutes": 45,
+        "probability": 0.0793103448275862
+       },
+       {
+        "minutes": 25,
+        "probability": 0.07034482758620693
+       },
+       {
+        "minutes": 10,
+        "probability": 0.05793103448275865
+       },
+       {
+        "minutes": 0,
+        "probability": 0.07862068965517245
+       }
+      ],
+      "expected": 65.70689655172414,
+      "pDidNotPlay": 0.07862068965517245
+     },
+     "minutesPlayed": 823,
+     "priorWeight": 0.522344747533372,
+     "starterShare": 0.793103448275862,
+     "teamMatches": 10,
+     "goals": {
+      "pmf": [
+       0.8436217563481939,
+       0.14046689026283438,
+       0.014762633423359919,
+       0.0010846642080078821,
+       0.00006114868950717327
+      ],
+      "atLeastOne": 0.15637824365180608,
+      "atLeastTwo": 0.015911353388971705,
+      "expected": 0.1735053948173611
+     },
+     "assists": {
+      "pmf": [
+       0.9414788382889713,
+       0.056379275743721154,
+       0.0020869704650408496,
+       0.000053834027932358344,
+       0.0000010641907919405357
+      ],
+      "atLeastOne": 0.058521161711028724,
+      "atLeastTwo": 0.0021418859673075705,
+      "expected": 0.06071906217361844
+     },
+     "cards": {
+      "pmf": [
+       0.8916130015190245,
+       0.10089303072129412,
+       0.007128712279944051
+      ],
+      "atLeastOne": 0.10838699848097555,
+      "atLeastTwo": 0.007493967759681433,
+      "expected": 0.11626036254173544
+     },
+     "goalOrAssist": 0.2037729472703656
+    },
+    {
+     "playerId": "800004",
+     "name": "Nombre Sintético 7",
+     "position": "MID",
+     "teamId": "SINTA",
+     "minutes": {
+      "points": [
+       {
+        "minutes": 90,
+        "probability": 0.3677241379310345
+       },
+       {
+        "minutes": 70,
+        "probability": 0.16606896551724137
+       },
+       {
+        "minutes": 45,
+        "probability": 0.05931034482758621
+       },
+       {
+        "minutes": 25,
+        "probability": 0.13834482758620692
+       },
+       {
+        "minutes": 10,
+        "probability": 0.11393103448275864
+       },
+       {
+        "minutes": 0,
+        "probability": 0.15462068965517242
+       }
+      ],
+      "expected": 51.986896551724136,
+      "pDidNotPlay": 0.15462068965517242
+     },
+     "minutesPlayed": 513,
+     "priorWeight": 0.6369426751592356,
+     "starterShare": 0.593103448275862,
+     "teamMatches": 10,
+     "goals": {
+      "pmf": [
+       0.945322444834936,
+       0.052406844920939236,
+       0.002202498869998519,
+       0.00006662355368617636,
+       0.0000015577486610826257
+      ],
+      "atLeastOne": 0.05467755516506401,
+      "atLeastTwo": 0.002270710244124771,
+      "expected": 0.057018095161823795
+     },
+     "assists": {
+      "pmf": [
+       0.8799315718262528,
+       0.10879135105708342,
+       0.01050200191497947,
+       0.0007335839273681298,
+       0.00003967949589258496
+      ],
+      "atLeastOne": 0.12006842817374719,
+      "atLeastTwo": 0.011277077116663772,
+      "expected": 0.1321639524505909
+     },
+     "cards": {
+      "pmf": [
+       0.8662763952625662,
+       0.1196463535628235,
+       0.012989992156927569
+      ],
+      "atLeastOne": 0.13372360473743383,
+      "atLeastTwo": 0.014077251174610339,
+      "expected": 0.1489569530804431
+     },
+     "goalOrAssist": 0.16510602387266235
+    },
+    {
+     "playerId": "800005",
+     "name": "Nombre Sintético 8",
+     "position": "MID",
+     "teamId": "SINTB",
+     "minutes": {
+      "points": [
+       {
+        "minutes": 90,
+        "probability": 0.2342222222222222
+       },
+       {
+        "minutes": 70,
+        "probability": 0.10577777777777778
+       },
+       {
+        "minutes": 45,
+        "probability": 0.03777777777777777
+       },
+       {
+        "minutes": 25,
+        "probability": 0.21155555555555558
+       },
+       {
+        "minutes": 10,
+        "probability": 0.17422222222222225
+       },
+       {
+        "minutes": 0,
+        "probability": 0.23644444444444446
+       }
+      ],
+      "expected": 37.215555555555554,
+      "pDidNotPlay": 0.23644444444444446
+     },
+     "minutesPlayed": 361,
+     "priorWeight": 0.7137192704203014,
+     "starterShare": 0.3777777777777777,
+     "teamMatches": 10,
+     "goals": {
+      "pmf": [
+       0.9298676083676642,
+       0.0652855520746518,
+       0.0045874392211054296,
+       0.00024840631470831275,
+       0.000010612274799962519
+      ],
+      "atLeastOne": 0.07013239163233576,
+      "atLeastTwo": 0.00484683955768396,
+      "expected": 0.07525001877561006
+     },
+     "assists": {
+      "pmf": [
+       0.9039258869120168,
+       0.08686412188806121,
+       0.008521274081353673,
+       0.0006477919970761474,
+       0.00003892939424817606
+      ],
+      "atLeastOne": 0.09607411308798319,
+      "atLeastTwo": 0.009209991199921982,
+      "expected": 0.10601582751401656
+     },
+     "cards": {
+      "pmf": [
+       0.9172674194931054,
+       0.07594682073597214,
+       0.006353240976691823
+      ],
+      "atLeastOne": 0.08273258050689458,
+      "atLeastTwo": 0.006785759770922439,
+      "expected": 0.0899736657597549
+     },
+     "goalOrAssist": 0.15365921050334003
+    },
+    {
+     "playerId": "800006",
+     "name": "Nombre Sintético 9",
+     "position": "MID",
+     "teamId": "SINTB",
+     "minutes": {
+      "points": [
+       {
+        "minutes": 90,
+        "probability": 0.2342222222222222
+       },
+       {
+        "minutes": 70,
+        "probability": 0.10577777777777778
+       },
+       {
+        "minutes": 45,
+        "probability": 0.03777777777777777
+       },
+       {
+        "minutes": 25,
+        "probability": 0.21155555555555558
+       },
+       {
+        "minutes": 10,
+        "probability": 0.17422222222222225
+       },
+       {
+        "minutes": 0,
+        "probability": 0.23644444444444446
+       }
+      ],
+      "expected": 37.215555555555554,
+      "pDidNotPlay": 0.23644444444444446
+     },
+     "minutesPlayed": 395,
+     "priorWeight": 0.694980694980695,
+     "starterShare": 0.3777777777777777,
+     "teamMatches": 10,
+     "goals": {
+      "pmf": [
+       0.9315848358898099,
+       0.06380655265110442,
+       0.004368309955197374,
+       0.0002303812742079102,
+       0.000009584744299250808
+      ],
+      "atLeastOne": 0.06841516411019011,
+      "atLeastTwo": 0.004608611459085685,
+      "expected": 0.073274342606984
+     },
+     "assists": {
+      "pmf": [
+       0.906212374931869,
+       0.08502052807921769,
+       0.008128230753455704,
+       0.0006018837816915089,
+       0.00003522583635828137
+      ],
+      "atLeastOne": 0.09378762506813099,
+      "atLeastTwo": 0.0087670969889133,
+      "expected": 0.10323240038237443
+     },
+     "cards": {
+      "pmf": [
+       0.9442953961794796,
+       0.052667745070210534,
+       0.0029091431980817904
+      ],
+      "atLeastOne": 0.05570460382052045,
+      "atLeastTwo": 0.003036858750309915,
+      "expected": 0.058873542059842
+     },
+     "goalOrAssist": 0.15024664466481674
+    },
+    {
+     "playerId": "800007",
+     "name": "Nombre Sintético 10",
+     "position": "DEF",
+     "teamId": "SINTB",
+     "minutes": {
+      "points": [
+       {
+        "minutes": 90,
+        "probability": 0.29966666666666664
+       },
+       {
+        "minutes": 70,
+        "probability": 0.13533333333333333
+       },
+       {
+        "minutes": 45,
+        "probability": 0.04833333333333333
+       },
+       {
+        "minutes": 25,
+        "probability": 0.09066666666666669
+       },
+       {
+        "minutes": 10,
+        "probability": 0.07466666666666669
+       },
+       {
+        "minutes": 0,
+        "probability": 0.3513333333333334
+       }
+      ],
+      "expected": 41.63166666666666,
+      "pDidNotPlay": 0.3513333333333334
+     },
+     "minutesPlayed": 700,
+     "priorWeight": 0.5625,
+     "starterShare": 0.6444444444444444,
+     "teamMatches": 10,
+     "goals": {
+      "pmf": [
+       0.9637728772043072,
+       0.03497077010659848,
+       0.001225179897117792,
+       0.000030575375245088526,
+       5.881113921313941e-7
+      ],
+      "atLeastOne": 0.036227122795692845,
+      "atLeastTwo": 0.0012563526890943671,
+      "expected": 0.0375152551222349
+     },
+     "assists": {
+      "pmf": [
+       0.8913136667282879,
+       0.09688634740537026,
+       0.01086874662836958,
+       0.0008740787693448193,
+       0.00005429876700762546
+      ],
+      "atLeastOne": 0.10868633327171207,
+      "atLeastTwo": 0.011799985866341803,
+      "expected": 0.12147770595076993
+     },
+     "cards": {
+      "pmf": [
+       0.9065681258668473,
+       0.08479209296322175,
+       0.008061098114110472
+      ],
+      "atLeastOne": 0.09343187413315268,
+      "atLeastTwo": 0.00863978116993093,
+      "expected": 0.10268176017813391
+     },
+     "goalOrAssist": 0.13759586172888585
+    }
+   ],
+   "liquidity": [
+    {
+     "key": "descanso-1x2",
+     "label": "1X2 al descanso",
+     "depth": "medio",
+     "books": null,
+     "minEdge": 0.06,
+     "note": "Lo cotizan bastantes casas, con más margen que el 1X2. Exige algo más de ventaja."
+    },
+    {
+     "key": "descanso-total",
+     "label": "Goles al descanso",
+     "depth": "medio",
+     "books": null,
+     "minEdge": 0.06,
+     "note": "Lo cotizan bastantes casas, con más margen que el 1X2. Exige algo más de ventaja."
+    },
+    {
+     "key": "gana-una-mitad",
+     "label": "Gana alguna mitad",
+     "depth": "fino",
+     "books": null,
+     "minEdge": 0.1,
+     "note": "Mercado con pocas casas y margen alto. La línea incorpora menos información, y el margen se come antes la ventaja: hace falta el doble y medio para que quede algo."
+    },
+    {
+     "key": "descanso-final",
+     "label": "Descanso/Final",
+     "depth": "fino",
+     "books": null,
+     "minEdge": 0.1,
+     "note": "Mercado con pocas casas y margen alto. La línea incorpora menos información, y el margen se come antes la ventaja: hace falta el doble y medio para que quede algo."
+    },
+    {
+     "key": "corners",
+     "label": "Córners",
+     "depth": "fino",
+     "books": null,
+     "minEdge": 0.1,
+     "note": "Mercado con pocas casas y margen alto. La línea incorpora menos información, y el margen se come antes la ventaja: hace falta el doble y medio para que quede algo."
+    },
+    {
+     "key": "tarjetas",
+     "label": "Tarjetas",
+     "depth": "fino",
+     "books": null,
+     "minEdge": 0.1,
+     "note": "Mercado con pocas casas y margen alto. La línea incorpora menos información, y el margen se come antes la ventaja: hace falta el doble y medio para que quede algo."
+    },
+    {
+     "key": "prop-goleador",
+     "label": "Marca un gol",
+     "depth": "medio",
+     "books": null,
+     "minEdge": 0.06,
+     "note": "Lo cotizan bastantes casas, con más margen que el 1X2. Exige algo más de ventaja."
+    },
+    {
+     "key": "prop-gol-o-asistencia",
+     "label": "Marca o asiste",
+     "depth": "fino",
+     "books": null,
+     "minEdge": 0.1,
+     "note": "Mercado con pocas casas y margen alto. La línea incorpora menos información, y el margen se come antes la ventaja: hace falta el doble y medio para que quede algo."
+    },
+    {
+     "key": "prop-asistencia",
+     "label": "Da una asistencia",
+     "depth": "fino",
+     "books": null,
+     "minEdge": 0.1,
+     "note": "Mercado con pocas casas y margen alto. La línea incorpora menos información, y el margen se come antes la ventaja: hace falta el doble y medio para que quede algo."
+    },
+    {
+     "key": "prop-tarjeta",
+     "label": "Ve tarjeta",
+     "depth": "muy-fino",
+     "books": null,
+     "minEdge": 0.14,
+     "note": "Muy pocas casas, margen muy alto y límites bajos. Trátalo como una opinión del modelo, no como una oportunidad: aquí es donde una ventaja aparente sale más veces del precio malo que del acierto."
+    },
+    {
+     "key": "prop-2-goles",
+     "label": "Marca 2 o más",
+     "depth": "muy-fino",
+     "books": null,
+     "minEdge": 0.14,
+     "note": "Muy pocas casas, margen muy alto y límites bajos. Trátalo como una opinión del modelo, no como una oportunidad: aquí es donde una ventaja aparente sale más veces del precio malo que del acierto."
+    }
+   ]
+  },
+  "news": {
+   "applied": {
+    "home": [],
+    "away": []
+   },
+   "combined": {
+    "home": {
+     "goalsFor": 0,
+     "goalsAgainst": 0,
+     "net": 0,
+     "players": 0
+    },
+    "away": {
+     "goalsFor": 0,
+     "goalsAgainst": 0,
+     "net": 0,
+     "players": 0
+    }
+   },
+   "watching": {
+    "home": [],
+    "away": []
+   },
+   "lineup": {
+    "home": null,
+    "away": null
+   },
+   "rotation": {
+    "home": {
+     "recentMatches": 2,
+     "daysRest": 1,
+     "risk": 0.58,
+     "reason": "2 partidos en 10 días y solo 1 de descanso: es probable que rote."
+    },
+    "away": {
+     "recentMatches": 2,
+     "daysRest": 1,
+     "risk": 0.58,
+     "reason": "2 partidos en 10 días y solo 1 de descanso: es probable que rote."
+    }
+   },
+   "timing": []
+  },
+  "goals": {
+   "expectedHome": 1.49,
+   "expectedAway": 1.15,
+   "expectedTotal": 2.64,
+   "over25": 0.49145,
+   "under25": 0.50855,
+   "bothScore": 0.536,
+   "scorelines": [
+    {
+     "home": 1,
+     "away": 1,
+     "probability": 0.12888900297134093,
+     "label": "1-1"
+    },
+    {
+     "home": 1,
+     "away": 0,
+     "probability": 0.09966676203851006,
+     "label": "1-0"
+    },
+    {
+     "home": 2,
+     "away": 1,
+     "probability": 0.0910081853747854,
+     "label": "2-1"
+    },
+    {
+     "home": 2,
+     "away": 0,
+     "probability": 0.0790119613167193,
+     "label": "2-0"
+    },
+    {
+     "home": 0,
+     "away": 0,
+     "probability": 0.07793942828397796,
+     "label": "0-0"
+    },
+    {
+     "home": 0,
+     "away": 1,
+     "probability": 0.07568277101344319,
+     "label": "0-1"
+    }
+   ],
+   "grid": {
+    "cells": [
+     [
+      0.077939,
+      0.075683,
+      0.047358,
+      0.018183,
+      0.005236,
+      0.001206,
+      0.000232
+     ],
+     [
+      0.099667,
+      0.128889,
+      0.070458,
+      0.027052,
+      0.00779,
+      0.001794,
+      0.000344
+     ],
+     [
+      0.079012,
+      0.091008,
+      0.052413,
+      0.020124,
+      0.005795,
+      0.001335,
+      0.000256
+     ],
+     [
+      0.039184,
+      0.045133,
+      0.025993,
+      0.00998,
+      0.002874,
+      0.000662,
+      0.000127
+     ],
+     [
+      0.014574,
+      0.016787,
+      0.009668,
+      0.003712,
+      0.001069,
+      0.000246,
+      0.000047
+     ],
+     [
+      0.004337,
+      0.004995,
+      0.002877,
+      0.001105,
+      0.000318,
+      0.000073,
+      0.000014
+     ],
+     [
+      0.001075,
+      0.001239,
+      0.000713,
+      0.000274,
+      0.000079,
+      0.000018,
+      0.000003
+     ]
+    ],
+    "maxGoals": 6,
+    "tail": 0.00105
+   },
+   "margins": [
+    {
+     "margin": 5,
+     "probability": 0.007424
+    },
+    {
+     "margin": 4,
+     "probability": 0.020344
+    },
+    {
+     "margin": 3,
+     "probability": 0.059139
+    },
+    {
+     "margin": 2,
+     "probability": 0.135001
+    },
+    {
+     "margin": 1,
+     "probability": 0.220717
+    },
+    {
+     "margin": 0,
+     "probability": 0.270367
+    },
+    {
+     "margin": -1,
+     "probability": 0.169399
+    },
+    {
+     "margin": -2,
+     "probability": 0.080916
+    },
+    {
+     "margin": -3,
+     "probability": 0.027443
+    },
+    {
+     "margin": -4,
+     "probability": 0.007309
+    },
+    {
+     "margin": -5,
+     "probability": 0.001942
+    }
+   ]
+  },
+  "squads": {
+   "home": {
+    "attack": 0.9619034976075406,
+    "defence": 1.0229836901610294,
+    "missingAttack": 0.17401947887780514,
+    "missingMinutes": 0.07951967978652436,
+    "out": [
+     {
+      "id": "800012",
+      "name": "Nombre Sintético 11",
+      "position": "MID",
+      "attackShare": 0.174,
+      "reason": "Thigh injury - Unknown return date"
+     }
+    ]
+   },
+   "away": {
+    "attack": 0.9846100950276102,
+    "defence": 1.0200813668857387,
+    "missingAttack": 0.06948727055546228,
+    "missingMinutes": 0.06957725213890287,
+    "out": [
+     {
+      "id": "800008",
+      "name": "Nombre Sintético 12",
+      "position": "MID",
+      "attackShare": 0.069,
+      "reason": "Knee injury - Unknown return date"
+     }
+    ]
+   }
+  },
+  "market": {
+   "market": {
+    "home": 0.45584213691604164,
+    "draw": 0.2599430367537758,
+    "away": 0.2842148263301826,
+    "overround": 1.0597787003806338,
+    "odds": {
+     "home": 2.07,
+     "draw": 3.63,
+     "away": 3.32
+    }
+   },
+   "edge": {
+    "home": -0.011975611949628984,
+    "draw": 0.010276113393919706,
+    "away": 0.0016994985557093334
+   },
+   "verdict": "agree"
+  },
+  "h2h": {
+   "total": 15,
+   "homeWins": 2,
+   "draws": 4,
+   "awayWins": 9,
+   "recentSeasons": {
+    "seasons": 5,
+    "homeWins": 2,
+    "draws": 4,
+    "awayWins": 3
+   },
+   "recent": [
+    {
+     "date": "20261129",
+     "season": 2027,
+     "homeId": "SINTA",
+     "awayId": "SINTB",
+     "homeGoals": 2,
+     "awayGoals": 2
+    },
+    {
+     "date": "20260419",
+     "season": 2026,
+     "homeId": "SINTB",
+     "awayId": "SINTA",
+     "homeGoals": 2,
+     "awayGoals": 1
+    },
+    {
+     "date": "20250921",
+     "season": 2026,
+     "homeId": "SINTA",
+     "awayId": "SINTB",
+     "homeGoals": 1,
+     "awayGoals": 1
+    },
+    {
+     "date": "20250202",
+     "season": 2025,
+     "homeId": "SINTA",
+     "awayId": "SINTB",
+     "homeGoals": 5,
+     "awayGoals": 1
+    },
+    {
+     "date": "20240922",
+     "season": 2025,
+     "homeId": "SINTB",
+     "awayId": "SINTA",
+     "homeGoals": 2,
+     "awayGoals": 2
+    },
+    {
+     "date": "20240331",
+     "season": 2024,
+     "homeId": "SINTB",
+     "awayId": "SINTA",
+     "homeGoals": 0,
+     "awayGoals": 0
+    }
+   ]
+  },
+  "reasoning": {
+   "factors": [
+    {
+     "key": "rating",
+     "label": "Elo (nivel del equipo)",
+     "pointsForHome": 46.8,
+     "explicacion": {
+      "codigo": "futbol.factor.rating",
+      "params": {}
+     }
+    },
+    {
+     "key": "home",
+     "label": "Ventaja de campo",
+     "pointsForHome": 35,
+     "explicacion": {
+      "codigo": "futbol.factor.home",
+      "params": {}
+     }
+    },
+    {
+     "key": "squad",
+     "label": "Bajas y lesiones",
+     "pointsForHome": -14,
+     "explicacion": {
+      "codigo": "futbol.factor.squad",
+      "params": {}
+     }
+    }
+   ],
+   "text": "Local Sintético es mejor equipo según el Elo (46,8 puntos), y además juega en casa.",
+   "explicaciones": [
+    {
+     "codigo": "futbol.lectura.mejorLocal",
+     "params": {
+      "equipo": {
+       "t": "txt",
+       "v": "Local Sintético"
+      },
+      "puntos": {
+       "t": "num",
+       "v": 46.8,
+       "d": 1
+      }
+     }
+    }
+   ]
+  },
+  "reliability": {
+   "level": "high",
+   "label": "fiabilidad alta",
+   "marginPp": 1.3,
+   "reasons": [],
+   "explicaciones": [],
+   "matchesBehind": {
+    "home": 278,
+    "away": 278
+   }
+  },
+  "summary": {
+   "headline": "Lo más probable: Gana Local Sintético (44,3 %), con 1-1 como marcador más probable (12,9 %).",
+   "bullets": [
+    "1X2: Local Sintético 44,3 % · empate 27,0 % · Visitante Sintético 28,7 %. El empate se lleva ~1 de cada 4 partidos en el fútbol, por eso siempre aparece como opción real.",
+    "Goles esperados: Local Sintético 1,49 – 1,15 Visitante Sintético (total 2,64).",
+    "Más de 2,5 goles: 49,1 % · menos de 2,5: 50,9 % · ambos marcan: 53,6 %.",
+    "Marcadores más probables: 1-1 (12,9 %), 1-0 (10,0 %), 2-1 (9,1 %).",
+    "Local Sintético sin Nombre Sintético 11: marca ~4 % menos y encaja ~2 % más.",
+    "Visitante Sintético sin Nombre Sintético 12: marca ~2 % menos y encaja ~2 % más.",
+    "Local Sintético juega en casa (+35 puntos de Elo).",
+    "Elo: Local Sintético 1738 (#1) vs Visitante Sintético 1691 (#2).",
+    "Balance: Local Sintético 163G-58E-57P (91-26-22 en casa); Visitante Sintético 189-45-44 (84-26-29 fuera).",
+    "Forma (últimos 5): Local Sintético DDWWW · Visitante Sintético DDLLL.",
+    "Historial directo reciente (5 temporadas): Local Sintético 2-4-3 Visitante Sintético. Histórico: 2-4-9 en 15 partidos. No entra en la probabilidad: el Elo ya recoge el nivel de ambos.",
+    "Las casas coinciden a grandes rasgos (45,6 % / 26,0 % / 28,4 %)."
+   ],
+   "explicaciones": {
+    "headline": {
+     "codigo": "futbol.titular",
+     "params": {
+      "opcion": {
+       "t": "frases",
+       "v": [
+        {
+         "codigo": "futbol.veredicto.gana",
+         "params": {
+          "equipo": {
+           "t": "txt",
+           "v": "Local Sintético"
+          }
+         }
+        }
+       ],
+       "sep": "coma"
+      },
+      "pOpcion": {
+       "t": "pct",
+       "v": 0.44262520797672783,
+       "d": 1
+      },
+      "marcador": {
+       "t": "txt",
+       "v": "1-1"
+      },
+      "pMarcador": {
+       "t": "pct",
+       "v": 0.12888900297134093,
+       "d": 1
+      }
+     }
+    },
+    "bullets": [
+     {
+      "codigo": "futbol.1x2",
+      "params": {
+       "local": {
+        "t": "txt",
+        "v": "Local Sintético"
+       },
+       "pLocal": {
+        "t": "pct",
+        "v": 0.44262520797672783,
+        "d": 1
+       },
+       "pEmpate": {
+        "t": "pct",
+        "v": 0.2703668628350397,
+        "d": 1
+       },
+       "visitante": {
+        "t": "txt",
+        "v": "Visitante Sintético"
+       },
+       "pVisitante": {
+        "t": "pct",
+        "v": 0.28700792918823287,
+        "d": 1
+       }
+      }
+     },
+     {
+      "codigo": "futbol.goles",
+      "params": {
+       "local": {
+        "t": "txt",
+        "v": "Local Sintético"
+       },
+       "gLocal": {
+        "t": "num",
+        "v": 1.49,
+        "d": 2
+       },
+       "gVisitante": {
+        "t": "num",
+        "v": 1.15,
+        "d": 2
+       },
+       "visitante": {
+        "t": "txt",
+        "v": "Visitante Sintético"
+       },
+       "total": {
+        "t": "num",
+        "v": 2.64,
+        "d": 2
+       }
+      }
+     },
+     {
+      "codigo": "futbol.overUnder",
+      "params": {
+       "pMas": {
+        "t": "pct",
+        "v": 0.49145225861409975,
+        "d": 1
+       },
+       "pMenos": {
+        "t": "pct",
+        "v": 0.5085477413859003,
+        "d": 1
+       },
+       "pAmbos": {
+        "t": "pct",
+        "v": 0.5359999973964943,
+        "d": 1
+       }
+      }
+     },
+     {
+      "codigo": "futbol.marcadores",
+      "params": {
+       "lista": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "futbol.marcador",
+          "params": {
+           "marcador": {
+            "t": "txt",
+            "v": "1-1"
+           },
+           "p": {
+            "t": "pct",
+            "v": 0.12888900297134093,
+            "d": 1
+           }
+          }
+         },
+         {
+          "codigo": "futbol.marcador",
+          "params": {
+           "marcador": {
+            "t": "txt",
+            "v": "1-0"
+           },
+           "p": {
+            "t": "pct",
+            "v": 0.09966676203851006,
+            "d": 1
+           }
+          }
+         },
+         {
+          "codigo": "futbol.marcador",
+          "params": {
+           "marcador": {
+            "t": "txt",
+            "v": "2-1"
+           },
+           "p": {
+            "t": "pct",
+            "v": 0.0910081853747854,
+            "d": 1
+           }
+          }
+         }
+        ],
+        "sep": "coma"
+       }
+      }
+     },
+     {
+      "codigo": "futbol.bajas",
+      "params": {
+       "equipo": {
+        "t": "txt",
+        "v": "Local Sintético"
+       },
+       "nombres": {
+        "t": "txt",
+        "v": "Nombre Sintético 11"
+       },
+       "efecto": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "futbol.bajas.efecto",
+          "params": {
+           "ataque": {
+            "t": "int",
+            "v": 4
+           },
+           "defensa": {
+            "t": "int",
+            "v": 2
+           }
+          }
+         }
+        ],
+        "sep": "coma"
+       }
+      }
+     },
+     {
+      "codigo": "futbol.bajas",
+      "params": {
+       "equipo": {
+        "t": "txt",
+        "v": "Visitante Sintético"
+       },
+       "nombres": {
+        "t": "txt",
+        "v": "Nombre Sintético 12"
+       },
+       "efecto": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "futbol.bajas.efecto",
+          "params": {
+           "ataque": {
+            "t": "int",
+            "v": 2
+           },
+           "defensa": {
+            "t": "int",
+            "v": 2
+           }
+          }
+         }
+        ],
+        "sep": "coma"
+       }
+      }
+     },
+     {
+      "codigo": "futbol.campo.casa",
+      "params": {
+       "equipo": {
+        "t": "txt",
+        "v": "Local Sintético"
+       },
+       "puntos": {
+        "t": "num",
+        "v": 35,
+        "d": 0
+       }
+      }
+     },
+     {
+      "codigo": "futbol.elo",
+      "params": {
+       "local": {
+        "t": "txt",
+        "v": "Local Sintético"
+       },
+       "eloLocal": {
+        "t": "int",
+        "v": 1738
+       },
+       "rankLocal": {
+        "t": "int",
+        "v": 1
+       },
+       "visitante": {
+        "t": "txt",
+        "v": "Visitante Sintético"
+       },
+       "eloVisitante": {
+        "t": "int",
+        "v": 1691
+       },
+       "rankVisitante": {
+        "t": "int",
+        "v": 2
+       }
+      }
+     },
+     {
+      "codigo": "futbol.balance",
+      "params": {
+       "local": {
+        "t": "txt",
+        "v": "Local Sintético"
+       },
+       "g": {
+        "t": "int",
+        "v": 163
+       },
+       "e": {
+        "t": "int",
+        "v": 58
+       },
+       "p": {
+        "t": "int",
+        "v": 57
+       },
+       "gCasa": {
+        "t": "int",
+        "v": 91
+       },
+       "eCasa": {
+        "t": "int",
+        "v": 26
+       },
+       "pCasa": {
+        "t": "int",
+        "v": 22
+       },
+       "visitante": {
+        "t": "txt",
+        "v": "Visitante Sintético"
+       },
+       "g2": {
+        "t": "int",
+        "v": 189
+       },
+       "e2": {
+        "t": "int",
+        "v": 45
+       },
+       "p2": {
+        "t": "int",
+        "v": 44
+       },
+       "gFuera": {
+        "t": "int",
+        "v": 84
+       },
+       "eFuera": {
+        "t": "int",
+        "v": 26
+       },
+       "pFuera": {
+        "t": "int",
+        "v": 29
+       }
+      }
+     },
+     {
+      "codigo": "futbol.forma",
+      "params": {
+       "local": {
+        "t": "txt",
+        "v": "Local Sintético"
+       },
+       "formaLocal": {
+        "t": "txt",
+        "v": "DDWWW"
+       },
+       "visitante": {
+        "t": "txt",
+        "v": "Visitante Sintético"
+       },
+       "formaVisitante": {
+        "t": "txt",
+        "v": "DDLLL"
+       }
+      }
+     },
+     {
+      "codigo": "futbol.h2h.reciente",
+      "params": {
+       "temporadas": {
+        "t": "int",
+        "v": 5
+       },
+       "local": {
+        "t": "txt",
+        "v": "Local Sintético"
+       },
+       "g": {
+        "t": "int",
+        "v": 2
+       },
+       "e": {
+        "t": "int",
+        "v": 4
+       },
+       "p": {
+        "t": "int",
+        "v": 3
+       },
+       "visitante": {
+        "t": "txt",
+        "v": "Visitante Sintético"
+       },
+       "hg": {
+        "t": "int",
+        "v": 2
+       },
+       "he": {
+        "t": "int",
+        "v": 4
+       },
+       "hp": {
+        "t": "int",
+        "v": 9
+       },
+       "total": {
+        "t": "int",
+        "v": 15
+       }
+      }
+     },
+     {
+      "codigo": "futbol.mercado.coincide",
+      "params": {
+       "pLocal": {
+        "t": "pct",
+        "v": 0.45584213691604164,
+        "d": 1
+       },
+       "pEmpate": {
+        "t": "pct",
+        "v": 0.2599430367537758,
+        "d": 1
+       },
+       "pVisitante": {
+        "t": "pct",
+        "v": 0.2842148263301826,
+        "d": 1
+       }
+      }
+     }
+    ]
+   }
+  },
+  "verdict": {
+   "outcome": "home",
+   "label": "Gana Local Sintético",
+   "explicacion": {
+    "codigo": "futbol.veredicto.gana",
+    "params": {
+     "equipo": {
+      "t": "txt",
+      "v": "Local Sintético"
+     }
+    }
+   },
+   "enFrase": {
+    "codigo": "futbol.veredictoEnFrase.gana",
+    "params": {
+     "equipo": {
+      "t": "txt",
+      "v": "Local Sintético"
+     }
+    }
+   },
+   "probability": 0.44262520797672783,
+   "open": false,
+   "doubleChance": {
+    "outcome": "1X",
+    "label": "Local Sintético o empate",
+    "probability": 0.7129920708117675,
+    "explicacion": {
+     "codigo": "futbol.dobleOportunidad.1X",
+     "params": {
+      "equipo": {
+       "t": "txt",
+       "v": "Local Sintético"
+      }
+     }
+    }
+   }
+  },
+  "disclaimer": "Estimación estadística basada en Elo con ventaja de campo, goles esperados y odds de mercado. En la Premier League tiene en cuenta las bajas conocidas (lesiones y sanciones) y las que marques tú; en el resto de ligas no hay datos de plantilla, así que supone alineaciones habituales. Nunca sabe la alineación real hasta que se publica, ni si el partido no vale nada. No es una certeza ni una recomendación para apostar.",
+  "versiones": {
+   "model_version": "football-914ef5c562d6",
+   "model_config_version": "77918a5a1acb",
+   "calibration_version": "7a445a3ca9ea",
+   "strategy_version": "18e775ed1508",
+   "git_commit": "924d00a08d77+cambios",
+   "data_version": "20261129·42551"
+  }
+ },
+ "marketOnly": null,
+ "teams": {
+  "home": {
+   "id": "SINTA",
+   "league": "epl",
+   "name": "Local Sintético",
+   "elo": 1738.2,
+   "eloRank": 1,
+   "matchesInDb": 278,
+   "record": {
+    "wins": 163,
+    "draws": 58,
+    "losses": 57
+   },
+   "homeRecord": {
+    "wins": 91,
+    "draws": 26,
+    "losses": 22
+   },
+   "awayRecord": {
+    "wins": 72,
+    "draws": 32,
+    "losses": 35
+   },
+   "gf": 1.8,
+   "ga": 0.72,
+   "points": 547,
+   "form": [
+    {
+     "date": "20261129",
+     "opponentId": "SINTB",
+     "opponentName": "Visitante Sintético",
+     "home": true,
+     "result": "D",
+     "goalsFor": 2,
+     "goalsAgainst": 2
+    },
+    {
+     "date": "20261121",
+     "opponentId": "ID004",
+     "opponentName": "Nombre Sintético 13",
+     "home": false,
+     "result": "D",
+     "goalsFor": 2,
+     "goalsAgainst": 2
+    },
+    {
+     "date": "20261107",
+     "opponentId": "ID010",
+     "opponentName": "Nombre Sintético 14",
+     "home": true,
+     "result": "W",
+     "goalsFor": 1,
+     "goalsAgainst": 0
+    },
+    {
+     "date": "20261101",
+     "opponentId": "ID011",
+     "opponentName": "Nombre Sintético 15",
+     "home": false,
+     "result": "W",
+     "goalsFor": 1,
+     "goalsAgainst": 0
+    },
+    {
+     "date": "20261024",
+     "opponentId": "ID012",
+     "opponentName": "Nombre Sintético 16",
+     "home": true,
+     "result": "W",
+     "goalsFor": 2,
+     "goalsAgainst": 0
+    },
+    {
+     "date": "20261018",
+     "opponentId": "ID002",
+     "opponentName": "Nombre Sintético 17",
+     "home": false,
+     "result": "W",
+     "goalsFor": 1,
+     "goalsAgainst": 0
+    },
+    {
+     "date": "20261010",
+     "opponentId": "ID006",
+     "opponentName": "Nombre Sintético 18",
+     "home": true,
+     "result": "W",
+     "goalsFor": 2,
+     "goalsAgainst": 1
+    },
+    {
+     "date": "20260919",
+     "opponentId": "ID001",
+     "opponentName": "Nombre Sintético 19",
+     "home": false,
+     "result": "L",
+     "goalsFor": 0,
+     "goalsAgainst": 3
+    },
+    {
+     "date": "20260912",
+     "opponentId": "ID009",
+     "opponentName": "Nombre Sintético 20",
+     "home": false,
+     "result": "W",
+     "goalsFor": 2,
+     "goalsAgainst": 0
+    },
+    {
+     "date": "20260906",
+     "opponentId": "ID013",
+     "opponentName": "Nombre Sintético 21",
+     "home": true,
+     "result": "W",
+     "goalsFor": 2,
+     "goalsAgainst": 1
+    }
+   ]
+  },
+  "away": {
+   "id": "SINTB",
+   "league": "epl",
+   "name": "Visitante Sintético",
+   "elo": 1691.4,
+   "eloRank": 2,
+   "matchesInDb": 278,
+   "record": {
+    "wins": 189,
+    "draws": 45,
+    "losses": 44
+   },
+   "homeRecord": {
+    "wins": 105,
+    "draws": 19,
+    "losses": 15
+   },
+   "awayRecord": {
+    "wins": 84,
+    "draws": 26,
+    "losses": 29
+   },
+   "gf": 2.02,
+   "ga": 1.02,
+   "points": 612,
+   "form": [
+    {
+     "date": "20261129",
+     "opponentId": "SINTA",
+     "opponentName": "Local Sintético",
+     "home": false,
+     "result": "D",
+     "goalsFor": 2,
+     "goalsAgainst": 2
+    },
+    {
+     "date": "20261121",
+     "opponentId": "ID014",
+     "opponentName": "Nombre Sintético 22",
+     "home": true,
+     "result": "D",
+     "goalsFor": 1,
+     "goalsAgainst": 1
+    },
+    {
+     "date": "20261107",
+     "opponentId": "ID002",
+     "opponentName": "Nombre Sintético 17",
+     "home": false,
+     "result": "L",
+     "goalsFor": 1,
+     "goalsAgainst": 3
+    },
+    {
+     "date": "20261031",
+     "opponentId": "ID001",
+     "opponentName": "Nombre Sintético 19",
+     "home": true,
+     "result": "L",
+     "goalsFor": 0,
+     "goalsAgainst": 1
+    },
+    {
+     "date": "20261024",
+     "opponentId": "ID008",
+     "opponentName": "Nombre Sintético 23",
+     "home": false,
+     "result": "L",
+     "goalsFor": 1,
+     "goalsAgainst": 2
+    },
+    {
+     "date": "20261017",
+     "opponentId": "ID007",
+     "opponentName": "Nombre Sintético 24",
+     "home": true,
+     "result": "W",
+     "goalsFor": 3,
+     "goalsAgainst": 2
+    },
+    {
+     "date": "20261011",
+     "opponentId": "ID011",
+     "opponentName": "Nombre Sintético 15",
+     "home": false,
+     "result": "W",
+     "goalsFor": 3,
+     "goalsAgainst": 0
+    },
+    {
+     "date": "20260920",
+     "opponentId": "ID009",
+     "opponentName": "Nombre Sintético 20",
+     "home": true,
+     "result": "W",
+     "goalsFor": 5,
+     "goalsAgainst": 3
+    },
+    {
+     "date": "20260913",
+     "opponentId": "ID003",
+     "opponentName": "Nombre Sintético 25",
+     "home": false,
+     "result": "W",
+     "goalsFor": 1,
+     "goalsAgainst": 0
+    },
+    {
+     "date": "20260905",
+     "opponentId": "ID005",
+     "opponentName": "Nombre Sintético 26",
+     "home": true,
+     "result": "W",
+     "goalsFor": 1,
+     "goalsAgainst": 0
+    }
+   ]
+  }
+ }
+}

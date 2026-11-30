@@ -4,6 +4,23 @@ Por fases de la hoja de ruta (ver `docs/plans/`). Cada fase termina con doctor, 
 `verify:data`, typecheck, lint y build en verde; las cifras de antes y después van aquí cuando
 cambian.
 
+## Propuesta 6 del 30-nov: la ficha de los siete deportes, probada en el navegador (2026-11-30)
+
+- **Antes.** El servidor de los e2e arranca sin datos, así que la tarjeta completa de cada deporte solo
+  se había visto con datos a mano.
+- **Ahora** `web/e2e/fichas.spec.ts` abre la ficha de los siete deportes, en español e inglés, a 1280
+  y 320 px (28 casos). Cada ficha se sirve desde `web/e2e/fixtures/<deporte>-ficha.json`, con la forma
+  de una respuesta real de su API y todos los nombres, estadios, ciudades e ids sustituidos por
+  sintéticos. Comprueba que:
+  - la tarjeta se pinta, sin `undefined` ni `NaN` ni claves del catálogo a la vista;
+  - en inglés no queda español dentro de la tarjeta;
+  - la página no se desborda a lo ancho;
+  - no hay errores de JavaScript.
+- **Lo que encontró.** A 320 px la ficha del béisbol desbordaba la página 25 px en español y 5 en
+  inglés: la fila de insignias de la tarjeta («abridores estimados», «bullpen cargado», «partido demo»)
+  no se partía ni se encogía. Las tarjetas de fútbol, baloncesto, béisbol, NFL y NHL tenían la misma
+  fila; en las cinco ahora se parte en líneas y se alinea a la derecha. El test fallaba antes del arreglo.
+
 ## Propuesta 5 del 30-nov: «¿Acertó?» y «Hoy» ya no escriben al leer (2026-11-30)
 
 - **Antes.** Cada petición de «¿Acertó?» y «Hoy» rellenaba `shown_*` de las filas antiguas del fútbol y

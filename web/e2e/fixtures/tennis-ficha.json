@@ -1,0 +1,1040 @@
+{
+ "match": {
+  "id": "fx-atp-australian_open-2026-12-01T11:00:00.000Z-0",
+  "tour": "atp",
+  "tournament_id": "australian_open",
+  "tournament_name": "Nombre Sintético 1",
+  "surface": "Hard",
+  "commence_time": "2026-12-01T11:00:00.000Z",
+  "p1_name": "Local Sintético",
+  "p2_name": "Visitante Sintético",
+  "p1_id": 900001,
+  "p2_id": 900002,
+  "p1_odds": 1.25,
+  "p2_odds": 3.96,
+  "books": 0,
+  "source": "fixture",
+  "updated_at": "2026-11-30T20:00:58.059Z"
+ },
+ "confianza": {
+  "sport": "tennis",
+  "matchKey": "atp|900001|900002|20261201",
+  "outcomes": [
+   "Local Sintético",
+   "Visitante Sintético"
+  ],
+  "probs": [
+   0.7278,
+   0.2722
+  ],
+  "calidadDatos": {
+   "puntuacion": 53,
+   "items": [
+    {
+     "estado": "ok",
+     "texto": "Superficie confirmada (Hard)",
+     "max": 10,
+     "puntos": 10
+    },
+    {
+     "estado": "ok",
+     "texto": "352 partidos efectivos detrás del rating con menos historia",
+     "max": 25,
+     "puntos": 25
+    },
+    {
+     "estado": "aviso",
+     "texto": "Un jugador lleva 75 días sin jugar",
+     "max": 15,
+     "puntos": 0
+    },
+    {
+     "estado": "ok",
+     "texto": "Cara a cara disponible (10 partidos)",
+     "max": 5,
+     "puntos": 5
+    },
+    {
+     "estado": "aviso",
+     "texto": "Ranking oficial de hace 393 días",
+     "max": 5,
+     "puntos": 0
+    },
+    {
+     "estado": "aviso",
+     "texto": "1 retirada(s) reciente(s): posible problema físico (no es un parte médico)",
+     "max": 5,
+     "puntos": 0
+    },
+    {
+     "estado": "desconocido",
+     "texto": "Lesiones: la app no tiene una fuente de partes médicos del tenis",
+     "max": 0,
+     "puntos": 0
+    },
+    {
+     "estado": "desconocido",
+     "texto": "Cuotas de demostración: no hay precio real (no cuenta en la calidad de datos)",
+     "max": 0,
+     "puntos": 0
+    },
+    {
+     "estado": "aviso",
+     "texto": "El archivo de resultados acaba el 2026-01-17 (hace 318 días)",
+     "max": 10,
+     "puntos": 0
+    }
+   ],
+   "explicacion": "40 de 75 puntos posibles. 2 dato(s) marcados DESCONOCIDO no cuentan: la app no tiene esa fuente."
+  },
+  "incertidumbre": {
+   "ruidoRatingPp": 1.7,
+   "sesgoCalibracionPp": 0.1,
+   "nTramo": 7243,
+   "totalPp": 1.7,
+   "rango": {
+    "bajo": 0.7107727906610521,
+    "alto": 0.7448272093389479
+   },
+   "significado": "±1σ del ruido estimado de los ratings (propagado en primer orden por la curva del modelo) combinado con el error histórico de calibración de este tramo de probabilidad. No es un intervalo de confianza del 95 %: con supuestos normales cubriría aproximadamente el 68 %."
+  },
+  "estabilidad": {
+   "nivel": "ALTA",
+   "base": 0.7278,
+   "escenarios": [
+    {
+     "texto": "Head-to-head: extremo bajo (×0)",
+     "p": 0.7178846780136158
+    },
+    {
+     "texto": "Forma reciente: extremo bajo (×0,5)",
+     "p": 0.7222247109603157
+    },
+    {
+     "texto": "Inactividad: extremo bajo (×0,5)",
+     "p": 0.7252924086014308
+    },
+    {
+     "texto": "predicción base",
+     "p": 0.7278
+    },
+    {
+     "texto": "Inactividad: extremo alto (×1,5)",
+     "p": 0.7302932133561849
+    },
+    {
+     "texto": "Head-to-head: extremo alto (×1,5)",
+     "p": 0.7326750418893524
+    },
+    {
+     "texto": "Forma reciente: extremo alto (×1,5)",
+     "p": 0.7333047084547648
+    }
+   ],
+   "p10": 0.7180638199011431,
+   "p90": 0.7329580413032786,
+   "anchoPp": 1.5,
+   "simulaciones": 2000,
+   "supuestos": [
+    "Forma reciente: +11,3 pts, entre ×0,5 y ×1,5 (la forma sale de una ventana corta de partidos: ±50 %)",
+    "Head-to-head: +10 pts, entre ×0 y ×1,5 (el cara a cara puede ser ruido de pocos partidos)",
+    "Inactividad: +5,1 pts, entre ×0,5 y ×1,5 (el efecto de la inactividad varía mucho entre jugadores)"
+   ],
+   "criterio": "Ancho entre los percentiles 10 y 90 de 2000 simulaciones moviendo a la vez cada factor (salvo el rating, que es la incertidumbre) dentro de su rango: menos de 4 pp ALTA, menos de 8 pp MEDIA, si no BAJA. Umbrales elegidos a mano, no ajustados a datos."
+  },
+  "desacuerdo": {
+   "nivel": "BAJO",
+   "rangoPp": 3,
+   "componentes": [
+    {
+     "nombre": "Elo general (sin superficie, forma ni H2H)",
+     "p": 0.7040540304135848
+    },
+    {
+     "nombre": "Elo de superficie (hard)",
+     "p": 0.6982462053469184
+    },
+    {
+     "nombre": "Modelo completo",
+     "p": 0.7278
+    }
+   ],
+   "criterio": "Diferencia entre el componente más alto y el más bajo para el resultado más probable: menos de 5 pp BAJO, menos de 10 pp MEDIO, si no ALTO. Desacuerdo no es error: es una fuente de incertidumbre."
+  },
+  "sensibilidad": {
+   "base": 0.5,
+   "contribuciones": [
+    {
+     "etiqueta": "Elo (nivel + superficie)",
+     "explicacion": {
+      "codigo": "tenis.factor.rating",
+      "params": {}
+     },
+     "pp": 19.8
+    },
+    {
+     "etiqueta": "Forma reciente",
+     "explicacion": {
+      "codigo": "tenis.factor.form",
+      "params": {}
+     },
+     "pp": 1.3
+    },
+    {
+     "etiqueta": "Head-to-head",
+     "explicacion": {
+      "codigo": "tenis.factor.h2h",
+      "params": {}
+     },
+     "pp": 1.1
+    },
+    {
+     "etiqueta": "Inactividad",
+     "explicacion": {
+      "codigo": "tenis.factor.layoff",
+      "params": {}
+     },
+     "pp": 0.6
+    }
+   ],
+   "final": 0.7278,
+   "exacta": true,
+   "metodo": "Valores de Shapley sobre la curva logística del modelo: suman exactamente final − base y no dependen del orden."
+  },
+  "queSi": {
+   "pendiente": 0.004949618495021105,
+   "exacta": true,
+   "factores": [
+    {
+     "clave": "rating",
+     "etiqueta": "Elo (nivel + superficie)",
+     "puntos": 172.3,
+     "rango": [
+      1,
+      1
+     ],
+     "porQue": "el rating es la incertidumbre, no un supuesto: va aparte",
+     "explicacion": {
+      "codigo": "tenis.factor.rating",
+      "params": {}
+     },
+     "porQueExplicacion": {
+      "codigo": "queSi.porQue.rating",
+      "params": {}
+     }
+    },
+    {
+     "clave": "form",
+     "etiqueta": "Forma reciente",
+     "puntos": 11.3,
+     "rango": [
+      0.5,
+      1.5
+     ],
+     "porQue": "la forma sale de una ventana corta de partidos: ±50 %",
+     "explicacion": {
+      "codigo": "tenis.factor.form",
+      "params": {}
+     },
+     "porQueExplicacion": {
+      "codigo": "queSi.porQue.form",
+      "params": {}
+     }
+    },
+    {
+     "clave": "h2h",
+     "etiqueta": "Head-to-head",
+     "puntos": 10,
+     "rango": [
+      0,
+      1.5
+     ],
+     "porQue": "el cara a cara puede ser ruido de pocos partidos",
+     "explicacion": {
+      "codigo": "tenis.factor.h2h",
+      "params": {}
+     },
+     "porQueExplicacion": {
+      "codigo": "queSi.porQue.h2h",
+      "params": {}
+     }
+    },
+    {
+     "clave": "layoff",
+     "etiqueta": "Inactividad",
+     "puntos": 5.1,
+     "rango": [
+      0.5,
+      1.5
+     ],
+     "porQue": "el efecto de la inactividad varía mucho entre jugadores",
+     "explicacion": {
+      "codigo": "tenis.factor.layoff",
+      "params": {}
+     },
+     "porQueExplicacion": {
+      "codigo": "queSi.porQue.layoff",
+      "params": {}
+     }
+    }
+   ],
+   "etiqueta": "Simulación, no predicción publicada: mueve cada factor dentro de su rango plausible y recalcula con la curva del modelo. No se registra en ningún sitio."
+  },
+  "mercado": {
+   "etiqueta": "proxy de calidad de mercado (no es liquidez real)",
+   "calidad": "SIN DATOS",
+   "dispersion": null,
+   "casas": 0,
+   "lineas": [],
+   "ultimaActualizacionMin": null,
+   "observaciones24h": 0,
+   "horasAlInicio": 15,
+   "motivos": [
+    "sin cotizaciones por casa guardadas para este partido (sin cuotas reales o aún no descargadas)"
+   ]
+  },
+  "ood": [],
+  "regimen": {
+   "etiqueta": "temporada",
+   "nota": null
+  },
+  "confianza": {
+   "nivel": "BAJA",
+   "porQue": [
+    {
+     "ok": true,
+     "texto": "tramo histórico bien calibrado (sesgo 0,1 pp, n 7243)"
+    },
+    {
+     "ok": true,
+     "texto": "incertidumbre de rating baja (±1,7 pp)"
+    },
+    {
+     "ok": false,
+     "texto": "calidad de datos 53/100"
+    },
+    {
+     "ok": true,
+     "texto": "predicción estable ante sus supuestos"
+    },
+    {
+     "ok": true,
+     "texto": "los componentes del modelo coinciden"
+    },
+    {
+     "ok": true,
+     "texto": "sin señales de fuera de distribución"
+    }
+   ],
+   "criterio": "ALTA si no hay ningún aviso; BAJA si hay tres o más, o uno grave (OOD grave, estabilidad BAJA o calidad de datos < 60); si no, MEDIA. No depende de la probabilidad: un 80 % puede ser de confianza baja y un 52 % de confianza alta."
+  },
+  "decision": {
+   "decision": "SIN MERCADO",
+   "seleccion": null,
+   "razones": [
+    "partido de demostración: no hay mercado real"
+   ],
+   "factorStake": 0,
+   "recortes": [],
+   "contrafactual": [],
+   "desaparece": null
+  },
+  "deriva": "sin muestra para medir deriva (0 de 100 predicciones en vivo resueltas)",
+  "nota": "No hay un «Trust Score» único a propósito: sumar calidad de datos, estabilidad, calibración y mercado exigiría pesos que no se han medido. Cada componente se enseña por separado, con su criterio."
+ },
+ "prePartido": null,
+ "outcome": {
+  "started": false,
+  "result": null
+ },
+ "prediction": {
+  "tour": "atp",
+  "surface": "Hard",
+  "players": {
+   "p1": {
+    "id": 900001,
+    "name": "Local Sintético",
+    "country": "ITA"
+   },
+   "p2": {
+    "id": 900002,
+    "name": "Visitante Sintético",
+    "country": "SRB"
+   }
+  },
+  "ratings": {
+   "p1": {
+    "overall": 2346.8,
+    "surface": 2335.4,
+    "surfaceKey": "hard",
+    "effective": 2341.1
+   },
+   "p2": {
+    "overall": 2171.7,
+    "surface": 2165.9,
+    "surfaceKey": "hard",
+    "effective": 2168.8
+   }
+  },
+  "ranks": {
+   "p1": 1,
+   "p2": 3
+  },
+  "form": {
+   "p1": {
+    "sampleSize": 10,
+    "winRate": 1,
+    "weightedWinRate": 1,
+    "streak": 10,
+    "delta": 40
+   },
+   "p2": {
+    "sampleSize": 10,
+    "winRate": 0.8,
+    "weightedWinRate": 0.859,
+    "streak": 4,
+    "delta": 28.7
+   }
+  },
+  "last5": {
+   "p1": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "p2": [
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  "surfaceRecord": {
+   "p1": {
+    "wins": 232,
+    "losses": 55
+   },
+   "p2": {
+    "wins": 347,
+    "losses": 55
+   }
+  },
+  "serve": {
+   "p1": {
+    "matches": 399,
+    "acePct": 7.7,
+    "dfPct": 2.6,
+    "firstInPct": 60.4,
+    "firstWonPct": 75.4,
+    "secondWonPct": 55.4,
+    "bpSavedPct": 66.9,
+    "acesPerMatch": 5.9
+   },
+   "p2": {
+    "matches": 644,
+    "acePct": 7.7,
+    "dfPct": 2.9,
+    "firstInPct": 65.4,
+    "firstWonPct": 75.3,
+    "secondWonPct": 56.2,
+    "bpSavedPct": 65.9,
+    "acesPerMatch": 6
+   }
+  },
+  "h2h": {
+   "total": 10,
+   "p1Wins": 6,
+   "p2Wins": 4,
+   "delta": 5,
+   "recent": [
+    {
+     "date": "20250630",
+     "winnerId": 900001,
+     "tourney_name": "Nombre Sintético 2",
+     "surface": "Grass",
+     "round": "SF",
+     "score": "6-3 6-3 6-4"
+    },
+    {
+     "date": "20250526",
+     "winnerId": 900001,
+     "tourney_name": "Nombre Sintético 3",
+     "surface": "Clay",
+     "round": "SF",
+     "score": "6-4 7-5 7-6(3)"
+    },
+    {
+     "date": "20241002",
+     "winnerId": 900001,
+     "tourney_name": "Nombre Sintético 4",
+     "surface": "Hard",
+     "round": "F",
+     "score": "7-6(4) 6-3"
+    },
+    {
+     "date": "20240115",
+     "winnerId": 900001,
+     "tourney_name": "Nombre Sintético 1",
+     "surface": "Hard",
+     "round": "SF",
+     "score": "6-1 6-2 6-7(6) 6-3"
+    },
+    {
+     "date": "20231125",
+     "winnerId": 900001,
+     "tourney_name": "Nombre Sintético 5",
+     "surface": "Hard",
+     "round": "RR",
+     "score": "6-2 2-6 7-5"
+    }
+   ]
+  },
+  "layoff": {
+   "p1": -44.1,
+   "p2": -49.2
+  },
+  "adjustedRatings": {
+   "p1": 2342,
+   "p2": 2143.3
+  },
+  "model": {
+   "prob1": 0.7278,
+   "prob2": 0.2722
+  },
+  "market": {
+   "market": {
+    "odds1": 1.25,
+    "odds2": 3.96,
+    "implied1": 0.76008,
+    "implied2": 0.23992,
+    "overround": 1.05253
+   },
+   "edge1": -0.03228,
+   "verdict": "agree"
+  },
+  "reasoning": {
+   "factors": [
+    {
+     "key": "rating",
+     "label": "Elo (nivel + superficie)",
+     "pointsForP1": 172.3,
+     "explicacion": {
+      "codigo": "tenis.factor.rating",
+      "params": {}
+     }
+    },
+    {
+     "key": "form",
+     "label": "Forma reciente",
+     "pointsForP1": 11.3,
+     "explicacion": {
+      "codigo": "tenis.factor.form",
+      "params": {}
+     }
+    },
+    {
+     "key": "h2h",
+     "label": "Head-to-head",
+     "pointsForP1": 10,
+     "explicacion": {
+      "codigo": "tenis.factor.h2h",
+      "params": {}
+     }
+    },
+    {
+     "key": "layoff",
+     "label": "Inactividad",
+     "pointsForP1": 5.1,
+     "explicacion": {
+      "codigo": "tenis.factor.layoff",
+      "params": {}
+     }
+    }
+   ],
+   "topFactor": {
+    "key": "rating",
+    "label": "Elo (nivel + superficie)",
+    "pointsForP1": 172.3,
+    "explicacion": {
+     "codigo": "tenis.factor.rating",
+     "params": {}
+    }
+   },
+   "text": "El modelo favorece a Local Sintético; la señal que más pesa es su ventaja en elo (nivel + superficie).",
+   "explicaciones": [
+    {
+     "codigo": "tenis.lectura.favorece",
+     "params": {
+      "fav": {
+       "t": "txt",
+       "v": "Local Sintético"
+      },
+      "factor": {
+       "t": "frases",
+       "v": [
+        {
+         "codigo": "tenis.factorEnFrase.rating",
+         "params": {}
+        }
+       ],
+       "sep": "coma"
+      }
+     }
+    }
+   ]
+  },
+  "expectedScore": {
+   "favoredSide": 1,
+   "likelySets": "3-1",
+   "note": "Favorito, pero puede ceder un set."
+  },
+  "scorelines": {
+   "bestOf": 5,
+   "setProb1": 0.6268,
+   "outcomes": [
+    {
+     "side": 1,
+     "label": "3-1",
+     "probability": 0.2757
+    },
+    {
+     "side": 1,
+     "label": "3-0",
+     "probability": 0.2463
+    },
+    {
+     "side": 1,
+     "label": "3-2",
+     "probability": 0.2058
+    },
+    {
+     "side": 2,
+     "label": "2-3",
+     "probability": 0.1225
+    },
+    {
+     "side": 2,
+     "label": "1-3",
+     "probability": 0.0977
+    },
+    {
+     "side": 2,
+     "label": "0-3",
+     "probability": 0.052
+    }
+   ],
+   "decidingSetProbability": 0.3283,
+   "straightSetsProbability": 0.2463
+  },
+  "fitness": {
+   "p1": {
+    "retirements": 1,
+    "walkovers": 0,
+    "lastIncidentDate": "20250924",
+    "daysSinceLastMatch": 68,
+    "matchesLast30Days": 10
+   },
+   "p2": {
+    "retirements": 0,
+    "walkovers": 0,
+    "lastIncidentDate": null,
+    "daysSinceLastMatch": 75,
+    "matchesLast30Days": 0
+   }
+  },
+  "tournamentHistory": {
+   "p1": {
+    "played": 26,
+    "wins": 22,
+    "losses": 4,
+    "titles": 2,
+    "finals": 2,
+    "bestRound": "F"
+   },
+   "p2": {
+    "played": 60,
+    "wins": 56,
+    "losses": 4,
+    "titles": 6,
+    "finals": 6,
+    "bestRound": "F"
+   }
+  },
+  "reliability": {
+   "level": "high",
+   "label": "fiabilidad alta",
+   "marginPp": 1.7,
+   "range": {
+    "low": 0.7108,
+    "high": 0.7448
+   },
+   "reasons": [],
+   "explicaciones": [],
+   "effectiveMatches": {
+    "p1": 352,
+    "p2": 531
+   }
+  },
+  "summary": {
+   "headline": "Lo más probable: gana Local Sintético (72,8 %). El marcador más probable es 3-1 para Local Sintético (27,6 %).",
+   "bullets": [
+    "En dura, Local Sintético llega con mejor Elo (2335 vs 2166).",
+    "Historial en dura: Local Sintético 232–55, Visitante Sintético 347–55.",
+    "Forma: Local Sintético llega con 10 victorias seguidas; Visitante Sintético llega con 4 victorias seguidas.",
+    "Local Sintético domina el head-to-head 6–4.",
+    "Probabilidad de que se vaya al set decisivo: 32,8 %; de que el favorito gane sin ceder sets: 24,6 %.",
+    "En este torneo: Local Sintético 22–4, 2 títulos; Visitante Sintético 56–4, 6 títulos.",
+    "Señales físicas — Local Sintético: 1 retiro en sus últimos 20 partidos, 68 días sin competir; Visitante Sintético: 75 días sin competir.",
+    "Las casas de apuestas coinciden (76,0 % para Local Sintético)."
+   ],
+   "explicaciones": {
+    "headline": {
+     "codigo": "tenis.titular",
+     "params": {
+      "fav": {
+       "t": "txt",
+       "v": "Local Sintético"
+      },
+      "pFav": {
+       "t": "pct",
+       "v": 0.7278,
+       "d": 1
+      },
+      "marcador": {
+       "t": "txt",
+       "v": "3-1"
+      },
+      "lado": {
+       "t": "txt",
+       "v": "Local Sintético"
+      },
+      "pMarcador": {
+       "t": "pct",
+       "v": 0.2757,
+       "d": 1
+      }
+     }
+    },
+    "bullets": [
+     {
+      "codigo": "tenis.elo.mejor",
+      "params": {
+       "superficie": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "tenis.superficie.hard",
+          "params": {}
+         }
+        ],
+        "sep": "coma"
+       },
+       "lider": {
+        "t": "txt",
+        "v": "Local Sintético"
+       },
+       "alto": {
+        "t": "int",
+        "v": 2335
+       },
+       "bajo": {
+        "t": "int",
+        "v": 2166
+       }
+      }
+     },
+     {
+      "codigo": "tenis.historialSuperficie",
+      "params": {
+       "superficie": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "tenis.superficie.hard",
+          "params": {}
+         }
+        ],
+        "sep": "coma"
+       },
+       "fav": {
+        "t": "txt",
+        "v": "Local Sintético"
+       },
+       "favG": {
+        "t": "int",
+        "v": 232
+       },
+       "favP": {
+        "t": "int",
+        "v": 55
+       },
+       "dog": {
+        "t": "txt",
+        "v": "Visitante Sintético"
+       },
+       "dogG": {
+        "t": "int",
+        "v": 347
+       },
+       "dogP": {
+        "t": "int",
+        "v": 55
+       }
+      }
+     },
+     {
+      "codigo": "tenis.forma.rachas",
+      "params": {
+       "partes": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "tenis.forma.rachaGana",
+          "params": {
+           "quien": {
+            "t": "txt",
+            "v": "Local Sintético"
+           },
+           "n": {
+            "t": "int",
+            "v": 10
+           }
+          }
+         },
+         {
+          "codigo": "tenis.forma.rachaGana",
+          "params": {
+           "quien": {
+            "t": "txt",
+            "v": "Visitante Sintético"
+           },
+           "n": {
+            "t": "int",
+            "v": 4
+           }
+          }
+         }
+        ],
+        "sep": "pyc"
+       }
+      }
+     },
+     {
+      "codigo": "tenis.h2h.domina",
+      "params": {
+       "lider": {
+        "t": "txt",
+        "v": "Local Sintético"
+       },
+       "a": {
+        "t": "int",
+        "v": 6
+       },
+       "b": {
+        "t": "int",
+        "v": 4
+       }
+      }
+     },
+     {
+      "codigo": "tenis.sets",
+      "params": {
+       "pDecisivo": {
+        "t": "pct",
+        "v": 0.3283,
+        "d": 1
+       },
+       "pCorridos": {
+        "t": "pct",
+        "v": 0.2463,
+        "d": 1
+       }
+      }
+     },
+     {
+      "codigo": "tenis.torneo",
+      "params": {
+       "partes": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "tenis.torneo.titulos",
+          "params": {
+           "quien": {
+            "t": "txt",
+            "v": "Local Sintético"
+           },
+           "g": {
+            "t": "int",
+            "v": 22
+           },
+           "p": {
+            "t": "int",
+            "v": 4
+           },
+           "t": {
+            "t": "int",
+            "v": 2
+           }
+          }
+         },
+         {
+          "codigo": "tenis.torneo.titulos",
+          "params": {
+           "quien": {
+            "t": "txt",
+            "v": "Visitante Sintético"
+           },
+           "g": {
+            "t": "int",
+            "v": 56
+           },
+           "p": {
+            "t": "int",
+            "v": 4
+           },
+           "t": {
+            "t": "int",
+            "v": 6
+           }
+          }
+         }
+        ],
+        "sep": "pyc"
+       }
+      }
+     },
+     {
+      "codigo": "tenis.fisico",
+      "params": {
+       "partes": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "tenis.fisico.jugador",
+          "params": {
+           "quien": {
+            "t": "txt",
+            "v": "Local Sintético"
+           },
+           "senales": {
+            "t": "frases",
+            "v": [
+             {
+              "codigo": "tenis.fisico.retiros",
+              "params": {
+               "n": {
+                "t": "int",
+                "v": 1
+               }
+              }
+             },
+             {
+              "codigo": "tenis.fisico.inactivo",
+              "params": {
+               "n": {
+                "t": "int",
+                "v": 68
+               }
+              }
+             }
+            ],
+            "sep": "coma"
+           }
+          }
+         },
+         {
+          "codigo": "tenis.fisico.jugador",
+          "params": {
+           "quien": {
+            "t": "txt",
+            "v": "Visitante Sintético"
+           },
+           "senales": {
+            "t": "frases",
+            "v": [
+             {
+              "codigo": "tenis.fisico.inactivo",
+              "params": {
+               "n": {
+                "t": "int",
+                "v": 75
+               }
+              }
+             }
+            ],
+            "sep": "coma"
+           }
+          }
+         }
+        ],
+        "sep": "pyc"
+       }
+      }
+     },
+     {
+      "codigo": "tenis.mercado.coincide",
+      "params": {
+       "pMercado": {
+        "t": "pct",
+        "v": 0.76008,
+        "d": 1
+       },
+       "fav": {
+        "t": "txt",
+        "v": "Local Sintético"
+       }
+      }
+     }
+    ]
+   }
+  },
+  "verdict": {
+   "favoredSide": 1,
+   "favoredName": "Local Sintético",
+   "confidence": "clear",
+   "marginPct": 22.8
+  },
+  "disclaimer": "Estimación estadística basada en Elo, forma reciente, head-to-head y odds de mercado. NO considera lesiones de último momento, clima, cansancio ni motivación (p. ej. exhibiciones). No es una certeza ni una recomendación para apostar.",
+  "versiones": {
+   "model_version": "tennis-b15d300cb5d0",
+   "model_config_version": "5fc1c4362c28",
+   "calibration_version": "7a445a3ca9ea",
+   "strategy_version": "18e775ed1508",
+   "git_commit": "924d00a08d77+cambios",
+   "data_version": "20260117·30842"
+  }
+ },
+ "marketOnly": null,
+ "players": {
+  "p1": {
+   "id": 900001,
+   "name": "Local Sintético",
+   "country": "ITA",
+   "hand": "R",
+   "age": null,
+   "ranking": {
+    "rank": 2,
+    "points": 10000,
+    "date": "20251110"
+   },
+   "matchesInDb": 417
+  },
+  "p2": {
+   "id": 900002,
+   "name": "Visitante Sintético",
+   "country": "SRB",
+   "hand": "R",
+   "age": null,
+   "ranking": {
+    "rank": 5,
+    "points": 4580,
+    "date": "20251103"
+   },
+   "matchesInDb": 660
+  }
+ }
+}

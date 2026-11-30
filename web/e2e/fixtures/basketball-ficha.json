@@ -1,0 +1,1230 @@
+{
+ "game": {
+  "id": "fixture-nba-2026-11-30T22:00:00.000Z-0",
+  "league": "nba",
+  "commence_time": "2026-11-30T22:00:00.000Z",
+  "home_name": "Local Sintético",
+  "away_name": "Visitante Sintético",
+  "home_id": "SINTA",
+  "away_id": "SINTB",
+  "home_odds": 1.33,
+  "away_odds": 3.34,
+  "books": 0,
+  "source": "fixture",
+  "updated_at": "2026-11-30T20:00:58.078Z"
+ },
+ "confianza": {
+  "sport": "basketball",
+  "matchKey": "nba|SINTA|SINTB|20261130",
+  "outcomes": [
+   "Local Sintético",
+   "Visitante Sintético"
+  ],
+  "probs": [
+   0.6314,
+   0.3686
+  ],
+  "calidadDatos": {
+   "puntuacion": 100,
+   "items": [
+    {
+     "estado": "ok",
+     "texto": "574 partidos en el archivo del equipo con menos historia",
+     "max": 25,
+     "puntos": 25
+    },
+    {
+     "estado": "ok",
+     "texto": "Descanso calculado (1 y 1 días)",
+     "max": 15,
+     "puntos": 15
+    },
+    {
+     "estado": "ok",
+     "texto": "Temporada en marcha (sin parón largo)",
+     "max": 10,
+     "puntos": 10
+    },
+    {
+     "estado": "desconocido",
+     "texto": "Lesiones: la app no tiene un parte de lesiones de la NBA",
+     "max": 0,
+     "puntos": 0
+    },
+    {
+     "estado": "desconocido",
+     "texto": "Alineación titular: no hay fuente",
+     "max": 0,
+     "puntos": 0
+    },
+    {
+     "estado": "desconocido",
+     "texto": "Cambios de plantilla: no hay fuente de traspasos",
+     "max": 0,
+     "puntos": 0
+    },
+    {
+     "estado": "desconocido",
+     "texto": "Cuotas de demostración: no hay precio real (no cuenta en la calidad de datos)",
+     "max": 0,
+     "puntos": 0
+    },
+    {
+     "estado": "ok",
+     "texto": "Resultados al día (último del archivo: 2026-11-30)",
+     "max": 10,
+     "puntos": 10
+    }
+   ],
+   "explicacion": "60 de 60 puntos posibles. 4 dato(s) marcados DESCONOCIDO no cuentan: la app no tiene esa fuente."
+  },
+  "incertidumbre": {
+   "ruidoRatingPp": 1.7,
+   "sesgoCalibracionPp": -0.1,
+   "nTramo": 60762,
+   "totalPp": 1.7,
+   "rango": {
+    "bajo": 0.6143900914238,
+    "alto": 0.6484099085762
+   },
+   "significado": "±1σ del ruido estimado de los ratings (propagado en primer orden por la curva del modelo) combinado con el error histórico de calibración de este tramo de probabilidad. No es un intervalo de confianza del 95 %: con supuestos normales cubriría aproximadamente el 68 %."
+  },
+  "estabilidad": {
+   "nivel": "ALTA",
+   "base": 0.6314,
+   "escenarios": [
+    {
+     "texto": "Ventaja de campo: extremo bajo (×0,75)",
+     "p": 0.6201105103344883
+    },
+    {
+     "texto": "predicción base",
+     "p": 0.6314
+    },
+    {
+     "texto": "Ventaja de campo: extremo alto (×1,25)",
+     "p": 0.6425473835697356
+    }
+   ],
+   "p10": 0.6225124785417087,
+   "p90": 0.6403411761944907,
+   "anchoPp": 1.8,
+   "simulaciones": 2000,
+   "supuestos": [
+    "Ventaja de campo: +33,5 pts, entre ×0,75 y ×1,25 (ventaja de campo estimada con error: ±25 %)"
+   ],
+   "criterio": "Ancho entre los percentiles 10 y 90 de 2000 simulaciones moviendo a la vez cada factor (salvo el rating, que es la incertidumbre) dentro de su rango: menos de 4 pp ALTA, menos de 8 pp MEDIA, si no BAJA. Umbrales elegidos a mano, no ajustados a datos."
+  },
+  "desacuerdo": {
+   "nivel": "BAJO",
+   "rangoPp": 0,
+   "componentes": [
+    {
+     "nombre": "Modelo completo (crudo)",
+     "p": 0.6314
+    },
+    {
+     "nombre": "Modelo sin descanso",
+     "p": 0.6314
+    }
+   ],
+   "criterio": "Diferencia entre el componente más alto y el más bajo para el resultado más probable: menos de 5 pp BAJO, menos de 10 pp MEDIO, si no ALTO. Desacuerdo no es error: es una fuente de incertidumbre."
+  },
+  "sensibilidad": {
+   "base": 0.5,
+   "contribuciones": [
+    {
+     "etiqueta": "Elo (nivel del equipo)",
+     "explicacion": {
+      "codigo": "baloncesto.factor.rating",
+      "params": {}
+     },
+     "pp": 8.4
+    },
+    {
+     "etiqueta": "Ventaja de campo",
+     "explicacion": {
+      "codigo": "baloncesto.factor.home",
+      "params": {}
+     },
+     "pp": 4.7
+    }
+   ],
+   "final": 0.6314,
+   "exacta": true,
+   "metodo": "Valores de Shapley sobre la curva logística del modelo: suman exactamente final − base y no dependen del orden."
+  },
+  "queSi": {
+   "pendiente": 0.00575644418062212,
+   "exacta": true,
+   "factores": [
+    {
+     "clave": "rating",
+     "etiqueta": "Elo (nivel del equipo)",
+     "puntos": 60,
+     "rango": [
+      1,
+      1
+     ],
+     "porQue": "el rating es la incertidumbre, no un supuesto: va aparte",
+     "explicacion": {
+      "codigo": "baloncesto.factor.rating",
+      "params": {}
+     },
+     "porQueExplicacion": {
+      "codigo": "queSi.porQue.rating",
+      "params": {}
+     }
+    },
+    {
+     "clave": "home",
+     "etiqueta": "Ventaja de campo",
+     "puntos": 33.5,
+     "rango": [
+      0.75,
+      1.25
+     ],
+     "porQue": "ventaja de campo estimada con error: ±25 %",
+     "explicacion": {
+      "codigo": "baloncesto.factor.home",
+      "params": {}
+     },
+     "porQueExplicacion": {
+      "codigo": "queSi.porQue.home",
+      "params": {}
+     }
+    }
+   ],
+   "etiqueta": "Simulación, no predicción publicada: mueve cada factor dentro de su rango plausible y recalcula con la curva del modelo. No se registra en ningún sitio."
+  },
+  "mercado": {
+   "etiqueta": "proxy de calidad de mercado (no es liquidez real)",
+   "calidad": "SIN DATOS",
+   "dispersion": null,
+   "casas": 0,
+   "lineas": [],
+   "ultimaActualizacionMin": null,
+   "observaciones24h": 0,
+   "horasAlInicio": 2,
+   "motivos": [
+    "sin cotizaciones por casa guardadas para este partido (sin cuotas reales o aún no descargadas)"
+   ]
+  },
+  "ood": [],
+  "regimen": {
+   "etiqueta": "temporada regular",
+   "nota": null
+  },
+  "confianza": {
+   "nivel": "ALTA",
+   "porQue": [
+    {
+     "ok": true,
+     "texto": "tramo histórico bien calibrado (sesgo −0,1 pp, n 60762)"
+    },
+    {
+     "ok": true,
+     "texto": "incertidumbre de rating baja (±1,7 pp)"
+    },
+    {
+     "ok": true,
+     "texto": "calidad de datos alta (100/100)"
+    },
+    {
+     "ok": true,
+     "texto": "predicción estable ante sus supuestos"
+    },
+    {
+     "ok": true,
+     "texto": "los componentes del modelo coinciden"
+    },
+    {
+     "ok": true,
+     "texto": "sin señales de fuera de distribución"
+    }
+   ],
+   "criterio": "ALTA si no hay ningún aviso; BAJA si hay tres o más, o uno grave (OOD grave, estabilidad BAJA o calidad de datos < 60); si no, MEDIA. No depende de la probabilidad: un 80 % puede ser de confianza baja y un 52 % de confianza alta."
+  },
+  "decision": {
+   "decision": "SIN MERCADO",
+   "seleccion": null,
+   "razones": [
+    "partido de demostración: no hay mercado real"
+   ],
+   "factorStake": 0,
+   "recortes": [],
+   "contrafactual": [],
+   "desaparece": null
+  },
+  "deriva": "sin muestra para medir deriva (0 de 100 predicciones en vivo resueltas)",
+  "nota": "No hay un «Trust Score» único a propósito: sumar calidad de datos, estabilidad, calibración y mercado exigiría pesos que no se han medido. Cada componente se enseña por separado, con su criterio."
+ },
+ "prePartido": null,
+ "outcome": {
+  "started": false,
+  "result": null
+ },
+ "prediction": {
+  "league": "nba",
+  "neutral": false,
+  "teams": {
+   "home": {
+    "id": "SINTA",
+    "name": "Local Sintético",
+    "abbreviation": "SA",
+    "logo": "https://a.espncdn.com/i/teamlogos/nba/500/sa.png",
+    "elo": 1702.7,
+    "eloRank": 1,
+    "gamesInDb": 575,
+    "ppg": 116.8,
+    "papg": 113.2,
+    "record": {
+     "wins": 256,
+     "losses": 319
+    },
+    "venueRecord": {
+     "wins": 136,
+     "losses": 150
+    },
+    "daysRest": 1,
+    "backToBack": false,
+    "restAdjustment": 0,
+    "last10": [
+     {
+      "won": true,
+      "pts": 126,
+      "oppPts": 105,
+      "home": true
+     },
+     {
+      "won": true,
+      "pts": 99,
+      "oppPts": 96,
+      "home": true
+     },
+     {
+      "won": false,
+      "pts": 111,
+      "oppPts": 116,
+      "home": false
+     },
+     {
+      "won": true,
+      "pts": 123,
+      "oppPts": 107,
+      "home": false
+     },
+     {
+      "won": true,
+      "pts": 114,
+      "oppPts": 91,
+      "home": true
+     },
+     {
+      "won": true,
+      "pts": 124,
+      "oppPts": 112,
+      "home": true
+     },
+     {
+      "won": false,
+      "pts": 93,
+      "oppPts": 105,
+      "home": true
+     },
+     {
+      "won": true,
+      "pts": 110,
+      "oppPts": 102,
+      "home": false
+     },
+     {
+      "won": true,
+      "pts": 123,
+      "oppPts": 85,
+      "home": true
+     },
+     {
+      "won": true,
+      "pts": 124,
+      "oppPts": 119,
+      "home": false
+     }
+    ]
+   },
+   "away": {
+    "id": "SINTB",
+    "name": "Visitante Sintético",
+    "abbreviation": "HOU",
+    "logo": "https://a.espncdn.com/i/teamlogos/nba/500/hou.png",
+    "elo": 1642.7,
+    "eloRank": 2,
+    "gamesInDb": 574,
+    "ppg": 115.2,
+    "papg": 109.8,
+    "record": {
+     "wins": 263,
+     "losses": 311
+    },
+    "venueRecord": {
+     "wins": 109,
+     "losses": 177
+    },
+    "daysRest": 1,
+    "backToBack": false,
+    "restAdjustment": 0,
+    "last10": [
+     {
+      "won": true,
+      "pts": 131,
+      "oppPts": 93,
+      "home": true
+     },
+     {
+      "won": true,
+      "pts": 116,
+      "oppPts": 104,
+      "home": true
+     },
+     {
+      "won": true,
+      "pts": 116,
+      "oppPts": 104,
+      "home": true
+     },
+     {
+      "won": false,
+      "pts": 124,
+      "oppPts": 133,
+      "home": false
+     },
+     {
+      "won": true,
+      "pts": 119,
+      "oppPts": 104,
+      "home": false
+     },
+     {
+      "won": false,
+      "pts": 110,
+      "oppPts": 128,
+      "home": false
+     },
+     {
+      "won": true,
+      "pts": 147,
+      "oppPts": 119,
+      "home": false
+     },
+     {
+      "won": true,
+      "pts": 125,
+      "oppPts": 118,
+      "home": true
+     },
+     {
+      "won": true,
+      "pts": 115,
+      "oppPts": 108,
+      "home": true
+     },
+     {
+      "won": true,
+      "pts": 110,
+      "oppPts": 100,
+      "home": true
+     }
+    ]
+   }
+  },
+  "model": {
+   "probHome": 0.6314,
+   "probAway": 0.3686
+  },
+  "projection": {
+   "margin": 3.3,
+   "spreadLabel": "Local Sintético −3,3",
+   "spreadExplicacion": {
+    "codigo": "baloncesto.spread",
+    "params": {
+     "equipo": {
+      "t": "txt",
+      "v": "Local Sintético"
+     },
+     "linea": {
+      "t": "num",
+      "v": -3.3,
+      "d": 1
+     }
+    }
+   },
+   "home": 115.5,
+   "away": 112.2,
+   "total": 227.7,
+   "distribution": {
+    "marginSigma": 14.05,
+    "totalSigma": 20,
+    "spreadLine": -3.5,
+    "homeCovers": 0.49432,
+    "totalLine": 228,
+    "over": 0.49402,
+    "under": 0.50598,
+    "bands": [
+     {
+      "from": -99,
+      "to": -20,
+      "label": "visitante por 20+",
+      "probability": 0.04862
+     },
+     {
+      "from": -20,
+      "to": -10,
+      "label": "visitante por 10-20",
+      "probability": 0.12329
+     },
+     {
+      "from": -10,
+      "to": -5,
+      "label": "visitante por 5-10",
+      "probability": 0.10543
+     },
+     {
+      "from": -5,
+      "to": 0,
+      "label": "visitante por 1-5",
+      "probability": 0.12981
+     },
+     {
+      "from": 0,
+      "to": 5,
+      "label": "local por 1-5",
+      "probability": 0.141
+     },
+     {
+      "from": 5,
+      "to": 10,
+      "label": "local por 5-10",
+      "probability": 0.13512
+     },
+     {
+      "from": 10,
+      "to": 20,
+      "label": "local por 10-20",
+      "probability": 0.19943
+     },
+     {
+      "from": 20,
+      "to": 99,
+      "label": "local por 20+",
+      "probability": 0.1173
+     }
+    ]
+   }
+  },
+  "market": {
+   "market": {
+    "odds1": 1.33,
+    "odds2": 3.34,
+    "implied1": 0.7152,
+    "implied2": 0.2848,
+    "overround": 1.05128
+   },
+   "edge1": -0.0838,
+   "verdict": "value_p2"
+  },
+  "h2h": {
+   "total": 27,
+   "homeWins": 14,
+   "awayWins": 13,
+   "averageMargin": 1.7,
+   "recentSeasons": {
+    "seasons": 3,
+    "homeWins": 4,
+    "awayWins": 5
+   },
+   "recent": [
+    {
+     "date": "20261024",
+     "season": 2027,
+     "homeId": "SINTA",
+     "awayId": "SINTB",
+     "homePts": 110,
+     "awayPts": 114,
+     "isPlayoff": false
+    },
+    {
+     "date": "20260309",
+     "season": 2026,
+     "homeId": "SINTA",
+     "awayId": "SINTB",
+     "homePts": 145,
+     "awayPts": 120,
+     "isPlayoff": false
+    },
+    {
+     "date": "20260129",
+     "season": 2026,
+     "homeId": "SINTB",
+     "awayId": "SINTA",
+     "homePts": 99,
+     "awayPts": 111,
+     "isPlayoff": false
+    },
+    {
+     "date": "20260121",
+     "season": 2026,
+     "homeId": "SINTB",
+     "awayId": "SINTA",
+     "homePts": 111,
+     "awayPts": 106,
+     "isPlayoff": false
+    },
+    {
+     "date": "20251108",
+     "season": 2026,
+     "homeId": "SINTA",
+     "awayId": "SINTB",
+     "homePts": 121,
+     "awayPts": 110,
+     "isPlayoff": false
+    },
+    {
+     "date": "20250227",
+     "season": 2025,
+     "homeId": "SINTB",
+     "awayId": "SINTA",
+     "homePts": 118,
+     "awayPts": 106,
+     "isPlayoff": false
+    }
+   ]
+  },
+  "reasoning": {
+   "factors": [
+    {
+     "key": "rating",
+     "label": "Elo (nivel del equipo)",
+     "pointsForHome": 60,
+     "explicacion": {
+      "codigo": "baloncesto.factor.rating",
+      "params": {}
+     }
+    },
+    {
+     "key": "home",
+     "label": "Ventaja de campo",
+     "pointsForHome": 33.5,
+     "explicacion": {
+      "codigo": "baloncesto.factor.home",
+      "params": {}
+     }
+    },
+    {
+     "key": "rest",
+     "label": "Descanso",
+     "pointsForHome": 0,
+     "explicacion": {
+      "codigo": "baloncesto.factor.rest",
+      "params": {}
+     }
+    }
+   ],
+   "topFactor": {
+    "key": "rating",
+    "label": "Elo (nivel del equipo)",
+    "pointsForHome": 60,
+    "explicacion": {
+     "codigo": "baloncesto.factor.rating",
+     "params": {}
+    }
+   },
+   "text": "El modelo favorece a Local Sintético; lo que más pesa es elo (nivel del equipo).",
+   "explicaciones": [
+    {
+     "codigo": "baloncesto.lectura.favorece",
+     "params": {
+      "fav": {
+       "t": "txt",
+       "v": "Local Sintético"
+      },
+      "factor": {
+       "t": "frases",
+       "v": [
+        {
+         "codigo": "baloncesto.factorEnFrase.rating",
+         "params": {}
+        }
+       ],
+       "sep": "coma"
+      }
+     }
+    }
+   ]
+  },
+  "reliability": {
+   "level": "high",
+   "label": "fiabilidad alta",
+   "marginPp": 1.7,
+   "range": {
+    "low": 0.6144,
+    "high": 0.6484
+   },
+   "reasons": [],
+   "explicaciones": [],
+   "gamesBehind": {
+    "home": 575,
+    "away": 574
+   }
+  },
+  "summary": {
+   "headline": "Lo más probable: gana Local Sintético (63,1 %), por unos 3,3 puntos.",
+   "bullets": [
+    "Local Sintético juega en casa, lo que vale 34 puntos de Elo (entre dos equipos iguales, el local ganaría el 55 %; se aprende de los resultados y ha bajado mucho en la última década).",
+    "Elo: Local Sintético 1703 (#1) vs Visitante Sintético 1643 (#2).",
+    "Marcador estimado: Local Sintético 116 – 112 Visitante Sintético (total ~228 puntos).",
+    "Diferencia esperada: Local Sintético −3,3. Ojo: el error típico de esta estimación es ~9 puntos, así que trátala como el centro de un rango amplio.",
+    "Balance: Local Sintético 256–319 (136–150 en casa); Visitante Sintético 263–311 (109–177 fuera).",
+    "Forma reciente: Local Sintético 4–1 en sus últimos 5; Visitante Sintético 4–1 en sus últimos 5.",
+    "Historial directo reciente (3 temporadas): Local Sintético 4–5 Visitante Sintético. Histórico completo: 14–13 en 27 partidos, diferencia media +1,7 para Local Sintético. No entra en la probabilidad: el Elo ya recoge el nivel de ambos.",
+    "El mercado ve a Local Sintético más favorito (71,5 %) que el modelo (63,1 %): el valor estaría en Visitante Sintético."
+   ],
+   "explicaciones": {
+    "headline": {
+     "codigo": "baloncesto.titular.margen",
+     "params": {
+      "fav": {
+       "t": "txt",
+       "v": "Local Sintético"
+      },
+      "p": {
+       "t": "pct",
+       "v": 0.6314,
+       "d": 1
+      },
+      "puntos": {
+       "t": "num",
+       "v": 3.3,
+       "d": 1
+      }
+     }
+    },
+    "bullets": [
+     {
+      "codigo": "baloncesto.cancha.casa",
+      "params": {
+       "equipo": {
+        "t": "txt",
+        "v": "Local Sintético"
+       },
+       "puntos": {
+        "t": "int",
+        "v": 34
+       },
+       "p": {
+        "t": "pct",
+        "v": 0.5480615255709859,
+        "d": 0
+       }
+      }
+     },
+     {
+      "codigo": "baloncesto.elo",
+      "params": {
+       "local": {
+        "t": "txt",
+        "v": "Local Sintético"
+       },
+       "eloLocal": {
+        "t": "int",
+        "v": 1703
+       },
+       "rankLocal": {
+        "t": "int",
+        "v": 1
+       },
+       "visitante": {
+        "t": "txt",
+        "v": "Visitante Sintético"
+       },
+       "eloVisitante": {
+        "t": "int",
+        "v": 1643
+       },
+       "rankVisitante": {
+        "t": "int",
+        "v": 2
+       }
+      }
+     },
+     {
+      "codigo": "baloncesto.marcador",
+      "params": {
+       "local": {
+        "t": "txt",
+        "v": "Local Sintético"
+       },
+       "pLocal": {
+        "t": "int",
+        "v": 116
+       },
+       "pVisitante": {
+        "t": "int",
+        "v": 112
+       },
+       "visitante": {
+        "t": "txt",
+        "v": "Visitante Sintético"
+       },
+       "total": {
+        "t": "int",
+        "v": 228
+       }
+      }
+     },
+     {
+      "codigo": "baloncesto.diferencia",
+      "params": {
+       "dif": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "baloncesto.spread",
+          "params": {
+           "equipo": {
+            "t": "txt",
+            "v": "Local Sintético"
+           },
+           "linea": {
+            "t": "num",
+            "v": -3.3,
+            "d": 1
+           }
+          }
+         }
+        ],
+        "sep": "coma"
+       }
+      }
+     },
+     {
+      "codigo": "baloncesto.balance",
+      "params": {
+       "local": {
+        "t": "txt",
+        "v": "Local Sintético"
+       },
+       "g": {
+        "t": "int",
+        "v": 256
+       },
+       "p": {
+        "t": "int",
+        "v": 319
+       },
+       "gCasa": {
+        "t": "int",
+        "v": 136
+       },
+       "pCasa": {
+        "t": "int",
+        "v": 150
+       },
+       "visitante": {
+        "t": "txt",
+        "v": "Visitante Sintético"
+       },
+       "g2": {
+        "t": "int",
+        "v": 263
+       },
+       "p2": {
+        "t": "int",
+        "v": 311
+       },
+       "gFuera": {
+        "t": "int",
+        "v": 109
+       },
+       "pFuera": {
+        "t": "int",
+        "v": 177
+       }
+      }
+     },
+     {
+      "codigo": "baloncesto.forma",
+      "params": {
+       "partes": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "baloncesto.forma.equipo",
+          "params": {
+           "equipo": {
+            "t": "txt",
+            "v": "Local Sintético"
+           },
+           "g": {
+            "t": "int",
+            "v": 4
+           },
+           "p": {
+            "t": "int",
+            "v": 1
+           },
+           "n": {
+            "t": "int",
+            "v": 5
+           }
+          }
+         },
+         {
+          "codigo": "baloncesto.forma.equipo",
+          "params": {
+           "equipo": {
+            "t": "txt",
+            "v": "Visitante Sintético"
+           },
+           "g": {
+            "t": "int",
+            "v": 4
+           },
+           "p": {
+            "t": "int",
+            "v": 1
+           },
+           "n": {
+            "t": "int",
+            "v": 5
+           }
+          }
+         }
+        ],
+        "sep": "pyc"
+       }
+      }
+     },
+     {
+      "codigo": "baloncesto.h2h.reciente.margen",
+      "params": {
+       "local": {
+        "t": "txt",
+        "v": "Local Sintético"
+       },
+       "visitante": {
+        "t": "txt",
+        "v": "Visitante Sintético"
+       },
+       "hg": {
+        "t": "int",
+        "v": 14
+       },
+       "hp": {
+        "t": "int",
+        "v": 13
+       },
+       "total": {
+        "t": "int",
+        "v": 27
+       },
+       "margen": {
+        "t": "signo",
+        "v": 1.7,
+        "d": 1
+       },
+       "temporadas": {
+        "t": "int",
+        "v": 3
+       },
+       "g": {
+        "t": "int",
+        "v": 4
+       },
+       "p": {
+        "t": "int",
+        "v": 5
+       }
+      }
+     },
+     {
+      "codigo": "baloncesto.mercado.pesimista",
+      "params": {
+       "fav": {
+        "t": "txt",
+        "v": "Local Sintético"
+       },
+       "pMercado": {
+        "t": "pct",
+        "v": 0.7152,
+        "d": 1
+       },
+       "pModelo": {
+        "t": "pct",
+        "v": 0.6314,
+        "d": 1
+       },
+       "dog": {
+        "t": "txt",
+        "v": "Visitante Sintético"
+       }
+      }
+     }
+    ]
+   }
+  },
+  "verdict": {
+   "favored": "home",
+   "favoredName": "Local Sintético",
+   "confidence": "clear",
+   "marginPct": 13.1
+  },
+  "disclaimer": "Estimación estadística basada en Elo con ventaja de campo, margen de puntos, descanso y odds de mercado. NO considera lesiones ni bajas de última hora, rotaciones, minutos de descanso a estrellas ni partidos sin importancia al final de temporada. No es una certeza ni una recomendación para apostar.",
+  "versiones": {
+   "model_version": "basketball-5cda9e313720",
+   "model_config_version": "f2836365148b",
+   "calibration_version": "7a445a3ca9ea",
+   "strategy_version": "18e775ed1508",
+   "git_commit": "924d00a08d77+cambios",
+   "data_version": "20261130·30165"
+  }
+ },
+ "marketOnly": null,
+ "teams": {
+  "home": {
+   "id": "SINTA",
+   "league": "nba",
+   "name": "Local Sintético",
+   "abbreviation": "SA",
+   "conference": null,
+   "division": null,
+   "logo": "https://a.espncdn.com/i/teamlogos/nba/500/sa.png",
+   "elo": 1702.7,
+   "eloRank": 1,
+   "gamesInDb": 575,
+   "record": {
+    "wins": 256,
+    "losses": 319
+   },
+   "homeRecord": {
+    "wins": 136,
+    "losses": 150
+   },
+   "awayRecord": {
+    "wins": 120,
+    "losses": 169
+   },
+   "ppg": 116.8,
+   "papg": 113.2,
+   "form": [
+    {
+     "date": "20261129",
+     "opponentId": "ID009",
+     "opponentName": "Nombre Sintético 1",
+     "home": true,
+     "won": true,
+     "pts": 126,
+     "oppPts": 105
+    },
+    {
+     "date": "20261128",
+     "opponentId": "ID004",
+     "opponentName": "Nombre Sintético 2",
+     "home": true,
+     "won": true,
+     "pts": 99,
+     "oppPts": 96
+    },
+    {
+     "date": "20261126",
+     "opponentId": "ID001",
+     "opponentName": "Nombre Sintético 3",
+     "home": false,
+     "won": false,
+     "pts": 111,
+     "oppPts": 116
+    },
+    {
+     "date": "20261124",
+     "opponentId": "ID007",
+     "opponentName": "Nombre Sintético 4",
+     "home": false,
+     "won": true,
+     "pts": 123,
+     "oppPts": 107
+    },
+    {
+     "date": "20261122",
+     "opponentId": "ID003",
+     "opponentName": "Nombre Sintético 5",
+     "home": true,
+     "won": true,
+     "pts": 114,
+     "oppPts": 91
+    },
+    {
+     "date": "20261120",
+     "opponentId": "ID014",
+     "opponentName": "Nombre Sintético 6",
+     "home": true,
+     "won": true,
+     "pts": 124,
+     "oppPts": 112
+    },
+    {
+     "date": "20261118",
+     "opponentId": "ID008",
+     "opponentName": "Nombre Sintético 7",
+     "home": true,
+     "won": false,
+     "pts": 93,
+     "oppPts": 105
+    },
+    {
+     "date": "20261115",
+     "opponentId": "ID016",
+     "opponentName": "Nombre Sintético 8",
+     "home": false,
+     "won": true,
+     "pts": 110,
+     "oppPts": 102
+    },
+    {
+     "date": "20261114",
+     "opponentId": "ID002",
+     "opponentName": "Nombre Sintético 9",
+     "home": true,
+     "won": true,
+     "pts": 123,
+     "oppPts": 85
+    },
+    {
+     "date": "20261112",
+     "opponentId": "ID012",
+     "opponentName": "Nombre Sintético 10",
+     "home": false,
+     "won": true,
+     "pts": 124,
+     "oppPts": 119
+    }
+   ]
+  },
+  "away": {
+   "id": "SINTB",
+   "league": "nba",
+   "name": "Visitante Sintético",
+   "abbreviation": "HOU",
+   "conference": null,
+   "division": null,
+   "logo": "https://a.espncdn.com/i/teamlogos/nba/500/hou.png",
+   "elo": 1642.7,
+   "eloRank": 2,
+   "gamesInDb": 574,
+   "record": {
+    "wins": 263,
+    "losses": 311
+   },
+   "homeRecord": {
+    "wins": 154,
+    "losses": 134
+   },
+   "awayRecord": {
+    "wins": 109,
+    "losses": 177
+   },
+   "ppg": 115.2,
+   "papg": 109.8,
+   "form": [
+    {
+     "date": "20261129",
+     "opponentId": "ID005",
+     "opponentName": "Nombre Sintético 11",
+     "home": true,
+     "won": true,
+     "pts": 131,
+     "oppPts": 93
+    },
+    {
+     "date": "20261126",
+     "opponentId": "ID013",
+     "opponentName": "Nombre Sintético 12",
+     "home": true,
+     "won": true,
+     "pts": 116,
+     "oppPts": 104
+    },
+    {
+     "date": "20261124",
+     "opponentId": "ID014",
+     "opponentName": "Nombre Sintético 6",
+     "home": true,
+     "won": true,
+     "pts": 116,
+     "oppPts": 104
+    },
+    {
+     "date": "20261121",
+     "opponentId": "ID010",
+     "opponentName": "Nombre Sintético 13",
+     "home": false,
+     "won": false,
+     "pts": 124,
+     "oppPts": 133
+    },
+    {
+     "date": "20261119",
+     "opponentId": "ID011",
+     "opponentName": "Nombre Sintético 14",
+     "home": false,
+     "won": true,
+     "pts": 119,
+     "oppPts": 104
+    },
+    {
+     "date": "20261117",
+     "opponentId": "ID015",
+     "opponentName": "Nombre Sintético 15",
+     "home": false,
+     "won": false,
+     "pts": 110,
+     "oppPts": 128
+    },
+    {
+     "date": "20261116",
+     "opponentId": "ID006",
+     "opponentName": "Nombre Sintético 16",
+     "home": false,
+     "won": true,
+     "pts": 147,
+     "oppPts": 119
+    },
+    {
+     "date": "20261114",
+     "opponentId": "ID016",
+     "opponentName": "Nombre Sintético 8",
+     "home": true,
+     "won": true,
+     "pts": 125,
+     "oppPts": 118
+    },
+    {
+     "date": "20261112",
+     "opponentId": "ID002",
+     "opponentName": "Nombre Sintético 9",
+     "home": true,
+     "won": true,
+     "pts": 115,
+     "oppPts": 108
+    },
+    {
+     "date": "20261110",
+     "opponentId": "ID010",
+     "opponentName": "Nombre Sintético 13",
+     "home": true,
+     "won": true,
+     "pts": 110,
+     "oppPts": 100
+    }
+   ]
+  }
+ }
+}
