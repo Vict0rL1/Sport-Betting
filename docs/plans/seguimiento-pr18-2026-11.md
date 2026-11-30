@@ -487,6 +487,15 @@ El propietario aprobó empujar la tanda de diferidos y seguir con las propuestas
   - 2.000 predicciones iguales byte a byte con los dos árboles; `versions.test.ts` vigila que no
     vuelvan a entrar.
   - `model_version` cambia una vez más al desplegar, dentro del mismo cambio que ya traía el PR.
+- **7. El panel del favorito y las tres decisiones de las tarjetas.**
+  - Panel del favorito: un partido por observación (la probabilidad más alta y si ganó), los empates
+    en lo más alto fuera y contados, su propia familia de dos pruebas. Pendiente de la revisión de
+    quant-reviewer.
+  - Destacados: la insignia «Sin mercado» no se repite junto a «sin cuota real · justa …» (su nota pasa
+    a esa línea); con cuota real y sin mercado, se queda.
+  - NHL: la frase del método, corta en la tarjeta y entera al pasar por encima.
+  - Partidos: el nombre accesible de cada fila dice el resultado más probable y su cifra. A la vista no
+    cambia: el favorito ya va en negrita y con la cifra más grande, y a 320 px no cabe más texto.
 - **5. Sin escrituras al leer «¿Acertó?» y «Hoy».**
   - El relleno de `shown_*` de las filas antiguas pasa al arranque (antes de escuchar, con su registro)
     y al ciclo de resultados.
@@ -770,8 +779,8 @@ El detalle de cada uno, en «Decisiones», diferidos.
   muestra, nombres de las referencias («Elo básico») y notas de riesgo. Es el mismo trabajo que el del
   motor de confianza: códigos en el servidor.
 - **La reconstrucción y el holdout.** Resuelto el 30-nov (ver «Decisiones», propuestas del 30-nov).
-- **E: el panel del favorito**, opcional.
-- **D, por diseño:**
+- **E: el panel del favorito**, opcional. **Hecho el 30-nov** (propuesta 7).
+- **D, por diseño** (**decididas el 30-nov**, propuesta 7; ver «Decisiones»):
   - «Sin mercado» junto a «sin cuota real · justa 1,51»: dicen cosas distintas (que no hay precio y
     cuál sería el justo);
   - la frase del método en cada tarjeta («Ganador con prórroga y tanda incluidas…»): dice qué mide

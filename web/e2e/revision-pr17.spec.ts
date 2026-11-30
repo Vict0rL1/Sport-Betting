@@ -445,3 +445,37 @@ test('G2: en inglés, las descripciones de interruptores y trabajos de Ajustes s
   await expect(page.getByText('Global search (Ctrl/Cmd+K) for teams, players, matches, leagues and pages.')).toBeVisible();
   await expect(page.getByText('Búsqueda global (Ctrl/Cmd+K)')).toHaveCount(0);
 });
+
+// Propuesta 7 del 30-nov: la fila dice qué resultado se espera también a quien no ve la negrita. El
+// enlace de la fila tiene nombre propio («Abrir …») y tapaba las cifras para un lector de pantalla.
+test('Partidos: el nombre de cada fila dice el resultado más probable y su cifra', async ({ page }) => {
+  await servir(page);
+  await page.goto('/partidos?deporte=nhl');
+  await expect(page.getByRole('link', { name: 'Abrir Toronto Sintético – Boston Sintético. Lo más probable: gana Toronto Sintético, 62,0 %' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Abrir Empezado Sintético – Rival Sintético. Lo más probable: gana Empezado Sintético, 55,0 %' })).toBeVisible();
+});
+
+// Propuesta 7 del 30-nov: «Sin mercado» no se repite junto a «sin cuota real · justa …»; con cuota real
+// y sin mercado guardado, la insignia sí sale (dicen cosas distintas).
+test('Destacados: sin cuota real, «Sin mercado» va en la línea de la cuota y no en una insignia aparte', async ({ page }) => {
+  const cuando = hoyA(20);
+  const base = {
+    deporte: 'Fútbol', sport: 'football', liga: 'laliga', cuando, casaId: null, fueraId: null, fiabilidad: 'medium',
+    opciones: [{ nombre: 'Local Sintético', p: 0.6, cuota: null }, { nombre: 'Empate', p: 0.25, cuota: null }, { nombre: 'Visitante Sintético', p: 0.15, cuota: null }],
+    favorito: 'Local Sintético', probabilidad: 0.6, cuotaJusta: 1 / 0.6, historico: null,
+    confianza: { nivel: 'MEDIA', calidadDatos: 80, estabilidad: 'ALTA', desacuerdo: 'BAJO', incertidumbrePp: 3, decision: 'SIN MERCADO', motivo: null, evaluadaEn: cuando },
+  };
+  const partidos = [
+    { ...base, matchKey: 'sin-cuota', eventoId: 'sin-cuota', partido: 'Local Sintético vs Visitante Sintético', casa: 'Local Sintético', fuera: 'Visitante Sintético', cuota: null, ventaja: null, casas: 0 },
+    { ...base, matchKey: 'con-cuota', eventoId: 'con-cuota', partido: 'Otro Local Sintético vs Otro Visitante Sintético', casa: 'Otro Local Sintético', fuera: 'Otro Visitante Sintético', favorito: 'Otro Local Sintético', cuota: 1.8, ventaja: 0.6 * 1.8 - 1, casas: 1 },
+  ];
+  await page.addInitScript(() => localStorage.setItem('predictor.recorrido', '1'));
+  await page.route('**/api/top-picks**', (r) => r.fulfill({ json: { horizontes: [24, 48], horas: 48, generado: cuando, partidos, sinPrediccion: 0, invalidas: 0, demo: 0 } }));
+  await page.goto('/destacados');
+  const sinCuota = page.locator('article', { hasText: 'Visitante Sintético' }).filter({ hasNotText: 'Otro' });
+  const conCuota = page.locator('article', { hasText: 'Otro Local Sintético' });
+  await expect(sinCuota.getByText(/sin cuota real · justa 1,67/)).toBeVisible();
+  await expect(sinCuota.getByText(/sin cuota real/)).toHaveAttribute('title', /.+/);
+  await expect(sinCuota.getByTestId('insignia-confianza').getByText('Sin mercado')).toHaveCount(0);
+  await expect(conCuota.getByTestId('insignia-confianza').getByText('Sin mercado')).toBeVisible();
+});

@@ -125,6 +125,8 @@ test('E: la calibración por partido y el Brier por periodo enseñan su muestra,
           { clase: 'empate', n: 140, cubetas: cubetas(), conjunto: conjunto('descalibrado') },
           { clase: 'visitante', n: 140, cubetas: cubetas(), conjunto: conjunto('sin-evidencia') },
         ],
+        // Propuesta 7 del 30-nov: el favorito, cada partido una vez, con su propio umbral.
+        favorito: { clase: 'favorito', n: 138, empates: 2, zCritico: 2.2414, cubetas: cubetas(6), conjunto: conjunto('sin-evidencia') },
       },
     }),
   );
@@ -163,7 +165,10 @@ test('E: la calibración por partido y el Brier por periodo enseñan su muestra,
   await expect(fila).toContainText('120');
   await expect(fila).toContainText('62,5 %');
   await expect(cal.getByRole('row').filter({ hasText: '20 %–30 %' })).toContainText('menos de 30');
-  await expect(cal.locator('svg[role="img"] circle[r="4.5"]')).toHaveCount(1);
+  await expect(cal.locator('svg[role="img"] circle[r="4.5"]')).toHaveCount(2, { timeout: 5000 });
+  await expect(cal.getByRole('heading', { name: 'El favorito' })).toBeVisible();
+  await expect(cal.getByText(/umbral ±2,24/)).toBeVisible();
+  await expect(cal.getByText('2 partidos sin favorito (empate exacto en lo más alto) quedan fuera.')).toBeVisible();
 
   const rend = page.locator('section[aria-labelledby="rend-titulo"]');
   await expect(rend.getByText('Registradas · versión v1')).toBeVisible();

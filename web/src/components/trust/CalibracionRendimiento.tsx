@@ -15,7 +15,7 @@ type IC = { lo: number; hi: number } | null;
 
 interface Cubeta { desde: number; hasta: number; n: number; predichaMedia: number | null; observada: number | null; ic95: IC; nivel: string }
 interface Panel {
-  clase: 'local' | 'empate' | 'visitante';
+  clase: 'local' | 'empate' | 'visitante' | 'favorito';
   n: number;
   cubetas: Cubeta[];
   conjunto: { n: number; predichaMedia: number | null; observada: number | null; ic95: IC; citlZ: number | null; spiegelhalterZ: number | null; veredicto: 'insuficiente' | 'descalibrado' | 'sin-evidencia'; nivel: string };
@@ -26,6 +26,8 @@ interface Calibracion {
   excluidas: Record<string, number>;
   versiones: { version: string; n: number }[];
   paneles: Panel[];
+  /** El favorito: cada partido una vez, con sus propias pruebas (zCritico). Ausente en servidores de antes. */
+  favorito?: (Panel & { empates: number; zCritico: number }) | null;
   umbrales: { cubetaMin: number; conjuntoMin: number; zCritico: number };
   motivo: 'zona-invalida' | null;
 }
@@ -204,6 +206,19 @@ export function CalibracionPorPartido({ sport }: { sport: Deporte }) {
               );
             })}
           </div>
+          {d.favorito && d.favorito.n > 0 && (
+            <div className="mt-3 min-w-0 sm:max-w-sm">
+              <h5 className="text-[12px] font-medium text-(--ink-body)">{t('cal.favorito.titulo')}</h5>
+              <p className="mb-1 text-[12px] text-(--ink-muted)">{t('cal.favorito.explica')}</p>
+              <PanelCalibracion panel={d.favorito} titulo={t('cal.favorito.titulo')} />
+              <TextoConjunto panel={d.favorito} umbrales={{ ...d.umbrales, zCritico: d.favorito.zCritico }} />
+              {d.favorito.empates > 0 && <p className="text-[12px] text-(--ink-muted)">{t('cal.favorito.empates', { n: d.favorito.empates })}</p>}
+              <details className="mt-1">
+                <summary className="toque cursor-pointer text-[12px] text-(--ink-muted)">{t('cal.tabla')}</summary>
+                <TablaCalibracion panel={d.favorito} />
+              </details>
+            </div>
+          )}
           {Object.keys(d.excluidas).length > 0 && <p className="mt-1 text-[12px] text-(--ink-muted)">{t('cal.excluidas', { lista: lista(d.excluidas, t) })}</p>}
           {d.versiones.length > 0 && <p className="text-[12px] text-(--ink-muted)">{t('cal.versiones', { lista: d.versiones.map((v) => `${v.version === 'sin-version' ? t('rend.sinVersion') : v.version} (${v.n})`).join('; ') })}</p>}
         </>

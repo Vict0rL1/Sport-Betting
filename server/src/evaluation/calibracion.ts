@@ -195,7 +195,7 @@ export interface Conjunto {
 }
 
 export interface Panel {
-  clase: 'local' | 'empate' | 'visitante';
+  clase: 'local' | 'empate' | 'visitante' | 'favorito';
   n: number;
   cubetas: Cubeta[];
   conjunto: Conjunto;
@@ -269,6 +269,13 @@ export interface Calibracion {
   excluidas: Record<string, number>;
   versiones: { version: string; n: number }[];
   paneles: Panel[];
+  /**
+   * El favorito (propuesta 7 del 30-nov): cada partido una vez, x = la probabilidad más alta, y = si
+   * ganó ese resultado. Un empate exacto en lo más alto no tiene favorito y se cuenta en `empates`. Es
+   * otra pregunta que los paneles por resultado, con su propia familia de dos pruebas (z binario). null
+   * con la zona mal escrita.
+   */
+  favorito: (Panel & { empates: number; zCritico: number }) | null;
   /** `zona-invalida`: APP_TIMEZONE no es una zona válida y se pidieron fechas (que dependen de ella). */
   motivo: 'zona-invalida' | null;
 }
@@ -288,19 +295,32 @@ export function calibracion(sport: SportId, filtros: Filtros = {}, fuente?: Para
     umbrales: { ...UMBRALES_CALIBRACION, zCritico },
   } as const;
   // Sin zona válida, las fechas no se pueden situar: sin fechas, la calibración no depende de la zona.
-  if (!zona && (filtros.desde || filtros.hasta)) return { ...base, partidos: 0, excluidas: {}, versiones: [], paneles: [], motivo: 'zona-invalida' };
+  if (!zona && (filtros.desde || filtros.hasta)) return { ...base, partidos: 0, excluidas: {}, versiones: [], paneles: [], favorito: null, motivo: 'zona-invalida' };
   const { filas, excluidas } = filasEvaluadas(sport, filtros, zona ?? 'UTC', fuente);
   const deCohorte = filas.filter((r) => r.cohorte === cohorte);
   const versiones = new Map<string, number>();
   for (const r of deCohorte) versiones.set(r.version, (versiones.get(r.version) ?? 0) + 1);
   const clases: Panel['clase'][] = K === 3 ? ['local', 'empate', 'visitante'] : ['local'];
   const paneles = clases.map((clase, k) => panel(clase, deCohorte.map((r) => ({ x: r.probs[k], y: (r.y === k ? 1 : 0) as 0 | 1 })), zCritico));
+  const obsFavorito: { x: number; y: 0 | 1 }[] = [];
+  let empates = 0;
+  for (const r of deCohorte) {
+    const max = Math.max(...r.probs);
+    const arriba = r.probs.flatMap((p, k) => (Math.abs(p - max) < 1e-12 ? [k] : []));
+    if (arriba.length !== 1) {
+      empates++;
+      continue;
+    }
+    obsFavorito.push({ x: max, y: r.y === arriba[0] ? 1 : 0 });
+  }
+  const favorito = { ...panel('favorito', obsFavorito, Z_CRITICO.binario), empates, zCritico: Z_CRITICO.binario };
   return {
     ...base,
     partidos: deCohorte.length,
     excluidas: porMotivo(excluidas.filter((e) => cohorteDeMotivo(e.motivo) === cohorte)),
     versiones: [...versiones].map(([version, n]) => ({ version, n })).sort((a, b) => b.n - a.n),
     paneles,
+    favorito,
     motivo: null,
   };
 }

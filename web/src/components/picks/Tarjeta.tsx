@@ -72,7 +72,9 @@ export function Tarjeta({ p, puesto, elegido, onElegir }: { p: Pick; puesto: num
           </div>
         </div>
         <span className="shrink-0">
-          <ConfianzaBadge nivel={p.confianza?.nivel ?? null} decision={p.confianza?.decision ?? null} motivo={p.confianza?.motivo} />
+          {/* Propuesta 7 del 30-nov: sin cuota real, la línea de la cuota ya dice «sin cuota real · justa …» y
+              lleva la nota de «Sin mercado»; la insignia no lo repite. Con cuota y sin mercado, sí sale. */}
+          <ConfianzaBadge nivel={p.confianza?.nivel ?? null} decision={!p.cuota && p.confianza?.decision === 'SIN MERCADO' ? null : (p.confianza?.decision ?? null)} motivo={p.confianza?.motivo} />
         </span>
       </header>
 
@@ -132,7 +134,7 @@ export function Tarjeta({ p, puesto, elegido, onElegir }: { p: Pick; puesto: num
                 })}
               </>
             ) : (
-              <span className="text-(--ink-muted)">{t('tj.sinCuota', { c: num(p.cuotaJusta) })}</span>
+              <span className="text-(--ink-muted)" title={p.confianza?.decision === 'SIN MERCADO' ? t('insignia.sinMercadoNota') : undefined}>{t('tj.sinCuota', { c: num(p.cuotaJusta) })}</span>
             )}
           </dd>
         </div>

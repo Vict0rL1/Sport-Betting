@@ -4,6 +4,28 @@ Por fases de la hoja de ruta (ver `docs/plans/`). Cada fase termina con doctor, 
 `verify:data`, typecheck, lint y build en verde; las cifras de antes y después van aquí cuando
 cambian.
 
+## Propuesta 7 del 30-nov: el panel del favorito y tres decisiones de las tarjetas (2026-11-30)
+
+- **El panel del favorito** (Confianza, «Calibración por partido»): cada partido una vez, la
+  probabilidad que se le dio al favorito y si ganó. Responde a «cuando dice 70 %, ¿gana el 70 %?».
+  - Un empate exacto en lo más alto no tiene favorito: queda fuera y se cuenta.
+  - Es su propia familia de dos pruebas (z de Bonferroni del binario, 2,24); los paneles por resultado
+    y sus umbrales no cambian.
+  - Mismas reglas que el resto de la calibración: la estimación congelada, registrada y legado aparte,
+    nada con menos de 30 y nunca «calibrado».
+  - Tests: `evaluation/calibracion.favorito.test.ts` y la prueba de navegador de la fase E.
+- **Tres decisiones de diseño que estaban abiertas** (plan, «D, por diseño»):
+  - **Destacados:** sin cuota real, la línea ya dice «sin cuota real · justa …», y ahora lleva la nota
+    de «Sin mercado» al pasar por encima. La insignia aparte ya no lo repite. Con cuota real y sin
+    mercado guardado, la insignia sigue: dicen cosas distintas.
+  - **La frase del método en cada tarjeta de la NHL** se queda corta («Prórroga y tanda incluidas»),
+    y entera al pasar por encima. La cabecera de la página y el titular de la tarjeta ya la dicen.
+  - **Qué resultado se espera en cada fila de Partidos:** a la vista sigue igual (el favorito en negrita
+    y con la cifra más grande). Pero el enlace de la fila tiene nombre propio y tapaba las cifras para un
+    lector de pantalla, que oía «Abrir A – B» y nada más. Ahora oye «Abrir A – B. Lo más probable: gana
+    A, 62,0 %», o «Igualado» si las dos cifras más altas se escriben igual.
+  - Tests de navegador en `revision-pr17.spec.ts`; los dos fallaban antes.
+
 ## Propuesta 4 del 30-nov: las frases de la tarjeta, fuera de la huella del modelo (2026-11-30)
 
 - **Antes.** `model_version` es la huella del contenido de los ficheros del modelo, y el resumen de

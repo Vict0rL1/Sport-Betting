@@ -45,6 +45,18 @@ export default function FilaPartido({ f, zona, locale, densidad = 'comoda', onAb
   const iLocal = 0;
   const iFuera = tres ? 2 : 1;
   const ligaCrest = f.liga?.id ?? f.sport;
+  // Propuesta 7 del 30-nov: el enlace tiene nombre propio y tapa las cifras para un lector de pantalla,
+  // así que el nombre dice el resultado más probable con la cifra que se ve (igualado si las dos más
+  // altas se escriben igual).
+  const etiqueta = (() => {
+    if (!fav || !ps) return t('partidos.abrir', { partido: nombre });
+    if (ps.filter((x) => x === ps[fav.indice]).length > 1) return t('partidos.abrirIgualado', { partido: nombre });
+    const resultado =
+      tres && fav.indice === 1
+        ? t('partidos.resultadoEmpate')
+        : t('partidos.resultadoGana', { equipo: fav.indice === iLocal ? f.local.nombre : f.visitante.nombre });
+    return t('partidos.abrirConFavorito', { partido: nombre, resultado, p: porCiento(ps[fav.indice], 1) });
+  })();
 
   const linea = (participante: Fila['local'], i: number) => (
     <span className="flex min-w-0 items-center gap-2">
@@ -66,7 +78,7 @@ export default function FilaPartido({ f, zona, locale, densidad = 'comoda', onAb
       </span>
       <Link
         to={rutaPartido(f.sport, f.id) + (f.matchKey ? `?clave=${encodeURIComponent(f.matchKey)}` : '')}
-        aria-label={t('partidos.abrir', { partido: nombre })}
+        aria-label={etiqueta}
         onClick={(e) => {
           // En pantallas anchas se abre en el panel lateral (D2); con Ctrl/⌘/Mayús, como un enlace.
           if (!onAbrir || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

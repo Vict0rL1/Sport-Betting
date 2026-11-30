@@ -78,7 +78,9 @@ export default function GameCard({ item, onOpenTeam }: { item: NhlGameWithPredic
               ]}
               marker={prediction.market.market?.away}
             />
-            <p className="mt-1 text-[12px] text-(--ink-muted)">{t('nhlc.conProrroga')}</p>
+            {/* Propuesta 7 del 30-nov: la frase entera se repetía en cada tarjeta; la cabecera de la página y el
+                titular ya la dicen. Queda corta, y entera al pasar por encima. */}
+            <p className="mt-1 text-[12px] text-(--ink-muted)" title={t('nhlc.conProrroga')}>{t('nhlc.conProrrogaCorta')}</p>
           </div>
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
