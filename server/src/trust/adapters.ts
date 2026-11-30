@@ -428,7 +428,7 @@ export function confianzaUfc(row: UfcUpcomingRow, p: UfcPrediction, now = new Da
       { ...conNombre(explica('confianza.componente.ufcCompleto')), probs: [p.model.home, p.model.away] },
     ],
     datos, ood,
-    regimen: { etiqueta: 'sin temporadas (la UFC pelea todo el año)', nota: null },
+    regimen: { ...conEtiqueta(explica('confianza.regimen.sinTemporadas')), nota: null },
     odds: snap.odds, oddsAt: row.updated_at ?? null, books: row.books,
     providerEventId: sinOdds(row.id), providerSelections: [row.home_name, row.away_name], demo: false,
   };

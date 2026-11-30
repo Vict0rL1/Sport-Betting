@@ -41,7 +41,7 @@ async function servir(page: Page, sport: string, api: string, idioma: 'es' | 'en
 
 // Palabras de función del español que no deberían salir en inglés dentro de la tarjeta. El texto del
 // motor de confianza (aún en español, ver «Diferido» del plan) va en otro panel y no se mira aquí.
-const ESPANOL = /(?<![\p{L}])(los|las|del|para|según|también|está|aún|sobre|hasta|porque|pero|muy|partidos?|gana|con un|sin|cuotas?|precio|mezcla|queda|ajustad[oa]s?|históricas?|registro|predicciones|entrenamiento|validación|casa|equipo|temporada|fiabilidad|probabilidad|empate|local|visitante)(?![\p{L}])/iu;
+const ESPANOL = /(?<![\p{L}])(los|las|del|para|según|también|está|aún|sobre|hasta|porque|pero|muy|partidos?|gana|con un|sin|cuotas?|precio|mezcla|queda|ajustad[oa]s?|históricas?|registro|predicciones|entrenamiento|validación|casa|equipo|temporada|fiabilidad|probabilidad|empate|visitante)(?![\p{L}])/iu;
 const CLAVE_CRUDA = /(?<![\p{L}.])[a-z]{2,}\.[a-z][a-zA-Z]+(\.[a-zA-Z]+)*(?![\p{L}])/u;
 
 for (const { sport, api } of DEPORTES) {
@@ -66,10 +66,8 @@ for (const { sport, api } of DEPORTES) {
         expect(texto).not.toMatch(/\bundefined\b|\bNaN\b/);
         expect(texto.match(CLAVE_CRUDA)?.[0] ?? null).toBeNull();
         if (idioma === 'en') {
-          // El panel de confianza se queda fuera hasta que el motor escriba con códigos (propuesta 3).
-          const confianza = (await tarjeta.locator('[data-panel="confianza"]').allInnerTexts()).map((x) => x.replace(/\s+/g, ' '));
+          // El panel de confianza entra también desde la propuesta 3 (el motor escribe con códigos).
           let resto = texto;
-          for (const c of confianza) resto = resto.replace(c, ' ');
           // Los nombres sintéticos («Local Sintético», «Estadio Sintético»…) son datos, no interfaz.
           resto = resto.replace(/\p{L}+ Sintétic[oa]s?( \d+)?/gu, '');
           const m = resto.match(ESPANOL);

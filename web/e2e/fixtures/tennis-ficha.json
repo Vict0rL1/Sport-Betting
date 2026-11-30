@@ -33,59 +33,137 @@
     {
      "estado": "ok",
      "texto": "Superficie confirmada (Hard)",
+     "explicacion": {
+      "codigo": "confianza.dato.superficie",
+      "params": {
+       "superficie": {
+        "t": "txt",
+        "v": "Hard"
+       }
+      }
+     },
      "max": 10,
      "puntos": 10
     },
     {
      "estado": "ok",
      "texto": "352 partidos efectivos detrás del rating con menos historia",
+     "explicacion": {
+      "codigo": "confianza.dato.partidosEfectivos",
+      "params": {
+       "n": {
+        "t": "int",
+        "v": 352
+       }
+      }
+     },
      "max": 25,
      "puntos": 25
     },
     {
      "estado": "aviso",
      "texto": "Un jugador lleva 75 días sin jugar",
+     "explicacion": {
+      "codigo": "confianza.dato.sinJugar",
+      "params": {
+       "dias": {
+        "t": "txt",
+        "v": "75"
+       }
+      }
+     },
      "max": 15,
      "puntos": 0
     },
     {
      "estado": "ok",
      "texto": "Cara a cara disponible (10 partidos)",
+     "explicacion": {
+      "codigo": "confianza.dato.h2h",
+      "params": {
+       "n": {
+        "t": "txt",
+        "v": "10"
+       }
+      }
+     },
      "max": 5,
      "puntos": 5
     },
     {
      "estado": "aviso",
-     "texto": "Ranking oficial de hace 393 días",
+     "texto": "Sin ranking oficial de algún jugador",
+     "explicacion": {
+      "codigo": "confianza.dato.sinRanking",
+      "params": {}
+     },
      "max": 5,
      "puntos": 0
     },
     {
      "estado": "aviso",
-     "texto": "1 retirada(s) reciente(s): posible problema físico (no es un parte médico)",
+     "texto": "1 retirada reciente: posible problema físico (no es un parte médico)",
+     "explicacion": {
+      "codigo": "confianza.dato.retiradas",
+      "params": {
+       "n": {
+        "t": "int",
+        "v": 1
+       }
+      }
+     },
      "max": 5,
      "puntos": 0
     },
     {
      "estado": "desconocido",
      "texto": "Lesiones: la app no tiene una fuente de partes médicos del tenis",
+     "explicacion": {
+      "codigo": "confianza.dato.lesionesTenis",
+      "params": {}
+     },
      "max": 0,
      "puntos": 0
     },
     {
      "estado": "desconocido",
      "texto": "Cuotas de demostración: no hay precio real (no cuenta en la calidad de datos)",
+     "explicacion": {
+      "codigo": "confianza.dato.cuotasDemo",
+      "params": {}
+     },
      "max": 0,
      "puntos": 0
     },
     {
      "estado": "aviso",
-     "texto": "El archivo de resultados acaba el 2026-01-17 (hace 318 días)",
+     "texto": "No se sabe hasta cuándo llega el archivo de resultados",
+     "explicacion": {
+      "codigo": "confianza.dato.archivoDesconocido",
+      "params": {}
+     },
      "max": 10,
      "puntos": 0
     }
    ],
-   "explicacion": "40 de 75 puntos posibles. 2 dato(s) marcados DESCONOCIDO no cuentan: la app no tiene esa fuente."
+   "explicacion": "40 de 75 puntos posibles. 2 datos marcados DESCONOCIDO no cuentan: la app no tiene esa fuente.",
+   "explicacionCodigo": {
+    "codigo": "confianza.datos.puntosConDesconocidos",
+    "params": {
+     "obtenidos": {
+      "t": "txt",
+      "v": "40"
+     },
+     "posibles": {
+      "t": "txt",
+      "v": "75"
+     },
+     "n": {
+      "t": "int",
+      "v": 2
+     }
+    }
+   }
   },
   "incertidumbre": {
    "ruidoRatingPp": 1.7,
@@ -96,7 +174,11 @@
     "bajo": 0.7107727906610521,
     "alto": 0.7448272093389479
    },
-   "significado": "±1σ del ruido estimado de los ratings (propagado en primer orden por la curva del modelo) combinado con el error histórico de calibración de este tramo de probabilidad. No es un intervalo de confianza del 95 %: con supuestos normales cubriría aproximadamente el 68 %."
+   "significado": "±1σ del ruido estimado de los ratings (propagado en primer orden por la curva del modelo) combinado con el error histórico de calibración de este tramo de probabilidad. No es un intervalo de confianza del 95 %: con supuestos normales cubriría aproximadamente el 68 %.",
+   "significadoExplicacion": {
+    "codigo": "confianza.incertidumbre.significado",
+    "params": {}
+   }
   },
   "estabilidad": {
    "nivel": "ALTA",
@@ -104,43 +186,306 @@
    "escenarios": [
     {
      "texto": "Head-to-head: extremo bajo (×0)",
+     "explicacion": {
+      "codigo": "confianza.escenario.bajo",
+      "params": {
+       "factor": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "tenis.factor.h2h",
+          "params": {}
+         }
+        ],
+        "sep": "coma"
+       },
+       "m": {
+        "t": "num",
+        "v": 0,
+        "d": 0
+       }
+      }
+     },
      "p": 0.7178846780136158
     },
     {
      "texto": "Forma reciente: extremo bajo (×0,5)",
+     "explicacion": {
+      "codigo": "confianza.escenario.bajo",
+      "params": {
+       "factor": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "tenis.factor.form",
+          "params": {}
+         }
+        ],
+        "sep": "coma"
+       },
+       "m": {
+        "t": "num",
+        "v": 0.5,
+        "d": 1
+       }
+      }
+     },
      "p": 0.7222247109603157
     },
     {
      "texto": "Inactividad: extremo bajo (×0,5)",
+     "explicacion": {
+      "codigo": "confianza.escenario.bajo",
+      "params": {
+       "factor": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "tenis.factor.layoff",
+          "params": {}
+         }
+        ],
+        "sep": "coma"
+       },
+       "m": {
+        "t": "num",
+        "v": 0.5,
+        "d": 1
+       }
+      }
+     },
      "p": 0.7252924086014308
     },
     {
      "texto": "predicción base",
+     "explicacion": {
+      "codigo": "confianza.escenario.base",
+      "params": {}
+     },
      "p": 0.7278
     },
     {
      "texto": "Inactividad: extremo alto (×1,5)",
+     "explicacion": {
+      "codigo": "confianza.escenario.alto",
+      "params": {
+       "factor": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "tenis.factor.layoff",
+          "params": {}
+         }
+        ],
+        "sep": "coma"
+       },
+       "m": {
+        "t": "num",
+        "v": 1.5,
+        "d": 1
+       }
+      }
+     },
      "p": 0.7302932133561849
     },
     {
      "texto": "Head-to-head: extremo alto (×1,5)",
+     "explicacion": {
+      "codigo": "confianza.escenario.alto",
+      "params": {
+       "factor": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "tenis.factor.h2h",
+          "params": {}
+         }
+        ],
+        "sep": "coma"
+       },
+       "m": {
+        "t": "num",
+        "v": 1.5,
+        "d": 1
+       }
+      }
+     },
      "p": 0.7326750418893524
     },
     {
      "texto": "Forma reciente: extremo alto (×1,5)",
+     "explicacion": {
+      "codigo": "confianza.escenario.alto",
+      "params": {
+       "factor": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "tenis.factor.form",
+          "params": {}
+         }
+        ],
+        "sep": "coma"
+       },
+       "m": {
+        "t": "num",
+        "v": 1.5,
+        "d": 1
+       }
+      }
+     },
      "p": 0.7333047084547648
     }
    ],
-   "p10": 0.7180638199011431,
-   "p90": 0.7329580413032786,
+   "p10": 0.7179461227255277,
+   "p90": 0.7326936115709549,
    "anchoPp": 1.5,
    "simulaciones": 2000,
    "supuestos": [
     "Forma reciente: +11,3 pts, entre ×0,5 y ×1,5 (la forma sale de una ventana corta de partidos: ±50 %)",
-    "Head-to-head: +10 pts, entre ×0 y ×1,5 (el cara a cara puede ser ruido de pocos partidos)",
+    "Head-to-head: +10,0 pts, entre ×0 y ×1,5 (el cara a cara puede ser ruido de pocos partidos)",
     "Inactividad: +5,1 pts, entre ×0,5 y ×1,5 (el efecto de la inactividad varía mucho entre jugadores)"
    ],
-   "criterio": "Ancho entre los percentiles 10 y 90 de 2000 simulaciones moviendo a la vez cada factor (salvo el rating, que es la incertidumbre) dentro de su rango: menos de 4 pp ALTA, menos de 8 pp MEDIA, si no BAJA. Umbrales elegidos a mano, no ajustados a datos."
+   "supuestosExplicados": [
+    {
+     "codigo": "confianza.supuesto",
+     "params": {
+      "factor": {
+       "t": "frases",
+       "v": [
+        {
+         "codigo": "tenis.factor.form",
+         "params": {}
+        }
+       ],
+       "sep": "coma"
+      },
+      "puntos": {
+       "t": "signo",
+       "v": 11.3,
+       "d": 1
+      },
+      "min": {
+       "t": "num",
+       "v": 0.5,
+       "d": 1
+      },
+      "max": {
+       "t": "num",
+       "v": 1.5,
+       "d": 1
+      },
+      "porque": {
+       "t": "frases",
+       "v": [
+        {
+         "codigo": "queSi.porQue.form",
+         "params": {}
+        }
+       ],
+       "sep": "coma"
+      }
+     }
+    },
+    {
+     "codigo": "confianza.supuesto",
+     "params": {
+      "factor": {
+       "t": "frases",
+       "v": [
+        {
+         "codigo": "tenis.factor.h2h",
+         "params": {}
+        }
+       ],
+       "sep": "coma"
+      },
+      "puntos": {
+       "t": "signo",
+       "v": 10,
+       "d": 1
+      },
+      "min": {
+       "t": "num",
+       "v": 0,
+       "d": 0
+      },
+      "max": {
+       "t": "num",
+       "v": 1.5,
+       "d": 1
+      },
+      "porque": {
+       "t": "frases",
+       "v": [
+        {
+         "codigo": "queSi.porQue.h2h",
+         "params": {}
+        }
+       ],
+       "sep": "coma"
+      }
+     }
+    },
+    {
+     "codigo": "confianza.supuesto",
+     "params": {
+      "factor": {
+       "t": "frases",
+       "v": [
+        {
+         "codigo": "tenis.factor.layoff",
+         "params": {}
+        }
+       ],
+       "sep": "coma"
+      },
+      "puntos": {
+       "t": "signo",
+       "v": 5.1,
+       "d": 1
+      },
+      "min": {
+       "t": "num",
+       "v": 0.5,
+       "d": 1
+      },
+      "max": {
+       "t": "num",
+       "v": 1.5,
+       "d": 1
+      },
+      "porque": {
+       "t": "frases",
+       "v": [
+        {
+         "codigo": "queSi.porQue.layoff",
+         "params": {}
+        }
+       ],
+       "sep": "coma"
+      }
+     }
+    }
+   ],
+   "criterio": "Ancho entre los percentiles 10 y 90 de 2000 simulaciones moviendo a la vez cada factor (salvo el rating, que es la incertidumbre) dentro de su rango: menos de 4 pp ALTA, menos de 8 pp MEDIA, si no BAJA. Umbrales elegidos a mano, no ajustados a datos.",
+   "criterioExplicacion": {
+    "codigo": "confianza.estabilidad.criterio",
+    "params": {
+     "n": {
+      "t": "txt",
+      "v": "2000"
+     },
+     "alta": {
+      "t": "txt",
+      "v": "4"
+     },
+     "media": {
+      "t": "txt",
+      "v": "8"
+     }
+    }
+   }
   },
   "desacuerdo": {
    "nivel": "BAJO",
@@ -148,18 +493,48 @@
    "componentes": [
     {
      "nombre": "Elo general (sin superficie, forma ni H2H)",
-     "p": 0.7040540304135848
+     "p": 0.7040540304135848,
+     "nombreExplicacion": {
+      "codigo": "confianza.componente.eloGeneral",
+      "params": {}
+     }
     },
     {
      "nombre": "Elo de superficie (hard)",
-     "p": 0.6982462053469184
+     "p": 0.6982462053469184,
+     "nombreExplicacion": {
+      "codigo": "confianza.componente.eloSuperficie",
+      "params": {
+       "superficie": {
+        "t": "txt",
+        "v": "hard"
+       }
+      }
+     }
     },
     {
      "nombre": "Modelo completo",
-     "p": 0.7278
+     "p": 0.7278,
+     "nombreExplicacion": {
+      "codigo": "confianza.componente.completo",
+      "params": {}
+     }
     }
    ],
-   "criterio": "Diferencia entre el componente más alto y el más bajo para el resultado más probable: menos de 5 pp BAJO, menos de 10 pp MEDIO, si no ALTO. Desacuerdo no es error: es una fuente de incertidumbre."
+   "criterio": "Diferencia entre el componente más alto y el más bajo para el resultado más probable: menos de 5 pp BAJO, menos de 10 pp MEDIO, si no ALTO. Desacuerdo no es error: es una fuente de incertidumbre.",
+   "criterioExplicacion": {
+    "codigo": "confianza.desacuerdo.criterio",
+    "params": {
+     "bajo": {
+      "t": "txt",
+      "v": "5"
+     },
+     "medio": {
+      "t": "txt",
+      "v": "10"
+     }
+    }
+   }
   },
   "sensibilidad": {
    "base": 0.5,
@@ -282,20 +657,34 @@
   },
   "mercado": {
    "etiqueta": "proxy de calidad de mercado (no es liquidez real)",
+   "etiquetaExplicacion": {
+    "codigo": "confianza.mercado.etiqueta",
+    "params": {}
+   },
    "calidad": "SIN DATOS",
    "dispersion": null,
    "casas": 0,
    "lineas": [],
    "ultimaActualizacionMin": null,
    "observaciones24h": 0,
-   "horasAlInicio": 15,
+   "horasAlInicio": 13.5,
    "motivos": [
     "sin cotizaciones por casa guardadas para este partido (sin cuotas reales o aún no descargadas)"
+   ],
+   "motivosExplicados": [
+    {
+     "codigo": "confianza.mercado.sinCotizaciones",
+     "params": {}
+    }
    ]
   },
   "ood": [],
   "regimen": {
    "etiqueta": "temporada",
+   "etiquetaExplicacion": {
+    "codigo": "confianza.regimen.temporada",
+    "params": {}
+   },
    "nota": null
   },
   "confianza": {
@@ -303,30 +692,79 @@
    "porQue": [
     {
      "ok": true,
-     "texto": "tramo histórico bien calibrado (sesgo 0,1 pp, n 7243)"
+     "texto": "tramo histórico bien calibrado (sesgo 0,1 pp, n 7243)",
+     "explicacion": {
+      "codigo": "confianza.senal.calibrado",
+      "params": {
+       "sesgo": {
+        "t": "num",
+        "v": 0.1,
+        "d": 1
+       },
+       "n": {
+        "t": "txt",
+        "v": "7243"
+       }
+      }
+     }
     },
     {
      "ok": true,
-     "texto": "incertidumbre de rating baja (±1,7 pp)"
+     "texto": "incertidumbre de rating baja (±1,7 pp)",
+     "explicacion": {
+      "codigo": "confianza.senal.ruidoBajo",
+      "params": {
+       "pp": {
+        "t": "num",
+        "v": 1.7,
+        "d": 1
+       }
+      }
+     }
     },
     {
      "ok": false,
-     "texto": "calidad de datos 53/100"
+     "texto": "calidad de datos 53/100",
+     "explicacion": {
+      "codigo": "confianza.senal.calidad",
+      "params": {
+       "p": {
+        "t": "int",
+        "v": 53
+       }
+      }
+     }
     },
     {
      "ok": true,
-     "texto": "predicción estable ante sus supuestos"
+     "texto": "predicción estable ante sus supuestos",
+     "explicacion": {
+      "codigo": "confianza.senal.estable",
+      "params": {}
+     }
     },
     {
      "ok": true,
-     "texto": "los componentes del modelo coinciden"
+     "texto": "los componentes del modelo coinciden",
+     "explicacion": {
+      "codigo": "confianza.senal.componentesCoinciden",
+      "params": {}
+     }
     },
     {
      "ok": true,
-     "texto": "sin señales de fuera de distribución"
+     "texto": "sin señales de fuera de distribución",
+     "explicacion": {
+      "codigo": "confianza.senal.sinOod",
+      "params": {}
+     }
     }
    ],
-   "criterio": "ALTA si no hay ningún aviso; BAJA si hay tres o más, o uno grave (OOD grave, estabilidad BAJA o calidad de datos < 60); si no, MEDIA. No depende de la probabilidad: un 80 % puede ser de confianza baja y un 52 % de confianza alta."
+   "criterio": "ALTA si no hay ningún aviso; BAJA si hay tres o más, o uno grave (OOD grave, estabilidad BAJA o calidad de datos < 60); si no, MEDIA. No depende de la probabilidad: un 80 % puede ser de confianza baja y un 52 % de confianza alta.",
+   "criterioExplicacion": {
+    "codigo": "confianza.criterio",
+    "params": {}
+   }
   },
   "decision": {
    "decision": "SIN MERCADO",
@@ -337,10 +775,34 @@
    "factorStake": 0,
    "recortes": [],
    "contrafactual": [],
-   "desaparece": null
+   "desaparece": null,
+   "razonesExplicadas": [
+    {
+     "codigo": "confianza.razon.demo",
+     "params": {}
+    }
+   ],
+   "contrafactualExplicado": []
   },
   "deriva": "sin muestra para medir deriva (0 de 100 predicciones en vivo resueltas)",
-  "nota": "No hay un «Trust Score» único a propósito: sumar calidad de datos, estabilidad, calibración y mercado exigiría pesos que no se han medido. Cada componente se enseña por separado, con su criterio."
+  "nota": "No hay un «Trust Score» único a propósito: sumar calidad de datos, estabilidad, calibración y mercado exigiría pesos que no se han medido. Cada componente se enseña por separado, con su criterio.",
+  "derivaExplicacion": {
+   "codigo": "confianza.deriva.sinMuestra",
+   "params": {
+    "n": {
+     "t": "txt",
+     "v": "0"
+    },
+    "ventana": {
+     "t": "txt",
+     "v": "100"
+    }
+   }
+  },
+  "notaExplicacion": {
+   "codigo": "confianza.nota",
+   "params": {}
+  }
  },
  "prePartido": null,
  "outcome": {

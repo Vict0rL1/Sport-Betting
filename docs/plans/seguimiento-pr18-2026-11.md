@@ -484,8 +484,9 @@ El propietario aprobó empujar la tanda de diferidos y seguir con las propuestas
 - **3. El motor de confianza en tu idioma**, por partes:
   - **Primera (hecha):** razones, lo que haría falta, recortes, señales y criterio, con código. La frase
     en español no cambia (se guarda y por ella se reconocen las familias).
-  - **Segunda:** fuera de distribución, componentes, calidad de datos y del mercado, régimen, deriva y
-    escenarios. Cuando esté, el test de las fichas deja de excluir el panel.
+  - **Segunda (hecha):** fuera de distribución, componentes, calidad de datos y del mercado, régimen,
+    deriva, escenarios, supuestos (con el arreglo de los decimales) y criterios. El test de las fichas ya
+    no excluye el panel.
   - **Tercera:** guardar los códigos con cada evaluación nueva (migración y data-guardian) y reconocer
     las familias por código, con el texto para las filas de antes. Revisión de quant-reviewer: es el
     camino que decide si se apuesta.

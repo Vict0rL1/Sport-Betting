@@ -491,6 +491,25 @@ export const EXPLICACIONES = {
   'confianza.dato.cuotasRecientesH': 'Cuotas recientes (hace {h} h)',
   'confianza.datos.puntos': '{obtenidos} de {posibles} puntos posibles.',
   'confianza.datos.puntosConDesconocidos': '{obtenidos} de {posibles} puntos posibles. {n} {n|dato marcado|datos marcados} DESCONOCIDO no {n|cuenta|cuentan}: la app no tiene esa fuente.',
+  // --- El motor de confianza: mercado, sensibilidad, criterios, deriva y la nota ---
+  'confianza.mercado.etiqueta': 'proxy de calidad de mercado (no es liquidez real)',
+  'confianza.mercado.sinCotizaciones': 'sin cotizaciones por casa guardadas para este partido (sin cuotas reales o aún no descargadas)',
+  'confianza.mercado.pocasCasas': 'solo {n} {n|casa cotiza|casas cotizan}',
+  'confianza.mercado.discrepan': 'las casas discrepan {pp} pp: la probabilidad «del mercado» es menos fiable',
+  'confianza.mercado.viejo': 'el precio no se ha observado en {h} h',
+  'confianza.escenario.base': 'predicción base',
+  'confianza.escenario.bajo': '{factor}: extremo bajo (×{m})',
+  'confianza.escenario.alto': '{factor}: extremo alto (×{m})',
+  'confianza.supuesto': '{factor}: {puntos} pts, entre ×{min} y ×{max} ({porque})',
+  'confianza.estabilidad.criterio': 'Ancho entre los percentiles 10 y 90 de {n} simulaciones moviendo a la vez cada factor (salvo el rating, que es la incertidumbre) dentro de su rango: menos de {alta} pp ALTA, menos de {media} pp MEDIA, si no BAJA. Umbrales elegidos a mano, no ajustados a datos.',
+  'confianza.desacuerdo.sinComponentes': 'Este deporte no tiene componentes separables que comparar.',
+  'confianza.desacuerdo.criterio': 'Diferencia entre el componente más alto y el más bajo para el resultado más probable: menos de {bajo} pp BAJO, menos de {medio} pp MEDIO, si no ALTO. Desacuerdo no es error: es una fuente de incertidumbre.',
+  'confianza.deriva.sinMuestra': 'sin muestra para medir deriva ({n} de {ventana} predicciones en vivo resueltas)',
+  'confianza.deriva.si': 'log loss de las últimas {n} en vivo {m} contra {base} del backtest (más de 2 errores típicos peor)',
+  'confianza.deriva.no': 'sin deriva: {m} en vivo contra {base} del backtest',
+  'confianza.nota': 'No hay un «Trust Score» único a propósito: sumar calidad de datos, estabilidad, calibración y mercado exigiría pesos que no se han medido. Cada componente se enseña por separado, con su criterio.',
+  'confianza.incertidumbre.significado': '±1σ del ruido estimado de los ratings (propagado en primer orden por la curva del modelo) combinado con el error histórico de calibración de este tramo de probabilidad. No es un intervalo de confianza del 95 %: con supuestos normales cubriría aproximadamente el 68 %.',
+  'confianza.regimen.sinTemporadas': 'sin temporadas (la UFC pelea todo el año)',
 } as const satisfies Record<string, string>;
 
 export type CodigoExplicacion = keyof typeof EXPLICACIONES;

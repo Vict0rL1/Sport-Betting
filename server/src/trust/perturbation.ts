@@ -31,8 +31,7 @@
 //                   la probabilidad final, sin depender del orden.
 
 import type { EventoConfianza } from './types.ts';
-import { num } from '../numeros.ts';
-import { EXPLICACIONES, type Explicacion } from '../explicaciones/index.ts';
+import { EXPLICACIONES, exacto, explica, frases, signo, sinTexto, txt, type Explicacion } from '../explicaciones/index.ts';
 
 const logit = (p: number) => Math.log(Math.max(p, 1e-9) / Math.max(1 - p, 1e-9));
 const sigm = (x: number) => 1 / (1 + Math.exp(-x));
@@ -90,6 +89,7 @@ export interface Incertidumbre {
   rango: { bajo: number; alto: number };
   /** Qué representa el rango, con palabras. */
   significado: string;
+  significadoExplicacion?: Explicacion;
 }
 
 /** Una banda de calibración del backtest: [desde, desde+0,1) del favorito. */
@@ -116,10 +116,8 @@ export function incertidumbre(e: EventoConfianza, bandas: BandaCalibracion[] | n
     nTramo: banda?.n ?? null,
     totalPp: Math.round(total * 10) / 10,
     rango: { bajo: Math.max(0, top - total / 100), alto: Math.min(1, top + total / 100) },
-    significado:
-      '±1σ del ruido estimado de los ratings (propagado en primer orden por la curva del modelo) ' +
-      'combinado con el error histórico de calibración de este tramo de probabilidad. No es un ' +
-      'intervalo de confianza del 95 %: con supuestos normales cubriría aproximadamente el 68 %.',
+    significado: explica('confianza.incertidumbre.significado').texto,
+    significadoExplicacion: { codigo: 'confianza.incertidumbre.significado', params: {} },
   };
 }
 
@@ -131,6 +129,7 @@ export type Nivel3 = 'ALTA' | 'MEDIA' | 'BAJA';
 
 export interface Escenario {
   texto: string;
+  explicacion?: Explicacion;
   /** Probabilidad del resultado más probable en ese escenario. */
   p: number;
 }
@@ -146,7 +145,9 @@ export interface Estabilidad {
   simulaciones: number;
   /** Qué factores se movieron y entre qué valores. */
   supuestos: string[];
+  supuestosExplicados?: Explicacion[];
   criterio: string;
+  criterioExplicacion?: Explicacion;
 }
 
 /** Umbrales del nivel, en pp de ancho P10–P90. Elegidos a mano, no ajustados a datos. */
@@ -162,12 +163,15 @@ export function estabilidad(e: EventoConfianza): Estabilidad {
   const top = e.probs.indexOf(Math.max(...e.probs));
   const base = e.probs[top];
   const otros = e.factores.filter((f) => f.clave !== 'rating' && f.clave !== 'elo' && f.puntos !== 0);
-  const escenarios: Escenario[] = [{ texto: 'predicción base', p: base }];
+  const escenarios: Escenario[] = [{ texto: explica('confianza.escenario.base').texto, explicacion: { codigo: 'confianza.escenario.base', params: {} }, p: base }];
+  // La etiqueta del factor con su código si lo trae (la misma frase en español, en tu idioma en la web).
+  const factorP = (f: { etiqueta: string; explicacion?: Explicacion | null }) => (f.explicacion ? frases([{ ...f.explicacion, texto: f.etiqueta }], 'coma') : txt(f.etiqueta));
   for (const f of otros) {
     for (const [m, nombre] of [[f.rango[0], 'bajo'], [f.rango[1], 'alto']] as const) {
       if (m === 1) continue;
       const delta = f.puntos * (m - 1);
-      escenarios.push({ texto: `${f.etiqueta}: extremo ${nombre} (×${num(m)})`, p: mover(e, delta)[top] });
+      const x = explica(nombre === 'bajo' ? 'confianza.escenario.bajo' : 'confianza.escenario.alto', { factor: factorP(f), m: exacto(m) });
+      escenarios.push({ texto: x.texto, explicacion: sinTexto(x), p: mover(e, delta)[top] });
     }
   }
   const r = rng(semillaDe(`${e.sport}|${e.matchKey}|estabilidad`));
@@ -191,11 +195,23 @@ export function estabilidad(e: EventoConfianza): Estabilidad {
     p90,
     anchoPp: Math.round(ancho * 10) / 10,
     simulaciones: otros.length ? SIMULACIONES : 0,
-    supuestos: otros.map((f) => `${f.etiqueta}: ${f.puntos > 0 ? '+' : ''}${num(f.puntos)} pts, entre ×${num(f.rango[0])} y ×${num(f.rango[1])} (${f.porQue})`),
-    criterio:
-      `Ancho entre los percentiles 10 y 90 de ${SIMULACIONES} simulaciones moviendo a la vez cada factor ` +
-      `(salvo el rating, que es la incertidumbre) dentro de su rango: menos de ${ESTABILIDAD_UMBRALES.alta} pp ALTA, ` +
-      `menos de ${ESTABILIDAD_UMBRALES.media} pp MEDIA, si no BAJA. Umbrales elegidos a mano, no ajustados a datos.`,
+    // Los puntos con un decimal: con todos los del cálculo salía «−24,598439455000182 pts» (propuesta 3).
+    ...(() => {
+      const xs = otros.map((f) =>
+        explica('confianza.supuesto', {
+          factor: factorP(f),
+          puntos: signo(f.puntos, 1),
+          min: exacto(f.rango[0]),
+          max: exacto(f.rango[1]),
+          porque: f.porQueExplicacion ? frases([{ ...f.porQueExplicacion, texto: f.porQue }], 'coma') : txt(f.porQue),
+        }),
+      );
+      return { supuestos: xs.map((x) => x.texto), supuestosExplicados: xs.map(sinTexto) };
+    })(),
+    ...(() => {
+      const c = explica('confianza.estabilidad.criterio', { n: txt(String(SIMULACIONES)), alta: txt(String(ESTABILIDAD_UMBRALES.alta)), media: txt(String(ESTABILIDAD_UMBRALES.media)) });
+      return { criterio: c.texto, criterioExplicacion: sinTexto(c) };
+    })(),
   };
 }
 
@@ -282,6 +298,7 @@ export interface Desacuerdo {
   rangoPp: number;
   componentes: { nombre: string; p: number; nombreExplicacion?: Explicacion }[];
   criterio: string;
+  criterioExplicacion?: Explicacion;
 }
 
 export const DESACUERDO_UMBRALES = { bajo: 5, medio: 10 };
@@ -289,7 +306,7 @@ export const DESACUERDO_UMBRALES = { bajo: 5, medio: 10 };
 export function desacuerdo(e: EventoConfianza): Desacuerdo {
   const top = e.probs.indexOf(Math.max(...e.probs));
   if (e.componentes.length < 2) {
-    return { nivel: 'SIN COMPONENTES', rangoPp: 0, componentes: e.componentes.map((c) => ({ nombre: c.nombre, p: c.probs[top], nombreExplicacion: c.nombreExplicacion })), criterio: 'Este deporte no tiene componentes separables que comparar.' };
+    return { nivel: 'SIN COMPONENTES', rangoPp: 0, componentes: e.componentes.map((c) => ({ nombre: c.nombre, p: c.probs[top], nombreExplicacion: c.nombreExplicacion })), criterio: explica('confianza.desacuerdo.sinComponentes').texto, criterioExplicacion: { codigo: 'confianza.desacuerdo.sinComponentes', params: {} } };
   }
   const ps = e.componentes.map((c) => c.probs[top]);
   const rango = (Math.max(...ps) - Math.min(...ps)) * 100;
@@ -297,6 +314,9 @@ export function desacuerdo(e: EventoConfianza): Desacuerdo {
     nivel: rango < DESACUERDO_UMBRALES.bajo ? 'BAJO' : rango < DESACUERDO_UMBRALES.medio ? 'MEDIO' : 'ALTO',
     rangoPp: Math.round(rango * 10) / 10,
     componentes: e.componentes.map((c) => ({ nombre: c.nombre, p: c.probs[top], nombreExplicacion: c.nombreExplicacion })),
-    criterio: `Diferencia entre el componente más alto y el más bajo para el resultado más probable: menos de ${DESACUERDO_UMBRALES.bajo} pp BAJO, menos de ${DESACUERDO_UMBRALES.medio} pp MEDIO, si no ALTO. Desacuerdo no es error: es una fuente de incertidumbre.`,
+    ...(() => {
+      const c = explica('confianza.desacuerdo.criterio', { bajo: txt(String(DESACUERDO_UMBRALES.bajo)), medio: txt(String(DESACUERDO_UMBRALES.medio)) });
+      return { criterio: c.texto, criterioExplicacion: sinTexto(c) };
+    })(),
   };
 }

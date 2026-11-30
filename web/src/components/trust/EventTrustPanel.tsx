@@ -95,7 +95,7 @@ function QueSi({ c }: { c: EvaluacionConfianza }) {
       })}
       <p className="mt-1 text-(--ink-body)">
         {c.outcomes.map((o, i) => (
-          <span key={o} className="mr-3 tabular-nums">{o}: {pct(probs[i])}{tocado ? ` (${pp((probs[i] - c.probs[i]) * 100)})` : ''}</span>
+          <span key={o} className="mr-3 tabular-nums">{o === 'Empate' ? t('partidos.empate') : o}: {pct(probs[i])}{tocado ? ` (${pp((probs[i] - c.probs[i]) * 100)})` : ''}</span>
         ))}
       </p>
       {tocado && <button onClick={() => setMult({})} className="text-(--ink-muted) underline-offset-2 hover:underline">{t('fiarse.volver')}</button>}
@@ -182,6 +182,8 @@ export default function EventTrustPanel({ confianza, prePartido }: { confianza?:
   if (!confianza) return null;
   const c = confianza;
   const top = c.probs.indexOf(Math.max(...c.probs));
+  // El empate llega del servidor como «Empate» (es el nombre del resultado en todo el motor): se escribe en tu idioma.
+  const resultado = (o: string) => (o === 'Empate' ? t('partidos.empate') : o);
   // Propuesta 3 del 30-nov: las razones y lo que haría falta, en tu idioma; con la frase del servidor si
   // no traen código (servidores de antes, o una pieza que aún no lo tiene).
   const razones = escribirTodas(t, idioma, c.decision.razonesExplicadas, c.decision.razones);
@@ -199,7 +201,7 @@ export default function EventTrustPanel({ confianza, prePartido }: { confianza?:
       {open && (
         <div className="mt-2">
           <p className="text-[13px] text-(--ink-body)">
-            {t('fiarse.rango', { resultado: c.outcomes[top], p: pct(c.probs[top]), bajo: pct(c.incertidumbre.rango.bajo), alto: pct(c.incertidumbre.rango.alto) })}
+            {t('fiarse.rango', { resultado: resultado(c.outcomes[top]), p: pct(c.probs[top]), bajo: pct(c.incertidumbre.rango.bajo), alto: pct(c.incertidumbre.rango.alto) })}
           </p>
           {c.decision.seleccion && (
             <p className="text-[12px] text-(--ink-soft)">
@@ -243,21 +245,21 @@ export default function EventTrustPanel({ confianza, prePartido }: { confianza?:
             <Fila titulo={t('fiarse.incertidumbre')} valor={`±${numF(c.incertidumbre.totalPp, 1)} pp`}>
               <p>{t('fiarse.ruido', { pp: c.incertidumbre.ruidoRatingPp })}</p>
               <p>{c.incertidumbre.sesgoCalibracionPp == null ? t('fiarse.sinCalibracion') : t('fiarse.sesgo', { pp: pp(c.incertidumbre.sesgoCalibracionPp), n: c.incertidumbre.nTramo ?? '—' })}</p>
-              <p className="text-(--ink-faint)">{c.incertidumbre.significado}</p>
+              <p className="text-(--ink-faint)">{escribir(t, idioma, c.incertidumbre.significadoExplicacion, c.incertidumbre.significado)}</p>
             </Fila>
             <Fila titulo={t('fiarse.estabilidad')} valor={<Etiqueta texto={c.estabilidad.nivel} />}>
               <p>{t('fiarse.escenarios', { lista: c.estabilidad.escenarios.map((e) => pct(e.p)).join(' · ') })}</p>
-              <ul>{c.estabilidad.escenarios.map((e) => <li key={e.texto}>{pct(e.p)} — {e.texto}</li>)}</ul>
+              <ul>{c.estabilidad.escenarios.map((e) => <li key={e.texto}>{pct(e.p)} — {escribir(t, idioma, e.explicacion, e.texto)}</li>)}</ul>
               <p>{t('fiarse.percentiles', { p10: pct(c.estabilidad.p10), p90: pct(c.estabilidad.p90) })}</p>
-              {c.estabilidad.supuestos.map((s) => <p key={s}>· {s}</p>)}
-              <p className="text-(--ink-faint)">{c.estabilidad.criterio}</p>
+              {escribirTodas(t, idioma, c.estabilidad.supuestosExplicados, c.estabilidad.supuestos).map((s) => <p key={s}>· {s}</p>)}
+              <p className="text-(--ink-faint)">{escribir(t, idioma, c.estabilidad.criterioExplicacion, c.estabilidad.criterio)}</p>
             </Fila>
             <Fila titulo={t('fiarse.desacuerdo')} valor={<Etiqueta texto={c.desacuerdo.nivel} />}>
               {c.desacuerdo.componentes.map((k) => <p key={k.nombre}>{escribir(t, idioma, k.nombreExplicacion, k.nombre)}: {pct(k.p)}</p>)}
-              <p className="text-(--ink-faint)">{c.desacuerdo.criterio}</p>
+              <p className="text-(--ink-faint)">{escribir(t, idioma, c.desacuerdo.criterioExplicacion, c.desacuerdo.criterio)}</p>
             </Fila>
             <Fila titulo={t('fiarse.queMueve')} valor={c.sensibilidad.exacta ? t('fiarse.exacto') : t('fiarse.aproximado')}>
-              <p>{t('fiarse.sinFactor', { p: pct(c.sensibilidad.base), resultado: c.outcomes[0] })}</p>
+              <p>{t('fiarse.sinFactor', { p: pct(c.sensibilidad.base), resultado: resultado(c.outcomes[0]) })}</p>
               {c.sensibilidad.contribuciones.map((k) => <p key={k.etiqueta}>{escribir(t, idioma, k.explicacion, k.etiqueta)}: {pp(k.pp)}</p>)}
               <p>{t('fiarse.final', { p: pct(c.sensibilidad.final) })}</p>
               <p className="text-(--ink-faint)">{escribir(t, idioma, { codigo: c.sensibilidad.exacta ? 'sensibilidad.metodo.exacta' : 'sensibilidad.metodo.aproximada', params: {} }, c.sensibilidad.metodo)}</p>
@@ -291,15 +293,15 @@ export default function EventTrustPanel({ confianza, prePartido }: { confianza?:
               })}
               {c.mercado.lineas.length > 0 && <p className="text-(--ink-faint)">{t('fiarse.cotaSuperior')}</p>}
               {c.mercado.ultimaActualizacionMin != null && <p>{t('fiarse.ultimaObs', { min: c.mercado.ultimaActualizacionMin, n: c.mercado.observaciones24h })}</p>}
-              {c.mercado.motivos.map((m) => <p key={m}><StatusMark estado="aviso" color={AMBAR} />{m}</p>)}
-              <p className="text-(--ink-faint)">{c.mercado.etiqueta}.</p>
+              {escribirTodas(t, idioma, c.mercado.motivosExplicados, c.mercado.motivos).map((m) => <p key={m}><StatusMark estado="aviso" color={AMBAR} />{m}</p>)}
+              <p className="text-(--ink-faint)">{escribir(t, idioma, c.mercado.etiquetaExplicacion, c.mercado.etiqueta)}.</p>
             </Fila>
             <Fila titulo={t('fiarse.ood')} valor={c.ood.length ? t('fiarse.avisos', { n: c.ood.length }) : t('fiarse.no')}>
               {c.ood.length ? c.ood.map((o) => <p key={o.texto}><StatusMark estado={o.grave ? 'error' : 'aviso'} color={o.grave ? LOSS_COLOR : AMBAR} />{escribir(t, idioma, o.explicacion, o.texto)}{o.grave ? t('fiarse.grave') : ''}</p>) : <p>{t('fiarse.nadaFuera')}</p>}
             </Fila>
             <Fila titulo={t('fiarse.regimen')} valor={escribir(t, idioma, c.regimen.etiquetaExplicacion, c.regimen.etiqueta)}>
               {c.regimen.nota && <p>{escribir(t, idioma, c.regimen.notaExplicacion, c.regimen.nota)}</p>}
-              <p>{t('fiarse.deriva', { d: c.deriva })}</p>
+              <p>{t('fiarse.deriva', { d: escribir(t, idioma, c.derivaExplicacion, c.deriva) })}</p>
             </Fila>
             {prePartido && (
               <Fila titulo={t('fiarse.historial')} valor={t('fiarse.historialValor')}>
@@ -311,7 +313,7 @@ export default function EventTrustPanel({ confianza, prePartido }: { confianza?:
                 <LineaTemporal refP={prePartido} />
               </Fila>
             )}
-            <p className="mt-1 text-[11px] text-(--ink-faint)">{c.nota}</p>
+            <p className="mt-1 text-[11px] text-(--ink-faint)">{escribir(t, idioma, c.notaExplicacion, c.nota)}</p>
           </div>
         </div>
       )}

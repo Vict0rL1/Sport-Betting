@@ -4,6 +4,31 @@ Por fases de la hoja de ruta (ver `docs/plans/`). Cada fase termina con doctor, 
 `verify:data`, typecheck, lint y build en verde; las cifras de antes y después van aquí cuando
 cambian.
 
+## Propuesta 3 del 30-nov, segunda parte (2): el panel de confianza entero, en tu idioma (2026-11-30)
+
+- **19 códigos más:**
+  - los motivos y la etiqueta del mercado;
+  - los escenarios y los supuestos de la sensibilidad;
+  - los criterios de estabilidad y desacuerdo;
+  - lo que significa la incertidumbre;
+  - la deriva y la nota;
+  - el régimen de la UFC.
+
+  La web escribe el empate («Empate», el nombre del resultado en el motor) en tu idioma.
+- **Arreglado, con su test antes:** los supuestos escribían los puntos con todos los decimales del cálculo
+  («Alcance: −24,598439455000182 pts»). Ahora llevan uno: «−24,6 pts», y también «+8,0 pts» donde antes
+  decía «+8». No se guardan.
+- **El español cambia en una frase más:** «solo 1 casa cotiza» / «solo 3 casas cotizan» en vez de
+  «casa(s) cotizan». Esta sí puede ir dentro de una razón guardada («mercado de calidad baja (proxy): …»):
+  las filas nuevas la dirán así, y la familia («mercado de calidad baja») se reconoce igual.
+- **El test de las fichas ya no excluye el panel «¿Me puedo fiar?».** Las siete fichas llevan su
+  evaluación de confianza calculada con el motor de ahora sobre la base de pruebas, abren lo plegado y, en
+  inglés, no queda nada en español.
+- Lo que falta de la propuesta 3, para otra tanda:
+  - guardar los códigos con cada evaluación nueva (columna nueva, data-guardian);
+  - reconocer las familias por código (quant-reviewer);
+  - las alertas, el archivo y el banco de papel, que leen la frase guardada.
+
 ## Propuesta 3 del 30-nov, segunda parte (1): datos, fuera de distribución, componentes y régimen (2026-11-30)
 
 - **115 códigos más** en el panel «¿Me puedo fiar?»:

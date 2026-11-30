@@ -50,8 +50,10 @@ export interface Evaluacion {
   confianza: Confianza;
   decision: Decision;
   deriva: string;
+  derivaExplicacion?: Explicacion;
   /** Por qué no hay un «Trust Score» único: ver trust/README en docs/CONFIANZA.md. */
   nota: string;
+  notaExplicacion?: Explicacion;
 }
 
 export interface QueSi {
@@ -113,6 +115,8 @@ export function evaluar(e: EventoConfianza, opts: { pRegistrada?: number[] | nul
     confianza: confianza(ctx),
     decision: decidir({ ...ctx, desapareceDe: (i, cuota) => edgeDesaparece(e, i, cuota, politica().staking.minEdge) }),
     deriva: d.texto,
+    derivaExplicacion: d.explicacion,
+    notaExplicacion: { codigo: 'confianza.nota', params: {} },
     nota:
       'No hay un «Trust Score» único a propósito: sumar calidad de datos, estabilidad, calibración y mercado exigiría ' +
       'pesos que no se han medido. Cada componente se enseña por separado, con su criterio.',

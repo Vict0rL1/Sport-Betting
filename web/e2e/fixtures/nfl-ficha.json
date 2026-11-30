@@ -31,58 +31,132 @@
    0.38694558530793444
   ],
   "calidadDatos": {
-   "puntuacion": 83,
+   "puntuacion": 70,
    "items": [
     {
      "estado": "aviso",
      "texto": "QB supuestos, no confirmados (Nombre Sintético 1 vs Nombre Sintético 2)",
+     "explicacion": {
+      "codigo": "confianza.dato.qbSupuestos",
+      "params": {
+       "qbs": {
+        "t": "txt",
+        "v": "Nombre Sintético 1 vs Nombre Sintético 2"
+       }
+      }
+     },
      "max": 25,
      "puntos": 12.5
     },
     {
      "estado": "ok",
      "texto": "Techo del estadio: outdoors",
+     "explicacion": {
+      "codigo": "confianza.dato.techo",
+      "params": {
+       "techo": {
+        "t": "txt",
+        "v": "outdoors"
+       }
+      }
+     },
      "max": 5,
      "puntos": 5
     },
     {
      "estado": "desconocido",
      "texto": "Clima y viento: no hay previsión",
+     "explicacion": {
+      "codigo": "confianza.dato.sinClima",
+      "params": {}
+     },
      "max": 0,
      "puntos": 0
     },
     {
      "estado": "desconocido",
      "texto": "Lesiones: no hay parte de lesiones",
+     "explicacion": {
+      "codigo": "confianza.dato.sinLesiones",
+      "params": {}
+     },
      "max": 0,
      "puntos": 0
     },
     {
      "estado": "ok",
      "texto": "Campo: Local Sintético en casa",
+     "explicacion": {
+      "codigo": "confianza.dato.campoCasa",
+      "params": {
+       "equipo": {
+        "t": "txt",
+        "v": "Local Sintético"
+       }
+      }
+     },
      "max": 5,
      "puntos": 5
     },
     {
      "estado": "ok",
      "texto": "463 partidos del equipo con menos historia",
+     "explicacion": {
+      "codigo": "confianza.dato.partidosEquipo",
+      "params": {
+       "n": {
+        "t": "txt",
+        "v": "463"
+       }
+      }
+     },
      "max": 15,
      "puntos": 15
     },
     {
      "estado": "ok",
-     "texto": "Cuotas recientes (hace 2.7 h)",
+     "texto": "Cuotas recientes (hace 4.2 h)",
+     "explicacion": {
+      "codigo": "confianza.dato.cuotasRecientesH",
+      "params": {
+       "h": {
+        "t": "txt",
+        "v": "4.2"
+       }
+      }
+     },
      "max": 15,
      "puntos": 15
     },
     {
-     "estado": "ok",
-     "texto": "Resultados al día (último del archivo: 2026-11-29)",
+     "estado": "aviso",
+     "texto": "No se sabe hasta cuándo llega el archivo de resultados",
+     "explicacion": {
+      "codigo": "confianza.dato.archivoDesconocido",
+      "params": {}
+     },
      "max": 10,
-     "puntos": 10
+     "puntos": 0
     }
    ],
-   "explicacion": "63 de 75 puntos posibles. 2 dato(s) marcados DESCONOCIDO no cuentan: la app no tiene esa fuente."
+   "explicacion": "53 de 75 puntos posibles. 2 datos marcados DESCONOCIDO no cuentan: la app no tiene esa fuente.",
+   "explicacionCodigo": {
+    "codigo": "confianza.datos.puntosConDesconocidos",
+    "params": {
+     "obtenidos": {
+      "t": "txt",
+      "v": "53"
+     },
+     "posibles": {
+      "t": "txt",
+      "v": "75"
+     },
+     "n": {
+      "t": "int",
+      "v": 2
+     }
+    }
+   }
   },
   "incertidumbre": {
    "ruidoRatingPp": 7.3,
@@ -93,7 +167,11 @@
     "bajo": 0.5400531031930467,
     "alto": 0.6860557261910845
    },
-   "significado": "±1σ del ruido estimado de los ratings (propagado en primer orden por la curva del modelo) combinado con el error histórico de calibración de este tramo de probabilidad. No es un intervalo de confianza del 95 %: con supuestos normales cubriría aproximadamente el 68 %."
+   "significado": "±1σ del ruido estimado de los ratings (propagado en primer orden por la curva del modelo) combinado con el error histórico de calibración de este tramo de probabilidad. No es un intervalo de confianza del 95 %: con supuestos normales cubriría aproximadamente el 68 %.",
+   "significadoExplicacion": {
+    "codigo": "confianza.incertidumbre.significado",
+    "params": {}
+   }
   },
   "estabilidad": {
    "nivel": "MEDIA",
@@ -101,34 +179,232 @@
    "escenarios": [
     {
      "texto": "Quarterback titular (Nombre Sintético 1 vs Nombre Sintético 2): extremo bajo (×0)",
+     "explicacion": {
+      "codigo": "confianza.escenario.bajo",
+      "params": {
+       "factor": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "nfl.factor.qbNombres",
+          "params": {
+           "nombres": {
+            "t": "txt",
+            "v": "Nombre Sintético 1 vs Nombre Sintético 2"
+           }
+          }
+         }
+        ],
+        "sep": "coma"
+       },
+       "m": {
+        "t": "num",
+        "v": 0,
+        "d": 0
+       }
+      }
+     },
      "p": 0.561996722091698
     },
     {
      "texto": "Ventaja de campo (la que mide la liga hoy): extremo bajo (×0,75)",
+     "explicacion": {
+      "codigo": "confianza.escenario.bajo",
+      "params": {
+       "factor": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "nfl.factor.campo",
+          "params": {}
+         }
+        ],
+        "sep": "coma"
+       },
+       "m": {
+        "t": "num",
+        "v": 0.75,
+        "d": 2
+       }
+      }
+     },
      "p": 0.5987872737003835
     },
     {
      "texto": "predicción base",
+     "explicacion": {
+      "codigo": "confianza.escenario.base",
+      "params": {}
+     },
      "p": 0.6130544146920656
     },
     {
      "texto": "Quarterback titular (Nombre Sintético 1 vs Nombre Sintético 2): extremo alto (×1,25)",
+     "explicacion": {
+      "codigo": "confianza.escenario.alto",
+      "params": {
+       "factor": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "nfl.factor.qbNombres",
+          "params": {
+           "nombres": {
+            "t": "txt",
+            "v": "Nombre Sintético 1 vs Nombre Sintético 2"
+           }
+          }
+         }
+        ],
+        "sep": "coma"
+       },
+       "m": {
+        "t": "num",
+        "v": 1.25,
+        "d": 2
+       }
+      }
+     },
      "p": 0.6254847961755036
     },
     {
      "texto": "Ventaja de campo (la que mide la liga hoy): extremo alto (×1,25)",
+     "explicacion": {
+      "codigo": "confianza.escenario.alto",
+      "params": {
+       "factor": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "nfl.factor.campo",
+          "params": {}
+         }
+        ],
+        "sep": "coma"
+       },
+       "m": {
+        "t": "num",
+        "v": 1.25,
+        "d": 2
+       }
+      }
+     },
      "p": 0.6271301405139251
     }
    ],
-   "p10": 0.5672340961249336,
-   "p90": 0.6205673157289098,
-   "anchoPp": 5.3,
+   "p10": 0.5675061421925577,
+   "p90": 0.6213597722770303,
+   "anchoPp": 5.4,
    "simulaciones": 2000,
    "supuestos": [
     "Quarterback titular (Nombre Sintético 1 vs Nombre Sintético 2): +1,5 pts, entre ×0 y ×1,25 (QB SUPUESTO (el último que jugó), no confirmado: desde un titular medio hasta un 25 % más)",
     "Ventaja de campo (la que mide la liga hoy): +1,7 pts, entre ×0,75 y ×1,25 (ventaja de campo estimada con error: ±25 %)"
    ],
-   "criterio": "Ancho entre los percentiles 10 y 90 de 2000 simulaciones moviendo a la vez cada factor (salvo el rating, que es la incertidumbre) dentro de su rango: menos de 4 pp ALTA, menos de 8 pp MEDIA, si no BAJA. Umbrales elegidos a mano, no ajustados a datos."
+   "supuestosExplicados": [
+    {
+     "codigo": "confianza.supuesto",
+     "params": {
+      "factor": {
+       "t": "frases",
+       "v": [
+        {
+         "codigo": "nfl.factor.qbNombres",
+         "params": {
+          "nombres": {
+           "t": "txt",
+           "v": "Nombre Sintético 1 vs Nombre Sintético 2"
+          }
+         }
+        }
+       ],
+       "sep": "coma"
+      },
+      "puntos": {
+       "t": "signo",
+       "v": 1.5,
+       "d": 1
+      },
+      "min": {
+       "t": "num",
+       "v": 0,
+       "d": 0
+      },
+      "max": {
+       "t": "num",
+       "v": 1.25,
+       "d": 2
+      },
+      "porque": {
+       "t": "frases",
+       "v": [
+        {
+         "codigo": "queSi.porQue.qb",
+         "params": {}
+        }
+       ],
+       "sep": "coma"
+      }
+     }
+    },
+    {
+     "codigo": "confianza.supuesto",
+     "params": {
+      "factor": {
+       "t": "frases",
+       "v": [
+        {
+         "codigo": "nfl.factor.campo",
+         "params": {}
+        }
+       ],
+       "sep": "coma"
+      },
+      "puntos": {
+       "t": "signo",
+       "v": 1.7,
+       "d": 1
+      },
+      "min": {
+       "t": "num",
+       "v": 0.75,
+       "d": 2
+      },
+      "max": {
+       "t": "num",
+       "v": 1.25,
+       "d": 2
+      },
+      "porque": {
+       "t": "frases",
+       "v": [
+        {
+         "codigo": "queSi.porQue.home",
+         "params": {}
+        }
+       ],
+       "sep": "coma"
+      }
+     }
+    }
+   ],
+   "criterio": "Ancho entre los percentiles 10 y 90 de 2000 simulaciones moviendo a la vez cada factor (salvo el rating, que es la incertidumbre) dentro de su rango: menos de 4 pp ALTA, menos de 8 pp MEDIA, si no BAJA. Umbrales elegidos a mano, no ajustados a datos.",
+   "criterioExplicacion": {
+    "codigo": "confianza.estabilidad.criterio",
+    "params": {
+     "n": {
+      "t": "txt",
+      "v": "2000"
+     },
+     "alta": {
+      "t": "txt",
+      "v": "4"
+     },
+     "media": {
+      "t": "txt",
+      "v": "8"
+     }
+    }
+   }
   },
   "desacuerdo": {
    "nivel": "MEDIO",
@@ -136,18 +412,43 @@
    "componentes": [
     {
      "nombre": "Modelo sin QB",
-     "p": 0.5420385292780995
+     "p": 0.5420385292780995,
+     "nombreExplicacion": {
+      "codigo": "confianza.componente.sinQb",
+      "params": {}
+     }
     },
     {
      "nombre": "Modelo (margen, crudo)",
-     "p": 0.5937409325891236
+     "p": 0.5937409325891236,
+     "nombreExplicacion": {
+      "codigo": "confianza.componente.margenCrudo",
+      "params": {}
+     }
     },
     {
      "nombre": "Publicada (mezcla con mercado)",
-     "p": 0.6130544146920656
+     "p": 0.6130544146920656,
+     "nombreExplicacion": {
+      "codigo": "confianza.componente.publicadaMezcla",
+      "params": {}
+     }
     }
    ],
-   "criterio": "Diferencia entre el componente más alto y el más bajo para el resultado más probable: menos de 5 pp BAJO, menos de 10 pp MEDIO, si no ALTO. Desacuerdo no es error: es una fuente de incertidumbre."
+   "criterio": "Diferencia entre el componente más alto y el más bajo para el resultado más probable: menos de 5 pp BAJO, menos de 10 pp MEDIO, si no ALTO. Desacuerdo no es error: es una fuente de incertidumbre.",
+   "criterioExplicacion": {
+    "codigo": "confianza.desacuerdo.criterio",
+    "params": {
+     "bajo": {
+      "t": "txt",
+      "v": "5"
+     },
+     "medio": {
+      "t": "txt",
+      "v": "10"
+     }
+    }
+   }
   },
   "sensibilidad": {
    "base": 0.49553252467576175,
@@ -254,20 +555,34 @@
   },
   "mercado": {
    "etiqueta": "proxy de calidad de mercado (no es liquidez real)",
+   "etiquetaExplicacion": {
+    "codigo": "confianza.mercado.etiqueta",
+    "params": {}
+   },
    "calidad": "SIN DATOS",
    "dispersion": null,
    "casas": 0,
    "lineas": [],
    "ultimaActualizacionMin": null,
    "observaciones24h": 0,
-   "horasAlInicio": 5.2,
+   "horasAlInicio": 3.7,
    "motivos": [
     "sin cotizaciones por casa guardadas para este partido (sin cuotas reales o aún no descargadas)"
+   ],
+   "motivosExplicados": [
+    {
+     "codigo": "confianza.mercado.sinCotizaciones",
+     "params": {}
+    }
    ]
   },
   "ood": [],
   "regimen": {
    "etiqueta": "temporada regular",
+   "etiquetaExplicacion": {
+    "codigo": "confianza.regimen.regular",
+    "params": {}
+   },
    "nota": null
   },
   "confianza": {
@@ -275,30 +590,111 @@
    "porQue": [
     {
      "ok": true,
-     "texto": "tramo histórico bien calibrado (sesgo 0 pp, n 4702)"
+     "texto": "tramo histórico bien calibrado (sesgo 0 pp, n 4702)",
+     "explicacion": {
+      "codigo": "confianza.senal.calibrado",
+      "params": {
+       "sesgo": {
+        "t": "num",
+        "v": 0,
+        "d": 0
+       },
+       "n": {
+        "t": "txt",
+        "v": "4702"
+       }
+      }
+     }
     },
     {
      "ok": false,
-     "texto": "incertidumbre de rating alta (±7,3 pp)"
+     "texto": "incertidumbre de rating alta (±7,3 pp)",
+     "explicacion": {
+      "codigo": "confianza.senal.ruidoAlto",
+      "params": {
+       "pp": {
+        "t": "num",
+        "v": 7.3,
+        "d": 1
+       }
+      }
+     }
+    },
+    {
+     "ok": false,
+     "texto": "calidad de datos 70/100",
+     "explicacion": {
+      "codigo": "confianza.senal.calidad",
+      "params": {
+       "p": {
+        "t": "int",
+        "v": 70
+       }
+      }
+     }
+    },
+    {
+     "ok": false,
+     "texto": "estabilidad MEDIA (P10–P90: 5,4 pp)",
+     "explicacion": {
+      "codigo": "confianza.senal.estabilidad",
+      "params": {
+       "nivel": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "confianza.nivel.MEDIA",
+          "params": {}
+         }
+        ],
+        "sep": "coma"
+       },
+       "pp": {
+        "t": "num",
+        "v": 5.4,
+        "d": 1
+       }
+      }
+     }
+    },
+    {
+     "ok": false,
+     "texto": "desacuerdo MEDIO entre componentes (7,1 pp)",
+     "explicacion": {
+      "codigo": "confianza.senal.desacuerdo",
+      "params": {
+       "nivel": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "confianza.nivel.MEDIO",
+          "params": {}
+         }
+        ],
+        "sep": "coma"
+       },
+       "pp": {
+        "t": "num",
+        "v": 7.1,
+        "d": 1
+       }
+      }
+     }
     },
     {
      "ok": true,
-     "texto": "calidad de datos alta (83/100)"
-    },
-    {
-     "ok": false,
-     "texto": "estabilidad MEDIA (P10–P90: 5,3 pp)"
-    },
-    {
-     "ok": false,
-     "texto": "desacuerdo MEDIO entre componentes (7,1 pp)"
-    },
-    {
-     "ok": true,
-     "texto": "sin señales de fuera de distribución"
+     "texto": "sin señales de fuera de distribución",
+     "explicacion": {
+      "codigo": "confianza.senal.sinOod",
+      "params": {}
+     }
     }
    ],
-   "criterio": "ALTA si no hay ningún aviso; BAJA si hay tres o más, o uno grave (OOD grave, estabilidad BAJA o calidad de datos < 60); si no, MEDIA. No depende de la probabilidad: un 80 % puede ser de confianza baja y un 52 % de confianza alta."
+   "criterio": "ALTA si no hay ningún aviso; BAJA si hay tres o más, o uno grave (OOD grave, estabilidad BAJA o calidad de datos < 60); si no, MEDIA. No depende de la probabilidad: un 80 % puede ser de confianza baja y un 52 % de confianza alta.",
+   "criterioExplicacion": {
+    "codigo": "confianza.criterio",
+    "params": {}
+   }
   },
   "decision": {
    "decision": "SIN MERCADO",
@@ -309,10 +705,34 @@
    "factorStake": 0,
    "recortes": [],
    "contrafactual": [],
-   "desaparece": null
+   "desaparece": null,
+   "razonesExplicadas": [
+    {
+     "codigo": "confianza.razon.sinCuotas",
+     "params": {}
+    }
+   ],
+   "contrafactualExplicado": []
   },
   "deriva": "sin muestra para medir deriva (0 de 100 predicciones en vivo resueltas)",
-  "nota": "No hay un «Trust Score» único a propósito: sumar calidad de datos, estabilidad, calibración y mercado exigiría pesos que no se han medido. Cada componente se enseña por separado, con su criterio."
+  "nota": "No hay un «Trust Score» único a propósito: sumar calidad de datos, estabilidad, calibración y mercado exigiría pesos que no se han medido. Cada componente se enseña por separado, con su criterio.",
+  "derivaExplicacion": {
+   "codigo": "confianza.deriva.sinMuestra",
+   "params": {
+    "n": {
+     "t": "txt",
+     "v": "0"
+    },
+    "ventana": {
+     "t": "txt",
+     "v": "100"
+    }
+   }
+  },
+  "notaExplicacion": {
+   "codigo": "confianza.nota",
+   "params": {}
+  }
  },
  "prePartido": {
   "sport": "nfl",

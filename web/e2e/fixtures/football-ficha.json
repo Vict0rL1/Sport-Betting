@@ -28,52 +28,107 @@
    0.28591
   ],
   "calidadDatos": {
-   "puntuacion": 70,
+   "puntuacion": 57,
    "items": [
     {
      "estado": "ok",
      "texto": "278 partidos en el archivo del equipo con menos historia",
+     "explicacion": {
+      "codigo": "confianza.dato.partidosArchivo",
+      "params": {
+       "n": {
+        "t": "txt",
+        "v": "278"
+       }
+      }
+     },
      "max": 25,
      "puntos": 25
     },
     {
      "estado": "aviso",
      "texto": "Alineaciones sin publicar a menos de hora y media del inicio",
+     "explicacion": {
+      "codigo": "confianza.dato.alineacionesTarde",
+      "params": {}
+     },
      "max": 20,
      "puntos": 0
     },
     {
      "estado": "ok",
      "texto": "Ningún recién ascendido",
+     "explicacion": {
+      "codigo": "confianza.dato.sinAscendido",
+      "params": {}
+     },
      "max": 10,
      "puntos": 10
     },
     {
      "estado": "ok",
      "texto": "Campo: Local Sintético en casa (según el calendario del proveedor)",
+     "explicacion": {
+      "codigo": "confianza.dato.campoCasaProveedor",
+      "params": {
+       "equipo": {
+        "t": "txt",
+        "v": "Local Sintético"
+       }
+      }
+     },
      "max": 5,
      "puntos": 5
     },
     {
      "estado": "aviso",
      "texto": "Sin noticias de bajas para este partido (puede no haber, o no haberse consultado)",
+     "explicacion": {
+      "codigo": "confianza.dato.sinNoticias",
+      "params": {}
+     },
      "max": 5,
      "puntos": 2.5
     },
     {
      "estado": "desconocido",
      "texto": "Cuotas de demostración: no hay precio real (no cuenta en la calidad de datos)",
+     "explicacion": {
+      "codigo": "confianza.dato.cuotasDemo",
+      "params": {}
+     },
      "max": 0,
      "puntos": 0
     },
     {
-     "estado": "ok",
-     "texto": "Resultados al día (último del archivo: 2026-11-29)",
+     "estado": "aviso",
+     "texto": "No se sabe hasta cuándo llega el archivo de resultados",
+     "explicacion": {
+      "codigo": "confianza.dato.archivoDesconocido",
+      "params": {}
+     },
      "max": 10,
-     "puntos": 10
+     "puntos": 0
     }
    ],
-   "explicacion": "53 de 75 puntos posibles. 1 dato(s) marcados DESCONOCIDO no cuentan: la app no tiene esa fuente."
+   "explicacion": "43 de 75 puntos posibles. 1 dato marcado DESCONOCIDO no cuenta: la app no tiene esa fuente.",
+   "explicacionCodigo": {
+    "codigo": "confianza.datos.puntosConDesconocidos",
+    "params": {
+     "obtenidos": {
+      "t": "txt",
+      "v": "43"
+     },
+     "posibles": {
+      "t": "txt",
+      "v": "75"
+     },
+     "n": {
+      "t": "int",
+      "v": 1
+     }
+    }
+   }
   },
   "incertidumbre": {
    "ruidoRatingPp": 1.3,
@@ -84,7 +139,11 @@
     "bajo": 0.43087,
     "alto": 0.45687
    },
-   "significado": "±1σ del ruido estimado de los ratings (propagado en primer orden por la curva del modelo) combinado con el error histórico de calibración de este tramo de probabilidad. No es un intervalo de confianza del 95 %: con supuestos normales cubriría aproximadamente el 68 %."
+   "significado": "±1σ del ruido estimado de los ratings (propagado en primer orden por la curva del modelo) combinado con el error histórico de calibración de este tramo de probabilidad. No es un intervalo de confianza del 95 %: con supuestos normales cubriría aproximadamente el 68 %.",
+   "significadoExplicacion": {
+    "codigo": "confianza.incertidumbre.significado",
+    "params": {}
+   }
   },
   "estabilidad": {
    "nivel": "ALTA",
@@ -92,34 +151,217 @@
    "escenarios": [
     {
      "texto": "Ventaja de campo: extremo bajo (×0,75)",
+     "explicacion": {
+      "codigo": "confianza.escenario.bajo",
+      "params": {
+       "factor": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "futbol.factor.home",
+          "params": {}
+         }
+        ],
+        "sep": "coma"
+       },
+       "m": {
+        "t": "num",
+        "v": 0.75,
+        "d": 2
+       }
+      }
+     },
      "p": 0.43506481452212764
     },
     {
      "texto": "Bajas y lesiones: extremo alto (×1,5)",
+     "explicacion": {
+      "codigo": "confianza.escenario.alto",
+      "params": {
+       "factor": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "futbol.factor.squad",
+          "params": {}
+         }
+        ],
+        "sep": "coma"
+       },
+       "m": {
+        "t": "num",
+        "v": 1.5,
+        "d": 1
+       }
+      }
+     },
      "p": 0.43683302558640674
     },
     {
      "texto": "predicción base",
+     "explicacion": {
+      "codigo": "confianza.escenario.base",
+      "params": {}
+     },
      "p": 0.44387
     },
     {
      "texto": "Ventaja de campo: extremo alto (×1,25)",
+     "explicacion": {
+      "codigo": "confianza.escenario.alto",
+      "params": {
+       "factor": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "futbol.factor.home",
+          "params": {}
+         }
+        ],
+        "sep": "coma"
+       },
+       "m": {
+        "t": "num",
+        "v": 1.25,
+        "d": 2
+       }
+      }
+     },
      "p": 0.4525797290583872
     },
     {
      "texto": "Bajas y lesiones: extremo bajo (×0)",
+     "explicacion": {
+      "codigo": "confianza.escenario.bajo",
+      "params": {
+       "factor": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "futbol.factor.squad",
+          "params": {}
+         }
+        ],
+        "sep": "coma"
+       },
+       "m": {
+        "t": "num",
+        "v": 0,
+        "d": 0
+       }
+      }
+     },
      "p": 0.4577558525228036
     }
    ],
-   "p10": 0.43675316465131764,
-   "p90": 0.45820377883928265,
+   "p10": 0.4371539364069885,
+   "p90": 0.4580338763215894,
    "anchoPp": 2.1,
    "simulaciones": 2000,
    "supuestos": [
-    "Ventaja de campo: +35 pts, entre ×0,75 y ×1,25 (ventaja de campo estimada con error: ±25 %)",
-    "Bajas y lesiones: −14 pts, entre ×0 y ×1,5 (bajas según noticias, sin alineación publicada: pueden no jugar o pesar más)"
+    "Ventaja de campo: +35,0 pts, entre ×0,75 y ×1,25 (ventaja de campo estimada con error: ±25 %)",
+    "Bajas y lesiones: −14,0 pts, entre ×0 y ×1,5 (bajas según noticias, sin alineación publicada: pueden no jugar o pesar más)"
    ],
-   "criterio": "Ancho entre los percentiles 10 y 90 de 2000 simulaciones moviendo a la vez cada factor (salvo el rating, que es la incertidumbre) dentro de su rango: menos de 4 pp ALTA, menos de 8 pp MEDIA, si no BAJA. Umbrales elegidos a mano, no ajustados a datos."
+   "supuestosExplicados": [
+    {
+     "codigo": "confianza.supuesto",
+     "params": {
+      "factor": {
+       "t": "frases",
+       "v": [
+        {
+         "codigo": "futbol.factor.home",
+         "params": {}
+        }
+       ],
+       "sep": "coma"
+      },
+      "puntos": {
+       "t": "signo",
+       "v": 35,
+       "d": 1
+      },
+      "min": {
+       "t": "num",
+       "v": 0.75,
+       "d": 2
+      },
+      "max": {
+       "t": "num",
+       "v": 1.25,
+       "d": 2
+      },
+      "porque": {
+       "t": "frases",
+       "v": [
+        {
+         "codigo": "queSi.porQue.home",
+         "params": {}
+        }
+       ],
+       "sep": "coma"
+      }
+     }
+    },
+    {
+     "codigo": "confianza.supuesto",
+     "params": {
+      "factor": {
+       "t": "frases",
+       "v": [
+        {
+         "codigo": "futbol.factor.squad",
+         "params": {}
+        }
+       ],
+       "sep": "coma"
+      },
+      "puntos": {
+       "t": "signo",
+       "v": -14,
+       "d": 1
+      },
+      "min": {
+       "t": "num",
+       "v": 0,
+       "d": 0
+      },
+      "max": {
+       "t": "num",
+       "v": 1.5,
+       "d": 1
+      },
+      "porque": {
+       "t": "frases",
+       "v": [
+        {
+         "codigo": "queSi.porQue.bajasNoticias",
+         "params": {}
+        }
+       ],
+       "sep": "coma"
+      }
+     }
+    }
+   ],
+   "criterio": "Ancho entre los percentiles 10 y 90 de 2000 simulaciones moviendo a la vez cada factor (salvo el rating, que es la incertidumbre) dentro de su rango: menos de 4 pp ALTA, menos de 8 pp MEDIA, si no BAJA. Umbrales elegidos a mano, no ajustados a datos.",
+   "criterioExplicacion": {
+    "codigo": "confianza.estabilidad.criterio",
+    "params": {
+     "n": {
+      "t": "txt",
+      "v": "2000"
+     },
+     "alta": {
+      "t": "txt",
+      "v": "4"
+     },
+     "media": {
+      "t": "txt",
+      "v": "8"
+     }
+    }
+   }
   },
   "desacuerdo": {
    "nivel": "BAJO",
@@ -127,18 +369,43 @@
    "componentes": [
     {
      "nombre": "Elo (con el empate del modelo)",
-     "p": 0.44915417230911014
+     "p": 0.44915417230911014,
+     "nombreExplicacion": {
+      "codigo": "confianza.componente.eloEmpate",
+      "params": {}
+     }
     },
     {
      "nombre": "Dixon-Coles (crudo)",
-     "p": 0.44263
+     "p": 0.44263,
+     "nombreExplicacion": {
+      "codigo": "confianza.componente.dixonColes",
+      "params": {}
+     }
     },
     {
      "nombre": "Publicada (calibrada)",
-     "p": 0.44387
+     "p": 0.44387,
+     "nombreExplicacion": {
+      "codigo": "confianza.componente.publicadaCalibrada",
+      "params": {}
+     }
     }
    ],
-   "criterio": "Diferencia entre el componente más alto y el más bajo para el resultado más probable: menos de 5 pp BAJO, menos de 10 pp MEDIO, si no ALTO. Desacuerdo no es error: es una fuente de incertidumbre."
+   "criterio": "Diferencia entre el componente más alto y el más bajo para el resultado más probable: menos de 5 pp BAJO, menos de 10 pp MEDIO, si no ALTO. Desacuerdo no es error: es una fuente de incertidumbre.",
+   "criterioExplicacion": {
+    "codigo": "confianza.desacuerdo.criterio",
+    "params": {
+     "bajo": {
+      "t": "txt",
+      "v": "5"
+     },
+     "medio": {
+      "t": "txt",
+      "v": "10"
+     }
+    }
+   }
   },
   "sensibilidad": {
    "base": 0.37393130498415017,
@@ -235,51 +502,104 @@
   },
   "mercado": {
    "etiqueta": "proxy de calidad de mercado (no es liquidez real)",
+   "etiquetaExplicacion": {
+    "codigo": "confianza.mercado.etiqueta",
+    "params": {}
+   },
    "calidad": "SIN DATOS",
    "dispersion": null,
    "casas": 0,
    "lineas": [],
    "ultimaActualizacionMin": null,
    "observaciones24h": 0,
-   "horasAlInicio": 1,
+   "horasAlInicio": -0.5,
    "motivos": [
     "sin cotizaciones por casa guardadas para este partido (sin cuotas reales o aún no descargadas)"
+   ],
+   "motivosExplicados": [
+    {
+     "codigo": "confianza.mercado.sinCotizaciones",
+     "params": {}
+    }
    ]
   },
   "ood": [],
   "regimen": {
    "etiqueta": "temporada",
+   "etiquetaExplicacion": {
+    "codigo": "confianza.regimen.temporada",
+    "params": {}
+   },
    "nota": null
   },
   "confianza": {
-   "nivel": "MEDIA",
+   "nivel": "BAJA",
    "porQue": [
     {
      "ok": false,
-     "texto": "tramo de probabilidad sin calibración histórica medida"
+     "texto": "tramo de probabilidad sin calibración histórica medida",
+     "explicacion": {
+      "codigo": "confianza.senal.sinCalibracion",
+      "params": {}
+     }
     },
     {
      "ok": true,
-     "texto": "incertidumbre de rating baja (±1,3 pp)"
+     "texto": "incertidumbre de rating baja (±1,3 pp)",
+     "explicacion": {
+      "codigo": "confianza.senal.ruidoBajo",
+      "params": {
+       "pp": {
+        "t": "num",
+        "v": 1.3,
+        "d": 1
+       }
+      }
+     }
     },
     {
      "ok": false,
-     "texto": "calidad de datos 70/100"
+     "texto": "calidad de datos 57/100",
+     "explicacion": {
+      "codigo": "confianza.senal.calidad",
+      "params": {
+       "p": {
+        "t": "int",
+        "v": 57
+       }
+      }
+     }
     },
     {
      "ok": true,
-     "texto": "predicción estable ante sus supuestos"
+     "texto": "predicción estable ante sus supuestos",
+     "explicacion": {
+      "codigo": "confianza.senal.estable",
+      "params": {}
+     }
     },
     {
      "ok": true,
-     "texto": "los componentes del modelo coinciden"
+     "texto": "los componentes del modelo coinciden",
+     "explicacion": {
+      "codigo": "confianza.senal.componentesCoinciden",
+      "params": {}
+     }
     },
     {
      "ok": true,
-     "texto": "sin señales de fuera de distribución"
+     "texto": "sin señales de fuera de distribución",
+     "explicacion": {
+      "codigo": "confianza.senal.sinOod",
+      "params": {}
+     }
     }
    ],
-   "criterio": "ALTA si no hay ningún aviso; BAJA si hay tres o más, o uno grave (OOD grave, estabilidad BAJA o calidad de datos < 60); si no, MEDIA. No depende de la probabilidad: un 80 % puede ser de confianza baja y un 52 % de confianza alta."
+   "criterio": "ALTA si no hay ningún aviso; BAJA si hay tres o más, o uno grave (OOD grave, estabilidad BAJA o calidad de datos < 60); si no, MEDIA. No depende de la probabilidad: un 80 % puede ser de confianza baja y un 52 % de confianza alta.",
+   "criterioExplicacion": {
+    "codigo": "confianza.criterio",
+    "params": {}
+   }
   },
   "decision": {
    "decision": "SIN MERCADO",
@@ -290,10 +610,34 @@
    "factorStake": 0,
    "recortes": [],
    "contrafactual": [],
-   "desaparece": null
+   "desaparece": null,
+   "razonesExplicadas": [
+    {
+     "codigo": "confianza.razon.demo",
+     "params": {}
+    }
+   ],
+   "contrafactualExplicado": []
   },
   "deriva": "sin muestra para medir deriva (0 de 100 predicciones en vivo resueltas)",
-  "nota": "No hay un «Trust Score» único a propósito: sumar calidad de datos, estabilidad, calibración y mercado exigiría pesos que no se han medido. Cada componente se enseña por separado, con su criterio."
+  "nota": "No hay un «Trust Score» único a propósito: sumar calidad de datos, estabilidad, calibración y mercado exigiría pesos que no se han medido. Cada componente se enseña por separado, con su criterio.",
+  "derivaExplicacion": {
+   "codigo": "confianza.deriva.sinMuestra",
+   "params": {
+    "n": {
+     "t": "txt",
+     "v": "0"
+    },
+    "ventana": {
+     "t": "txt",
+     "v": "100"
+    }
+   }
+  },
+  "notaExplicacion": {
+   "codigo": "confianza.nota",
+   "params": {}
+  }
  },
  "prePartido": null,
  "outcome": {

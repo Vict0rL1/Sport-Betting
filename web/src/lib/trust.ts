@@ -24,23 +24,27 @@ export interface EvaluacionConfianza {
     totalPp: number;
     rango: { bajo: number; alto: number };
     significado: string;
+    significadoExplicacion?: Explicacion;
   };
   estabilidad: {
     nivel: 'ALTA' | 'MEDIA' | 'BAJA';
     base: number;
-    escenarios: { texto: string; p: number }[];
+    escenarios: { texto: string; p: number; explicacion?: Explicacion }[];
     p10: number;
     p90: number;
     anchoPp: number;
     supuestos: string[];
+    supuestosExplicados?: Explicacion[];
     criterio: string;
+    criterioExplicacion?: Explicacion;
   };
-  desacuerdo: { nivel: 'BAJO' | 'MEDIO' | 'ALTO' | 'SIN COMPONENTES'; rangoPp: number; componentes: { nombre: string; p: number; nombreExplicacion?: Explicacion }[]; criterio: string };
+  desacuerdo: { nivel: 'BAJO' | 'MEDIO' | 'ALTO' | 'SIN COMPONENTES'; rangoPp: number; componentes: { nombre: string; p: number; nombreExplicacion?: Explicacion }[]; criterio: string; criterioExplicacion?: Explicacion };
   sensibilidad: { base: number; contribuciones: { etiqueta: string; explicacion?: Explicacion | null; pp: number }[]; final: number; metodo: string; exacta: boolean };
   /** Qué pasaría si: factores con su rango plausible y la pendiente de la curva (simulación, no predicción publicada). */
   queSi?: { pendiente: number; exacta: boolean; factores: { clave: string; etiqueta: string; puntos: number; rango: [number, number]; porQue: string; explicacion?: Explicacion | null; porQueExplicacion?: Explicacion | null }[]; etiqueta: string };
   mercado: {
     etiqueta: string;
+    etiquetaExplicacion?: Explicacion;
     calidad: 'ALTA' | 'MEDIA' | 'BAJA' | 'SIN DATOS';
     dispersion: 'BAJA' | 'MEDIA' | 'ALTA' | null;
     casas: number;
@@ -49,6 +53,7 @@ export interface EvaluacionConfianza {
     observaciones24h: number;
     horasAlInicio: number | null;
     motivos: string[];
+    motivosExplicados?: Explicacion[];
   };
   ood: { grave: boolean; texto: string; explicacion?: Explicacion }[];
   regimen: { etiqueta: string; nota: string | null; etiquetaExplicacion?: Explicacion; notaExplicacion?: Explicacion | null };
@@ -66,7 +71,9 @@ export interface EvaluacionConfianza {
     desaparece: number | null;
   };
   deriva: string;
+  derivaExplicacion?: Explicacion;
   nota: string;
+  notaExplicacion?: Explicacion;
 }
 
 export interface PrePartidoRef {
