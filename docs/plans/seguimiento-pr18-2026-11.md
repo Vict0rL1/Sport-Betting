@@ -475,6 +475,12 @@ El propietario aprobó empujar la tanda de diferidos y seguir con las propuestas
     usan ahora.
   - El fútbol (todas sus ligas) y la NFL (con la NCAAF) se cierran por deporte: cerrar de más es el
     lado prudente.
+- **5. Sin escrituras al leer «¿Acertó?» y «Hoy».**
+  - El relleno de `shown_*` de las filas antiguas pasa al arranque (antes de escuchar, con su registro)
+    y al ciclo de resultados.
+  - Revisado por data-guardian: lo permite el disparador de una sola escritura, y no hay ventana con la
+    probabilidad cruda.
+  - Otras rutas GET escriben a propósito: registran la predicción al servirla.
 
 ## Revisiones y su destino
 

@@ -53,6 +53,7 @@ import { resolveNhlPredictions } from './nhl/trackRecord.ts';
 import { resolveUfcPredictions } from './ufc/trackRecord.ts';
 import { hostDeEscucha } from './auth/mode.ts';
 import { zonaPolitica } from './staking/contabilidad.ts';
+import { rellenarMostrado } from './today.ts';
 
 /**
  * Keep the schedule current on its own: refresh once at startup and then on an
@@ -474,6 +475,15 @@ async function main() {
   const auth = authRuntimeDesdeEntorno();
   assertAuthConfigured(auth.config);
   const app = await buildApp({ auth, servirWeb: true });
+  // Las filas antiguas del fútbol y la NFL sin `shown_*`, una vez antes de escuchar (y en cada ciclo de
+  // resultados): «¿Acertó?» y «Hoy» ya no escriben al leer (propuesta 5 del 30-nov). Si falla, se dice;
+  // el ciclo de resultados lo reintenta (revisión de data-guardian).
+  try {
+    const r = rellenarMostrado();
+    if (r.futbol + r.nfl > 0) app.log.info(`Probabilidades mostradas rellenadas al arrancar: fútbol ${r.futbol}, NFL ${r.nfl}.`);
+  } catch (e) {
+    app.log.error(`No se pudieron rellenar las probabilidades mostradas al arrancar: ${e instanceof Error ? e.message : String(e)}`);
+  }
 
   try {
     // 127.0.0.1 en el portátil sin contraseña; toda la red solo con ella o en producción (D15).

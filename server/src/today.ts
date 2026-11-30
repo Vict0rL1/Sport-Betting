@@ -248,14 +248,17 @@ interface FuenteResuelta extends Fuente {
 /** Ventanas que se ofrecen. Una semana por defecto; hasta un mes para tener muestra. */
 export const VENTANAS = [7, 14, 30] as const;
 
-/** Las filas registradas antes de `shown_*`, rellenadas. Vacío en cuanto se ha hecho. */
-function rellenarMostrado(): void {
-  try {
-    backfillShownFootball();
-    backfillShownNfl();
-  } catch {
-    // Sin tablas todavía: nada que rellenar.
-  }
+/**
+ * Las filas registradas antes de `shown_*`, rellenadas; devuelve cuántas. Vacío en cuanto se ha hecho.
+ *
+ * «¿Acertó?» y «Hoy» ya no lo llaman (propuesta 5 del 30-nov: escribían en la base en cada petición).
+ * Lo llaman el arranque (index.ts, que registra el resultado o el error) y el ciclo de resultados
+ * (resolveFootballPredictions / resolveNflPredictions). Otras rutas, como el historial de la NFL, lo
+ * siguen haciendo a su manera. Las filas nuevas se registran ya con `shown_*`. Un error se lanza:
+ * quien llama decide si lo registra.
+ */
+export function rellenarMostrado(): { futbol: number; nfl: number } {
+  return { futbol: backfillShownFootball(), nfl: backfillShownNfl() };
 }
 
 const p2 = (n: number) => String(n).padStart(2, '0');
@@ -326,7 +329,6 @@ const zonaValida = (z: string | undefined): z is string => {
 };
 
 export function historialReciente(now = new Date(), dias: number = VENTANAS[0], zonaPedida?: string): HistorialReciente {
-  rellenarMostrado();
   const db = getDb();
   // «Los últimos 7 días» son SIETE DÍAS NATURALES: hoy y los seis anteriores, desde la
   // medianoche local. Con «ahora − 7×24 h» la lista arrastraba la tarde del octavo día,
@@ -551,7 +553,6 @@ function finDeHoy(now = new Date()): string {
 }
 
 export function partidosDeHoy(now = new Date()): { partidos: PartidoDeHoy[]; nota: string | null } {
-  rellenarMostrado();
   const db = getDb();
   // La misma ventana que usa cada pestaña: desde la medianoche local hasta la de
   // mañana. Reusar `freshSince` y no inventar un corte propio evita que esta vista

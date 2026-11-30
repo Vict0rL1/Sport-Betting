@@ -4,6 +4,22 @@ Por fases de la hoja de ruta (ver `docs/plans/`). Cada fase termina con doctor, 
 `verify:data`, typecheck, lint y build en verde; las cifras de antes y después van aquí cuando
 cambian.
 
+## Propuesta 5 del 30-nov: «¿Acertó?» y «Hoy» ya no escriben al leer (2026-11-30)
+
+- **Antes.** Cada petición de «¿Acertó?» y «Hoy» rellenaba `shown_*` de las filas antiguas del fútbol y
+  la NFL con un UPDATE.
+- **Ahora** lo hacen el arranque, una vez antes de escuchar y con el recuento o el error en el
+  registro, y el ciclo de resultados, que ya lo hacía.
+- Las filas nuevas se registran ya con `shown_*`.
+- Test: `today.sinEscribir.test.ts`. Con el `today.ts` de antes falla.
+- **Revisado por data-guardian:**
+  - los disparadores permiten escribir `shown_*` una vez y nada más, como antes;
+  - el arranque corre después de las migraciones y antes del planificador;
+  - 3.000 + 3.000 filas, en 885 ms.
+
+  Arreglado lo que pidió: el error ya no se traga en silencio, y el comentario dice qué lecturas dejan
+  de escribir (otras rutas, como el historial de la NFL, siguen haciéndolo a su manera).
+
 ## Propuestas del 30-nov, 1 y 2: el estado de los datos y el holdout en la reconstrucción (2026-11-30)
 
 - **1. ¿Están al día los datos?** Comprobado sobre la última release publicada (bajada a una carpeta
