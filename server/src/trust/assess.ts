@@ -156,7 +156,8 @@ export function registrarEvaluacion(e: EventoConfianza, ev: Evaluacion, now = ne
       e.sport, e.matchKey, e.eventId, e.commence, now.toISOString(), probs, dec.decision, dec.seleccion?.indice ?? null,
       dec.seleccion?.cuota ?? null, dec.seleccion?.edge ?? null, dec.factorStake, ev.confianza.nivel, ev.calidadDatos.puntuacion,
       ev.incertidumbre.totalPp, ev.estabilidad.nivel, ev.estabilidad.anchoPp, ev.desacuerdo.nivel, ev.desacuerdo.rangoPp,
-      ev.mercado.calidad, dec.desaparece, JSON.stringify(e.ood), e.regimen.etiqueta, JSON.stringify(dec.razones), versionsFor(e.sport).model_version,
+      // Lo de siempre, grave y texto: los códigos no se guardan todavía (revisión de quant-reviewer de la propuesta 3).
+      ev.mercado.calidad, dec.desaparece, JSON.stringify(e.ood.map(({ grave, texto }) => ({ grave, texto }))), e.regimen.etiqueta, JSON.stringify(dec.razones), versionsFor(e.sport).model_version,
     );
     const partido = e.outcomes.filter((o) => o !== 'Empate').join(' vs ');
     for (const a of deEvaluacion(ultima ?? null, { decision: dec.decision, data_quality: ev.calidadDatos.puntuacion, razones: dec.razones, deriva: ev.deriva.startsWith('log loss') ? ev.deriva : null, seleccion: dec.seleccion?.nombre ?? null, edge: dec.seleccion?.edge ?? null }, partido)) {

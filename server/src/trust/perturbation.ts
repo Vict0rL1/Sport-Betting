@@ -200,7 +200,8 @@ export function estabilidad(e: EventoConfianza): Estabilidad {
       const xs = otros.map((f) =>
         explica('confianza.supuesto', {
           factor: factorP(f),
-          puntos: signo(f.puntos, 1),
+          // Un decimal; un factor diminuto conserva sus cifras (si no, «+0,04» salía «0,0» y parecía que no estaba).
+          puntos: signo(f.puntos, Math.abs(f.puntos) >= 0.05 ? 1 : Math.min(4, Math.ceil(-Math.log10(Math.abs(f.puntos))))),
           min: exacto(f.rango[0]),
           max: exacto(f.rango[1]),
           porque: f.porQueExplicacion ? frases([{ ...f.porQueExplicacion, texto: f.porQue }], 'coma') : txt(f.porQue),

@@ -28,7 +28,7 @@ import type { EventoConfianza } from './types.ts';
 import type { Incertidumbre, Estabilidad, Desacuerdo } from './perturbation.ts';
 import type { CalidadDatos } from './dataQuality.ts';
 import type { CalidadMercado } from './market.ts';
-import { dec, exacto, explica, frases, int, porc, sinTexto, txt, type Explicacion, type ExplicacionConTexto, type ParamExp } from '../explicaciones/index.ts';
+import { EXPLICACIONES, dec, exacto, explica, frases, int, porc, sinTexto, txt, type Explicacion, type ExplicacionConTexto, type ParamExp } from '../explicaciones/index.ts';
 
 /**
  * Trozos que llegan de los adaptadores (fuera de distribución, componentes, avisos de calidad) como un
@@ -162,7 +162,8 @@ export function confianza(c: Omit<Contexto, 'desapareceDe'>): Confianza {
   const s: Senal[] = [];
   // La frase sale del catálogo (la misma de siempre) y lleva su código para escribirse en tu idioma.
   const senal = (ok: boolean, e: ExplicacionConTexto): Senal => ({ ok, texto: e.texto, explicacion: sinTexto(e) });
-  const nivel = (n: string) => frases([explica(`confianza.nivel.${n}` as never)], 'coma');
+  // Un nivel que el catálogo no tuviera sale tal cual: explica() lanzaría y el partido se quedaría sin evaluación.
+  const nivel = (n: string) => (`confianza.nivel.${n}` in EXPLICACIONES ? frases([explica(`confianza.nivel.${n}` as never)], 'coma') : txt(n));
   const u = c.incertidumbre;
   s.push(
     u.sesgoCalibracionPp == null

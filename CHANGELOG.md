@@ -4,9 +4,24 @@ Por fases de la hoja de ruta (ver `docs/plans/`). Cada fase termina con doctor, 
 `verify:data`, typecheck, lint y build en verde; las cifras de antes y después van aquí cuando
 cambian.
 
+## Propuesta 3: lo que encontró quant-reviewer (2026-11-30)
+
+- **Sin bloqueantes, y nada cambia una decisión.** En 80.000 casos al azar (con la política de siempre y
+  con una rara) salen las mismas decisiones, selecciones, importes, razones, familias y niveles de
+  confianza con el árbol de antes y con el de ahora. Lo guardado al registrar una evaluación es igual. El
+  test de mutantes pasa de 36 a 38, y siguen todos los que quitan una regla o un recorte.
+- **Medio, arreglado con su test:** la columna `ood` de `prediction_assessments` (inmutable) empezaba a
+  guardar los códigos. Vuelve a guardar lo de siempre, grave y texto. Guardar códigos es la tercera parte,
+  con su revisión.
+- **Bajo, arreglado con su test:** un factor diminuto se escribía «0,0 pts» aunque se simula. Conserva sus
+  cifras («+0,04 pts»).
+- **Info, arreglado:** un nivel que no estuviera en el catálogo ya no deja el partido sin evaluación.
+- **Info, sin tocar:** un nombre con «{n}» dentro se rellenaría como parámetro. Ningún nombre real lleva
+  llaves, y la web hace lo mismo.
+
 ## Propuesta 3 del 30-nov, segunda parte (2): el panel de confianza entero, en tu idioma (2026-11-30)
 
-- **19 códigos más:**
+- **18 códigos más:**
   - los motivos y la etiqueta del mercado;
   - los escenarios y los supuestos de la sensibilidad;
   - los criterios de estabilidad y desacuerdo;
