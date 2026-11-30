@@ -1153,7 +1153,7 @@ export const es = {
   'acerto.pie': '{enVivo} es lo que la app registró antes de cada partido, puntuado con la estimación congelada al empezar. {reconstruidos} son el resto de partidos jugados del archivo, con la predicción del modelo del backtest calculada solo con datos anteriores a cada uno: no llevan la mezcla con el mercado ni las alineaciones del día, y no se usan para ajustar el modelo.{sinHistoria} Para juzgar al modelo, el historial de cada pestaña (miles de partidos) pesa más que una semana.',
   'acerto.enVivoMayus': 'En vivo',
   'acerto.reconstruidos': 'Reconstruidos',
-  'acerto.sinHistoria': ' {n} {n|partido no se reconstruye|partidos no se reconstruyen} porque algún equipo tenía muy poca historia.',
+  'acerto.sinHistoria': ' {n} {n|partido no se reconstruye|partidos no se reconstruyen} porque había muy poca historia antes.',
   'acerto.reservadas': ' {n} {n|partido no se reconstruye|partidos no se reconstruyen} porque {n|es|son} de una temporada reservada (el holdout final), que no se puntúa con el modelo de hoy.',
   'hoy.titulo': 'Hoy',
   'hoy.comoFue': 'Cómo le fue al modelo',

@@ -62,7 +62,7 @@ import type { LeagueId as LigaBeisbol } from '../baseball/types.ts';
 import { recorrer as recorrerNhl } from '../nhl/ajuste.ts';
 import { leerPartidos as partidosNhl } from '../nhl/evaluacion.ts';
 import { leerFichas as fichasUfc, leerPeleas as peleasUfc, recorrer as recorrerUfc } from '../ufc/evaluacion.ts';
-import { pesosVigentes as pesosUfc, predecirConPesos as predecirUfc } from '../ufc/combinado.ts';
+import { MODELO_PUBLICADO as MODELO_UFC, walkForward as walkForwardUfc } from '../ufc/combinado.ts';
 import { UFC } from '../ufc/model.ts';
 import { isFinalHoldout } from '../experiments/holdout.ts';
 
@@ -94,6 +94,17 @@ export interface Reconstruccion {
   sinHistoria: Record<DeporteReconstruible, number>;
   /** Jugados en la ventana, de una temporada del holdout final: no se reconstruyen (no se puntúan). */
   reservadas: Record<DeporteReconstruible, number>;
+  /**
+   * Cada partido saltado, con su motivo: «¿Acertó?» descuenta los que sí se registraron en vivo, que se
+   * puntúan allí (revisión de quant-reviewer, 30-nov: antes se contaban también como saltados).
+   */
+  saltados: { deporte: DeporteReconstruible; fecha: string; casaId: string; fueraId: string; motivo: 'reservada' | 'sin-historia' }[];
+}
+
+/** Anota un partido que no se reconstruye: lo cuenta y guarda su clave. */
+function saltar(out: Reconstruccion, deporte: DeporteReconstruible, motivo: 'reservada' | 'sin-historia', fecha: string, casaId: string, fueraId: string): void {
+  (motivo === 'reservada' ? out.reservadas : out.sinHistoria)[deporte]++;
+  out.saltados.push({ deporte, fecha, casaId, fueraId, motivo });
 }
 
 const CEROS = (): Record<DeporteReconstruible, number> => ({ 'Fútbol': 0, 'Baloncesto': 0, 'Béisbol': 0, NFL: 0, NHL: 0, UFC: 0 });
@@ -112,7 +123,7 @@ function baloncesto(desde: string, out: Reconstruccion): void {
       onGame: ({ game, home, away, probHome }) => {
         if (game.game_date < desde || game.home_pts === game.away_pts) return;
         if (home.games < CALENTAMIENTO.Baloncesto || away.games < CALENTAMIENTO.Baloncesto) {
-          out.sinHistoria.Baloncesto++;
+          saltar(out, 'Baloncesto', 'sin-historia', game.game_date, game.home_id, game.away_id);
           return;
         }
         out.partidos.push({
@@ -133,7 +144,7 @@ function beisbol(desde: string, out: Reconstruccion): void {
     for (const j of flujo) {
       if (j.fecha < desde) continue;
       if (!j.modelo) {
-        out.sinHistoria['Béisbol']++;
+        saltar(out, 'Béisbol', 'sin-historia', j.fecha, j.a, j.b);
         continue;
       }
       out.partidos.push({ deporte: 'Béisbol', liga, fecha: j.fecha, casaId: j.a, fueraId: j.b, probs: j.modelo, y: j.y });
@@ -153,8 +164,10 @@ function nfl(desde: string, out: Reconstruccion): void {
     replayNfl(juegos, {
       onGame: ({ game, expectedMargin, expectedTotal }) => {
         if (game.game_date < desde || game.home_points === game.away_points) return;
+        // Todas las ligas de naf_games bajo el holdout de la NFL: hoy solo hay `nfl`; si entrara la NCAAF,
+        // quedaría cerrada igual, que es el lado prudente (revisión de quant-reviewer, 30-nov).
         if (isFinalHoldout('nfl', game.season)) {
-          out.reservadas.NFL++;
+          saltar(out, 'NFL', 'reservada', game.game_date, game.home_id, game.away_id);
           return;
         }
         // El mismo camino que el backtest (evaluation/replay.ts).
@@ -180,12 +193,12 @@ function nhl(desde: string, out: Reconstruccion): void {
     jugados.set(g.away_id, (jugados.get(g.away_id) ?? 0) + 1);
     if (fecha < desde) return;
     if (isFinalHoldout('nhl', g.season)) {
-      out.reservadas.NHL++;
+      saltar(out, 'NHL', 'reservada', fecha, g.home_id, g.away_id);
       return;
     }
     // `puntuable` del recorrido (nhl/ajuste.ts): calentamiento y holdout, como el backtest.
     if (pocos || !pasos[i].puntuable) {
-      out.sinHistoria.NHL++;
+      saltar(out, 'NHL', 'sin-historia', fecha, g.home_id, g.away_id);
       return;
     }
     const p = pasos[i].pLocal;
@@ -194,25 +207,26 @@ function nhl(desde: string, out: Reconstruccion): void {
 }
 
 function ufc(desde: string, out: Reconstruccion): void {
-  // El mismo recorrido que el backtest y la predicción publicada (ufc/evaluacion.ts): los rasgos de
-  // antes de la pelea y los pesos de la logística publicada, ajustados SOLO con lo anterior al
-  // holdout (las peleas recientes son holdout: se miran, no ajustan nada). Sin calentamiento por
-  // luchador: el backtest también puntúa los debuts. A y B son los dos en orden de id.
+  // El mismo recorrido y la misma cifra que el backtest (ufc/evaluacion.ts, ufc/combinado.ts): para cada
+  // pelea, la logística publicada ajustada SOLO con los años anteriores (walk-forward). Antes usaba los
+  // pesos vigentes, ajustados con todas las peleas anteriores al holdout, que con el holdout cerrado
+  // incluyen la propia pelea (revisión de quant-reviewer, 30-nov). Sin calentamiento por luchador: el
+  // backtest también puntúa los debuts. A y B son los dos en orden de id.
   const { pasos } = recorrerUfc(peleasUfc(), UFC, fichasUfc());
-  const { pesos } = pesosUfc(pasos);
+  const wf = walkForwardUfc(pasos, MODELO_UFC);
   const desdeGuion = `${desde.slice(0, 4)}-${desde.slice(4, 6)}-${desde.slice(6, 8)}`;
-  for (const x of pasos) {
+  for (const [i, x] of pasos.entries()) {
     if (x.fecha < desdeGuion) continue;
     if (isFinalHoldout('ufc', x.anio)) {
-      out.reservadas.UFC++;
+      saltar(out, 'UFC', 'reservada', x.fecha.replace(/-/g, ''), x.ids[0], x.ids[1]);
       continue;
     }
     // `puntuable` del recorrido (ufc/evaluacion.ts), como el backtest; antes se ignoraba.
-    if (!x.puntuable) {
-      out.sinHistoria.UFC++;
+    const p = wf.p[i];
+    if (!x.puntuable || p == null) {
+      saltar(out, 'UFC', 'sin-historia', x.fecha.replace(/-/g, ''), x.ids[0], x.ids[1]);
       continue;
     }
-    const p = predecirUfc(x.rasgos, pesos).p;
     out.partidos.push({ deporte: 'UFC', liga: 'ufc', fecha: x.fecha.replace(/-/g, ''), casaId: x.ids[0], fueraId: x.ids[1], probs: [p, 1 - p], y: x.y === 1 ? 0 : 1 });
   }
 }
@@ -229,11 +243,11 @@ function futbol(desde: string, out: Reconstruccion): void {
       onMatch: ({ match, home, away, lambda }) => {
         if (match.match_date < desde) return;
         if (isFinalHoldout('football', match.season)) {
-          out.reservadas['Fútbol']++;
+          saltar(out, 'Fútbol', 'reservada', match.match_date, match.home_id, match.away_id);
           return;
         }
         if (home.matches < CALENTAMIENTO['Fútbol'] || away.matches < CALENTAMIENTO['Fútbol']) {
-          out.sinHistoria['Fútbol']++;
+          saltar(out, 'Fútbol', 'sin-historia', match.match_date, match.home_id, match.away_id);
           return;
         }
         // El mismo camino que el backtest (evaluation/replay.ts): Dixon-Coles si conoce a
@@ -282,13 +296,13 @@ const cache = new Map<string, { huella: string; r: Reconstruccion }>();
 
 /** Todos los partidos jugados desde `desde` (YYYYMMDD) con su predicción reconstruida. */
 export function reconstruirDesde(desde: string): Reconstruccion {
-  const total: Reconstruccion = { partidos: [], sinHistoria: CEROS(), reservadas: CEROS() };
+  const total: Reconstruccion = { partidos: [], sinHistoria: CEROS(), reservadas: CEROS(), saltados: [] };
   for (const deporte of Object.keys(TABLAS) as DeporteReconstruible[]) {
     const clave = `${deporte}|${desde}`;
     const h = huella(TABLAS[deporte]);
     let e = cache.get(clave);
     if (!e || e.huella !== h) {
-      const r: Reconstruccion = { partidos: [], sinHistoria: CEROS(), reservadas: CEROS() };
+      const r: Reconstruccion = { partidos: [], sinHistoria: CEROS(), reservadas: CEROS(), saltados: [] };
       try {
         CALCULO[deporte](desde, r);
       } catch {
@@ -301,6 +315,7 @@ export function reconstruirDesde(desde: string): Reconstruccion {
     total.partidos.push(...e.r.partidos);
     total.sinHistoria[deporte] += e.r.sinHistoria[deporte];
     total.reservadas[deporte] += e.r.reservadas[deporte];
+    total.saltados.push(...e.r.saltados);
   }
   return total;
 }

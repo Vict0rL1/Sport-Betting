@@ -468,6 +468,9 @@ export function historialReciente(now = new Date(), dias: number = VENTANAS[0], 
 
   // Lo reconstruido: todo lo jugado del archivo que el registro en vivo no tiene.
   const rec = reconstruirDesde(desdeYmd);
+  const hoyYmd = hoy.replaceAll('-', '');
+  const saltadosEnVentana = (motivo: 'reservada' | 'sin-historia') =>
+    rec.saltados.filter((x) => x.motivo === motivo && x.fecha <= hoyYmd && !vistos.has(`${x.deporte}|${x.fecha}|${x.casaId}|${x.fueraId}`)).length;
   const nombres = nombresDeEquipos();
   for (const p of rec.partidos) {
     if (vistos.has(`${p.deporte}|${p.fecha}|${p.casaId}|${p.fueraId}`)) continue;
@@ -516,8 +519,10 @@ export function historialReciente(now = new Date(), dias: number = VENTANAS[0], 
     porDeporte,
     porDia,
     archivo,
-    sinHistoria: Object.values(rec.sinHistoria).reduce((a, b) => a + b, 0),
-    reservadas: Object.values(rec.reservadas).reduce((a, b) => a + b, 0),
+    // Dentro de la ventana y sin los que se registraron en vivo, que se puntúan arriba (revisión de
+    // quant-reviewer, 30-nov: antes contaban también como saltados).
+    sinHistoria: saltadosEnVentana('sin-historia'),
+    reservadas: saltadosEnVentana('reservada'),
     evaluacion: {
       politica: POLITICA_EVALUACION,
       final: out.filter((x) => x.evaluacion === 'final').length,

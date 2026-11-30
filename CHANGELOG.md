@@ -46,6 +46,14 @@ cambian.
     - las comprobaciones de equivalencia con el backtest (`evaluation/replay.test.ts`) pasan a
       temporadas abiertas;
     - las de la NHL y la UFC dicen la regla nueva.
+  - **Revisado por quant-reviewer.** La regla está bien leída, y ninguna otra ruta puntúa el modelo
+    de hoy sobre el holdout. Arreglado, con su test:
+    - el cierre del fútbol y la NFL no tenía test;
+    - el pie contaba como «dejados fuera» partidos ya puntuados en vivo (y como «sin historia», desde
+      antes) y partidos posteriores a la ventana;
+    - la UFC usaba pesos ajustados con todas las peleas anteriores al holdout. Con el holdout cerrado,
+      toda pelea reconstruida estaba dentro de ese ajuste. Ahora usa el walk-forward del backtest,
+      igual cifra a cifra.
 
 ## Seguimiento del PR #18: lo diferido (2026-11-25)
 

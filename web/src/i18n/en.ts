@@ -1153,7 +1153,7 @@ export const en: Partial<Record<Clave, string>> = {
   'acerto.pie': '{enVivo} is what the app recorded before each match, scored against the estimate frozen at kick-off. {reconstruidos} are the rest of the played matches in the archive, with the backtest model\'s prediction computed only with data from before each one: they do not include the market blend or the day\'s line-ups, and they are not used to fit the model.{sinHistoria} To judge the model, each tab\'s history (thousands of matches) weighs more than a week.',
   'acerto.enVivoMayus': 'Live',
   'acerto.reconstruidos': 'Reconstructed',
-  'acerto.sinHistoria': ' {n} {n|match is|matches are} not reconstructed because a team had too little history.',
+  'acerto.sinHistoria': ' {n} {n|match is|matches are} not reconstructed because there was too little history before {n|it|them}.',
   'acerto.reservadas': ' {n} {n|match is|matches are} not reconstructed because {n|it belongs|they belong} to a reserved season (the final holdout), which is not scored with today\'s model.',
   'hoy.titulo': 'Today',
   'hoy.comoFue': 'How the model did',

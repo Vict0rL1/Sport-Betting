@@ -475,6 +475,12 @@ El propietario aprobó empujar la tanda de diferidos y seguir con las propuestas
     usan ahora.
   - El fútbol (todas sus ligas) y la NFL (con la NCAAF) se cierran por deporte: cerrar de más es el
     lado prudente.
+  - Revisión de quant-reviewer, toda arreglada con su test:
+    - medio: el cierre del fútbol y la NFL no tenía test;
+    - bajo: el pie contaba partidos puntuados en vivo y posteriores a la ventana;
+    - bajo, latente: la UFC reconstruía con pesos que incluían la propia pelea; ahora usa el
+      walk-forward, como el backtest;
+    - info: la NCAAF queda bajo el holdout de la NFL, anotado en el código.
 - **5. Sin escrituras al leer «¿Acertó?» y «Hoy».**
   - El relleno de `shown_*` de las filas antiguas pasa al arranque (antes de escuchar, con su registro)
     y al ciclo de resultados.
