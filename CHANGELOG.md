@@ -4,6 +4,22 @@ Por fases de la hoja de ruta (ver `docs/plans/`). Cada fase termina con doctor, 
 `verify:data`, typecheck, lint y build en verde; las cifras de antes y después van aquí cuando
 cambian.
 
+## Propuesta 3 del 30-nov, segunda parte (1): datos, fuera de distribución, componentes y régimen (2026-11-30)
+
+- **115 códigos más** en el panel «¿Me puedo fiar?»:
+  - los datos que entran en la calidad de datos, en los siete deportes, y la frase de la puntuación;
+  - lo que está fuera de distribución;
+  - los nombres de los componentes del modelo;
+  - el régimen y su nota.
+- La plantilla española de cada frase **se sacó del literal de antes** (cada `${…}` pasa a su parámetro),
+  así que no puede cambiar por una errata. El arnés da las mismas frases; solo cambian los parámetros de
+  las razones, que ahora llevan esos trozos con su código: «fuera de distribución: …», «componentes en
+  contra: …» y los avisos de «lo que haría falta».
+- **El español cambia en dos frases, que no se guardan:** «1 retirada reciente» y «1 dato marcado
+  DESCONOCIDO no cuenta», en vez de «retirada(s)» y «dato(s)» (la regla D14 del catálogo).
+- Queda para la siguiente: el mercado, los escenarios de la sensibilidad, los criterios de estabilidad y
+  desacuerdo, y la deriva.
+
 ## Propuesta 3 del 30-nov, primera parte: las razones del motor de confianza, en tu idioma (2026-11-30)
 
 - **Antes.** El panel «¿Me puedo fiar?» de cada tarjeta escribía en español también en inglés: por qué

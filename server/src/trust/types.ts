@@ -31,6 +31,8 @@ export type EstadoDato = 'ok' | 'aviso' | 'desconocido';
 export interface ItemDato {
   estado: EstadoDato;
   texto: string;
+  /** La misma frase como código (propuesta 3 del 30-nov). */
+  explicacion?: Explicacion;
   /** Puntos que vale. Los 'desconocido' no cuentan: la app no tiene esa fuente. */
   max: number;
   /** Puntos obtenidos (0 en aviso, max en ok, parcial si se indica). */
@@ -40,6 +42,7 @@ export interface ItemDato {
 export interface Ood {
   grave: boolean;
   texto: string;
+  explicacion?: Explicacion;
 }
 
 export interface EventoConfianza {
@@ -62,10 +65,10 @@ export interface EventoConfianza {
   /** Banda de fiabilidad de la app (±1σ de ruido de rating), en pp, y su nivel. */
   fiabilidad: { nivel: string; margenPp: number; motivos: string[] };
   /** Modelos o componentes que existen de verdad, con su probabilidad de cada resultado. */
-  componentes: { nombre: string; probs: number[] }[];
+  componentes: { nombre: string; probs: number[]; nombreExplicacion?: Explicacion }[];
   datos: ItemDato[];
   ood: Ood[];
-  regimen: { etiqueta: string; nota: string | null };
+  regimen: { etiqueta: string; nota: string | null; etiquetaExplicacion?: Explicacion; notaExplicacion?: Explicacion | null };
   /** Cuotas de la fila de próximos (consenso) y cuándo se descargaron. */
   odds: number[] | null;
   oddsAt: string | null;

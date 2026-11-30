@@ -280,7 +280,7 @@ export interface Desacuerdo {
   nivel: 'BAJO' | 'MEDIO' | 'ALTO' | 'SIN COMPONENTES';
   /** Máximo − mínimo de la probabilidad del resultado más probable, en pp. */
   rangoPp: number;
-  componentes: { nombre: string; p: number }[];
+  componentes: { nombre: string; p: number; nombreExplicacion?: Explicacion }[];
   criterio: string;
 }
 
@@ -289,14 +289,14 @@ export const DESACUERDO_UMBRALES = { bajo: 5, medio: 10 };
 export function desacuerdo(e: EventoConfianza): Desacuerdo {
   const top = e.probs.indexOf(Math.max(...e.probs));
   if (e.componentes.length < 2) {
-    return { nivel: 'SIN COMPONENTES', rangoPp: 0, componentes: e.componentes.map((c) => ({ nombre: c.nombre, p: c.probs[top] })), criterio: 'Este deporte no tiene componentes separables que comparar.' };
+    return { nivel: 'SIN COMPONENTES', rangoPp: 0, componentes: e.componentes.map((c) => ({ nombre: c.nombre, p: c.probs[top], nombreExplicacion: c.nombreExplicacion })), criterio: 'Este deporte no tiene componentes separables que comparar.' };
   }
   const ps = e.componentes.map((c) => c.probs[top]);
   const rango = (Math.max(...ps) - Math.min(...ps)) * 100;
   return {
     nivel: rango < DESACUERDO_UMBRALES.bajo ? 'BAJO' : rango < DESACUERDO_UMBRALES.medio ? 'MEDIO' : 'ALTO',
     rangoPp: Math.round(rango * 10) / 10,
-    componentes: e.componentes.map((c) => ({ nombre: c.nombre, p: c.probs[top] })),
+    componentes: e.componentes.map((c) => ({ nombre: c.nombre, p: c.probs[top], nombreExplicacion: c.nombreExplicacion })),
     criterio: `Diferencia entre el componente más alto y el más bajo para el resultado más probable: menos de ${DESACUERDO_UMBRALES.bajo} pp BAJO, menos de ${DESACUERDO_UMBRALES.medio} pp MEDIO, si no ALTO. Desacuerdo no es error: es una fuente de incertidumbre.`,
   };
 }

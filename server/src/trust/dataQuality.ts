@@ -11,13 +11,16 @@
 // hay detrás de cada rating). No están ajustados a datos.
 
 import type { ItemDato } from './types.ts';
+import { explica, int, sinTexto, txt, type Explicacion, type ExplicacionConTexto } from '../explicaciones/index.ts';
 
-export const ok = (texto: string, max: number): ItemDato => ({ estado: 'ok', texto, max, puntos: max });
-export const aviso = (texto: string, max: number, puntos = 0): ItemDato => ({ estado: 'aviso', texto, max, puntos });
-export const desconocido = (texto: string): ItemDato => ({ estado: 'desconocido', texto, max: 0, puntos: 0 });
+// La frase, del catálogo con su código (propuesta 3 del 30-nov); un texto suelto sigue valiendo.
+const pieza = (t: string | ExplicacionConTexto) => (typeof t === 'string' ? { texto: t } : { texto: t.texto, explicacion: sinTexto(t) });
+export const ok = (t: string | ExplicacionConTexto, max: number): ItemDato => ({ estado: 'ok', ...pieza(t), max, puntos: max });
+export const aviso = (t: string | ExplicacionConTexto, max: number, puntos = 0): ItemDato => ({ estado: 'aviso', ...pieza(t), max, puntos });
+export const desconocido = (t: string | ExplicacionConTexto): ItemDato => ({ estado: 'desconocido', ...pieza(t), max: 0, puntos: 0 });
 
 /** Un dato graduado: completo por encima de `lleno`, la mitad entre `medio` y `lleno`. */
-export function graduado(valor: number, medio: number, lleno: number, max: number, texto: (v: number) => string): ItemDato {
+export function graduado(valor: number, medio: number, lleno: number, max: number, texto: (v: number) => string | ExplicacionConTexto): ItemDato {
   if (valor >= lleno) return ok(texto(valor), max);
   if (valor >= medio) return aviso(texto(valor), max, max / 2);
   return aviso(texto(valor), max);
@@ -28,27 +31,29 @@ export function cuotasRecientes(oddsAt: string | null, demo: boolean, now = new 
   // Sin precio real (demo o ningún mercado) el dato es DESCONOCIDO, no malo: la falta de
   // cuotas no dice nada de la calidad de los datos del MODELO, y contarla rebajaba la
   // confianza de cualquier partido sin mercado (Fase 5.9). La decisión ya lo dice: SIN MERCADO.
-  if (demo) return desconocido('Cuotas de demostración: no hay precio real (no cuenta en la calidad de datos)');
-  if (!oddsAt) return desconocido('Sin cuotas para este partido (no cuenta en la calidad de datos; la decisión es SIN MERCADO)');
+  if (demo) return desconocido(explica('confianza.dato.cuotasDemo'));
+  if (!oddsAt) return desconocido(explica('confianza.dato.sinCuotas'));
   const h = (now.getTime() - Date.parse(oddsAt)) / 3_600_000;
   return h <= 6
-    ? ok(`Cuotas recientes (hace ${h < 1 ? `${Math.round(h * 60)} min` : `${h.toFixed(1)} h`})`, 15)
-    : aviso(`Cuotas viejas: hace ${h.toFixed(0)} h`, 15);
+    ? ok(h < 1 ? explica('confianza.dato.cuotasRecientesMin', { min: int(h * 60) }) : explica('confianza.dato.cuotasRecientesH', { h: txt(h.toFixed(1)) }), 15)
+    : aviso(explica('confianza.dato.cuotasViejas', { h: txt(h.toFixed(0)) }), 15);
 }
 
 /** El archivo de resultados al día (común a los cinco). */
 export function archivoAlDia(fechaDatos: string | null, now = new Date()): ItemDato {
-  if (!fechaDatos) return aviso('No se sabe hasta cuándo llega el archivo de resultados', 10);
+  if (!fechaDatos) return aviso(explica('confianza.dato.archivoDesconocido'), 10);
   const d = (now.getTime() - Date.parse(fechaDatos)) / 86_400_000;
   return d <= 10
-    ? ok(`Resultados al día (último del archivo: ${fechaDatos.slice(0, 10)})`, 10)
-    : aviso(`El archivo de resultados acaba el ${fechaDatos.slice(0, 10)} (hace ${Math.round(d)} días)`, 10);
+    ? ok(explica('confianza.dato.archivoAlDia', { fecha: txt(fechaDatos.slice(0, 10)) }), 10)
+    : aviso(explica('confianza.dato.archivoViejo', { fecha: txt(fechaDatos.slice(0, 10)), dias: int(d) }), 10);
 }
 
 export interface CalidadDatos {
   puntuacion: number;
   items: ItemDato[];
   explicacion: string;
+  /** La misma frase como código. */
+  explicacionCodigo?: Explicacion;
 }
 
 export function puntuar(items: ItemDato[]): CalidadDatos {
@@ -58,8 +63,11 @@ export function puntuar(items: ItemDato[]): CalidadDatos {
   return {
     puntuacion: posibles ? Math.round((obtenidos / posibles) * 100) : 0,
     items,
-    explicacion:
-      `${obtenidos.toFixed(0)} de ${posibles} puntos posibles.` +
-      (desconocidos ? ` ${desconocidos} dato(s) marcados DESCONOCIDO no cuentan: la app no tiene esa fuente.` : ''),
+    ...(() => {
+      const e = desconocidos
+        ? explica('confianza.datos.puntosConDesconocidos', { obtenidos: txt(obtenidos.toFixed(0)), posibles: txt(String(posibles)), n: int(desconocidos) })
+        : explica('confianza.datos.puntos', { obtenidos: txt(obtenidos.toFixed(0)), posibles: txt(String(posibles)) });
+      return { explicacion: e.texto, explicacionCodigo: sinTexto(e) };
+    })(),
   };
 }

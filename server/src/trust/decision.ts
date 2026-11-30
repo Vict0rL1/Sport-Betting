@@ -28,7 +28,18 @@ import type { EventoConfianza } from './types.ts';
 import type { Incertidumbre, Estabilidad, Desacuerdo } from './perturbation.ts';
 import type { CalidadDatos } from './dataQuality.ts';
 import type { CalidadMercado } from './market.ts';
-import { dec, exacto, explica, frases, int, porc, sinTexto, txt, type Explicacion, type ExplicacionConTexto } from '../explicaciones/index.ts';
+import { dec, exacto, explica, frases, int, porc, sinTexto, txt, type Explicacion, type ExplicacionConTexto, type ParamExp } from '../explicaciones/index.ts';
+
+/**
+ * Trozos que llegan de los adaptadores (fuera de distribución, componentes, avisos de calidad) como un
+ * parámetro: con sus códigos si todos los traen (la misma frase en español, en tu idioma en la web), y si
+ * no, el texto tal cual.
+ */
+function trozos(xs: readonly { texto: string; explicacion?: Explicacion | null }[], sep: 'pyc' | 'coma'): ParamExp {
+  return xs.length && xs.every((x) => x.explicacion)
+    ? frases(xs.map((x) => ({ ...(x.explicacion as Explicacion), texto: x.texto })), sep)
+    : txt(xs.map((x) => x.texto).join(sep === 'pyc' ? '; ' : ', '));
+}
 
 export const ABSTENCION = {
   calidadDatosMin: 60,
@@ -166,7 +177,7 @@ export function confianza(c: Omit<Contexto, 'desapareceDe'>): Confianza {
   if (c.desacuerdo.nivel !== 'SIN COMPONENTES') {
     s.push(c.desacuerdo.nivel === 'BAJO' ? senal(true, explica('confianza.senal.componentesCoinciden')) : senal(false, explica('confianza.senal.desacuerdo', { nivel: nivel(c.desacuerdo.nivel), pp: exacto(c.desacuerdo.rangoPp) })));
   }
-  if (c.evento.ood.length) for (const o of c.evento.ood) s.push({ ok: false, texto: o.texto, explicacion: null });
+  if (c.evento.ood.length) for (const o of c.evento.ood) s.push({ ok: false, texto: o.texto, explicacion: o.explicacion ?? null });
   else s.push(senal(true, explica('confianza.senal.sinOod')));
   if (c.mercado.calidad !== 'SIN DATOS') {
     s.push(c.mercado.dispersion === 'ALTA' ? senal(false, explica('confianza.senal.casasDiscrepan')) : senal(true, explica('confianza.senal.mercado', { calidad: frases([explica(`confianza.calidadMercado.${c.mercado.calidad}` as never)], 'coma'), n: int(c.mercado.casas) })));
@@ -227,16 +238,16 @@ export function decidir(c: Contexto): Decision {
   }
   if (c.calidad.puntuacion < politica().abstencion.calidadDatosMin) {
     razon(explica('confianza.razon.calidad', { p: int(c.calidad.puntuacion), min: txt(String(politica().abstencion.calidadDatosMin)) }));
-    hace(explica('confianza.falta.calidad', { min: txt(String(politica().abstencion.calidadDatosMin)), avisos: txt(c.calidad.items.filter((i) => i.estado === 'aviso').map((i) => i.texto).join('; ')) }));
+    hace(explica('confianza.falta.calidad', { min: txt(String(politica().abstencion.calidadDatosMin)), avisos: trozos(c.calidad.items.filter((i) => i.estado === 'aviso'), 'pyc') }));
   }
-  for (const o of e.ood.filter((x) => x.grave)) razon(explica('confianza.razon.ood', { texto: txt(o.texto) }));
+  for (const o of e.ood.filter((x) => x.grave)) razon(explica('confianza.razon.ood', { texto: trozos([o], 'coma') }));
   if (c.estabilidad.nivel === 'BAJA') {
     razon(explica('confianza.razon.inestable', { p10: porc(c.estabilidad.p10), p90: porc(c.estabilidad.p90) }));
     hace(explica('confianza.falta.estabilidad', { pp: exacto(c.estabilidad.anchoPp) }));
   }
   if (c.desacuerdo.nivel === 'ALTO') {
     const niega = e.componentes.filter((k) => k.probs[indice] * odds - 1 < 0);
-    if (niega.length) razon(explica('confianza.razon.componentes', { nombres: txt(niega.map((k) => k.nombre).join(', ')) }));
+    if (niega.length) razon(explica('confianza.razon.componentes', { nombres: trozos(niega.map((k) => ({ texto: k.nombre, explicacion: k.nombreExplicacion })), 'coma') }));
   }
   if (c.mercado.calidad === 'BAJA') razon(explica('confianza.razon.mercadoBaja', { motivos: txt(c.mercado.motivos.join('; ')) }));
   if (e.oddsAt) {

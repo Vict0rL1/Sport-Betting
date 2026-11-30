@@ -234,11 +234,11 @@ export default function EventTrustPanel({ confianza, prePartido }: { confianza?:
             <Fila titulo={t('fiarse.calidadDatos')} valor={`${c.calidadDatos.puntuacion} / 100`}>
               {c.calidadDatos.items.map((i) => (
                 <p key={i.texto}>
-                  <StatusMark estado={i.estado} color={COLOR_ICONO[i.estado]} />{i.texto}
+                  <StatusMark estado={i.estado} color={COLOR_ICONO[i.estado]} />{escribir(t, idioma, i.explicacion, i.texto)}
                   {i.estado === 'desconocido' ? <span className="text-(--ink-faint)">{t('fiarse.desconocido')}</span> : <span className="text-(--ink-faint)"> ({cifra(i.puntos)}/{cifra(i.max)})</span>}
                 </p>
               ))}
-              <p className="text-(--ink-faint)">{c.calidadDatos.explicacion}</p>
+              <p className="text-(--ink-faint)">{escribir(t, idioma, c.calidadDatos.explicacionCodigo, c.calidadDatos.explicacion)}</p>
             </Fila>
             <Fila titulo={t('fiarse.incertidumbre')} valor={`±${numF(c.incertidumbre.totalPp, 1)} pp`}>
               <p>{t('fiarse.ruido', { pp: c.incertidumbre.ruidoRatingPp })}</p>
@@ -253,7 +253,7 @@ export default function EventTrustPanel({ confianza, prePartido }: { confianza?:
               <p className="text-(--ink-faint)">{c.estabilidad.criterio}</p>
             </Fila>
             <Fila titulo={t('fiarse.desacuerdo')} valor={<Etiqueta texto={c.desacuerdo.nivel} />}>
-              {c.desacuerdo.componentes.map((k) => <p key={k.nombre}>{k.nombre}: {pct(k.p)}</p>)}
+              {c.desacuerdo.componentes.map((k) => <p key={k.nombre}>{escribir(t, idioma, k.nombreExplicacion, k.nombre)}: {pct(k.p)}</p>)}
               <p className="text-(--ink-faint)">{c.desacuerdo.criterio}</p>
             </Fila>
             <Fila titulo={t('fiarse.queMueve')} valor={c.sensibilidad.exacta ? t('fiarse.exacto') : t('fiarse.aproximado')}>
@@ -295,10 +295,10 @@ export default function EventTrustPanel({ confianza, prePartido }: { confianza?:
               <p className="text-(--ink-faint)">{c.mercado.etiqueta}.</p>
             </Fila>
             <Fila titulo={t('fiarse.ood')} valor={c.ood.length ? t('fiarse.avisos', { n: c.ood.length }) : t('fiarse.no')}>
-              {c.ood.length ? c.ood.map((o) => <p key={o.texto}><StatusMark estado={o.grave ? 'error' : 'aviso'} color={o.grave ? LOSS_COLOR : AMBAR} />{o.texto}{o.grave ? t('fiarse.grave') : ''}</p>) : <p>{t('fiarse.nadaFuera')}</p>}
+              {c.ood.length ? c.ood.map((o) => <p key={o.texto}><StatusMark estado={o.grave ? 'error' : 'aviso'} color={o.grave ? LOSS_COLOR : AMBAR} />{escribir(t, idioma, o.explicacion, o.texto)}{o.grave ? t('fiarse.grave') : ''}</p>) : <p>{t('fiarse.nadaFuera')}</p>}
             </Fila>
-            <Fila titulo={t('fiarse.regimen')} valor={c.regimen.etiqueta}>
-              {c.regimen.nota && <p>{c.regimen.nota}</p>}
+            <Fila titulo={t('fiarse.regimen')} valor={escribir(t, idioma, c.regimen.etiquetaExplicacion, c.regimen.etiqueta)}>
+              {c.regimen.nota && <p>{escribir(t, idioma, c.regimen.notaExplicacion, c.regimen.nota)}</p>}
               <p>{t('fiarse.deriva', { d: c.deriva })}</p>
             </Fila>
             {prePartido && (

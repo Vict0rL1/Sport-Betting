@@ -5,6 +5,8 @@ import type { Explicacion } from './explicacion';
 export interface ItemDato {
   estado: 'ok' | 'aviso' | 'desconocido';
   texto: string;
+  /** La misma frase como código (propuesta 3 del 30-nov); ausente en servidores de antes. */
+  explicacion?: Explicacion;
   max: number;
   puntos: number;
 }
@@ -14,7 +16,7 @@ export interface EvaluacionConfianza {
   matchKey: string;
   outcomes: string[];
   probs: number[];
-  calidadDatos: { puntuacion: number; items: ItemDato[]; explicacion: string };
+  calidadDatos: { puntuacion: number; items: ItemDato[]; explicacion: string; explicacionCodigo?: Explicacion };
   incertidumbre: {
     ruidoRatingPp: number;
     sesgoCalibracionPp: number | null;
@@ -33,7 +35,7 @@ export interface EvaluacionConfianza {
     supuestos: string[];
     criterio: string;
   };
-  desacuerdo: { nivel: 'BAJO' | 'MEDIO' | 'ALTO' | 'SIN COMPONENTES'; rangoPp: number; componentes: { nombre: string; p: number }[]; criterio: string };
+  desacuerdo: { nivel: 'BAJO' | 'MEDIO' | 'ALTO' | 'SIN COMPONENTES'; rangoPp: number; componentes: { nombre: string; p: number; nombreExplicacion?: Explicacion }[]; criterio: string };
   sensibilidad: { base: number; contribuciones: { etiqueta: string; explicacion?: Explicacion | null; pp: number }[]; final: number; metodo: string; exacta: boolean };
   /** Qué pasaría si: factores con su rango plausible y la pendiente de la curva (simulación, no predicción publicada). */
   queSi?: { pendiente: number; exacta: boolean; factores: { clave: string; etiqueta: string; puntos: number; rango: [number, number]; porQue: string; explicacion?: Explicacion | null; porQueExplicacion?: Explicacion | null }[]; etiqueta: string };
@@ -48,8 +50,8 @@ export interface EvaluacionConfianza {
     horasAlInicio: number | null;
     motivos: string[];
   };
-  ood: { grave: boolean; texto: string }[];
-  regimen: { etiqueta: string; nota: string | null };
+  ood: { grave: boolean; texto: string; explicacion?: Explicacion }[];
+  regimen: { etiqueta: string; nota: string | null; etiquetaExplicacion?: Explicacion; notaExplicacion?: Explicacion | null };
   confianza: { nivel: 'ALTA' | 'MEDIA' | 'BAJA'; porQue: { ok: boolean; texto: string; explicacion?: Explicacion | null }[]; criterio: string; criterioExplicacion?: Explicacion };
   decision: {
     decision: 'BET' | 'NO BET' | 'SIN MERCADO';

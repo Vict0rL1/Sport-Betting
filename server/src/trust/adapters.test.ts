@@ -16,7 +16,7 @@ type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 test('calidad de datos: lo DESCONOCIDO se enseña pero no cuenta; lo graduado da medio punto', () => {
   const c = puntuar([ok('a', 40), aviso('b', 20), aviso('c', 20, 10), desconocido('lesiones')]);
   assert.equal(c.puntuacion, Math.round((50 / 80) * 100));
-  assert.match(c.explicacion, /1 dato\(s\) marcados DESCONOCIDO no cuentan/);
+  assert.match(c.explicacion, /1 dato marcado DESCONOCIDO no cuenta/);
   assert.equal(graduado(15, 10, 25, 20, String).puntos, 10);
   assert.equal(graduado(30, 10, 25, 20, String).estado, 'ok');
   assert.equal(graduado(3, 10, 25, 20, String).puntos, 0);
