@@ -23,9 +23,10 @@
 // Lo que sí cambia con el calendario es QUIÉN juega, que es otra cosa. Un titular con
 // tres partidos en siete días tiene más probabilidad de descansar, y eso no contradice
 // la medición anterior: dice que la incertidumbre sobre la alineación es mayor, no que
-// el equipo vaya a rendir menos. Así que `rotationRisk` NO toca la λ — ensancha la banda
-// de fiabilidad y avisa. Convertirlo en un ajuste de fuerza sería resucitar un efecto
-// que este proyecto ya midió y descartó.
+// el equipo vaya a rendir menos. Así que `rotationRisk` NO toca la λ ni la banda de
+// fiabilidad: solo avisa (comprobado en la revisión de quant-reviewer del 30-nov; ensanchar la
+// banda sería un cambio del modelo y pasaría por el registro). Convertirlo en un ajuste de
+// fuerza sería resucitar un efecto que este proyecto ya midió y descartó.
 
 import { getDb } from '../db.ts';
 import { explica, int, sinTexto, type Explicacion } from '../explicaciones/index.ts';

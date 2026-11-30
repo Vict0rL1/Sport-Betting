@@ -42,14 +42,25 @@ const SRC = path.join(ROOT, 'server', 'src');
  * instantánea más por partido y otro grupo en la evaluación por versión. Lo que decide algo (las
  * probabilidades, la fiabilidad y sus motivos, los factores) sigue en los ficheros de aquí.
  */
+// Comunes a todos: el de-vig y la comparación con el mercado deciden la ventaja y el veredicto. El
+// post-proceso (calibración y mezcla), en los deportes que lo aplican. Revisión de quant-reviewer de la
+// propuesta 4: quedaban fuera y cambiarlos movía la cifra publicada sin cambiar ninguna versión. El
+// test de versions.test.ts recorre los imports de cada predict.ts y no deja fuera nada que corra.
+const MERCADO = ['market/devig.ts', 'model/market.ts'];
+const POSTPROCESO = ['postprocess/apply.ts', 'postprocess/blend.ts', 'postprocess/platt.ts', 'postprocess/isotonic.ts', 'postprocess/params.ts'];
 export const MODEL_FILES: Record<SportId, string[]> = {
-  tennis: ['model/elo.ts', 'model/predict.ts', 'model/form.ts', 'model/h2h.ts', 'model/reliability.ts', 'model/scoreline.ts', 'model/market.ts'],
-  football: ['football/model.ts', 'football/predict.ts', 'football/ratings.ts', 'football/strength.ts', 'football/momentum.ts', 'football/promotion.ts', 'football/bayes/dixonColes.ts', 'football/bayes/walkforward.ts', 'postprocess/apply.ts'],
-  basketball: ['basketball/elo.ts', 'basketball/predict.ts', 'basketball/ratings.ts'],
-  baseball: ['baseball/model.ts', 'baseball/predict.ts', 'baseball/ratings.ts', 'baseball/parkFactors.ts'],
-  nfl: ['nfl/model.ts', 'nfl/predict.ts', 'nfl/ratings.ts', 'postprocess/apply.ts'],
-  nhl: ['nhl/model.ts', 'nhl/predict.ts', 'nhl/repo.ts'],
-  ufc: ['ufc/model.ts', 'ufc/evaluacion.ts', 'ufc/combinado.ts', 'ufc/predict.ts', 'ufc/repo.ts'],
+  tennis: ['model/elo.ts', 'model/predict.ts', 'model/form.ts', 'model/h2h.ts', 'model/reliability.ts', 'model/scoreline.ts', 'repo.ts', ...MERCADO],
+  football: [
+    'football/model.ts', 'football/predict.ts', 'football/ratings.ts', 'football/strength.ts', 'football/momentum.ts', 'football/promotion.ts',
+    'football/bayes/dixonColes.ts', 'football/bayes/walkforward.ts', 'football/bayes/repo.ts', 'football/repo.ts', 'football/players.ts',
+    'football/lineups.ts', 'football/halves.ts', 'football/halvesRepo.ts', 'football/teamCounts.ts', 'football/props.ts',
+    'markets/comPoisson.ts', 'markets/counts.ts', 'markets/liquidity.ts', 'news/impact.ts', 'news/repo.ts', ...POSTPROCESO, ...MERCADO,
+  ],
+  basketball: ['basketball/elo.ts', 'basketball/predict.ts', 'basketball/ratings.ts', 'basketball/repo.ts', ...MERCADO],
+  baseball: ['baseball/model.ts', 'baseball/predict.ts', 'baseball/ratings.ts', 'baseball/parkFactors.ts', 'baseball/repo.ts', ...MERCADO],
+  nfl: ['nfl/model.ts', 'nfl/predict.ts', 'nfl/ratings.ts', 'nfl/repo.ts', ...POSTPROCESO, ...MERCADO],
+  nhl: ['nhl/model.ts', 'nhl/predict.ts', 'nhl/repo.ts', ...MERCADO],
+  ufc: ['ufc/model.ts', 'ufc/evaluacion.ts', 'ufc/combinado.ts', 'ufc/predict.ts', 'ufc/repo.ts', 'experiments/holdout.ts', ...MERCADO],
 };
 const CONFIG_FILE: Record<SportId, string> = {
   tennis: 'tournaments.json',

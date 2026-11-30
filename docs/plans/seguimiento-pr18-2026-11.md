@@ -487,6 +487,12 @@ El propietario aprobó empujar la tanda de diferidos y seguir con las propuestas
   - 2.000 predicciones iguales byte a byte con los dos árboles; `versions.test.ts` vigila que no
     vuelvan a entrar.
   - `model_version` cambia una vez más al desplegar, dentro del mismo cambio que ya traía el PR.
+  - Revisión de quant-reviewer: sin bloqueantes. Arreglado lo que encontró, cada cosa con su test:
+    - la huella dejaba fuera código que mueve la cifra (post-proceso, de-vig, repos, bajas del fútbol, el
+      corte del holdout de la UFC); ahora entra, y un test recorre los imports de cada `predict.ts`;
+    - dos ayudas que también escriben los motivos de la fiabilidad vuelven a la huella;
+    - la frase del mercado lee el veredicto;
+    - un comentario equivocado.
 - **7. El panel del favorito y las tres decisiones de las tarjetas.**
   - Panel del favorito: un partido por observación (la probabilidad más alta y si ganó), los empates
     en lo más alto fuera y contados, su propia familia de dos pruebas. Pendiente de la revisión de

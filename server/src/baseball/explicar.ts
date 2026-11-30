@@ -10,19 +10,12 @@ import type { BsbMarketComparison, BsbReliability, BsbSide, BsbStarter } from '.
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-/** El abridor en una frase: mejor, peor o como la media, o sin datos. */
-export function describeStarter(rating: number | null, starts: number): ExplicacionConTexto {
-  if (rating == null || starts === 0) return explica('beisbol.abridor.sinDatos');
-  const pctBetter = Math.round((1 - rating) * 100);
-  if (Math.abs(pctBetter) < 4) return explica('beisbol.abridor.media', { n: int(starts) });
-  return pctBetter > 0
-    ? explica('beisbol.abridor.mejor', { pct: int(pctBetter), n: int(starts) })
-    : explica('beisbol.abridor.peor', { pct: int(-pctBetter), n: int(starts) });
-}
-
 export interface DatosResumenBeisbol {
   home: BsbSide;
   away: BsbSide;
+  /** Cada abridor en una frase (predict.ts: la misma que lleva `starter.label`). */
+  detalleLocal: ExplicacionConTexto;
+  detalleVisitante: ExplicacionConTexto;
   /** Muy igualado (por debajo del 55 %): el titular lo dice en vez de elegir. */
   close: boolean;
   outcome: 'home' | 'away';
@@ -63,15 +56,14 @@ export function resumenBeisbol(d: DatosResumenBeisbol): Resumen {
   }
   bullets.push(explica('beisbol.ganador', { local, pLocal: porc(d.win.home), visitante, pVisitante: porc(d.win.away) }));
   const abridor = (x: BsbStarter): ParamExp => (x.name ? txt(x.name) : frases([explica('beisbol.sinAnunciar')], 'coma'));
-  const detalle = (x: BsbStarter): ParamExp => frases([describeStarter(x.rating, x.starts)], 'coma');
   bullets.push(
     explica('beisbol.abridores', {
       local,
       abridorLocal: abridor(home.starter),
-      detalleLocal: detalle(home.starter),
+      detalleLocal: frases([d.detalleLocal], 'coma'),
       visitante,
       abridorVisitante: abridor(away.starter),
-      detalleVisitante: detalle(away.starter),
+      detalleVisitante: frases([d.detalleVisitante], 'coma'),
     }),
   );
   bullets.push(

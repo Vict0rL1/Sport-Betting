@@ -47,6 +47,28 @@ cambian.
   que cada fichero de la huella existe.
 - Queda como texto de la API, sin que la web lo enseñe: `reliability.label` («fiabilidad alta»), la
   nota del tenis sobre los sets y la nota de post-proceso de la NHL y la UFC.
+- **Revisado por quant-reviewer**, sin bloqueantes: nada de lo movido cambia una probabilidad, un nivel
+  o banda de fiabilidad, un factor, una decisión de confianza ni una fila guardada. Lo que encontró, cada
+  cosa con un test que antes fallaba:
+  - **Medio, de antes:** la huella dejaba fuera código que mueve la cifra publicada: la calibración y la
+    mezcla (`postprocess/blend.ts`, `platt.ts`, `isotonic.ts`, `params.ts`), el de-vig y la comparación
+    con el mercado, los repos de cada deporte, y en el fútbol las bajas, las alineaciones, las mitades,
+    los conteos, las props y la elección del Dixon-Coles. En la UFC, el corte del holdout con el que se
+    ajustan los pesos. Lo reprodujo: con la mitad de peso en la mezcla, la NFL publicaba 55,3 % en vez
+    de 55,7 % con la misma `model_version`.
+    - Ahora están en `MODEL_FILES`.
+    - `versions.test.ts` recorre los imports de cada `predict.ts` y falla si algo que corre al predecir
+      no está en la huella ni en una lista de excepciones con su porqué: la base de datos, los esquemas,
+      el catálogo de frases, el resumen y los informes.
+  - **Bajo:** `humanGap` del baloncesto y `describeStarter` del béisbol habían salido de la huella, y
+    también escriben los motivos de la fiabilidad y la etiqueta del abridor. Vuelven a `predict.ts`, y el
+    test vigila que `predict.ts` solo tome de `explicar.ts` el resumen.
+  - **Info:** la frase del mercado del tenis y del baloncesto recalculaba el veredicto con otra resta. En
+    el umbral exacto de 5 pp podía decir «coincide» con ventaja a la vista. Ahora lee el veredicto
+    (`model/explicar.test.ts`).
+  - **Info:** el comentario de `football/lineups.ts` decía que el calendario ensancha la banda de
+    fiabilidad, y no lo hace. Arreglado el comentario.
+  - Las 2.000 predicciones siguen iguales byte a byte.
 
 ## Propuesta 6 del 30-nov: la ficha de los siete deportes, probada en el navegador (2026-11-30)
 

@@ -33,15 +33,60 @@ test('versiones de los cinco deportes, con el formato esperado', () => {
   assert.notEqual(versionsFor('tennis').model_version.split('-')[1], versionsFor('football').model_version.split('-')[1]);
 });
 
-test('las frases de la tarjeta quedan fuera de la huella del modelo, y el modelo dentro', () => {
-  const SRC = path.join(import.meta.dirname);
-  const DIR: Record<string, string> = { tennis: 'model', football: 'football', basketball: 'basketball', baseball: 'baseball', nfl: 'nfl', nhl: 'nhl', ufc: 'ufc' };
+// Todo lo que corre al predecir está en la huella, salvo lo que no puede mover un número (revisión de
+// quant-reviewer de la propuesta 4: el blend, la calibración, el de-vig y los repos quedaban fuera, y
+// cambiarlos movía la cifra publicada sin cambiar ninguna versión).
+const SIN_HUELLA: [RegExp, string][] = [
+  [/^db(\.ts$|\/)/, 'la base de datos: conexión, capas y migraciones'],
+  [/(^|\/)(policy)?[sS]chema\.ts$/, 'definiciones de tablas, que db.ts carga todas'],
+  [/^(config|features|freshness|types)\.ts$/, 'configuración, interruptores, frescura y tipos'],
+  [/^(security\/errors|auth\/sessions|prematch\/tiempo)\.ts$/, 'infraestructura que arrastra db.ts'],
+  [/^(football\/ingest|baseball\/ingest)\//, 'ingestas que arrastran las migraciones de db.ts'],
+  [/^numeros\.ts$/, 'formato de cifras para texto'],
+  [/^explicaciones\//, 'el catálogo de frases'],
+  [/\/explicar\.ts$/, 'el resumen de la tarjeta (propuesta 4)'],
+  [/^nhl\/equipos\.ts$/, 'nombres de equipos'],
+  [/^(experiments\/registry|evaluation\/metrics|evaluation\/sample)\.ts$/, 'informes de evaluación de la UFC; no entran en la predicción'],
+];
+const DIR_DEPORTE: Record<string, string> = { tennis: 'model', football: 'football', basketball: 'basketball', baseball: 'baseball', nfl: 'nfl', nhl: 'nhl', ufc: 'ufc' };
+const SRC_DIR = import.meta.dirname;
+/** Los imports de código (no los de solo tipos) relativos de un fichero, como rutas desde src/. */
+function importsDe(f: string): { ruta: string; nombres: string }[] {
+  const texto = fs.readFileSync(path.join(SRC_DIR, f), 'utf8');
+  const out: { ruta: string; nombres: string }[] = [];
+  for (const m of texto.matchAll(/^\s*(?:import|export)\s+(?!type\b)([\s\S]*?)\s+from\s+'(\.[^']+)'/gm)) {
+    if (/^\{\s*(type\s+\w+\s*,?\s*)+\}$/.test(m[1].trim())) continue;
+    out.push({ ruta: path.posix.normalize(path.posix.join(path.posix.dirname(f), m[2])), nombres: m[1] });
+  }
+  for (const m of texto.matchAll(/^\s*import\s+'(\.[^']+)'/gm)) out.push({ ruta: path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1])), nombres: '' });
+  return out;
+}
+
+test('la huella cubre todo el código que corre al predecir, menos lo que no mueve números', () => {
   for (const [sport, files] of Object.entries(MODEL_FILES)) {
-    assert.ok(files.includes(`${DIR[sport]}/predict.ts`), `${sport}: predict.ts sigue en la huella`);
-    assert.ok(fs.existsSync(path.join(SRC, DIR[sport], 'explicar.ts')), `${sport}: tiene su explicar.ts`);
-    for (const f of files) {
-      assert.ok(!/explicar\.ts$|explicaciones\//.test(f), `${sport}: ${f} es texto y no debe abrir versiones`);
-      assert.ok(fs.existsSync(path.join(SRC, f)), `${sport}: ${f} existe (un fichero que falta cuenta como «(falta)» en la huella)`);
+    const dir = DIR_DEPORTE[sport];
+    assert.ok(files.includes(`${dir}/predict.ts`), `${sport}: predict.ts en la huella`);
+    const vistos = new Set<string>();
+    const cola = [`${dir}/predict.ts`, ...files];
+    while (cola.length) {
+      const f = cola.pop()!;
+      if (vistos.has(f)) continue;
+      vistos.add(f);
+      assert.ok(fs.existsSync(path.join(SRC_DIR, f)), `${sport}: ${f} existe (un fichero que falta cuenta como «(falta)» en la huella)`);
+      for (const d of importsDe(f)) cola.push(d.ruta);
+    }
+    const fuera = [...vistos].filter((f) => !files.includes(f) && !SIN_HUELLA.some(([re]) => re.test(f)));
+    assert.deepEqual(fuera, [], `${sport}: corre al predecir y no está en la huella`);
+    for (const f of files) assert.ok(!/explicar\.ts$|^explicaciones\//.test(f), `${sport}: ${f} es texto y no debe abrir versiones`);
+  }
+});
+
+test('predict.ts solo toma de explicar.ts el resumen: nada de lo que va fuera de él sale de un fichero sin huella', () => {
+  for (const dir of Object.values(DIR_DEPORTE)) {
+    assert.ok(fs.existsSync(path.join(SRC_DIR, dir, 'explicar.ts')), `${dir}: tiene su explicar.ts`);
+    for (const d of importsDe(`${dir}/predict.ts`).filter((x) => x.ruta.endsWith('/explicar.ts'))) {
+      const nombres = d.nombres.replace(/[{}]/g, '').split(',').map((x) => x.trim()).filter(Boolean);
+      for (const n of nombres) assert.match(n, /^(resumen\w+|buildSummary)$/, `${dir}/predict.ts toma «${n}» de explicar.ts`);
     }
   }
 });

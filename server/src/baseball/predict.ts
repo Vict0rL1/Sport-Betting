@@ -40,7 +40,7 @@ import {
 import { getHomePark, getParkFactor } from './parkFactors.ts';
 import { getLeagueRunsPerGame, PITCHER_CARRYOVER } from './ratings.ts';
 import type { BsbRecord, LeagueId } from './types.ts';
-import { describeStarter, resumenBeisbol } from './explicar.ts';
+import { resumenBeisbol } from './explicar.ts';
 import { exacto, explica, frases, int, motivos, sinTexto, txt, type Explicacion, type ExplicacionConTexto, type Resumen, EXPLICACIONES } from '../explicaciones/index.ts';
 
 /** El aviso de este deporte, del catálogo de explicaciones (la web lo escribe en su idioma con `aviso.baseball`). */
@@ -190,6 +190,15 @@ function humanGap(days: number): ExplicacionConTexto {
   const months = Math.round(days / 30);
   if (months < 24) return explica('tiempo.meses', { n: int(months) });
   return explica('tiempo.anios', { n: int(Math.round(days / 365)) });
+}
+
+function describeStarter(rating: number | null, starts: number): ExplicacionConTexto {
+  if (rating == null || starts === 0) return explica('beisbol.abridor.sinDatos');
+  const pctBetter = Math.round((1 - rating) * 100);
+  if (Math.abs(pctBetter) < 4) return explica('beisbol.abridor.media', { n: int(starts) });
+  return pctBetter > 0
+    ? explica('beisbol.abridor.mejor', { pct: int(pctBetter), n: int(starts) })
+    : explica('beisbol.abridor.peor', { pct: int(-pctBetter), n: int(starts) });
 }
 
 function buildStarter(league: LeagueId, id: string | null, weightApplied: number): BsbStarter {
@@ -477,6 +486,8 @@ export function buildBaseballPrediction(
     summary: resumenBeisbol({
       home,
       away,
+      detalleLocal: describeStarter(home.starter.rating, home.starter.starts),
+      detalleVisitante: describeStarter(away.starter.rating, away.starter.starts),
       close,
       outcome,
       outcomeProb,

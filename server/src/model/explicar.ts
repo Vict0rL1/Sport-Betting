@@ -7,11 +7,21 @@
 import { dec, exacto, explica, frases, int, porc, resumen, txt, type ExplicacionConTexto } from '../explicaciones/index.ts';
 import type { FormSignal } from './form.ts';
 import type { H2HSignal } from './h2h.ts';
-import { VALUE_THRESHOLD, type MarketComparison } from './market.ts';
+import type { MarketComparison, ValueVerdict } from './market.ts';
 import type { ScorelineDistribution } from './scoreline.ts';
 import type { Reliability } from './reliability.ts';
 import type { FitnessSignals, ServeStats, SurfaceRecord, TournamentHistory } from '../types.ts';
 import type { ConfidenceTier, EffectiveRating, MatchSummary } from './predict.ts';
+
+/**
+ * Qué dice el mercado del favorito, leído del veredicto de `compareToMarket` (el mismo que decide la
+ * ventaja): coincide, el modelo le da más (optimista) o menos (pesimista). Lo usan el tenis y el
+ * baloncesto.
+ */
+export function sentidoMercado(verdict: ValueVerdict, favEsP1: boolean): 'coincide' | 'optimista' | 'pesimista' {
+  if (verdict === 'agree' || verdict === 'no_market') return 'coincide';
+  return (verdict === 'value_p1') === favEsP1 ? 'optimista' : 'pesimista';
+}
 
 /**
  * Write the "what's most likely to happen" summary in plain Spanish. Everything
@@ -184,12 +194,13 @@ export function buildSummary(args: {
   // --- Market agreement ---
   if (market.market) {
     const marketFav = favIsP1 ? market.market.implied1 : market.market.implied2;
-    const modelFav = Math.max(prob1, 1 - prob1);
-    const gapPp = (modelFav - marketFav) * 100; // percentage points
     const pMercado = porc(marketFav);
-    if (Math.abs(gapPp) < VALUE_THRESHOLD * 100) {
+    // Del veredicto y no de otra resta: justo en el umbral, la resta en puntos y el veredicto podían
+    // decir cosas distintas (revisión de quant-reviewer de la propuesta 4).
+    const sentido = sentidoMercado(market.verdict, favIsP1);
+    if (sentido === 'coincide') {
       bullets.push(explica('tenis.mercado.coincide', { pMercado, fav: txt(fav) }));
-    } else if (gapPp > 0) {
+    } else if (sentido === 'optimista') {
       bullets.push(explica('tenis.mercado.optimista', { fav: txt(fav), pModelo: favProb, pMercado }));
     } else {
       bullets.push(explica('tenis.mercado.pesimista', { fav: txt(fav), pMercado, pModelo: favProb, dog: txt(dog) }));

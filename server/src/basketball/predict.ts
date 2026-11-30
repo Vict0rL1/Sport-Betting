@@ -28,6 +28,7 @@ import {
   marginBands,
   overProbability,
   restAdjustment,
+  LONG_LAYOFF_DAYS,
   TOTAL_SIGMA,
   type MarginBand,
 } from './elo.ts';
@@ -53,7 +54,7 @@ import {
 } from './repo.ts';
 import { daysBetween } from './ratings.ts';
 import type { LeagueId, TeamRecord } from './types.ts';
-import { humanGap, resumenBaloncesto } from './explicar.ts';
+import { resumenBaloncesto } from './explicar.ts';
 import { dec, explica, frases, int, motivos, sinTexto, txt, type Explicacion, type ExplicacionConTexto, type Resumen, EXPLICACIONES } from '../explicaciones/index.ts';
 
 /** El aviso de este deporte, del catálogo de explicaciones (la web lo escribe en su idioma con `aviso.basketball`). */
@@ -208,6 +209,26 @@ function confidenceTier(prob: number): ConfidenceTier {
 }
 
 /** A gap in the largest unit that reads naturally ("~4 años", not "1489 días"). */
+function humanGap(days: number): ExplicacionConTexto {
+  if (days < 60) return explica('tiempo.dias', { n: int(days) });
+  const months = Math.round(days / 30);
+  if (months < 24) return explica('tiempo.meses', { n: int(months) });
+  return explica('tiempo.anios', { n: int(Math.round(days / 365)) });
+}
+
+function describeRest(side: TeamSide): ExplicacionConTexto | null {
+  if (side.daysRest == null) return null;
+  if (side.backToBack) return explica('baloncesto.descanso.b2b', { equipo: txt(side.name) });
+  if (side.daysRest === 1) return null; // the normal case; not worth a bullet
+  // Past a week the gap is no longer "rest" but a layoff of unknown cause — most
+  // often that the results simply end there. Saying "llega con 4064 días de
+  // descanso" would be technically true and completely misleading.
+  if (side.daysRest >= LONG_LAYOFF_DAYS) {
+    return explica('baloncesto.descanso.parado', { equipo: txt(side.name), tiempo: frases([humanGap(side.daysRest)], 'coma') });
+  }
+  return explica('baloncesto.descanso.dias', { equipo: txt(side.name), n: int(side.daysRest) });
+}
+
 function sigmaFor(games: number, monthsStale: number): number {
   const sample = ELO_SIGMA_C / Math.sqrt(games + 1);
   const stale = Math.min(monthsStale * STALE_SIGMA_PER_MONTH, STALE_SIGMA_CAP);
@@ -529,6 +550,7 @@ export function buildGamePrediction(
       projHome,
       projAway,
       spread,
+      descansos: [describeRest(home), describeRest(away)].filter((x): x is ExplicacionConTexto => x != null),
       h2h,
       marketComparison,
       reliability,

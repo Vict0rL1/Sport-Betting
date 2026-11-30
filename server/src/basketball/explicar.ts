@@ -5,30 +5,10 @@
 // ya está calculado en predict.ts; este fichero no decide nada.
 
 import { dec, exactoSigno, explica, frases, int, porc, resumen, txt, type ExplicacionConTexto, type ParamExp, type Resumen } from '../explicaciones/index.ts';
-import { LONG_LAYOFF_DAYS, SEASON_CARRYOVER } from './elo.ts';
-import { VALUE_THRESHOLD, type MarketComparison } from '../model/market.ts';
+import { SEASON_CARRYOVER } from './elo.ts';
+import type { MarketComparison } from '../model/market.ts';
+import { sentidoMercado } from '../model/explicar.ts';
 import type { ConfidenceTier, HeadToHead, Reliability, TeamSide } from './predict.ts';
-
-/** Un hueco de días dicho en días, meses o años. */
-export function humanGap(days: number): ExplicacionConTexto {
-  if (days < 60) return explica('tiempo.dias', { n: int(days) });
-  const months = Math.round(days / 30);
-  if (months < 24) return explica('tiempo.meses', { n: int(months) });
-  return explica('tiempo.anios', { n: int(Math.round(days / 365)) });
-}
-
-function describeRest(side: TeamSide): ExplicacionConTexto | null {
-  if (side.daysRest == null) return null;
-  if (side.backToBack) return explica('baloncesto.descanso.b2b', { equipo: txt(side.name) });
-  if (side.daysRest === 1) return null; // the normal case; not worth a bullet
-  // Past a week the gap is no longer "rest" but a layoff of unknown cause — most
-  // often that the results simply end there. Saying "llega con 4064 días de
-  // descanso" would be technically true and completely misleading.
-  if (side.daysRest >= LONG_LAYOFF_DAYS) {
-    return explica('baloncesto.descanso.parado', { equipo: txt(side.name), tiempo: frases([humanGap(side.daysRest)], 'coma') });
-  }
-  return explica('baloncesto.descanso.dias', { equipo: txt(side.name), n: int(side.daysRest) });
-}
 
 export interface DatosResumenBaloncesto {
   home: TeamSide;
@@ -45,6 +25,8 @@ export interface DatosResumenBaloncesto {
   projAway: number | null;
   /** La diferencia esperada ya escrita (también va en `projection`). */
   spread: ExplicacionConTexto;
+  /** El descanso de cada equipo cuando merece frase (predict.ts: usa el mismo `humanGap` que la fiabilidad). */
+  descansos: ExplicacionConTexto[];
   h2h: HeadToHead;
   marketComparison: MarketComparison;
   reliability: Pick<Reliability, 'level' | 'marginPp' | 'explicaciones'>;
@@ -116,8 +98,7 @@ export function resumenBaloncesto(d: DatosResumenBaloncesto): Resumen {
   const f2 = formOf(away);
   if (f1 && f2) bullets.push(explica('baloncesto.forma', { partes: frases([f1, f2], 'pyc') }));
 
-  const restNotes = [describeRest(home), describeRest(away)].filter((x): x is ExplicacionConTexto => x != null);
-  if (restNotes.length) bullets.push(explica('baloncesto.descanso', { partes: frases(restNotes, 'pyc') }));
+  if (d.descansos.length) bullets.push(explica('baloncesto.descanso', { partes: frases(d.descansos, 'pyc') }));
 
   if (h2h.total > 0) {
     const rs = h2h.recentSeasons;
@@ -137,11 +118,11 @@ export function resumenBaloncesto(d: DatosResumenBaloncesto): Resumen {
     const mFav = favoredIsHome
       ? marketComparison.market.implied1
       : marketComparison.market.implied2;
-    const gapPp = (Math.max(probHome, probAway) - mFav) * 100;
     const pMercado = porc(mFav);
-    if (Math.abs(gapPp) < VALUE_THRESHOLD * 100) {
+    const sentido = sentidoMercado(marketComparison.verdict, favoredIsHome);
+    if (sentido === 'coincide') {
       bullets.push(explica('baloncesto.mercado.coincide', { pMercado, fav: txt(favName) }));
-    } else if (gapPp > 0) {
+    } else if (sentido === 'optimista') {
       bullets.push(explica('baloncesto.mercado.optimista', { fav: txt(favName), pModelo: favProb, pMercado }));
     } else {
       bullets.push(explica('baloncesto.mercado.pesimista', { fav: txt(favName), pMercado, pModelo: favProb, dog: txt(dogName) }));
