@@ -49,6 +49,7 @@ import { emitirAlerta } from '../alerts/engine.ts';
 import { roiDe } from '../evaluation/roi.ts';
 import { conSigno, num, pct as pctEs } from '../numeros.ts';
 import { empezado } from '../prematch/tiempo.ts';
+import { explica, int, txt, type ExplicacionConTexto } from '../explicaciones/index.ts';
 
 /** El banco inicial del experimento. Se guarda para que cambiarlo sea deliberado. */
 export const BANCO_INICIAL = 1000;
@@ -174,6 +175,8 @@ export interface Resumen {
   apuestas: ApuestaPapel[];
   /** Por qué no hay apuestas, cuando no hay. */
   motivo: string | null;
+  /** El mismo motivo como código, para escribirlo en el idioma de la pantalla (ui-tester, 1-dic). */
+  motivoExplicacion: ExplicacionConTexto | null;
   /**
    * CLV medio: cuánto mejor (o peor) que el cierre se apostó. Es la medida de habilidad
    * que no depende de la suerte del resultado; null hasta que haya apuestas con cierre.
@@ -224,7 +227,7 @@ function expuesto(): number {
   return r?.s ?? 0;
 }
 
-export function resumen(motivo: string | null = null): Resumen {
+export function resumen(motivo: string | null = null, motivoExplicacion: ExplicacionConTexto | null = null): Resumen {
   const todas = filas();
   const liq = todas.filter((a) => a.status !== 'pending');
   const arriesgado = liq.reduce((s, a) => s + a.stake, 0);
@@ -246,6 +249,7 @@ export function resumen(motivo: string | null = null): Resumen {
     ultima: ultimaPasada(),
     apuestas: todas.slice(0, 50),
     motivo,
+    motivoExplicacion,
     clvMedio: (() => {
       const c = todas.filter((a) => a.clv != null);
       return c.length ? c.reduce((x, a) => x + (a.clv as number), 0) / c.length : null;
@@ -558,7 +562,7 @@ export function providerId(eventId: string): string {
   return eventId.replace(/^odds-/, '');
 }
 
-export function place(): { colocadas: number; motivo: string | null; detalle: string[] } {
+export function place(): { colocadas: number; motivo: string | null; motivoExplicacion: ExplicacionConTexto | null; detalle: string[] } {
   const db = getDb();
   if (!getMeta(KEY_INICIO)) setMeta(KEY_INICIO, AHORA());
 
@@ -566,20 +570,15 @@ export function place(): { colocadas: number; motivo: string | null; detalle: st
   try {
     candidatas = candidatasPapel(true);
   } catch (e) {
-    return { colocadas: 0, motivo: `no pude leer las candidatas: ${(e as Error).message}`, detalle: [] };
+    const m = explica('papel.motivo.errorCandidatas', { error: txt((e as Error).message) });
+    return { colocadas: 0, motivo: m.texto, motivoExplicacion: m, detalle: [] };
   }
   if (candidatas.length === 0) {
     guardarPasada({ cuando: AHORA(), candidatas: 0, colocadas: 0, rechazos: {} });
-    return {
-      colocadas: 0,
-      // Sin cuotas reales el experimento no puede empezar; con ellas y sin ventaja, ha
-      // corrido y ha decidido no apostar, que es un resultado. Piden cosas distintas.
-      motivo:
-        'no hay ningún partido con CUOTAS REALES por delante. Con cuotas de demostración ' +
-        'este banco no apuesta: el modelo encontraría valor en su propio precio y el ' +
-        'resultado no diría nada.',
-      detalle: [],
-    };
+    // Sin cuotas reales el experimento no puede empezar; con ellas y sin ventaja, ha
+    // corrido y ha decidido no apostar, que es un resultado. Piden cosas distintas.
+    const m = explica('papel.motivo.sinCuotasReales');
+    return { colocadas: 0, motivo: m.texto, motivoExplicacion: m, detalle: [] };
   }
 
   // El mercado del MISMO momento que la cuota. El registro guarda el mercado de cuando el
@@ -718,15 +717,8 @@ export function place(): { colocadas: number; motivo: string | null; detalle: st
     detalle.push(`${c.label}: ${e.label} a ${num(e.odds, 2)} · ${num(stake, 2)} (${num(d.edge * 100, 1)} pp de ventaja)`);
   }
   guardarPasada({ cuando: AHORA(), candidatas: candidatas.length, colocadas, rechazos });
-  return {
-    colocadas,
-    motivo:
-      colocadas === 0
-        ? `se evaluaron ${candidatas.length} partido(s) con cuotas reales y ninguno pasó la ` +
-          'política de riesgo. No es una avería: es el modelo decidiendo no apostar.'
-        : null,
-    detalle,
-  };
+  const m = colocadas === 0 ? explica('papel.motivo.ningunoPaso', { n: int(candidatas.length) }) : null;
+  return { colocadas, motivo: m?.texto ?? null, motivoExplicacion: m, detalle };
 }
 
 // ---------------------------------------------------------------------------

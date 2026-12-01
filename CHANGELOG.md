@@ -4,6 +4,24 @@ Por fases de la hoja de ruta (ver `docs/plans/`). Cada fase termina con doctor, 
 `verify:data`, typecheck, lint y build en verde; las cifras de antes y después van aquí cuando
 cambian.
 
+## Lo que encontró ui-tester en las propuestas del 30-nov (2026-12-01)
+
+- **Mis apuestas: el botón ya no se queda en «Guardando…».** Con una hora del partido que no existe en tu
+  zona (el salto de primavera), el aviso salía pero el botón seguía desactivado, también después de
+  corregir la hora. La salida temprana de `BetForm.tsx` no devolvía el estado. Test en
+  `revision-pr17.spec.ts`.
+- **El banco de papel dice en inglés por qué no apuesta.** El motivo era una frase del servidor en español
+  (`paper/bankroll.ts`). Viaja ahora también con código: `papel.motivo.sinCuotasReales`, `ningunoPaso`
+  (con su plural: «Se evaluó 1 partido…», ya no «partido(s)») y `errorCandidatas`. El motivo no se guarda
+  en ninguna parte. Los rechazos de la última pasada, que sí se guardan, siguen en español: son la
+  tercera parte de la propuesta 3. Tests en `paper/motivo.test.ts` y `revision-pr17.spec.ts`.
+  - Revisado por quant-reviewer: sin defectos. Con los mismos datos, el árbol de antes y el de ahora
+    apuestan lo mismo y guardan las mismas señales, alertas y última pasada.
+  - `paper/bankroll.ts` está en la huella de la estrategia, así que cambia `strategy_version`. Este PR ya
+    lo cambiaba (fase B), y se despliega todo junto: no añade una frontera nueva.
+- **Sin tocar:** tres tablas de 22rem son más anchas que la pantalla a 320 px. Se desplazan dentro de su
+  contenedor, con su indicación, y la página no se desborda.
+
 ## Propuesta 3: lo que encontró quant-reviewer (2026-11-30)
 
 - **Sin bloqueantes, y nada cambia una decisión.** En 80.000 casos al azar (con la política de siempre y

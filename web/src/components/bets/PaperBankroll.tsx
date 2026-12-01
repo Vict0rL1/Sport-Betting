@@ -11,6 +11,7 @@ import { StatusMark } from '../icons';
 import { conNodos, useI18n, type Clave } from '../../i18n';
 import { pct as pctF, num as numF, dinero as dineroF } from '../../lib/formato';
 import { formatearInstante } from '../../lib/zona';
+import { escribir, type Explicacion } from '../../lib/explicacion';
 
 interface Apuesta {
   /** Grupos de correlación (server/src/staking/risk.ts), en JSON: el primero es el evento. */
@@ -53,6 +54,8 @@ interface Resumen {
   ultima: { cuando: string; candidatas: number; colocadas: number; rechazos: Record<string, number> } | null;
   apuestas: Apuesta[];
   motivo: string | null;
+  /** El mismo motivo como código (ui-tester, 1-dic); ausente en servidores de antes. */
+  motivoExplicacion?: Explicacion | null;
   clvMedio?: number | null;
   conCierre?: number;
 }
@@ -174,7 +177,7 @@ export default function PaperBankroll({ onListo }: { onListo?: () => void } = {}
           vacía, sin explicación, se lee como que el experimento no funciona. */}
       {r.apuestas.length === 0 && r.motivo && (
         <div className="border-t border-(--line) px-4 py-3 text-[14px] leading-relaxed text-(--ink-soft)">
-          <strong className="text-(--ink-body)">{t('papel.nadaTodavia')}</strong> {r.motivo}
+          <strong className="text-(--ink-body)">{t('papel.nadaTodavia')}</strong> {escribir(t, idioma, r.motivoExplicacion, r.motivo)}
         </div>
       )}
 

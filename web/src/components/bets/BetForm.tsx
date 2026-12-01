@@ -151,6 +151,8 @@ export default function BetForm({
     };
     if (form.commence_time && !input.commence_time) {
       setErrors([{ field: 'commence_time', message: t('form.horaPartidoInvalida') }]);
+      // Sin esto el botón se quedaba en «Guardando…» y no se podía reenviar (ui-tester, 1-dic).
+      setBusy(false);
       return;
     }
     // Al editar, la hora solo viaja si se cambió: rehecha desde el minuto local perdería los segundos y,

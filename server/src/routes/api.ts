@@ -650,7 +650,7 @@ export async function registerRoutes(app: FastifyInstance): Promise<void> {
     const r = place();
     liquidarEstrategias();
     colocarEstrategias();
-    return resumen(r.motivo);
+    return resumen(r.motivo, r.motivoExplicacion);
   });
 
   // --- el asistente: pregunta en texto, respuesta desde la base ---

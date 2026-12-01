@@ -3008,5 +3008,8 @@ export const en: Partial<Record<Clave, string>> = {
   "explica.confianza.nota": "There is no single “Trust Score” on purpose: adding up data quality, stability, calibration and market would need weights that have not been measured. Each component is shown separately, with its criterion.",
   "explica.confianza.incertidumbre.significado": "±1σ of the estimated rating noise (propagated to first order through the model curve) combined with the historical calibration error of this probability band. It is not a 95% confidence interval: under normal assumptions it would cover roughly 68%.",
   "explica.confianza.regimen.sinTemporadas": "no seasons (the UFC fights all year round)",
+  "explica.papel.motivo.sinCuotasReales": "There is no match with REAL ODDS ahead. With demo odds this bank does not bet: the model would find value in its own price and the result would say nothing.",
+  "explica.papel.motivo.ningunoPaso": "{n} {n|match with real odds was|matches with real odds were} assessed and {n|it did not pass|none passed} the risk policy. This is not a fault: it is the model deciding not to bet.",
+  "explica.papel.motivo.errorCandidatas": "Could not read the candidates: {error}",
   // --- fin de las explicaciones ---
 };

@@ -3008,6 +3008,9 @@ export const es = {
   "explica.confianza.nota": "No hay un «Trust Score» único a propósito: sumar calidad de datos, estabilidad, calibración y mercado exigiría pesos que no se han medido. Cada componente se enseña por separado, con su criterio.",
   "explica.confianza.incertidumbre.significado": "±1σ del ruido estimado de los ratings (propagado en primer orden por la curva del modelo) combinado con el error histórico de calibración de este tramo de probabilidad. No es un intervalo de confianza del 95 %: con supuestos normales cubriría aproximadamente el 68 %.",
   "explica.confianza.regimen.sinTemporadas": "sin temporadas (la UFC pelea todo el año)",
+  "explica.papel.motivo.sinCuotasReales": "No hay ningún partido con CUOTAS REALES por delante. Con cuotas de demostración este banco no apuesta: el modelo encontraría valor en su propio precio y el resultado no diría nada.",
+  "explica.papel.motivo.ningunoPaso": "{n|Se evaluó|Se evaluaron} {n} {n|partido|partidos} con cuotas reales y {n|no pasó|ninguno pasó} la política de riesgo. No es una avería: es el modelo decidiendo no apostar.",
+  "explica.papel.motivo.errorCandidatas": "No pude leer las candidatas: {error}",
   // --- fin de las explicaciones ---
 } as const;
 

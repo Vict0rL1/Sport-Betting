@@ -487,6 +487,14 @@ El propietario aprobó empujar la tanda de diferidos y seguir con las propuestas
   - **Segunda (hecha):** fuera de distribución, componentes, calidad de datos y del mercado, régimen,
     deriva, escenarios, supuestos (con el arreglo de los decimales) y criterios. El test de las fichas ya
     no excluye el panel.
+  - Revisión de quant-reviewer de las dos partes: sin bloqueantes, y en 80.000 casos al azar ninguna
+    decisión, importe, razón ni familia cambia. Arreglado con su test:
+    - la columna `ood` guardada vuelve a ser grave y texto;
+    - un factor diminuto conserva sus cifras;
+    - un nivel fuera del catálogo no deja el partido sin evaluación.
+  - Encontrado por ui-tester (1-dic): el motivo del banco de papel sin apuestas llegaba en español a la
+    web en inglés. Viaja ahora con código (`papel.motivo.*`); no se guarda en ninguna parte, y los
+    rechazos de la última pasada (que sí se guardan, en español) quedan para la tercera parte.
   - **Tercera:** guardar los códigos con cada evaluación nueva (migración y data-guardian) y reconocer
     las familias por código, con el texto para las filas de antes. Revisión de quant-reviewer: es el
     camino que decide si se apuesta.
@@ -504,8 +512,7 @@ El propietario aprobó empujar la tanda de diferidos y seguir con las propuestas
     - un comentario equivocado.
 - **7. El panel del favorito y las tres decisiones de las tarjetas.**
   - Panel del favorito: un partido por observación (la probabilidad más alta y si ganó), los empates
-    en lo más alto fuera y contados, su propia familia de dos pruebas. Pendiente de la revisión de
-    quant-reviewer.
+    en lo más alto fuera y contados. Revisado por quant-reviewer (abajo).
   - Destacados: la insignia «Sin mercado» no se repite junto a «sin cuota real · justa …» (su nota pasa
     a esa línea); con cuota real y sin mercado, se queda.
   - NHL: la frase del método, corta en la tarjeta y entera al pasar por encima.
@@ -517,6 +524,8 @@ El propietario aprobó empujar la tanda de diferidos y seguir con las propuestas
     instantánea; sin hora ni enlace, «día desconocido» como antes. Revisada por data-guardian; arreglado
     lo que encontró (fechas imposibles, también en el `settled_at` del CSV; el reenvío al editar; el test
     de la migración; quién manda).
+  - ui-tester (1-dic) encontró que, con una hora que no existe (el salto de primavera), el error salía pero
+    el botón se quedaba en «Guardando…» y no se podía reenviar. Arreglado, con su test.
 - **5. Sin escrituras al leer «¿Acertó?» y «Hoy».**
   - El relleno de `shown_*` de las filas antiguas pasa al arranque (antes de escuchar, con su registro)
     y al ciclo de resultados.
@@ -533,7 +542,7 @@ El propietario aprobó empujar la tanda de diferidos y seguir con las propuestas
     post-proceso, el aviso de calendario, los mercados poco líquidos y el «empate» de la NFL) y un
     desborde en inglés a 320 px. Todo arreglado. Las dos frases del servidor llevan ahora código; la
     nota medida del post-proceso pierde sus cifras en la ficha, y la API las conserva en `note`.
-  - El panel «¿Me puedo fiar?» sigue en español: es la propuesta 3.
+  - El panel de confianza («Solidez de la estimación») ya sale en inglés: es la propuesta 3, partes 1 y 2.
 
 ## Revisiones y su destino
 
@@ -735,6 +744,23 @@ errores de consola ni peticiones fallidas.
 | 3 | Bajo | En inglés, el historial de estimaciones de la ficha dice «60.71 %» con espacio, junto a «60.7%» | Anterior a este trabajo. Diferido |
 | 4 | Info | Sin moneda y con el peor caso por debajo del límite, la cartera no enseña las incidencias | Es el contrato: si contando todo lo desconocido como pérdida no se llega al límite, el veredicto es «por debajo» con certeza. El selector enseña «— moneda —». No se cambia |
 | — | — | La UFC no tiene combates próximos en los datos: sus tarjetas no se pudieron ver | Cubierta por los tests de servidor y de catálogo |
+
+### Pasada de ui-tester sobre las propuestas del 30-nov (1-dic, sobre `efb362c`)
+
+A 1280, 390 y 320 px, claro y oscuro, en español y en inglés, con el servidor de los e2e (DATA_DIR
+temporal, sin red).
+
+- **Alto, arreglado con su test:** con una hora del partido que no existe, el botón de la apuesta se quedaba
+  en «Guardando…» (`BetForm.tsx`: la salida temprana no devolvía el estado).
+- **Medio, arreglado con su test:** el motivo del banco de papel salía en español en inglés (de antes de
+  hoy, de `0607db5`). Ahora va con código.
+- **Bajo, sin tocar:** tres tablas tienen 22rem de ancho mínimo y a 320 px son más anchas que la pantalla.
+  Están dentro de su contenedor con desplazamiento y su indicación (`desliza-x`), como se diseñó, y la
+  página no se desborda.
+- **Info:** no encontró el título «¿Me puedo fiar?», pero el panel se llama «Solidez de la estimación».
+  Sin texto en español en las fichas en inglés.
+- Sin desbordes de página, y sin errores en la consola salvo los 404 que dan a propósito los datos de
+  prueba.
 
 ### Pasada final de ui-tester sobre la segunda tanda (25-nov, sobre `4f99d71`)
 

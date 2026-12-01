@@ -511,3 +511,49 @@ test('Mis apuestas: la hora del partido se escribe en tu zona y la lista la ense
   await expect.poll(() => enviada?.commence_time).toBe('2026-12-06T20:00:00.000Z');
   await expect(page.getByText(/^Partido: .*6.*dic.*21:00/)).toBeVisible();
 });
+
+// ui-tester (1-dic): con una hora que no existe (el salto de primavera) salía el error, pero el botón se
+// quedaba en «Guardando…» y desactivado, también después de corregir la hora. Tiene que poder reenviarse.
+test('Mis apuestas: tras una hora que no existe, el botón vuelve y la apuesta se puede enviar', async ({ page }) => {
+  let enviada: Record<string, unknown> | null = null;
+  await page.addInitScript(() => {
+    localStorage.setItem('predictor.recorrido', '1');
+    localStorage.setItem('predictor.zona', 'Europe/Madrid');
+  });
+  await page.route((u) => u.pathname === '/api/bets', async (r) => {
+    if (r.request().method() === 'POST') {
+      enviada = r.request().postDataJSON();
+      return r.fulfill({ status: 201, json: { id: 1 } });
+    }
+    return r.fulfill({ json: { bets: [] } });
+  });
+  await page.goto('/apuestas');
+  await page.getByRole('button', { name: '+ Registrar apuesta' }).click();
+  await page.getByRole('button', { name: 'A mano' }).click();
+  await page.getByLabel('Partido o evento').fill('Local Sintético vs Visitante Sintético');
+  await page.getByLabel('Selección').fill('Local Sintético');
+  await page.getByLabel('Cuota (decimal)').fill('2');
+  await page.getByLabel('Cantidad').fill('10');
+  // El 28 de marzo de 2027 en Madrid se pasa de las 02:00 a las 03:00: las 02:30 no existen.
+  await page.getByLabel('Hora del partido (opcional)').fill('2027-03-28T02:30');
+  const enviar = page.getByRole('button', { name: 'Registrar apuesta', exact: true });
+  await enviar.click();
+  await expect(page.getByText('Esa hora no existe en tu zona', { exact: false })).toBeVisible();
+  expect(enviada, 'no se envía nada').toBeNull();
+  await expect(enviar).toBeEnabled();
+  await page.getByLabel('Hora del partido (opcional)').fill('2027-03-28T04:30');
+  await enviar.click();
+  await expect.poll(() => enviada?.commence_time).toBe('2027-03-28T02:30:00.000Z');
+});
+
+// ui-tester (1-dic): en inglés, el banco de papel sin apuestas decía su motivo en español. El motivo viaja
+// ahora como código; con el servidor de los e2e (sin cuotas reales) es el de «sin cuotas reales».
+test('Mis apuestas en inglés: el motivo del banco de papel sale en inglés', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('predictor.recorrido', '1');
+    localStorage.setItem('predictor.idioma', 'en');
+  });
+  await page.goto('/apuestas');
+  await expect(page.getByText('There is no match with REAL ODDS ahead.', { exact: false })).toBeVisible();
+  await expect(page.getByText('CUOTAS REALES', { exact: false })).toHaveCount(0);
+});

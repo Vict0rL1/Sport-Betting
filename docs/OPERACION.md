@@ -118,8 +118,8 @@ en los tres casos que las producen, y cada uno pide algo distinto:
 
 | Lo que pasa | Lo que dice | Qué hacer |
 | --- | --- | --- |
-| No hay partidos con cuotas reales | «no hay ningún partido con cuotas reales por delante» | arreglar las cuotas |
-| Los hay y se descartan todos | «se evaluaron N partidos y ninguno pasó la política de riesgo» | **nada: es el modelo decidiendo no apostar** |
+| No hay partidos con cuotas reales | «No hay ningún partido con CUOTAS REALES por delante» | arreglar las cuotas |
+| Los hay y se descartan todos | «Se evaluaron N partidos con cuotas reales y ninguno pasó la política de riesgo» | **nada: es el modelo decidiendo no apostar** |
 | Los hay y apuesta | la tabla de apuestas | seguirlo |
 
 El tercer caso —el que más despista— es el experimento funcionando perfectamente. Sin
