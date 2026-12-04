@@ -18,6 +18,9 @@ const lib = (await import(path.join(ROOT, 'scripts', 'servicio-lib.mjs'))) as {
   guionServicio: (o: { root: string; nodo: string; puerto: number; log: string }) => string;
   necesitaConstruir: (o: { estado: { commit?: string } | null; head: string | null; hayDist: boolean }) => boolean;
   queHacer: (o: { necesitaConstruir: boolean; responde: boolean }) => 'construir' | 'arrancar' | 'abrir';
+  motivoParaNoInstalar: (o: { plataforma: string; uid: number | undefined }) => string | null;
+  ultimasLineas: (fichero: string, n: number, maxBytes?: number) => string[];
+  copiaEnVentana: (opts?: { fetch?: typeof fetch }) => Promise<boolean>;
 };
 
 test('el plist: arranca al iniciar sesión, se relanza si cae y escribe en su log', () => {
@@ -91,4 +94,39 @@ test('fuera de un Mac no instala nada y lo dice', { skip: process.platform === '
   assert.match(r.stdout, /macOS/);
   assert.equal(fs.existsSync(path.join(home, 'Library')), false);
   assert.equal(fs.existsSync(path.join(ROOT, 'data', 'servicio.sh')), false);
+});
+
+// security-reviewer (4-dic): con DEV_LAN=on en el .env (lo que .env.example propone para el móvil), el servicio
+// escuchaba en toda la red sin contraseña, siempre y sin ventana. El guion fija 127.0.0.1: manda sobre el .env.
+test('el guion fija 127.0.0.1 aunque el .env diga DEV_LAN=on, y registra solo avisos y errores', () => {
+  const sh = lib.guionServicio({ root: '/r', nodo: '/n/node', puerto: 7373, log: '/r/data/servicio.log' });
+  assert.match(sh, /export HOST="127\.0\.0\.1"/);
+  assert.match(sh, /export LOG_LEVEL="warn"/, 'cada petición en info llenaba el log entre reinicios');
+});
+
+test('no se instala como root ni fuera de un Mac', () => {
+  assert.match(lib.motivoParaNoInstalar({ plataforma: 'darwin', uid: 0 })!, /sudo/);
+  assert.match(lib.motivoParaNoInstalar({ plataforma: 'linux', uid: 501 })!, /macOS/);
+  assert.equal(lib.motivoParaNoInstalar({ plataforma: 'darwin', uid: 501 }), null);
+});
+
+test('las últimas líneas del log se leen del final, sin cargar el fichero entero', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'log-'));
+  const f = path.join(dir, 'servicio.log');
+  fs.writeFileSync(f, 'x'.repeat(5_000_000) + '\nuna\ndos\ntres\n');
+  assert.deepEqual(lib.ultimasLineas(f, 2, 64 * 1024), ['dos', 'tres']);
+  assert.deepEqual(lib.ultimasLineas(path.join(dir, 'no-existe.log'), 3), []);
+});
+
+// security-reviewer (4-dic): el servicio nunca usa el 7374; si ahí contesta esta app, es `npm run dev` en una
+// ventana, y reiniciar el servicio pondría a launchd a relanzarlo cada 30 s contra la misma base.
+test('una copia en una ventana se reconoce por el puerto de la API, que el servicio no usa', async () => {
+  const falso = (respondeEn: number | null) => (async (url: string) => {
+    const u = new URL(url);
+    if (Number(u.port) !== respondeEn) throw new Error('nadie');
+    return { status: 200, text: async () => (u.pathname === '/ready' ? JSON.stringify({ migraciones: 'ok', trabajos: 'ok' }) : '') };
+  }) as unknown as typeof fetch;
+  assert.equal(await lib.copiaEnVentana({ fetch: falso(7374) }), true);
+  assert.equal(await lib.copiaEnVentana({ fetch: falso(7373) }), false);
+  assert.equal(await lib.copiaEnVentana({ fetch: falso(null) }), false);
 });

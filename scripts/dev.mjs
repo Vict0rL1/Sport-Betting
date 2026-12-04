@@ -142,7 +142,10 @@ const webPinned = !!process.env.WEB_PORT?.trim();
 // Before walking to another port: is the busy one held by another copy of THIS app?
 // Then moving would hide the new copy behind the old one's address (see the header).
 if (!process.argv.includes('--junto')) {
-  const ocupadoPorEstaApp = async (port) => !(await free(port)) && (await pareceEstaApp(port));
+  // Se pregunta a la app aunque el puerto parezca libre: en un Mac, 127.0.0.1:7373 se puede ocupar
+  // aunque otra copia escuche en 0.0.0.0:7373, y saldrían dos servidores sobre la misma base
+  // (security-reviewer, 4-dic).
+  const ocupadoPorEstaApp = (port) => pareceEstaApp(port);
   const webDeseado = Number(process.env.WEB_PORT) || DEFAULT_WEB;
   const apiDeseado = Number(process.env.PORT) || DEFAULT_API;
   const [webNuestro, apiNuestro] = await Promise.all([ocupadoPorEstaApp(webDeseado), ocupadoPorEstaApp(apiDeseado)]);

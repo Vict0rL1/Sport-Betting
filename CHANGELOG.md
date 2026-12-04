@@ -28,6 +28,22 @@ cambian.
   - el plist, que se lee bien.
 
   launchd en sí queda para el Mac del propietario. Tests en `scripts/servicio.test.ts`.
+- **Revisión de security-reviewer:** sin inyección por rutas en el plist ni en el guion (probado con
+  nueve rutas hostiles) y sin secretos en lo que se escribe. Arreglado lo que encontró:
+  - **Medio:** con `DEV_LAN=on` en el `.env`, el servicio escuchaba en toda la red sin contraseña. El
+    guion fija `HOST=127.0.0.1`.
+  - **Medio:** el log solo se recortaba al arrancar, y cada petición se apuntaba. Ahora el servicio
+    registra solo avisos y errores (`LOG_LEVEL=warn`), y `--estado` lee solo el final del log.
+  - **Medio, solo en un Mac:** se miraba si el puerto estaba libre antes de preguntar a la app. En un
+    Mac, 127.0.0.1:7373 se puede ocupar aunque otra copia escuche en 0.0.0.0:7373, y salían dos
+    servidores sobre la misma base. `npm run dev` y `npm run servicio` preguntan ahora siempre a la app.
+  - **Bajo:** con la app abierta en una ventana, reiniciar el servicio lo dejaba relanzándose cada 30 s.
+    `npm run go` y `npm run servicio` lo reconocen por el puerto de la API, que el servicio no usa, y
+    se niegan.
+  - **Bajo:** no se instala con `sudo`, y el guion queda solo para ti (0700).
+  - **Sin arreglar:** el servidor escribe en la base antes de escuchar, así que, si launchd lo relanza
+    con el puerto ocupado, escribe en cada intento. Con lo anterior ya no debería pasar; cambiar el
+    orden de arranque es del servidor, con data-guardian.
 
 ## Destacados: cada deporte que no sale dice por qué (2026-12-04)
 

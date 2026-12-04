@@ -13,8 +13,11 @@
 //   · Un solo proceso: el servidor sirve la API y la web construida (web/dist) en el 7373,
 //     la dirección de siempre. Mismo origen, así que el navegador conserva lo guardado
 //     (idioma, selección, seguidos).
-//   · Solo en este ordenador (127.0.0.1), como `npm run dev`: lo decide el servidor con
-//     tu .env (DEV_LAN, APP_AUTH), no esto.
+//   · Solo en este ordenador (127.0.0.1), SIEMPRE: el guion fija HOST y manda sobre el .env.
+//     Con DEV_LAN=on (lo que .env.example propone para el móvil) el servicio escuchaba en toda
+//     la red sin contraseña, a cada inicio de sesión y sin ventana (security-reviewer, 4-dic).
+//   · Solo avisos y errores en el log (LOG_LEVEL=warn): en info, cada petición se apunta, y el
+//     log solo se recorta al arrancar.
 //   · Ningún secreto en el plist ni en el guion: el servidor lee el .env él mismo.
 //   · Las cuotas se refrescan solas al ritmo del plan, como con la app abierta.
 //   · Actualizar sigue siendo `npm run go`: trae los cambios y, con el servicio puesto,
@@ -25,7 +28,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { DEFAULT_WEB } from './ports.mjs';
+import { DEFAULT_API, DEFAULT_WEB } from './ports.mjs';
 import { pareceEstaApp } from './otra-copia.mjs';
 
 export const ETIQUETA = 'local.sports-predictor.app';
@@ -111,10 +114,51 @@ fi
 # El servidor lanza npm para bajar los resultados: npm vive junto a node.
 export PATH="$(dirname "$NODO"):/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 export PORT="${puerto}"
+# Solo en este ordenador, diga lo que diga el .env (DEV_LAN=on lo abriría a la red sin contraseña).
+export HOST="127.0.0.1"
+# Solo avisos y errores: en info se apunta cada petición, y entre reinicios el log no se recorta.
+export LOG_LEVEL="warn"
 export NODE_OPTIONS="--experimental-sqlite --disable-warning=ExperimentalWarning"
 echo "[$(date)] arrancando en http://localhost:${puerto} · node: $NODO · npm: $(command -v npm || echo 'NO ENCONTRADO: los resultados no se bajarán')"
 exec "$NODO" --import tsx src/index.ts
 `;
+}
+
+/** Por qué no se instala, o null. Como root, launchd la pondría en el dominio del sistema y correría como root. */
+export function motivoParaNoInstalar({ plataforma, uid }) {
+  if (plataforma !== 'darwin') return `Esto instala un servicio de launchd, que es de macOS (estás en ${plataforma}).`;
+  if (uid === 0) return 'No lo corras con sudo: el servicio es tuyo, no del sistema. Sin sudo: npm run servicio';
+  return null;
+}
+
+/** Las últimas `n` líneas del log, leyendo solo su final (el log puede ser grande). */
+export function ultimasLineas(fichero, n, maxBytes = 64 * 1024) {
+  let fd;
+  try {
+    fd = fs.openSync(fichero, 'r');
+  } catch {
+    return [];
+  }
+  try {
+    const tam = fs.fstatSync(fd).size;
+    const desde = Math.max(0, tam - maxBytes);
+    const buf = Buffer.alloc(tam - desde);
+    fs.readSync(fd, buf, 0, buf.length, desde);
+    const lineas = buf.toString('utf8').split('\n').filter((l) => l.length > 0);
+    if (desde > 0) lineas.shift(); // la primera puede estar cortada
+    return lineas.slice(-n);
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+/**
+ * ¿Hay una copia de la app abierta en una ventana (`npm run dev`)? El servicio nunca usa el puerto
+ * de la API (7374): si ahí contesta esta app, es otra copia. Con ella en marcha, (re)arrancar el
+ * servicio dejaría a launchd relanzándolo cada 30 s contra la misma base (security-reviewer, 4-dic).
+ */
+export function copiaEnVentana(opts = {}) {
+  return pareceEstaApp(DEFAULT_API, opts);
 }
 
 /** ¿Hay que construir la web antes de (re)arrancar? Sin git no se sabe: no se reconstruye por eso. */

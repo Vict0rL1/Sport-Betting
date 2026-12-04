@@ -17,7 +17,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
   ETIQUETA, PUERTO, rutas, plistServicio, guionServicio, construirWeb, apuntarEstado, recargar, parar,
-  esperarLista, abrirNavegador,
+  esperarLista, abrirNavegador, motivoParaNoInstalar, ultimasLineas as ultimas, copiaEnVentana,
 } from './servicio-lib.mjs';
 import { pareceEstaApp } from './otra-copia.mjs';
 
@@ -43,11 +43,18 @@ const mal = (m, como = '') => {
   console.error(`\n  ${C.red}✗ ${m}${C.off}${como ? `\n\n    ${como.split('\n').join('\n    ')}` : ''}\n`);
   process.exit(1);
 };
-const ultimasLineas = (n) => {
-  if (!fs.existsSync(R.log)) return [];
-  return fs.readFileSync(R.log, 'utf8').trim().split('\n').slice(-n);
-};
+const ultimasLineas = (n) => ultimas(R.log, n);
 const instalado = () => fs.existsSync(R.agente);
+
+// Como root, launchd la pondría en el dominio del sistema y correría como root (security-reviewer, 4-dic).
+{
+  const motivo = motivoParaNoInstalar({ plataforma: process.platform, uid: process.getuid?.() });
+  if (motivo) mal(motivo);
+}
+/** Una copia en una ventana (npm run dev) y el servicio sobre la misma base, no. */
+async function sinCopiaEnVentana() {
+  if (await copiaEnVentana()) mal('La app está abierta en una ventana (npm run dev o npm run go).', 'Ciérrala con Ctrl+C en esa ventana y vuelve a correr esto.');
+}
 
 /** ¿Hay algo escuchando en el puerto? */
 const ocupado = (puerto) =>
@@ -114,6 +121,7 @@ if (args.includes('--parar') || args.includes('--stop')) {
 
 if (args.includes('--reiniciar') || args.includes('--restart')) {
   if (!instalado()) mal('No está instalada.', 'Instálala con: npm run servicio');
+  await sinCopiaEnVentana();
   console.log(`  ${C.dim}construyendo la web…${C.off}`);
   if (!construirWeb(ROOT)) mal('La web no se ha podido construir; la app sigue con la versión anterior.');
   apuntarEstado(R.estado, ROOT);
@@ -128,11 +136,14 @@ if (args.includes('--reiniciar') || args.includes('--restart')) {
 if (!['history.db', 'tennis.db'].some((f) => fs.existsSync(path.join(ROOT, 'data', f)))) {
   mal('Todavía no hay base de datos.', 'Arranca la app una vez con npm run go (la descarga) y vuelve a correr esto.');
 }
-// Otra copia de esta app en el 7373 que NO es el servicio (npm run dev en una ventana): dos
-// servidores sobre la misma base, no. Si es el servicio, reinstalar lo reinicia.
-if (!instalado() && (await ocupado(PUERTO))) {
+// Otra copia de esta app que NO es el servicio (npm run dev en una ventana): dos servidores sobre
+// la misma base, no. Se pregunta a la app y no solo al puerto: en un Mac, 127.0.0.1:7373 se puede
+// ocupar aunque otro escuche en 0.0.0.0:7373 (security-reviewer, 4-dic). Si es el servicio,
+// reinstalar lo reinicia.
+await sinCopiaEnVentana();
+if (!instalado()) {
   if (await pareceEstaApp(PUERTO)) mal(`La app ya está abierta en una ventana (${URL_APP}).`, 'Ciérrala con Ctrl+C en esa ventana y vuelve a correr: npm run servicio');
-  mal(`Otro programa está usando el puerto ${PUERTO}.`, `Ciérralo y vuelve a correr esto. Para ver cuál es: lsof -i tcp:${PUERTO} -sTCP:LISTEN`);
+  if (await ocupado(PUERTO)) mal(`Otro programa está usando el puerto ${PUERTO}.`, `Ciérralo y vuelve a correr esto. Para ver cuál es: lsof -i tcp:${PUERTO} -sTCP:LISTEN`);
 }
 
 console.log(`  ${C.dim}construyendo la web (la sirve el propio servidor)…${C.off}`);
@@ -140,7 +151,8 @@ if (!construirWeb(ROOT)) mal('La web no se ha podido construir.', 'Prueba npm ru
 ok('web construida');
 
 fs.mkdirSync(path.dirname(R.guion), { recursive: true });
-fs.writeFileSync(R.guion, guionServicio({ root: ROOT, nodo: process.execPath, puerto: PUERTO, log: R.log }), { mode: 0o755 });
+fs.writeFileSync(R.guion, guionServicio({ root: ROOT, nodo: process.execPath, puerto: PUERTO, log: R.log }), { mode: 0o700 });
+fs.chmodSync(R.guion, 0o700); // solo tuyo, también si ya existía con otros permisos
 fs.mkdirSync(path.dirname(R.agente), { recursive: true });
 fs.writeFileSync(R.agente, plistServicio({ guion: R.guion, log: R.log, root: ROOT }));
 apuntarEstado(R.estado, ROOT);

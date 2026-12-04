@@ -47,7 +47,7 @@ import os from 'node:os';
 import { pareceEstaApp } from './otra-copia.mjs';
 import {
   PUERTO as PUERTO_SERVICIO, rutas as rutasServicio, leerEstado, headDe, hayWebConstruida, necesitaConstruir, queHacer,
-  construirWeb, apuntarEstado, recargar, esperarLista, abrirNavegador,
+  construirWeb, apuntarEstado, recargar, esperarLista, abrirNavegador, copiaEnVentana,
 } from './servicio-lib.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -601,6 +601,9 @@ titulo('Arrancando la app');
   // reconstruye la web si el código cambió, se (re)arranca el servicio y se abre el navegador.
   const S = rutasServicio(os.homedir(), ROOT);
   if (process.platform === 'darwin' && fs.existsSync(S.agente)) {
+    // Con la app también abierta en una ventana (npm run dev), reiniciar el servicio lo dejaría
+    // relanzándose cada 30 s contra la misma base (security-reviewer, 4-dic).
+    if (await copiaEnVentana()) morir('La app está abierta también en una ventana (npm run dev).', 'Ciérrala con Ctrl+C en esa ventana y vuelve a correr: npm run go');
     const accion = queHacer({
       necesitaConstruir: necesitaConstruir({ estado: leerEstado(S.estado), head: headDe(ROOT), hayDist: hayWebConstruida(ROOT) }),
       responde: await pareceEstaApp(PUERTO_SERVICIO),

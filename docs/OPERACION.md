@@ -653,9 +653,17 @@ npm run servicio -- --quitar     # volver a usarla en una ventana
 - **Actualizar sigue siendo `npm run go`** (o el doble clic en `abrir.command`). Trae los
   cambios y, con el servicio puesto, reconstruye la web y lo reinicia en vez de abrir otra
   copia sobre la misma base. Después se puede cerrar la ventana.
-- **Un solo proceso:** el servidor sirve la API y la web construida en el 7373, y solo
-  escucha en este ordenador, como `npm run dev`. Tu `.env` manda igual: el plist y el guion
-  no llevan ningún secreto.
+- **Un solo proceso:** el servidor sirve la API y la web construida en el 7373, y **solo
+  escucha en este ordenador, siempre**. El guion fija `HOST=127.0.0.1` aunque el `.env` diga
+  `DEV_LAN=on`; si no, estaría abierta a la red sin contraseña a cada inicio de sesión. Para
+  abrirla desde el móvil hace falta la app en una ventana con `DEV_LAN=on npm run dev` (o en
+  Fly.io), así que antes hay que quitar el servicio. El resto del `.env` manda igual, y ni el
+  plist ni el guion llevan ningún secreto.
+- **El log solo apunta avisos y errores** (`LOG_LEVEL=warn`). En `info` se apuntaría cada
+  petición, y entre reinicios el log no se recorta.
+- **Con la app también abierta en una ventana** (`npm run dev`), `npm run go` y
+  `npm run servicio` se niegan a reiniciar el servicio: serían dos servidores sobre la misma
+  base. No se instala con `sudo`.
 - **Las cuotas se refrescan solas** al ritmo del plan, y los resultados se bajan cada 6 h
   (`RESULTS_REFRESH_HOURS`). Por eso `npm run auto` ya no hace falta. Además choca con el
   servicio: no puede reemplazar la base mientras está abierta. `npm run servicio` lo avisa
