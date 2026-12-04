@@ -1,0 +1,94 @@
+// scripts/servicio-lib.mjs y scripts/servicio.mjs: la app en segundo plano en un Mac (4-dic). El dueño tenía
+// que dejar una ventana de la Terminal abierta para usarla; ahora launchd la arranca al iniciar sesión.
+// Aquí no hay launchd (ni macOS): se prueba lo que se escribe y lo que se decide, nunca se carga nada.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const lib = (await import(path.join(ROOT, 'scripts', 'servicio-lib.mjs'))) as {
+  ETIQUETA: string;
+  PUERTO: number;
+  rutas: (home: string, root: string) => { agente: string; guion: string; log: string; estado: string };
+  plistServicio: (o: { guion: string; log: string; root: string }) => string;
+  guionServicio: (o: { root: string; nodo: string; puerto: number; log: string }) => string;
+  necesitaConstruir: (o: { estado: { commit?: string } | null; head: string | null; hayDist: boolean }) => boolean;
+  queHacer: (o: { necesitaConstruir: boolean; responde: boolean }) => 'construir' | 'arrancar' | 'abrir';
+};
+
+test('el plist: arranca al iniciar sesión, se relanza si cae y escribe en su log', () => {
+  const r = lib.rutas('/Users/alguien', '/Users/alguien/Sport Betting');
+  assert.equal(r.agente, `/Users/alguien/Library/LaunchAgents/${lib.ETIQUETA}.plist`);
+  assert.equal(r.guion, '/Users/alguien/Sport Betting/data/servicio.sh');
+  const x = lib.plistServicio({ guion: r.guion, log: r.log, root: '/Users/alguien/Sport Betting' });
+  assert.match(x, /<key>Label<\/key><string>local\.sports-predictor\.app<\/string>/);
+  assert.match(x, /<key>RunAtLoad<\/key><true\/>/);
+  assert.match(x, /<key>KeepAlive<\/key>\s*<dict><key>SuccessfulExit<\/key><false\/><\/dict>/);
+  assert.match(x, /<key>ThrottleInterval<\/key><integer>30<\/integer>/);
+  assert.match(x, /<array><string>\/bin\/bash<\/string><string>\/Users\/alguien\/Sport Betting\/data\/servicio\.sh<\/string><\/array>/);
+  assert.match(x, /<key>StandardOutPath<\/key><string>\/Users\/alguien\/Sport Betting\/data\/servicio\.log<\/string>/);
+  assert.doesNotMatch(x, /ODDS_API_KEY|APP_PASSWORD|TOTP/, 'ningún secreto en el plist: el servidor lee el .env él mismo');
+});
+
+test('el plist escapa lo que el XML no admite en una ruta', () => {
+  const x = lib.plistServicio({ guion: '/tmp/a&b<c>/servicio.sh', log: '/tmp/a&b<c>/servicio.log', root: '/tmp/a&b<c>' });
+  assert.match(x, /\/tmp\/a&amp;b&lt;c&gt;\/servicio\.sh/);
+  assert.doesNotMatch(x, /a&b/);
+});
+
+test('el guion: busca Node aunque launchd no lea el .zshrc, pone npm en el PATH y arranca el servidor', () => {
+  const sh = lib.guionServicio({ root: '/Users/alguien/Sport Betting', nodo: '/Users/alguien/.nvm/versions/node/v22.14.0/bin/node', puerto: 7373, log: '/Users/alguien/Sport Betting/data/servicio.log' });
+  assert.match(sh, /^#!\/bin\/bash\n/);
+  assert.match(sh, /cd "\/Users\/alguien\/Sport Betting\/server" \|\| exit 1/);
+  assert.match(sh, /NODO="\/Users\/alguien\/\.nvm\/versions\/node\/v22\.14\.0\/bin\/node"/);
+  assert.match(sh, /\$HOME\/\.nvm\/nvm\.sh/, 'si el Node de la instalación ya no está, lo busca como abrir.command');
+  assert.match(sh, /export PATH="\$\(dirname "\$NODO"\):/, 'el servidor lanza npm para bajar resultados: npm vive junto a node');
+  assert.match(sh, /export PORT="7373"/);
+  assert.match(sh, /export NODE_OPTIONS="--experimental-sqlite --disable-warning=ExperimentalWarning"/);
+  assert.match(sh, /exec "\$NODO" --import tsx src\/index\.ts\n/);
+  assert.doesNotMatch(sh, /ODDS_API_KEY|APP_PASSWORD/);
+});
+
+test('el guion: el log se vacía al arrancar si pasa de 20 MB, guardando el anterior (launchd ya lo tiene abierto)', () => {
+  const sh = lib.guionServicio({ root: '/r', nodo: '/n/node', puerto: 7373, log: '/r/data/servicio.log' });
+  assert.match(sh, /-gt 20971520/);
+  assert.match(sh, /cp -f "\$LOG" "\$LOG\.1" && : > "\$LOG"/, 'mover el fichero no sirve: launchd seguiría escribiendo en el movido');
+});
+
+test('el guion: una ruta con comillas, $ o ` no rompe el bash', () => {
+  const sh = lib.guionServicio({ root: '/tmp/a"b$c`d', nodo: '/n/node', puerto: 7373, log: '/tmp/a"b$c`d/data/servicio.log' });
+  assert.match(sh, /cd "\/tmp\/a\\"b\\\$c\\`d\/server"/);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'servicio-'));
+  const f = path.join(dir, 's.sh');
+  fs.writeFileSync(f, sh);
+  const r = spawnSync('bash', ['-n', f], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+});
+
+test('construir: sin la web construida, sin estado o con otro commit; si no, no', () => {
+  assert.equal(lib.necesitaConstruir({ estado: { commit: 'a' }, head: 'a', hayDist: true }), false);
+  assert.equal(lib.necesitaConstruir({ estado: { commit: 'a' }, head: 'b', hayDist: true }), true);
+  assert.equal(lib.necesitaConstruir({ estado: null, head: 'a', hayDist: true }), true);
+  assert.equal(lib.necesitaConstruir({ estado: { commit: 'a' }, head: 'a', hayDist: false }), true);
+  assert.equal(lib.necesitaConstruir({ estado: { commit: 'a' }, head: null, hayDist: true }), false, 'sin git no se sabe: no se reconstruye por eso');
+});
+
+test('npm run go con el servicio: construye y reinicia si cambió el código, lo arranca si no responde, si no solo abre', () => {
+  assert.equal(lib.queHacer({ necesitaConstruir: true, responde: true }), 'construir');
+  assert.equal(lib.queHacer({ necesitaConstruir: true, responde: false }), 'construir');
+  assert.equal(lib.queHacer({ necesitaConstruir: false, responde: false }), 'arrancar');
+  assert.equal(lib.queHacer({ necesitaConstruir: false, responde: true }), 'abrir');
+});
+
+test('fuera de un Mac no instala nada y lo dice', { skip: process.platform === 'darwin' }, () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'home-'));
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'servicio.mjs')], { encoding: 'utf8', env: { ...process.env, HOME: home } });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /macOS/);
+  assert.equal(fs.existsSync(path.join(home, 'Library')), false);
+  assert.equal(fs.existsSync(path.join(ROOT, 'data', 'servicio.sh')), false);
+});

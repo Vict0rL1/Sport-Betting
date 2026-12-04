@@ -43,6 +43,12 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import os from 'node:os';
+import { pareceEstaApp } from './otra-copia.mjs';
+import {
+  PUERTO as PUERTO_SERVICIO, rutas as rutasServicio, leerEstado, headDe, hayWebConstruida, necesitaConstruir, queHacer,
+  construirWeb, apuntarEstado, recargar, esperarLista, abrirNavegador,
+} from './servicio-lib.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BRANCH = 'claude/tennis-prediction-app-jlhgxh';
@@ -590,6 +596,32 @@ titulo('Arrancando la app');
   if (avisos.length > 0) {
     console.log(`\n      ${C.yellow}${avisos.length} aviso(s) arriba${C.off} — la app arranca igual.`);
   }
+
+  // Con la app en segundo plano (npm run servicio) no se abre otra copia sobre la misma base: se
+  // reconstruye la web si el código cambió, se (re)arranca el servicio y se abre el navegador.
+  const S = rutasServicio(os.homedir(), ROOT);
+  if (process.platform === 'darwin' && fs.existsSync(S.agente)) {
+    const accion = queHacer({
+      necesitaConstruir: necesitaConstruir({ estado: leerEstado(S.estado), head: headDe(ROOT), hayDist: hayWebConstruida(ROOT) }),
+      responde: await pareceEstaApp(PUERTO_SERVICIO),
+    });
+    if (accion === 'construir') {
+      nota('la app está en segundo plano (npm run servicio): construyo la web con los cambios…');
+      if (!construirWeb(ROOT)) morir('La web no se ha podido construir.', 'La app en segundo plano sigue con la versión anterior. Prueba otra vez: npm run go');
+      apuntarEstado(S.estado, ROOT);
+    }
+    if (accion !== 'abrir') {
+      const err = recargar(S.agente);
+      if (err) morir(`launchd no ha arrancado la app: ${err}`, 'Mira qué pasa con: npm run servicio -- --estado');
+      nota('esperando a que conteste…');
+      if (!(await esperarLista(PUERTO_SERVICIO))) morir('La app en segundo plano no contesta.', 'Mira su log con: npm run servicio -- --estado');
+    }
+    ok(`en marcha en segundo plano: http://localhost:${PUERTO_SERVICIO}`);
+    abrirNavegador(PUERTO_SERVICIO);
+    nota('Puedes cerrar esta ventana: la app sigue en marcha.');
+    process.exit(0);
+  }
+
   console.log(`\n${C.dim}      Ctrl+C para pararla.${C.off}`);
 
   const hijo = spawn('npm', ['run', 'dev'], { cwd: ROOT, stdio: 'inherit', shell: false });

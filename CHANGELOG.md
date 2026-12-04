@@ -4,6 +4,31 @@ Por fases de la hoja de ruta (ver `docs/plans/`). Cada fase termina con doctor, 
 `verify:data`, typecheck, lint y build en verde; las cifras de antes y después van aquí cuando
 cambian.
 
+## La app sin ventana abierta: `npm run servicio` (2026-12-04)
+
+- **Antes, para usar la app había que dejar abierta su ventana de la Terminal.** Ahora `npm run servicio`
+  la instala como servicio de macOS (launchd), y:
+  - arranca sola al iniciar sesión y se vuelve a levantar si se cae;
+  - sirve la API y la web construida en `http://localhost:7373`, la dirección de siempre;
+  - solo escucha en este ordenador.
+- **Las opciones** son `--estado`, `--reiniciar`, `--parar` y `--quitar`. Fuera de macOS no instala nada
+  y lo dice.
+- **`npm run go` sigue siendo el que actualiza.** Con el servicio puesto, en vez de abrir otra copia sobre
+  la misma base:
+  - reconstruye la web si cambió el código;
+  - reinicia el servicio y abre el navegador.
+
+  `npm run dev` también lo reconoce. `abrir.command` ya no dice «App cerrada» si la app sigue en marcha.
+- **El guion que lanza launchd** busca Node aunque launchd no lea el `~/.zshrc`. También pone `npm` en el
+  PATH, porque el servidor lo lanza para bajar resultados, y vacía su log a partir de 20 MB.
+- **Sin secretos:** ni el plist ni el guion llevan ninguno; el servidor lee el `.env` él mismo.
+- **Probado aquí, que no es un Mac:**
+  - el guion, en un entorno vacío como el de launchd: encuentra Node y npm, y el servidor sirve la web y
+    la API en 127.0.0.1:7373;
+  - el plist, que se lee bien.
+
+  launchd en sí queda para el Mac del propietario. Tests en `scripts/servicio.test.ts`.
+
 ## Destacados: cada deporte que no sale dice por qué (2026-12-04)
 
 - **El propietario solo veía NHL y NFL en Destacados.** Reproducido sobre una copia de la release, sin

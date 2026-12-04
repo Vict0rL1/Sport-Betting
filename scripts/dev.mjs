@@ -39,9 +39,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:net';
-import { networkInterfaces } from 'node:os';
+import { homedir, networkInterfaces } from 'node:os';
 import { DEFAULT_API, DEFAULT_PREVIEW, DEFAULT_WEB } from './ports.mjs';
 import { mensajeOtraCopia, pareceEstaApp } from './otra-copia.mjs';
+import { PUERTO as PUERTO_SERVICIO, rutas as rutasServicio } from './servicio-lib.mjs';
 import { abiertaALaRed, hostDeEscucha } from './escucha.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -146,6 +147,14 @@ if (!process.argv.includes('--junto')) {
   const apiDeseado = Number(process.env.PORT) || DEFAULT_API;
   const [webNuestro, apiNuestro] = await Promise.all([ocupadoPorEstaApp(webDeseado), ocupadoPorEstaApp(apiDeseado)]);
   if (webNuestro || apiNuestro) {
+    // Si es la app en segundo plano, cerrarla a mano no sirve: launchd la vuelve a levantar.
+    if (process.platform === 'darwin' && fs.existsSync(rutasServicio(homedir(), ROOT).agente)) {
+      console.error(
+        `\nℹ️  La app ya está en marcha en segundo plano (npm run servicio): ábrela en http://localhost:${PUERTO_SERVICIO}.\n` +
+          '   Para usarla en una ventana en vez de en segundo plano, quítala antes: npm run servicio -- --quitar\n',
+      );
+      process.exit(1);
+    }
     console.error(mensajeOtraCopia({ web: webNuestro ? webDeseado : null, api: apiNuestro ? apiDeseado : null }));
     process.exit(1);
   }

@@ -745,6 +745,23 @@ errores de consola ni peticiones fallidas.
 | 4 | Info | Sin moneda y con el peor caso por debajo del límite, la cartera no enseña las incidencias | Es el contrato: si contando todo lo desconocido como pérdida no se llega al límite, el veredicto es «por debajo» con certeza. El selector enseña «— moneda —». No se cambia |
 | — | — | La UFC no tiene combates próximos en los datos: sus tarjetas no se pudieron ver | Cubierta por los tests de servidor y de catálogo |
 
+### La app sin ventana abierta (4-dic, a petición del propietario)
+
+El propietario preguntó si tenía que dejar siempre dos ventanas de la Terminal abiertas.
+
+- **La segunda ventana ya no hace falta:** el botón «Actualizar» de cada deporte hace lo mismo que
+  `npm run odds`, saltándose el freno mensual.
+- **La primera tampoco, con el servicio nuevo:** `npm run servicio` deja la app como servicio de macOS
+  (launchd). Arranca al iniciar sesión y sirve la web construida en el 7373.
+- **`npm run go` lo respeta:** trae los cambios, reconstruye la web y lo reinicia, en vez de abrir otra
+  copia. `npm run dev` también lo reconoce.
+- **Interacciones con lo que ya había:**
+  - `npm run auto` (la descarga diaria) choca con el servicio, porque no puede reemplazar la base abierta,
+    y ya no hace falta: el servidor baja los resultados cada 6 h. Se avisa al instalar;
+  - `npm run restore` y `fetch-data --force` piden parar el servidor: `npm run servicio -- --parar`.
+- **Sin probar aquí:** launchd en sí, que es de macOS. Lo demás, sí: el guion en un entorno vacío, el plist
+  leído con plistlib y la decisión de `npm run go`, con sus tests.
+
 ### Destacados por deporte (4-dic, a petición del propietario)
 
 El propietario veía en Destacados solo partidos de la NHL y la NFL.

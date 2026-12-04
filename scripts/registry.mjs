@@ -26,6 +26,7 @@ export const SCRIPTS = {
   help: { grupo: 'empezar', ayuda: 'Esta lista' },
   demo: { grupo: 'empezar', ayuda: 'Modo demostración (partidos inventados y etiquetados) on/off' },
   auto: { grupo: 'operacion', ayuda: 'Programa la actualización automática en tu máquina' },
+  servicio: { grupo: 'operacion', ayuda: 'La app en segundo plano en un Mac: arranca sola al iniciar sesión, sin ventana abierta' },
   ahorro: { grupo: 'cuotas', ayuda: 'Qué cuesta el refresco de cuotas y bajar la cadencia' },
   'fetch-data': { grupo: 'datos', ayuda: 'Descarga history.db ya construida (9 MB); ledger.db no se toca' },
   'fetch-flags': { grupo: 'datos', ayuda: 'Baja los SVG de las banderas (solo al añadir un país)' },

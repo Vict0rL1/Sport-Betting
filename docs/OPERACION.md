@@ -635,6 +635,40 @@ en un Mac— sencillamente no está en el PATH, y el doble clic abre una ventana
 comando de la Terminal escrito**, en vez de cerrarse. La ventana tampoco se cierra sola al
 terminar: si algo falló, el motivo está justo encima.
 
+## Sin ventana abierta: `npm run servicio` (Mac)
+
+Con `npm run go` la app vive en su ventana de la Terminal: al cerrarla, se para. Con el
+servicio, macOS (launchd) la arranca al iniciar sesión y la vuelve a levantar si se cae. Se
+abre en el navegador en la dirección de siempre, `http://localhost:7373`, así que el
+navegador conserva lo guardado (idioma, selección, seguidos).
+
+```bash
+npm run servicio                 # instalarla: arranca sola al iniciar sesión
+npm run servicio -- --estado     # ¿está en marcha?, ¿contesta?, últimas líneas del log
+npm run servicio -- --reiniciar  # reconstruir la web y reiniciarla
+npm run servicio -- --parar      # pararla hasta el próximo inicio de sesión
+npm run servicio -- --quitar     # volver a usarla en una ventana
+```
+
+- **Actualizar sigue siendo `npm run go`** (o el doble clic en `abrir.command`). Trae los
+  cambios y, con el servicio puesto, reconstruye la web y lo reinicia en vez de abrir otra
+  copia sobre la misma base. Después se puede cerrar la ventana.
+- **Un solo proceso:** el servidor sirve la API y la web construida en el 7373, y solo
+  escucha en este ordenador, como `npm run dev`. Tu `.env` manda igual: el plist y el guion
+  no llevan ningún secreto.
+- **Las cuotas se refrescan solas** al ritmo del plan, y los resultados se bajan cada 6 h
+  (`RESULTS_REFRESH_HOURS`). Por eso `npm run auto` ya no hace falta. Además choca con el
+  servicio: no puede reemplazar la base mientras está abierta. `npm run servicio` lo avisa
+  si lo tienes puesto.
+- **Antes de `npm run restore`** (o de cualquier cosa que pida parar el servidor):
+  `npm run servicio -- --parar`. Después, `npm run go` la vuelve a arrancar.
+- **Dónde está cada cosa:**
+  - el plist, en `~/Library/LaunchAgents/local.sports-predictor.app.plist`;
+  - el guion que lanza, en `data/servicio.sh`. Busca Node aunque launchd no lea tu
+    `~/.zshrc`, y pone `npm` en el PATH para las descargas de resultados;
+  - el log, en `data/servicio.log`. Al arrancar se vacía si pasa de 20 MB, guardando el
+    anterior en `servicio.log.1`.
+
 ## Ponerla en línea (Fly.io)
 
 Para abrirla desde el móvil en cualquier sitio, no solo en tu wifi. Cuatro comandos una
@@ -757,6 +791,7 @@ probar ese caso concreto, no leyendo el código.
 | `npm run deploy` | Sube la app a Fly.io, comprobando antes todo lo que fallaría al final del despliegue |
 | `npm run go` | **Todo en uno**: rama, pull, dependencias, base de datos y arranque. El único que hace falta saber |
 | `npm run auto` | Instala la actualización diaria de los datos (launchd en macOS) y deja de hacer falta acordarse |
+| `npm run servicio` | La app en segundo plano en un Mac: arranca sola al iniciar sesión, sin ventana abierta |
 | `npm run demo` | Enciende o apaga los partidos inventados. `-- --off` deja solo lo real |
 | `npm run paper` | El banco de papel del modelo: liquida lo resuelto, apuesta lo que apruebe la política y resume |
 | `npm run tokens` | Tokens que ha gastado el enrutador con modelo del asistente, y su coste si pones los precios |

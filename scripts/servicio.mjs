@@ -1,0 +1,167 @@
+// `npm run servicio` — la app en segundo plano en un Mac, sin ventana de la Terminal.
+//
+//   npm run servicio                 la instala: arranca sola al iniciar sesión, en http://localhost:7373
+//   npm run servicio -- --estado     ¿está puesta?, ¿contesta?, últimas líneas del log
+//   npm run servicio -- --reiniciar  reconstruye la web y la reinicia
+//   npm run servicio -- --parar      la para hasta el próximo inicio de sesión (p. ej. antes de npm run restore)
+//   npm run servicio -- --quitar     la quita: vuelve a ser `npm run go` en una ventana
+//
+// Para actualizar, `npm run go` (o doble clic en abrir.command) como siempre: trae los cambios
+// y, con el servicio puesto, reconstruye la web y lo reinicia en vez de abrir otra copia.
+// El porqué de cada decisión está en scripts/servicio-lib.mjs.
+import fs from 'node:fs';
+import net from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import {
+  ETIQUETA, PUERTO, rutas, plistServicio, guionServicio, construirWeb, apuntarEstado, recargar, parar,
+  esperarLista, abrirNavegador,
+} from './servicio-lib.mjs';
+import { pareceEstaApp } from './otra-copia.mjs';
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const C = { bold: '\x1b[1m', dim: '\x1b[2m', red: '\x1b[31m', green: '\x1b[32m', amber: '\x1b[33m', off: '\x1b[0m' };
+const args = process.argv.slice(2);
+const R = rutas(os.homedir(), ROOT);
+const URL_APP = `http://localhost:${PUERTO}`;
+
+console.log(`\n${C.bold}La app en segundo plano${C.off}`);
+
+if (process.platform !== 'darwin') {
+  // Ni se intenta: un plist de launchd fuera de macOS no hace nada, y decir «instalado» sería mentir.
+  console.log(
+    `\n${C.amber}Esto instala un servicio de launchd, que es de macOS.${C.off} Estás en ${process.platform}.\n` +
+      `Aquí la app se arranca con ${C.bold}npm run go${C.off} y se usa mientras esa ventana esté abierta.\n`,
+  );
+  process.exit(0);
+}
+
+const ok = (m) => console.log(`  ${C.green}✓${C.off} ${m}`);
+const mal = (m, como = '') => {
+  console.error(`\n  ${C.red}✗ ${m}${C.off}${como ? `\n\n    ${como.split('\n').join('\n    ')}` : ''}\n`);
+  process.exit(1);
+};
+const ultimasLineas = (n) => {
+  if (!fs.existsSync(R.log)) return [];
+  return fs.readFileSync(R.log, 'utf8').trim().split('\n').slice(-n);
+};
+const instalado = () => fs.existsSync(R.agente);
+
+/** ¿Hay algo escuchando en el puerto? */
+const ocupado = (puerto) =>
+  new Promise((res) => {
+    const s = net.createServer();
+    s.once('error', () => res(true));
+    s.once('listening', () => s.close(() => res(false)));
+    s.listen(puerto, '127.0.0.1');
+  });
+
+async function esperarYAbrir() {
+  console.log(`  ${C.dim}esperando a que conteste (la primera vez tarda un poco más)…${C.off}`);
+  if (await esperarLista(PUERTO)) {
+    ok(`en marcha: ${C.bold}${URL_APP}${C.off}`);
+    abrirNavegador(PUERTO);
+    return true;
+  }
+  console.error(`\n  ${C.red}✗ No contesta en ${URL_APP}.${C.off} Lo último del log (${R.log}):\n`);
+  for (const l of ultimasLineas(12)) console.error(`    ${C.dim}${l.slice(0, 160)}${C.off}`);
+  console.error(`\n    Más: npm run servicio -- --estado\n`);
+  return false;
+}
+
+// ---------------------------------------------------------------------------
+if (args.includes('--estado') || args.includes('--status')) {
+  if (!instalado()) {
+    console.log(`  ${C.dim}No está instalada: la app se arranca con npm run go.${C.off}\n`);
+    process.exit(0);
+  }
+  ok(`instalada (${R.agente})`);
+  const l = spawnSync('launchctl', ['list', ETIQUETA], { encoding: 'utf8' });
+  if (l.status !== 0) console.log(`  ${C.amber}·${C.off} parada (vuelve sola al iniciar sesión; ahora: npm run go)`);
+  else {
+    const pid = /"PID" = (\d+);/.exec(l.stdout)?.[1];
+    const salida = /"LastExitStatus" = (\d+);/.exec(l.stdout)?.[1];
+    console.log(pid ? `  ${C.green}✓${C.off} cargada, proceso ${pid}` : `  ${C.amber}·${C.off} cargada pero sin proceso${salida && salida !== '0' ? ` (la última vez salió con ${salida})` : ''}`);
+  }
+  console.log((await pareceEstaApp(PUERTO)) ? `  ${C.green}✓${C.off} contesta en ${URL_APP}` : `  ${C.amber}·${C.off} no contesta en ${URL_APP}`);
+  const lineas = ultimasLineas(8);
+  if (lineas.length) {
+    console.log(`\n  ${C.dim}Últimas líneas de ${R.log}:${C.off}`);
+    for (const x of lineas) console.log(`    ${C.dim}${x.slice(0, 160)}${C.off}`);
+  }
+  console.log('');
+  process.exit(0);
+}
+
+if (args.includes('--quitar') || args.includes('--remove')) {
+  if (instalado()) parar(R.agente);
+  for (const f of [R.agente, R.guion, R.estado]) if (fs.existsSync(f)) fs.unlinkSync(f);
+  ok('quitada. La app ya no arranca sola: úsala con npm run go (o abrir.command).');
+  if (fs.existsSync(R.log)) console.log(`  ${C.dim}El log se queda en ${R.log}; bórralo si quieres.${C.off}`);
+  console.log('');
+  process.exit(0);
+}
+
+if (args.includes('--parar') || args.includes('--stop')) {
+  if (!instalado()) mal('No está instalada.', 'Si la app está abierta en una ventana, ciérrala con Ctrl+C.');
+  parar(R.agente);
+  ok('parada. Vuelve a arrancar sola al iniciar sesión, o ahora con npm run go.');
+  console.log('');
+  process.exit(0);
+}
+
+if (args.includes('--reiniciar') || args.includes('--restart')) {
+  if (!instalado()) mal('No está instalada.', 'Instálala con: npm run servicio');
+  console.log(`  ${C.dim}construyendo la web…${C.off}`);
+  if (!construirWeb(ROOT)) mal('La web no se ha podido construir; la app sigue con la versión anterior.');
+  apuntarEstado(R.estado, ROOT);
+  const err = recargar(R.agente);
+  if (err) mal(`launchd no la ha vuelto a cargar: ${err}`);
+  process.exit((await esperarYAbrir()) ? 0 : 1);
+}
+
+// ---------------------------------------------------------------------------
+// Instalar (o reinstalar)
+// ---------------------------------------------------------------------------
+if (!['history.db', 'tennis.db'].some((f) => fs.existsSync(path.join(ROOT, 'data', f)))) {
+  mal('Todavía no hay base de datos.', 'Arranca la app una vez con npm run go (la descarga) y vuelve a correr esto.');
+}
+// Otra copia de esta app en el 7373 que NO es el servicio (npm run dev en una ventana): dos
+// servidores sobre la misma base, no. Si es el servicio, reinstalar lo reinicia.
+if (!instalado() && (await ocupado(PUERTO))) {
+  if (await pareceEstaApp(PUERTO)) mal(`La app ya está abierta en una ventana (${URL_APP}).`, 'Ciérrala con Ctrl+C en esa ventana y vuelve a correr: npm run servicio');
+  mal(`Otro programa está usando el puerto ${PUERTO}.`, `Ciérralo y vuelve a correr esto. Para ver cuál es: lsof -i tcp:${PUERTO} -sTCP:LISTEN`);
+}
+
+console.log(`  ${C.dim}construyendo la web (la sirve el propio servidor)…${C.off}`);
+if (!construirWeb(ROOT)) mal('La web no se ha podido construir.', 'Prueba npm run go: instala lo que falte. Luego vuelve a correr esto.');
+ok('web construida');
+
+fs.mkdirSync(path.dirname(R.guion), { recursive: true });
+fs.writeFileSync(R.guion, guionServicio({ root: ROOT, nodo: process.execPath, puerto: PUERTO, log: R.log }), { mode: 0o755 });
+fs.mkdirSync(path.dirname(R.agente), { recursive: true });
+fs.writeFileSync(R.agente, plistServicio({ guion: R.guion, log: R.log, root: ROOT }));
+apuntarEstado(R.estado, ROOT);
+const err = recargar(R.agente);
+if (err) mal(`launchd no ha aceptado el servicio: ${err}`, `El fichero está en ${R.agente}. A mano: launchctl load -w "${R.agente}"`);
+ok('instalada en launchd: arranca sola al iniciar sesión');
+
+if (!(await esperarYAbrir())) process.exit(1);
+
+console.log(
+  `\n  Ya no hace falta dejar ninguna ventana abierta: ábrela cuando quieras en ${C.bold}${URL_APP}${C.off}\n` +
+    `  (guárdala en favoritos). Las cuotas se refrescan solas al ritmo de tu plan.\n\n` +
+    `  ${C.bold}npm run go${C.off}                     actualizar (trae los cambios y la reinicia)\n` +
+    `  ${C.bold}npm run servicio -- --estado${C.off}   ver si está en marcha y su log\n` +
+    `  ${C.bold}npm run servicio -- --parar${C.off}    pararla un momento (p. ej. antes de npm run restore)\n` +
+    `  ${C.bold}npm run servicio -- --quitar${C.off}   volver a usarla en una ventana\n`,
+);
+if (fs.existsSync(path.join(os.homedir(), 'Library', 'LaunchAgents', 'local.sports-predictor.datos.plist'))) {
+  console.log(
+    `  ${C.amber}Tienes también la actualización diaria (npm run auto).${C.off} Con la app siempre en marcha ya no\n` +
+      `  hace falta: el servidor baja los resultados cada 6 h. Y choca con ella, porque no puede reemplazar\n` +
+      `  la base mientras está abierta. Quítala con: npm run auto -- --quitar\n`,
+  );
+}
