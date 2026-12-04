@@ -104,7 +104,14 @@ export interface EstadoDeporte {
   motivoCuotas: OddsReason;
   /** Su tabla no se pudo leer (el deporte aún no tiene datos). */
   sinDatos: boolean;
+  /**
+   * Sus partidos salen de un calendario propio y gratuito (NFL, NHL). Los demás solo tienen partidos
+   * reales cuando llegan con las cuotas: sin filas y con causa, no se sabe si juegan (quant-reviewer, 4-dic).
+   */
+  calendario: boolean;
 }
+
+const CON_CALENDARIO = new Set<SportId>(['nfl', 'nhl']);
 
 /** El prefijo de `meta` con que cada deporte guarda la causa de sus cuotas (oddsReason.ts). */
 const PREFIJO: Record<SportId, SportPrefix> = { tennis: '', football: 'fb_', basketball: 'bb_', baseball: 'bsb_', nfl: 'naf_', nhl: 'nhl_', ufc: 'ufc_' };
@@ -171,15 +178,16 @@ export function mejoresPartidos(now = new Date(), horas: number = HORIZONTES[1])
   for (const f of FUENTES as Fuente[]) {
     const cuotas = CUOTAS[f.deporte];
     const [cId, fId] = CASA_ID[f.deporte];
-    const estado: EstadoDeporte = { sport: SPORT[f.deporte], incluidos: 0, sinPrediccion: 0, invalidas: 0, demo: 0, motivoCuotas: null, sinDatos: false };
+    const estado: EstadoDeporte = { sport: SPORT[f.deporte], incluidos: 0, sinPrediccion: 0, invalidas: 0, demo: 0, motivoCuotas: null, sinDatos: false, calendario: CON_CALENDARIO.has(SPORT[f.deporte]) };
     porDeporte.push(estado);
     try {
       estado.motivoCuotas = readOddsReason(PREFIJO[estado.sport]).reason;
     } catch {
       // Sin la tabla `meta` no hay causa que contar; la lista sigue.
     }
+    let filas: Record<string, unknown>[];
     try {
-      const filas = db
+      filas = db
         .prepare(
           `SELECT u.id AS uid, u.commence_time AS cuando, u.source AS fuente, u.${LIGA[f.deporte]} AS liga, u.books AS casas,
                   u.${cId} AS casaId, u.${fId} AS fueraId, ${cuotas.map((c, i) => `u.${c} AS c${i}`).join(', ')},
@@ -190,7 +198,12 @@ export function mejoresPartidos(now = new Date(), horas: number = HORIZONTES[1])
             WHERE u.commence_time > ? AND u.commence_time <= ?`,
         )
         .all(desde, hasta) as Record<string, unknown>[];
-
+    } catch {
+      // Un deporte sin tablas todavía no deja sin lista a los otros seis; se dice.
+      estado.sinDatos = true;
+      continue;
+    }
+    try {
       for (const r of filas) {
         if (r.fuente === 'fixture') {
           demo++;
@@ -222,7 +235,14 @@ export function mejoresPartidos(now = new Date(), horas: number = HORIZONTES[1])
         const ev = ultimaEvaluacion.get(sport, String(r.clave)) as
           | { confidence: 'ALTA' | 'MEDIA' | 'BAJA'; data_quality: number; stability: string; disagreement: string; uncertainty_pp: number; decision: 'BET' | 'NO BET' | 'SIN MERCADO'; reasons: string; assessed_at: string }
           | undefined;
-        const motivos = ev ? (JSON.parse(ev.reasons) as string[]) : [];
+        // Unas razones ilegibles no se llevan el partido ni el resto del deporte (quant-reviewer, 4-dic).
+        let motivos: unknown[] = [];
+        try {
+          const x: unknown = ev ? JSON.parse(ev.reasons) : [];
+          if (Array.isArray(x)) motivos = x;
+        } catch {
+          // sin razón legible: el motivo queda en null
+        }
         out.push({
           deporte: f.deporte,
           sport,
@@ -252,7 +272,7 @@ export function mejoresPartidos(now = new Date(), horas: number = HORIZONTES[1])
                 desacuerdo: ev.disagreement,
                 incertidumbrePp: ev.uncertainty_pp,
                 decision: ev.decision,
-                motivo: motivos[0] ?? null,
+                motivo: typeof motivos[0] === 'string' ? motivos[0] : null,
                 evaluadaEn: ev.assessed_at,
               }
             : null,
@@ -261,8 +281,7 @@ export function mejoresPartidos(now = new Date(), horas: number = HORIZONTES[1])
         estado.incluidos++;
       }
     } catch {
-      // Un deporte sin tablas todavía no deja sin lista a los otros seis; se dice.
-      estado.sinDatos = true;
+      // Un fallo inesperado a mitad del deporte no tira la lista de los demás, como siempre. No es «sin datos».
     }
   }
 

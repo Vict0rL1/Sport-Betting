@@ -760,6 +760,14 @@ El propietario veía en Destacados solo partidos de la NHL y la NFL.
   - enseñar partidos de demostración como destacados (sería inventar);
   - un calendario gratuito para los demás deportes, que haría falta para que salgan sin cuotas. Es una
     ingesta nueva, con sus fuentes y data-guardian; queda propuesto.
+- **Revisiones:**
+  - quant-reviewer: sin cambios en la lista. Arreglados, con su test, un medio («ningún partido» de un
+    deporte sin calendario cuyas cuotas fallaron: no se sabe) y un bajo («sin datos» por un fallo de una
+    fila). Anotado de antes: un partido con dos predicciones registradas sale dos veces.
+  - ui-tester (120 combinaciones de ancho, tema, idioma y caso): sin defectos en la caja.
+    - Encontró que la nota de «Mi selección» salía en español en inglés; arreglada.
+    - Un fallo suelto (1 de 120) no se repitió en 12 intentos: un simulacro que perdió la carrera.
+    - El pie bajo las barras fijas a 390 px queda sin confirmar, y no es de este cambio.
 
 ### Pasada de ui-tester sobre las propuestas del 30-nov (1-dic, sobre `efb362c`)
 

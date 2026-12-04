@@ -100,6 +100,8 @@ export const ESQUEMA_COMBINADA = o({
   patas: int, independiente: num, conjunta: num, factorCorrelacion: num,
   vinculos: { type: 'array', items: o({ a: str, b: str, rho: num, motivo: str }) }, incompatibles: { type: 'array', items: str },
   cuotaCombinada: nullable('number'), cuotaJusta: nullable('number'), ventaja: nullable('number'), etiqueta: str,
+  // La misma nota como código del catálogo ({codigo, params, texto}); sin declararla, el esquema la quitaba (4-dic).
+  etiquetaExplicacion: { type: 'object', additionalProperties: true },
 });
 const EVENTO_MERCADO = { eventId: str, sport: str, league: str, market: str, partido: str, cuando: nullable('string') };
 export const ESQUEMA_INTEL = o({

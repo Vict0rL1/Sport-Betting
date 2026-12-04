@@ -1830,6 +1830,7 @@ export const es = {
   'tp.ausentes.ningunoHoras': 'Ningún partido en las próximas {h} h.',
   'tp.ausentes.ningunoDias': 'Ningún partido en los próximos 7 días.',
   'tp.ausentes.sinDatos': 'Todavía no hay datos de este deporte.',
+  'tp.ausentes.desconocido': 'Sus partidos llegan con las cuotas: sin ellas, no se sabe si juega.',
   'tp.miSeleccion': 'Mi selección',
   'tp.comoLeer': 'Cómo leer la lista',
   'tp.explica': 'El orden pone primero la {confianza} (datos completos, predicción estable, componentes de acuerdo) y después la {probabilidad}. {acierto} es lo que acertó el modelo en el backtest cuando dio una probabilidad de esa franja. Más probable no es mejor apuesta: si la cuota ofrecida está por debajo de la {justa} (1/p), a la larga pierde aunque gane a menudo. Es una estimación estadística, no una recomendación.',
@@ -3018,6 +3019,7 @@ export const es = {
   "explica.papel.motivo.sinCuotasReales": "No hay ningún partido con CUOTAS REALES por delante. Con cuotas de demostración este banco no apuesta: el modelo encontraría valor en su propio precio y el resultado no diría nada.",
   "explica.papel.motivo.ningunoPaso": "{n|Se evaluó|Se evaluaron} {n} {n|partido|partidos} con cuotas reales y {n|no pasó|ninguno pasó} la política de riesgo. No es una avería: es el modelo decidiendo no apostar.",
   "explica.papel.motivo.errorCandidatas": "No pude leer las candidatas: {error}",
+  "explica.picks.combinada.etiqueta": "Aproximación: entre partidos distintos la correlación medida (misma liga y día) es indistinguible de cero y se usa cero: la conjunta es el producto; dos selecciones del mismo partido son incompatibles. La corrección nunca sube la probabilidad. No es una predicción publicada.",
   // --- fin de las explicaciones ---
 } as const;
 

@@ -1830,6 +1830,7 @@ export const en: Partial<Record<Clave, string>> = {
   'tp.ausentes.ningunoHoras': 'No games in the next {h} h.',
   'tp.ausentes.ningunoDias': 'No games in the next 7 days.',
   'tp.ausentes.sinDatos': 'No data for this sport yet.',
+  'tp.ausentes.desconocido': 'Its games arrive with the odds: without them, whether it plays is unknown.',
   'tp.miSeleccion': 'My selection',
   'tp.comoLeer': 'How to read the list',
   'tp.explica': 'The order puts {confianza} first (complete data, stable prediction, components in agreement) and {probabilidad} second. {acierto} is how often the model was right in the backtest when it gave a probability in that band. More likely is not a better bet: if the odds offered are below the {justa} odds (1/p), it loses in the long run even if it wins often. It is a statistical estimate, not a recommendation.',
@@ -3018,5 +3019,6 @@ export const en: Partial<Record<Clave, string>> = {
   "explica.papel.motivo.sinCuotasReales": "There is no match with REAL ODDS ahead. With demo odds this bank does not bet: the model would find value in its own price and the result would say nothing.",
   "explica.papel.motivo.ningunoPaso": "{n} {n|match with real odds was|matches with real odds were} assessed and {n|it did not pass|none passed} the risk policy. This is not a fault: it is the model deciding not to bet.",
   "explica.papel.motivo.errorCandidatas": "Could not read the candidates: {error}",
+  "explica.picks.combinada.etiqueta": "Approximation: between different games the measured correlation (same league and day) is indistinguishable from zero, so zero is used: the joint probability is the product; two selections from the same game are incompatible. The correction never raises the probability. It is not a published prediction.",
   // --- fin de las explicaciones ---
 };

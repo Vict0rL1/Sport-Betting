@@ -26,6 +26,20 @@ cambian.
 - No cambia qué partidos entran ni su orden, cifras o confianza. Los totales de siempre siguen y son la
   suma de los deportes. Con un servidor de antes, la caja no sale.
 - Tests en `picks/ausentes.test.ts` y `revision-pr17.spec.ts`.
+- **Revisión de quant-reviewer:** la lista sale idéntica con el `top.ts` de antes y el de ahora (24, 48 y
+  168 h), los totales cuadran y la lectura no escribe nada. Arreglado lo que encontró, con su test:
+  - **Medio:** de un deporte cuyos partidos llegan con las cuotas (la UFC siempre, y los demás sin
+    demostración), sin filas, la caja decía «ningún partido en las próximas 48 h», y eso no se sabe. Ahora
+    `porDeporte` dice qué deportes tienen calendario propio (`calendario`: NFL y NHL). De los demás, si sus
+    cuotas fallaron, la caja dice «Sus partidos llegan con las cuotas: sin ellas, no se sabe si juega», y por qué.
+  - **Bajo:** un fallo en una sola fila marcaba el deporte entero como «sin datos» y se llevaba el partido.
+    Ahora «sin datos» es solo que no se pudo leer su tabla. Unas razones ilegibles dejan el partido, con
+    su confianza y sin motivo.
+  - **De antes, anotado:** si dos predicciones registradas apuntan al mismo partido, sale dos veces. No se
+    ha visto en datos reales.
+- **«Mi selección» en inglés (lo vio ui-tester).** La nota de la combinada era la frase del servidor en
+  español. Viaja también como código (`picks.combinada.etiqueta`). El esquema de la respuesta la declara;
+  sin eso, Fastify la quitaba.
 
 ## Lo que encontró ui-tester en las propuestas del 30-nov (2026-12-01)
 

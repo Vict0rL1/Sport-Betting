@@ -607,3 +607,42 @@ test('Destacados: con un servidor de antes (sin el desglose por deporte), no sal
   await expect(page.getByText('de demostración no entran', { exact: false })).toBeVisible();
   await expect(page.getByTestId('deportes-ausentes')).toHaveCount(0);
 });
+
+// ui-tester (4-dic): en inglés, la nota de «Mi selección» salía en español (era la frase del servidor).
+test('Destacados en inglés: la nota de «Mi selección» sale en inglés', async ({ page }) => {
+  const cuando = hoyA(20);
+  const pick = (id: string, liga: string) => ({
+    deporte: 'NHL', sport: 'nhl', liga, cuando, casaId: null, fueraId: null, fiabilidad: 'medium',
+    opciones: [{ nombre: `Local ${id} Sintético`, p: 0.6, cuota: 1.8 }, { nombre: `Visitante ${id} Sintético`, p: 0.4, cuota: 2.2 }],
+    favorito: `Local ${id} Sintético`, probabilidad: 0.6, cuotaJusta: 1 / 0.6, historico: null, confianza: null,
+    matchKey: `n${id}`, eventoId: `n${id}`, partido: `Visitante ${id} Sintético @ Local ${id} Sintético`, casa: `Local ${id} Sintético`, fuera: `Visitante ${id} Sintético`, cuota: 1.8, ventaja: 0.08, casas: 3,
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem('predictor.recorrido', '1');
+    localStorage.setItem('predictor.idioma', 'en');
+  });
+  await page.route('**/api/top-picks**', (r) => r.fulfill({ json: { horizontes: [24, 48, 168], horas: 48, generado: cuando, partidos: [pick('1', 'nhl'), pick('2', 'ahl')], sinPrediccion: 0, invalidas: 0, demo: 0 } }));
+  await page.goto('/destacados');
+  const anadir = page.getByRole('button', { name: 'Add to my selection' });
+  await anadir.first().click();
+  await anadir.first().click();
+  const panel = page.locator('#mi-seleccion');
+  await expect(panel.getByText(/^Approximation:/)).toBeVisible();
+  await expect(panel.getByText(/Aproximación/)).toHaveCount(0);
+});
+
+// quant-reviewer (4-dic): de un deporte cuyos partidos llegan con las cuotas, sin filas y con causa, no se
+// puede decir «ningún partido»: no se sabe. Con calendario propio (NFL, NHL), sí.
+test('Destacados: sin cuotas, de la UFC no se dice «ningún partido», se dice que no se sabe', async ({ page }) => {
+  const d = (sport: string, o: Record<string, unknown> = {}) => ({ sport, incluidos: 0, sinPrediccion: 0, invalidas: 0, demo: 0, motivoCuotas: 'sin_clave', sinDatos: false, calendario: false, ...o });
+  const porDeporte = [d('ufc'), d('nhl', { calendario: true }), d('tennis', { motivoCuotas: null })];
+  await page.addInitScript(() => localStorage.setItem('predictor.recorrido', '1'));
+  await page.route('**/api/top-picks**', (r) => r.fulfill({ json: { horizontes: [24, 48, 168], horas: 48, generado: hoyA(20), partidos: [], sinPrediccion: 0, invalidas: 0, demo: 0, porDeporte } }));
+  await page.goto('/destacados');
+  const caja = page.getByTestId('deportes-ausentes');
+  const ufc = caja.getByRole('listitem').filter({ hasText: 'UFC' });
+  await expect(ufc).toContainText('Sus partidos llegan con las cuotas: sin ellas, no se sabe si juega. No hay proveedor de cuotas configurado.');
+  await expect(ufc).not.toContainText('Ningún partido');
+  await expect(caja.getByRole('listitem').filter({ hasText: 'NHL' })).toContainText('Ningún partido en las próximas 48 h.');
+  await expect(caja.getByRole('listitem').filter({ hasText: 'Tenis' })).toContainText('Ningún partido en las próximas 48 h.');
+});

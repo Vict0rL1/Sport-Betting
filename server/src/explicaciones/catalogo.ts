@@ -514,6 +514,8 @@ export const EXPLICACIONES = {
   'papel.motivo.sinCuotasReales': 'No hay ningún partido con CUOTAS REALES por delante. Con cuotas de demostración este banco no apuesta: el modelo encontraría valor en su propio precio y el resultado no diría nada.',
   'papel.motivo.ningunoPaso': '{n|Se evaluó|Se evaluaron} {n} {n|partido|partidos} con cuotas reales y {n|no pasó|ninguno pasó} la política de riesgo. No es una avería: es el modelo decidiendo no apostar.',
   'papel.motivo.errorCandidatas': 'No pude leer las candidatas: {error}',
+  // La nota de «Mi selección» (picks/parlay.ts), 4-dic.
+  'picks.combinada.etiqueta': 'Aproximación: entre partidos distintos la correlación medida (misma liga y día) es indistinguible de cero y se usa cero: la conjunta es el producto; dos selecciones del mismo partido son incompatibles. La corrección nunca sube la probabilidad. No es una predicción publicada.',
 } as const satisfies Record<string, string>;
 
 export type CodigoExplicacion = keyof typeof EXPLICACIONES;

@@ -42,10 +42,10 @@ test('los siete deportes, cada uno con lo suyo, en un orden fijo', () => {
   const r = mejoresPartidos(AHORA, 48);
   assert.deepEqual(r.porDeporte.map((d) => d.sport), ['football', 'basketball', 'baseball', 'nfl', 'tennis', 'nhl', 'ufc']);
   const de = (s: string) => r.porDeporte.find((d) => d.sport === s)!;
-  assert.deepEqual(de('basketball'), { sport: 'basketball', incluidos: 1, sinPrediccion: 0, invalidas: 0, demo: 0, motivoCuotas: null, sinDatos: false });
-  assert.deepEqual(de('football'), { sport: 'football', incluidos: 0, sinPrediccion: 0, invalidas: 0, demo: 2, motivoCuotas: 'presupuesto', sinDatos: false });
-  assert.deepEqual(de('baseball'), { sport: 'baseball', incluidos: 0, sinPrediccion: 1, invalidas: 0, demo: 0, motivoCuotas: null, sinDatos: false });
-  assert.deepEqual(de('tennis'), { sport: 'tennis', incluidos: 0, sinPrediccion: 0, invalidas: 0, demo: 0, motivoCuotas: null, sinDatos: false });
+  assert.deepEqual(de('basketball'), { sport: 'basketball', incluidos: 1, sinPrediccion: 0, invalidas: 0, demo: 0, motivoCuotas: null, sinDatos: false, calendario: false });
+  assert.deepEqual(de('football'), { sport: 'football', incluidos: 0, sinPrediccion: 0, invalidas: 0, demo: 2, motivoCuotas: 'presupuesto', sinDatos: false, calendario: false });
+  assert.deepEqual(de('baseball'), { sport: 'baseball', incluidos: 0, sinPrediccion: 1, invalidas: 0, demo: 0, motivoCuotas: null, sinDatos: false, calendario: false });
+  assert.deepEqual(de('tennis'), { sport: 'tennis', incluidos: 0, sinPrediccion: 0, invalidas: 0, demo: 0, motivoCuotas: null, sinDatos: false, calendario: false });
 });
 
 test('los totales de siempre son la suma de los deportes', () => {
@@ -71,4 +71,36 @@ test('un deporte cuya tabla no se puede leer lo dice, y no deja sin lista a los 
   } finally {
     db.exec('ALTER TABLE ufc_upcoming_aparte RENAME TO ufc_upcoming');
   }
+});
+
+// quant-reviewer (4-dic): «ningún partido» solo se puede afirmar de un deporte con calendario propio. Los
+// demás reciben sus partidos con las cuotas: sin ellas, no se sabe si juegan.
+test('la NFL y la NHL tienen calendario propio; los demás dependen de las cuotas', () => {
+  const r = mejoresPartidos(AHORA, 48);
+  assert.deepEqual(r.porDeporte.filter((d) => d.calendario).map((d) => d.sport), ['nfl', 'nhl']);
+});
+
+// quant-reviewer (4-dic): un fallo en UNA fila no es «sin datos del deporte», y no se lleva la fila.
+test('una evaluación con razones ilegibles no deja el deporte «sin datos» ni quita el partido', () => {
+  db.prepare(
+    `INSERT INTO bb_upcoming (id, league, commence_time, home_name, away_name, home_id, away_id, home_odds, away_odds, books, source, updated_at)
+     VALUES ('b2', 'nba', ?, 'Otro Local Sintético', 'Otro Visitante Sintético', 'ol', 'ov', 1.8, 2.1, 8, 'live', ?)`,
+  ).run(en(12), AHORA.toISOString());
+  db.prepare(
+    `INSERT INTO bb_prediction_log (game_key, league, upcoming_id, commence_time, home_id, away_id, home_name, away_name, prob_home, reliability, predicted_at)
+     VALUES ('kb2', 'nba', 'b2', ?, 'ol', 'ov', 'Otro Local Sintético', 'Otro Visitante Sintético', 0.7, 'high', ?)`,
+  ).run(en(12), AHORA.toISOString());
+  db.prepare(
+    `INSERT INTO prediction_assessments (sport, match_key, event_id, commence_time, assessed_at, probs, decision, selection, odds, edge,
+       stake_factor, confidence, data_quality, uncertainty_pp, stability, stability_pp, disagreement, disagreement_pp, market_quality,
+       edge_vanish, ood, regime, reasons, model_version)
+     VALUES ('basketball', 'kb2', 'e', ?, ?, '[0.7,0.3]', 'NO BET', NULL, NULL, NULL, 0, 'MEDIA', 70, 3, 'ALTA', 2, 'BAJO', 1, 'ALTA', 0, '[]', 'r', 'null', 'v')`,
+  ).run(en(12), AHORA.toISOString());
+  const r = mejoresPartidos(AHORA, 48);
+  const bb = r.porDeporte.find((d) => d.sport === 'basketball')!;
+  assert.equal(bb.sinDatos, false);
+  assert.equal(bb.incluidos, 2);
+  const kb2 = r.partidos.find((p) => p.matchKey === 'kb2')!;
+  assert.equal(kb2.confianza?.nivel, 'MEDIA');
+  assert.equal(kb2.confianza?.motivo, null);
 });

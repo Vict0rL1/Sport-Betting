@@ -287,7 +287,12 @@ function DeportesAusentes({ estados, horas }: { estados: EstadoDeporte[]; horas:
     if (e.invalidas > 0) partes.push(t('tp.ausentes.invalidas', { n: e.invalidas }));
     // La causa de las cuotas solo explica la demostración: el calendario de la NFL y la NHL no la necesita.
     if (e.demo > 0) partes.push(t('tp.ausentes.demo', { n: e.demo }), t(motivoVacio(e.motivoCuotas, true)));
-    if (partes.length === 0) partes.push(horas === 168 ? t('tp.ausentes.ningunoDias') : t('tp.ausentes.ningunoHoras', { h: horas }));
+    if (partes.length === 0) {
+      // «Ningún partido» solo de un deporte con calendario propio, o cuyas cuotas llegaron bien. Si sus
+      // partidos llegan con las cuotas y estas fallaron, no se sabe si juega (quant-reviewer, 4-dic).
+      if (!e.calendario && e.motivoCuotas) partes.push(t('tp.ausentes.desconocido'), t(motivoVacio(e.motivoCuotas, true)));
+      else partes.push(horas === 168 ? t('tp.ausentes.ningunoDias') : t('tp.ausentes.ningunoHoras', { h: horas }));
+    }
     return partes;
   };
   return (
