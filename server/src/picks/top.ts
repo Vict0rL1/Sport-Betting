@@ -28,6 +28,7 @@ import { getDb } from '../db.ts';
 import { CON_ARROBA, FUENTES, probSql, empateSql, visitanteSql, type Fuente, type PartidoDeHoy } from '../today.ts';
 import { readCalibration } from '../staking/calibration.ts';
 import type { SportId } from '../sports.ts';
+import { readOddsReason, type OddsReason, type SportPrefix } from '../oddsReason.ts';
 
 export interface OpcionPick {
   nombre: string;
@@ -84,7 +85,29 @@ export interface MejoresPartidos {
   invalidas: number;
   /** Partidos de demostración que no entran. */
   demo: number;
+  /**
+   * Lo mismo, deporte por deporte y para los siete, en el orden de `FUENTES` (4-dic): sin esto, un
+   * deporte que no sale no decía si es que no juega, que solo tiene partidos de demostración o que
+   * aún no tiene predicción.
+   */
+  porDeporte: EstadoDeporte[];
 }
+
+export interface EstadoDeporte {
+  sport: SportId;
+  /** Partidos reales de la ventana que entran en la lista. */
+  incluidos: number;
+  sinPrediccion: number;
+  invalidas: number;
+  demo: number;
+  /** Por qué sus cuotas cayeron a demostración, según la última ingesta; null si no dejó causa. */
+  motivoCuotas: OddsReason;
+  /** Su tabla no se pudo leer (el deporte aún no tiene datos). */
+  sinDatos: boolean;
+}
+
+/** El prefijo de `meta` con que cada deporte guarda la causa de sus cuotas (oddsReason.ts). */
+const PREFIJO: Record<SportId, SportPrefix> = { tennis: '', football: 'fb_', basketball: 'bb_', baseball: 'bsb_', nfl: 'naf_', nhl: 'nhl_', ufc: 'ufc_' };
 
 export const HORIZONTES = [24, 48, 168] as const;
 
@@ -138,6 +161,7 @@ export function mejoresPartidos(now = new Date(), horas: number = HORIZONTES[1])
   let sinPrediccion = 0;
   let invalidas = 0;
   let demo = 0;
+  const porDeporte: EstadoDeporte[] = [];
 
   const ultimaEvaluacion = db.prepare(
     `SELECT confidence, data_quality, stability, disagreement, uncertainty_pp, decision, reasons, assessed_at
@@ -147,6 +171,13 @@ export function mejoresPartidos(now = new Date(), horas: number = HORIZONTES[1])
   for (const f of FUENTES as Fuente[]) {
     const cuotas = CUOTAS[f.deporte];
     const [cId, fId] = CASA_ID[f.deporte];
+    const estado: EstadoDeporte = { sport: SPORT[f.deporte], incluidos: 0, sinPrediccion: 0, invalidas: 0, demo: 0, motivoCuotas: null, sinDatos: false };
+    porDeporte.push(estado);
+    try {
+      estado.motivoCuotas = readOddsReason(PREFIJO[estado.sport]).reason;
+    } catch {
+      // Sin la tabla `meta` no hay causa que contar; la lista sigue.
+    }
     try {
       const filas = db
         .prepare(
@@ -163,10 +194,12 @@ export function mejoresPartidos(now = new Date(), horas: number = HORIZONTES[1])
       for (const r of filas) {
         if (r.fuente === 'fixture') {
           demo++;
+          estado.demo++;
           continue;
         }
         if (typeof r.p !== 'number' || !r.casa || !r.fuera || !r.clave) {
           sinPrediccion++;
+          estado.sinPrediccion++;
           continue;
         }
         const casa = String(r.casa);
@@ -176,6 +209,7 @@ export function mejoresPartidos(now = new Date(), horas: number = HORIZONTES[1])
         const ps = f.empate ? [r.p, r.pEmpate, r.pFuera] : [r.p, 1 - r.p];
         if (!ps.every((x) => typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= 1) || Math.abs((ps as number[]).reduce((a, b) => a + b, 0) - 1) > 1e-3) {
           invalidas++;
+          estado.invalidas++;
           continue;
         }
         const nombres = f.empate ? [casa, 'Empate', fuera] : [casa, fuera];
@@ -224,12 +258,14 @@ export function mejoresPartidos(now = new Date(), horas: number = HORIZONTES[1])
             : null,
           historico: franjaDe(calibracion[sport]?.bands, fav.p),
         });
+        estado.incluidos++;
       }
     } catch {
-      // Un deporte sin tablas todavía no deja sin lista a los otros cuatro.
+      // Un deporte sin tablas todavía no deja sin lista a los otros seis; se dice.
+      estado.sinDatos = true;
     }
   }
 
   out.sort(ordenar);
-  return { horas, generado: now.toISOString(), partidos: out, sinPrediccion, invalidas, demo };
+  return { horas, generado: now.toISOString(), partidos: out, sinPrediccion, invalidas, demo, porDeporte };
 }

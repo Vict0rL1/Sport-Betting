@@ -745,6 +745,22 @@ errores de consola ni peticiones fallidas.
 | 4 | Info | Sin moneda y con el peor caso por debajo del límite, la cartera no enseña las incidencias | Es el contrato: si contando todo lo desconocido como pérdida no se llega al límite, el veredicto es «por debajo» con certeza. El selector enseña «— moneda —». No se cambia |
 | — | — | La UFC no tiene combates próximos en los datos: sus tarjetas no se pudieron ver | Cubierta por los tests de servidor y de catálogo |
 
+### Destacados por deporte (4-dic, a petición del propietario)
+
+El propietario veía en Destacados solo partidos de la NHL y la NFL.
+
+- **Causa, reproducida sobre una copia de la release y sin clave:**
+  - la NHL y la NFL tienen calendario gratuito (`source = 'schedule'`);
+  - el fútbol, el baloncesto, el béisbol y el tenis solo tienen partidos reales con cuotas (`live`); sin
+    ellas, son de demostración (`fixture`), que no entran a propósito;
+  - la UFC no tenía combates en la ventana.
+- **Hecho:** `porDeporte` en `/api/top-picks` y la caja «Deportes que no salen aquí», que dice la causa de
+  cada uno.
+- **No hecho:**
+  - enseñar partidos de demostración como destacados (sería inventar);
+  - un calendario gratuito para los demás deportes, que haría falta para que salgan sin cuotas. Es una
+    ingesta nueva, con sus fuentes y data-guardian; queda propuesto.
+
 ### Pasada de ui-tester sobre las propuestas del 30-nov (1-dic, sobre `efb362c`)
 
 A 1280, 390 y 320 px, claro y oscuro, en español y en inglés, con el servidor de los e2e (DATA_DIR

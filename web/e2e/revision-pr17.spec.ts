@@ -557,3 +557,53 @@ test('Mis apuestas en inglés: el motivo del banco de papel sale en inglés', as
   await expect(page.getByText('There is no match with REAL ODDS ahead.', { exact: false })).toBeVisible();
   await expect(page.getByText('CUOTAS REALES', { exact: false })).toHaveCount(0);
 });
+
+// 4-dic: Destacados solo enseñaba NHL y NFL y no decía por qué faltaban los demás. Cada deporte que no
+// sale lo dice: solo demostración (con la causa de sus cuotas), sin predicción, sin partidos o sin datos.
+test('Destacados: cada deporte que no sale dice por qué, en español y en inglés', async ({ page }) => {
+  const cuando = hoyA(20);
+  const nhl = {
+    deporte: 'NHL', sport: 'nhl', liga: 'nhl', cuando, casaId: null, fueraId: null, fiabilidad: 'medium',
+    opciones: [{ nombre: 'Local Sintético', p: 0.6, cuota: null }, { nombre: 'Visitante Sintético', p: 0.4, cuota: null }],
+    favorito: 'Local Sintético', probabilidad: 0.6, cuotaJusta: 1 / 0.6, historico: null, confianza: null,
+    matchKey: 'n1', eventoId: 'n1', partido: 'Visitante Sintético @ Local Sintético', casa: 'Local Sintético', fuera: 'Visitante Sintético', cuota: null, ventaja: null, casas: 0,
+  };
+  const d = (sport: string, o: Record<string, unknown> = {}) => ({ sport, incluidos: 0, sinPrediccion: 0, invalidas: 0, demo: 0, motivoCuotas: null, sinDatos: false, ...o });
+  const porDeporte = [
+    d('football', { demo: 12, motivoCuotas: 'presupuesto' }),
+    d('basketball', { sinPrediccion: 3 }),
+    d('baseball', { demo: 4 }),
+    d('nfl'),
+    d('tennis', { demo: 2, motivoCuotas: 'sin_ligas' }),
+    d('nhl', { incluidos: 1 }),
+    d('ufc', { sinDatos: true }),
+  ];
+  await page.addInitScript(() => localStorage.setItem('predictor.recorrido', '1'));
+  await page.route('**/api/top-picks**', (r) => r.fulfill({ json: { horizontes: [24, 48, 168], horas: 48, generado: cuando, partidos: [nhl], sinPrediccion: 3, invalidas: 0, demo: 18, porDeporte } }));
+  await page.goto('/destacados');
+  const caja = page.getByTestId('deportes-ausentes');
+  await expect(caja.getByRole('heading', { name: 'Deportes que no salen aquí' })).toBeVisible();
+  await expect(caja.getByRole('listitem')).toHaveCount(6);
+  await expect(caja.getByRole('listitem').filter({ hasText: 'Fútbol' })).toContainText('Solo partidos de demostración (12). La app se frenó sola para repartir el plan de peticiones del mes');
+  await expect(caja.getByRole('listitem').filter({ hasText: 'Baloncesto' })).toContainText('3 partidos aún sin predicción: el servidor los predice cada 15 minutos.');
+  await expect(caja.getByRole('listitem').filter({ hasText: 'Béisbol' })).toContainText('Solo partidos de demostración (4). Sin causa registrada.');
+  await expect(caja.getByRole('listitem').filter({ hasText: 'NFL' })).toContainText('Ningún partido en las próximas 48 h.');
+  await expect(caja.getByRole('listitem').filter({ hasText: 'Tenis' })).toContainText('El proveedor no ofrece ninguna de las competiciones configuradas ahora mismo.');
+  await expect(caja.getByRole('listitem').filter({ hasText: 'UFC' })).toContainText('Todavía no hay datos de este deporte.');
+  await expect(caja.getByRole('listitem').filter({ hasText: 'NHL' })).toHaveCount(0);
+
+  await page.evaluate(() => localStorage.setItem('predictor.idioma', 'en'));
+  await page.reload();
+  await expect(caja.getByRole('heading', { name: 'Sports not shown here' })).toBeVisible();
+  await expect(caja.getByRole('listitem').filter({ hasText: 'Basketball' })).toContainText('3 games without a prediction yet: the server predicts them every 15 minutes.');
+  await expect(caja.getByRole('listitem').filter({ hasText: 'NFL' })).toContainText('No games in the next 48 h.');
+  await expect(caja.getByText(/demostración|Ningún|Todavía/)).toHaveCount(0);
+});
+
+test('Destacados: con un servidor de antes (sin el desglose por deporte), no sale la caja', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('predictor.recorrido', '1'));
+  await page.route('**/api/top-picks**', (r) => r.fulfill({ json: { horizontes: [24, 48, 168], horas: 48, generado: hoyA(20), partidos: [], sinPrediccion: 0, invalidas: 0, demo: 5 } }));
+  await page.goto('/destacados');
+  await expect(page.getByText('de demostración no entran', { exact: false })).toBeVisible();
+  await expect(page.getByTestId('deportes-ausentes')).toHaveCount(0);
+});

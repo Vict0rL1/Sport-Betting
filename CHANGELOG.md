@@ -4,6 +4,29 @@ Por fases de la hoja de ruta (ver `docs/plans/`). Cada fase termina con doctor, 
 `verify:data`, typecheck, lint y build en verde; las cifras de antes y después van aquí cuando
 cambian.
 
+## Destacados: cada deporte que no sale dice por qué (2026-12-04)
+
+- **El propietario solo veía NHL y NFL en Destacados.** Reproducido sobre una copia de la release, sin
+  clave:
+  - la NHL y la NFL tienen calendario propio y gratuito, así que sus partidos son reales sin cuotas;
+  - el fútbol, el baloncesto, el béisbol y el tenis solo tienen partidos reales cuando llegan por las
+    cuotas; si no, son de demostración, y esos no entran nunca (su probabilidad no es de un partido real);
+  - la UFC no tenía combates en la ventana.
+
+  La página solo daba un total («N de demostración no se incluyen») y no decía qué deporte faltaba ni por qué.
+- **Ahora `/api/top-picks` trae `porDeporte`.** Para los siete deportes, cuántos entran, cuántos se quedan
+  fuera y la causa que dejó la última ingesta de sus cuotas (`readOddsReason`, solo lectura).
+- **La página tiene una caja, «Deportes que no salen aquí».** Para cada deporte sin partidos dice por qué:
+  - solo partidos de demostración, con la causa de las cuotas (sin clave, freno del plan, el proveedor no
+    contesta, no ofrece la competición, sin precios);
+  - partidos aún sin predicción;
+  - estimaciones ilegibles;
+  - ningún partido en la ventana;
+  - sin datos de ese deporte.
+- No cambia qué partidos entran ni su orden, cifras o confianza. Los totales de siempre siguen y son la
+  suma de los deportes. Con un servidor de antes, la caja no sale.
+- Tests en `picks/ausentes.test.ts` y `revision-pr17.spec.ts`.
+
 ## Lo que encontró ui-tester en las propuestas del 30-nov (2026-12-01)
 
 - **Mis apuestas: el botón ya no se queda en «Guardando…».** Con una hora del partido que no existe en tu

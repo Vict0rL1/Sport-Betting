@@ -69,6 +69,20 @@ export interface Respuesta {
   /** Con predicción ilegible (las tres del fútbol no suman 1): no entran. */
   invalidas?: number;
   demo: number;
+  /** Lo mismo deporte por deporte, para los siete (4-dic); falta en servidores de antes. */
+  porDeporte?: EstadoDeporte[];
+}
+
+/** Un deporte en la ventana: cuántos entran y, si no entra ninguno, por qué. */
+export interface EstadoDeporte {
+  sport: SportId;
+  incluidos: number;
+  sinPrediccion: number;
+  invalidas: number;
+  demo: number;
+  /** La causa que dejó la última ingesta de sus cuotas (`sin_clave`, `presupuesto`…), o null. */
+  motivoCuotas: string | null;
+  sinDatos: boolean;
 }
 
 export type Orden = 'confianza' | 'probabilidad' | 'ventaja' | 'hora';

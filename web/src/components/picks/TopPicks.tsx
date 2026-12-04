@@ -23,6 +23,8 @@ import { SkeletonList } from '../ui';
 import { conNodos, useI18n, type Clave } from '../../i18n';
 import { porCiento } from '../../lib/formato';
 import { deporteDe } from '../../lib/bets';
+import { motivoVacio } from '../../lib/vacio';
+import type { EstadoDeporte } from './tipos';
 
 export default function TopPicks() {
   const { t } = useI18n();
@@ -213,6 +215,7 @@ export default function TopPicks() {
               {datos.demo > 0 && t('tp.demoPie', { n: datos.demo })}
             </p>
           )}
+          {datos?.porDeporte && <DeportesAusentes estados={datos.porDeporte} horas={horas} />}
         </div>
 
         {/* «Mi selección» espera a la lista (L4, lote L): en el móvil va debajo, y la lista, al llegar,
@@ -268,3 +271,40 @@ export default function TopPicks() {
   );
 }
 
+/**
+ * Los deportes que no tienen ningún partido en la lista, y por qué (4-dic). Sin esto, ver solo NHL y NFL
+ * no decía si los demás no juegan, si solo hay partidos de demostración (y por qué faltan las cuotas) o
+ * si aún no tienen predicción. Los de demostración no entran nunca: su probabilidad no es de un partido real.
+ */
+function DeportesAusentes({ estados, horas }: { estados: EstadoDeporte[]; horas: number }) {
+  const { t } = useI18n();
+  const ausentes = estados.filter((e) => e.incluidos === 0);
+  if (ausentes.length === 0) return null;
+  const porque = (e: EstadoDeporte): string[] => {
+    if (e.sinDatos) return [t('tp.ausentes.sinDatos')];
+    const partes: string[] = [];
+    if (e.sinPrediccion > 0) partes.push(t('tp.ausentes.sinPrediccion', { n: e.sinPrediccion }));
+    if (e.invalidas > 0) partes.push(t('tp.ausentes.invalidas', { n: e.invalidas }));
+    // La causa de las cuotas solo explica la demostración: el calendario de la NFL y la NHL no la necesita.
+    if (e.demo > 0) partes.push(t('tp.ausentes.demo', { n: e.demo }), t(motivoVacio(e.motivoCuotas, true)));
+    if (partes.length === 0) partes.push(horas === 168 ? t('tp.ausentes.ningunoDias') : t('tp.ausentes.ningunoHoras', { h: horas }));
+    return partes;
+  };
+  return (
+    <section data-testid="deportes-ausentes" className="mt-4 rounded-xl border border-(--line) p-4 text-[13px] leading-relaxed text-(--ink-soft)">
+      <h3 className="mb-2 text-[14px] font-semibold text-(--ink-strong)">{t('tp.ausentes.titulo')}</h3>
+      <ul className="space-y-1.5">
+        {ausentes.map((e) => (
+          <li key={e.sport} className="flex min-w-0 items-start gap-2">
+            <span className="mt-0.5 shrink-0 text-(--ink-muted)" aria-hidden>
+              <DeporteIcono nombre={e.sport} size={15} />
+            </span>
+            <span className="min-w-0">
+              <strong className="font-medium text-(--ink-body)">{deporteDe(t, e.sport)}</strong>: {porque(e).join(' ')}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
