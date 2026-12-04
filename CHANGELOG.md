@@ -4,6 +4,43 @@ Por fases de la hoja de ruta (ver `docs/plans/`). Cada fase termina con doctor, 
 `verify:data`, typecheck, lint y build en verde; las cifras de antes y después van aquí cuando
 cambian.
 
+## Las cuotas reales ya no se cambian por las de demostración (2026-12-04)
+
+- **Lo que veía el propietario:** con la clave bien puesta y cuotas reales en el baloncesto, la NFL, la NHL
+  y la UFC, el fútbol enseñaba «partido de demostración».
+- **La causa,** en el fútbol, el baloncesto y el béisbol, que piden sus cuotas liga a liga:
+  - una pasada sin precios borraba los partidos reales y ponía los de demostración. Pasaba cuando la app
+    se frenaba sola para no pasarse del plan (el fútbol, con 17 ligas, es lo que más gasta) o cuando el
+    proveedor no contestaba;
+  - en una pasada a medias, las ligas frenadas perdían sus partidos.
+- **Ahora no haber preguntado no es saber que no hay partidos.** Una liga sin información nueva conserva
+  sus partidos reales, con su hora de actualización, que la pantalla y la capa de confianza leen. Solo se
+  renuevan las ligas que contestaron, o que el proveedor ya no ofrece. La demostración solo sale si no hay
+  nada real que conservar (o no hay clave), y nunca se mezcla con lo real. La hora del último refresco
+  solo se mueve si algo se renovó.
+- Ayudas comunes en `freshness.ts` (`ligasSinRenovar`, `podarConReales`).
+- Tests en `football/ingest/odds.test.ts` (5 nuevos), `basketball/ingest/odds.test.ts` y
+  `baseball/ingest/odds.test.ts`. El tenis tiene otra estructura y está fuera de temporada: queda anotado.
+- **Revisión de data-guardian, arreglado con su test:**
+  - **Medio:** una liga quitada de la configuración se «conservaba» para siempre y se seguía prediciendo.
+    Ahora solo se conservan las configuradas, y todo lo demás se poda.
+  - **Bajo:** la causa se borraba aunque todo se hubiera conservado. Ahora sobrevive, y `npm run odds`
+    dice «sin renovar», con su causa, en vez de «✓ 0 partidos».
+  - **Bajo:** una pasada que no escribió nada dejaba una muestra de latencia.
+  - **Bajo:** el béisbol apuntaba 0 abridores sin haberlos pedido.
+- **Revisión de quant-reviewer, arreglado con su test:** un precio conservado puede tener días.
+  - El banco de papel lo apostaba si la última evaluación, de cuando el precio era fresco, seguía valiendo.
+  - Una estrategia con `confianza: false` lo apostaba siempre.
+  - Ninguno apuesta ya un precio más viejo que `abstencion.precioViejoHoras`, el umbral de la política
+    (6 h), que la capa de confianza ya usaba: `horasDePrecioViejo` en `paper/bankroll.ts` y en el
+    laboratorio de estrategias. Test en `paper/precioViejo.test.ts`.
+- **Queda abierto (anotado en el plan):**
+  - la hora del último refresco de un deporte, tras una pasada a medias, y el `MAX(updated_at)` del doctor
+    esconden una liga conservada;
+  - Destacados no enseña la edad del precio;
+  - `strategy_bets` no guarda la hora de la cuota (cambio de esquema);
+  - el CLV de las señales no exige un cierre posterior, y eso ya pasaba antes.
+
 ## La app sin ventana abierta: `npm run servicio` (2026-12-04)
 
 - **Antes, para usar la app había que dejar abierta su ventana de la Terminal.** Ahora `npm run servicio`

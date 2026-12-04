@@ -745,6 +745,29 @@ errores de consola ni peticiones fallidas.
 | 4 | Info | Sin moneda y con el peor caso por debajo del límite, la cartera no enseña las incidencias | Es el contrato: si contando todo lo desconocido como pérdida no se llega al límite, el veredicto es «por debajo» con certeza. El selector enseña «— moneda —». No se cambia |
 | — | — | La UFC no tiene combates próximos en los datos: sus tarjetas no se pudieron ver | Cubierta por los tests de servidor y de catálogo |
 
+### Cuotas reales que no vuelven a la demostración (4-dic, a petición del propietario)
+
+Con la clave guardada y el servicio en marcha, el fútbol seguía en demostración (una fila real; el
+baloncesto, la NFL, la NHL y la UFC, con cuotas reales).
+
+- **Causa (fútbol, baloncesto y béisbol):** una pasada sin precios, por el freno del plan o por un fallo
+  del proveedor, borraba lo real y ponía demostración. Una pasada a medias borraba las ligas frenadas.
+- **Hecho:** solo se renuevan las ligas con información nueva; las demás conservan sus partidos reales. La
+  demostración solo sale sin nada real que conservar.
+- **Revisiones:**
+  - data-guardian: un medio y tres bajos arreglados (ligas fuera de la configuración, la causa, la muestra
+    de latencia, los abridores);
+  - quant-reviewer: dos medios arreglados con una sola barrera, ningún precio de más de
+    `precioViejoHoras` se apuesta, en el banco ni en las estrategias.
+- **Sigue abierto:**
+  - el tenis (`ingest/odds.ts`), con otra estructura y fuera de temporada;
+  - la edad por liga en el doctor y en la hora del último refresco;
+  - la edad del precio en Destacados;
+  - `strategy_bets.odds_timestamp` (esquema, data-guardian);
+  - el CLV de las señales (de antes);
+  - con el plan gratuito (500 créditos), 17 ligas de fútbol se refrescan poco. Reducirlas a las que el
+    propietario sigue es decisión suya.
+
 ### La app sin ventana abierta (4-dic, a petición del propietario)
 
 El propietario preguntó si tenía que dejar siempre dos ventanas de la Terminal abiertas.

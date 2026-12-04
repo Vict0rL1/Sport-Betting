@@ -520,6 +520,20 @@ export function conMercadoActual<T extends { salidas: { odds: number; pMarket: n
 }
 
 /**
+ * Las horas de un precio si pasan del máximo de la política (`abstencion.precioViejoHoras`), o null.
+ *
+ * quant-reviewer (4-dic): desde que una pasada que no pudo renovar una liga conserva sus partidos reales,
+ * un precio puede tener días. La capa de confianza ya dice NO BET pasadas esas horas, pero solo si se
+ * vuelve a evaluar; y una estrategia con `confianza: false` no la mira. Esto se comprueba al apostar,
+ * siempre, con el mismo umbral (no es un parámetro nuevo).
+ */
+export function horasDePrecioViejo(oddsAt: string | null, now: string): number | null {
+  if (!oddsAt) return null;
+  const h = (Date.parse(now) - Date.parse(oddsAt)) / 3_600_000;
+  return Number.isFinite(h) && h > politica().abstencion.precioViejoHoras ? h : null;
+}
+
+/**
  * ¿Deja la capa de confianza apostar este partido, con esta selección y esta cuota?
  *
  * Lee la última evaluación registrada (trust/assess.ts). Se exige que sea POSTERIOR a las
@@ -544,6 +558,8 @@ export function juicioDeConfianza(
     | { id: number; assessed_at: string; decision: string; selection: number | null; odds: number | null; stake_factor: number; probs: string; uncertainty_pp: number; confidence: string; data_quality: number; reasons: string }
     | undefined;
   if (!a) return no('sin evaluación de confianza registrada para este partido');
+  const viejo = horasDePrecioViejo(c.oddsAt, now);
+  if (viejo != null) return no(`precio de hace ${Math.round(viejo)} h (máximo ${politica().abstencion.precioViejoHoras} h)`, a);
   if (c.oddsAt && a.assessed_at < c.oddsAt) return no('la evaluación de confianza es anterior a las cuotas actuales', a);
   const i = c.salidas.findIndex((x) => x.label === label);
   if (a.selection !== i || a.odds == null || Math.abs(a.odds - c.salidas[i].odds) > 1e-9) {

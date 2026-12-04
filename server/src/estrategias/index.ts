@@ -26,6 +26,7 @@ import {
   BANCO_INICIAL,
   candidatasPapel,
   conMercadoActual,
+  horasDePrecioViejo,
   juicioDeConfianza,
   liquidador,
   providerId,
@@ -275,6 +276,12 @@ export function colocarEstrategias(now = new Date(), candidatas?: Candidato[]): 
       const horas = horasArchivoAtrasado();
       if (horas > 0 && motivoArchivoAtrasado(c.sport as SportId, c.match_key, now, horas)) {
         rechazo('archivo de resultados atrasado');
+        continue;
+      }
+      // Un precio más viejo que el máximo de la política no se apuesta, mire o no la estrategia la capa de
+      // confianza (quant-reviewer, 4-dic: ahora se conservan precios de ligas que no se pudieron renovar).
+      if (horasDePrecioViejo(c.oddsAt, ahora) != null) {
+        rechazo('precio viejo');
         continue;
       }
       let factor = 1;
