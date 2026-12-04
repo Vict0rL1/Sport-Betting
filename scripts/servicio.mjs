@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import {
   ETIQUETA, PUERTO, rutas, plistServicio, guionServicio, construirWeb, apuntarEstado, recargar, parar,
   esperarLista, abrirNavegador, motivoParaNoInstalar, ultimasLineas as ultimas, copiaEnVentana,
+  carpetaDelServicio, rutaAgenteAuto,
 } from './servicio-lib.mjs';
 import { pareceEstaApp } from './otra-copia.mjs';
 
@@ -50,6 +51,18 @@ const instalado = () => fs.existsSync(R.agente);
 {
   const motivo = motivoParaNoInstalar({ plataforma: process.platform, uid: process.getuid?.() });
   if (motivo) mal(motivo);
+}
+/** La carpeta a la que pertenece el servicio instalado (una etiqueta para todas las copias del proyecto). */
+const carpeta = () => (instalado() ? carpetaDelServicio(fs.readFileSync(R.agente, 'utf8')) : null);
+/**
+ * Instalarlo o reiniciarlo desde otra copia del proyecto dejaba de alimentar el libro mayor de verdad,
+ * sin decir nada (data-guardian, 4-dic).
+ */
+function deEstaCarpeta() {
+  const c = carpeta();
+  if (c && path.resolve(c) !== path.resolve(ROOT)) {
+    mal(`La app en segundo plano es de otra carpeta: ${c}`, 'Para moverla aquí, quítala (npm run servicio -- --quitar) y vuelve a correr: npm run servicio');
+  }
 }
 /** Una copia en una ventana (npm run dev) y el servicio sobre la misma base, no. */
 async function sinCopiaEnVentana() {
@@ -85,6 +98,7 @@ if (args.includes('--estado') || args.includes('--status')) {
     process.exit(0);
   }
   ok(`instalada (${R.agente})`);
+  console.log(`  ${C.dim}  sirve la carpeta ${carpeta() ?? '(desconocida)'}${C.off}`);
   const l = spawnSync('launchctl', ['list', ETIQUETA], { encoding: 'utf8' });
   if (l.status !== 0) console.log(`  ${C.amber}·${C.off} parada (vuelve sola al iniciar sesión; ahora: npm run go)`);
   else {
@@ -103,7 +117,9 @@ if (args.includes('--estado') || args.includes('--status')) {
 }
 
 if (args.includes('--quitar') || args.includes('--remove')) {
-  if (instalado()) parar(R.agente);
+  const de = carpeta();
+  if (instalado() && !parar(R.agente)) mal('No se ha parado en 20 s; prueba otra vez en un momento.');
+  if (de && path.resolve(de) !== path.resolve(ROOT)) console.log(`  ${C.dim}era la de ${de}${C.off}`);
   for (const f of [R.agente, R.guion, R.estado]) if (fs.existsSync(f)) fs.unlinkSync(f);
   ok('quitada. La app ya no arranca sola: úsala con npm run go (o abrir.command).');
   if (fs.existsSync(R.log)) console.log(`  ${C.dim}El log se queda en ${R.log}; bórralo si quieres.${C.off}`);
@@ -113,7 +129,7 @@ if (args.includes('--quitar') || args.includes('--remove')) {
 
 if (args.includes('--parar') || args.includes('--stop')) {
   if (!instalado()) mal('No está instalada.', 'Si la app está abierta en una ventana, ciérrala con Ctrl+C.');
-  parar(R.agente);
+  if (!parar(R.agente)) mal('No se ha parado en 20 s; prueba otra vez en un momento.');
   ok('parada. Vuelve a arrancar sola al iniciar sesión, o ahora con npm run go.');
   console.log('');
   process.exit(0);
@@ -121,6 +137,7 @@ if (args.includes('--parar') || args.includes('--stop')) {
 
 if (args.includes('--reiniciar') || args.includes('--restart')) {
   if (!instalado()) mal('No está instalada.', 'Instálala con: npm run servicio');
+  deEstaCarpeta();
   await sinCopiaEnVentana();
   console.log(`  ${C.dim}construyendo la web…${C.off}`);
   if (!construirWeb(ROOT)) mal('La web no se ha podido construir; la app sigue con la versión anterior.');
@@ -133,6 +150,11 @@ if (args.includes('--reiniciar') || args.includes('--restart')) {
 // ---------------------------------------------------------------------------
 // Instalar (o reinstalar)
 // ---------------------------------------------------------------------------
+{
+  const motivo = motivoParaNoInstalar({ plataforma: process.platform, uid: process.getuid?.(), autoInstalado: fs.existsSync(rutaAgenteAuto(os.homedir())) });
+  if (motivo) mal(motivo);
+}
+deEstaCarpeta();
 if (!['history.db', 'tennis.db'].some((f) => fs.existsSync(path.join(ROOT, 'data', f)))) {
   mal('Todavía no hay base de datos.', 'Arranca la app una vez con npm run go (la descarga) y vuelve a correr esto.');
 }
@@ -168,12 +190,8 @@ console.log(
     `  ${C.bold}npm run go${C.off}                     actualizar (trae los cambios y la reinicia)\n` +
     `  ${C.bold}npm run servicio -- --estado${C.off}   ver si está en marcha y su log\n` +
     `  ${C.bold}npm run servicio -- --parar${C.off}    pararla un momento (p. ej. antes de npm run restore)\n` +
-    `  ${C.bold}npm run servicio -- --quitar${C.off}   volver a usarla en una ventana\n`,
+    `  ${C.bold}npm run servicio -- --quitar${C.off}   volver a usarla en una ventana\n\n` +
+    `  ${C.dim}Los resultados de los deportes de equipo los baja el servidor cada 6 h. El histórico del tenis\n` +
+    `  no (su fuente está parada desde enero de 2026): para traer la base publicada, párala antes:\n` +
+    `  npm run servicio -- --parar, npm run fetch-data -- --force y npm run go.${C.off}\n`,
 );
-if (fs.existsSync(path.join(os.homedir(), 'Library', 'LaunchAgents', 'local.sports-predictor.datos.plist'))) {
-  console.log(
-    `  ${C.amber}Tienes también la actualización diaria (npm run auto).${C.off} Con la app siempre en marcha ya no\n` +
-      `  hace falta: el servidor baja los resultados cada 6 h. Y choca con ella, porque no puede reemplazar\n` +
-      `  la base mientras está abierta. Quítala con: npm run auto -- --quitar\n`,
-  );
-}

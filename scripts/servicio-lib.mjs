@@ -124,11 +124,49 @@ exec "$NODO" --import tsx src/index.ts
 `;
 }
 
-/** Por qué no se instala, o null. Como root, launchd la pondría en el dominio del sistema y correría como root. */
-export function motivoParaNoInstalar({ plataforma, uid }) {
+/** El plist de la actualización diaria de `npm run auto`. */
+export const rutaAgenteAuto = (home) => path.join(home, 'Library', 'LaunchAgents', 'local.sports-predictor.datos.plist');
+
+/**
+ * Por qué no se instala, o null.
+ *   · Como root, launchd la pondría en el dominio del sistema y correría como root.
+ *   · Con `npm run auto` puesto: su descarga diaria no puede reemplazar la base abierta y caía cada día
+ *     a reconstruir el tenis bajo el servidor en marcha, que podía registrar para siempre una predicción
+ *     hecha con los ratings a medio rehacer (data-guardian, 4-dic).
+ */
+export function motivoParaNoInstalar({ plataforma, uid, autoInstalado = false }) {
   if (plataforma !== 'darwin') return `Esto instala un servicio de launchd, que es de macOS (estás en ${plataforma}).`;
   if (uid === 0) return 'No lo corras con sudo: el servicio es tuyo, no del sistema. Sin sudo: npm run servicio';
+  if (autoInstalado) {
+    return (
+      'Tienes puesta la actualización diaria (npm run auto), y no puede convivir con la app siempre en marcha:\n' +
+      'no puede reemplazar la base mientras está abierta. Con el servicio, el servidor baja los resultados de\n' +
+      'los deportes de equipo cada 6 h. Quítala antes: npm run auto -- --quitar'
+    );
+  }
   return null;
+}
+
+/** La carpeta a la que pertenece un plist del servicio (su WorkingDirectory), o null. */
+export function carpetaDelServicio(plist) {
+  const m = /<key>WorkingDirectory<\/key>\s*<string>([^<]*)<\/string>/.exec(plist);
+  if (!m) return null;
+  return m[1].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+}
+
+/** ¿Cambió el .env desde el último arranque del servicio? Sin estado, sí (no se sabe). */
+export function envCambiado({ estado, envMtime }) {
+  if (!estado) return true;
+  return (estado.envMtime ?? null) !== envMtime;
+}
+
+/** La hora de modificación del .env, o null si no hay. */
+export function envMtimeDe(root) {
+  try {
+    return fs.statSync(path.join(root, '.env')).mtimeMs;
+  } catch {
+    return null;
+  }
 }
 
 /** Las últimas `n` líneas del log, leyendo solo su final (el log puede ser grande). */
@@ -174,6 +212,12 @@ export function queHacer({ necesitaConstruir: construir, responde }) {
   return responde ? 'abrir' : 'arrancar';
 }
 
+/** Igual, y además se reinicia si cambió el .env: la clave y lo demás solo se leen al arrancar. */
+export function queHacerConEnv({ necesitaConstruir: construir, responde, envCambiado: env }) {
+  const q = queHacer({ necesitaConstruir: construir, responde });
+  return q === 'abrir' && env ? 'arrancar' : q;
+}
+
 // ---------------------------------------------------------------------------
 // Lo que toca el sistema (solo macOS)
 // ---------------------------------------------------------------------------
@@ -193,29 +237,61 @@ export function headDe(root) {
 
 export const hayWebConstruida = (root) => fs.existsSync(path.join(root, 'web', 'dist', 'index.html'));
 
-/** Construye la web (solo el workspace web: es lo que sirve el servidor). Devuelve si fue bien. */
-export function construirWeb(root) {
-  const r = spawnSync('npm', ['run', 'build', '--workspace', 'web'], { cwd: root, stdio: 'inherit', shell: false });
-  return r.status === 0;
+/**
+ * Construye la web (solo el workspace web: es lo que sirve el servidor). Devuelve si fue bien. Vite vacía
+ * web/dist al empezar: si la construcción falla, se devuelve la que había, guardada en data/ (que git
+ * ignora), y la app sigue abriendo (data-guardian, 4-dic).
+ */
+export function construirWeb(root, { construir } = {}) {
+  const dist = path.join(root, 'web', 'dist');
+  const anterior = path.join(root, 'data', '.web-anterior');
+  fs.rmSync(anterior, { recursive: true, force: true });
+  if (fs.existsSync(dist)) {
+    fs.mkdirSync(path.dirname(anterior), { recursive: true });
+    fs.cpSync(dist, anterior, { recursive: true });
+  }
+  const bien = construir
+    ? construir()
+    : spawnSync('npm', ['run', 'build', '--workspace', 'web'], { cwd: root, stdio: 'inherit', shell: false }).status === 0;
+  if (!bien && fs.existsSync(anterior)) {
+    fs.rmSync(dist, { recursive: true, force: true });
+    fs.renameSync(anterior, dist);
+  }
+  fs.rmSync(anterior, { recursive: true, force: true });
+  return bien;
 }
 
+/** Lo que había al (re)arrancar: el commit construido y el .env leído. */
 export function apuntarEstado(fichero, root) {
-  fs.writeFileSync(fichero, JSON.stringify({ commit: headDe(root), construida: new Date().toISOString() }, null, 2));
+  fs.writeFileSync(fichero, JSON.stringify({ commit: headDe(root), envMtime: envMtimeDe(root), construida: new Date().toISOString() }, null, 2));
+}
+
+const cargado = () => spawnSync('launchctl', ['list', ETIQUETA], { stdio: 'ignore' }).status === 0;
+const dormir = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+/**
+ * Para el servicio y ESPERA a que su proceso haya salido (hasta 20 s: el apagado ordenado tarda hasta
+ * 10). `unload` vuelve antes de que salga, y cargarlo o restaurar en ese hueco fallaba (data-guardian,
+ * 4-dic). Devuelve si quedó parado.
+ */
+export function parar(agente) {
+  spawnSync('launchctl', ['unload', agente], { stdio: 'ignore' });
+  const fin = Date.now() + 20_000;
+  while (cargado()) {
+    if (Date.now() > fin) return false;
+    dormir(250);
+  }
+  return true;
 }
 
 /**
- * (Re)arranca: descargar y volver a cargar. Sirve igual esté cargado o no, y con RunAtLoad
- * cargarlo es arrancarlo. Devuelve el error de launchctl, o null.
+ * (Re)arranca: parar del todo y volver a cargar. Con RunAtLoad, cargarlo es arrancarlo. Devuelve el
+ * error, o null.
  */
 export function recargar(agente) {
-  spawnSync('launchctl', ['unload', agente], { stdio: 'ignore' });
+  if (!parar(agente)) return 'el servicio no se ha parado en 20 s; prueba otra vez en un momento';
   const r = spawnSync('launchctl', ['load', '-w', agente], { encoding: 'utf8' });
   return r.status === 0 ? null : (r.stderr || r.stdout || `launchctl salió con ${r.status}`).trim();
-}
-
-/** Para el servicio hasta el próximo inicio de sesión (o `npm run go`). */
-export function parar(agente) {
-  return spawnSync('launchctl', ['unload', agente], { stdio: 'ignore' }).status === 0;
 }
 
 /** Espera a que esta app conteste en el puerto. */

@@ -1,7 +1,7 @@
 // scripts/servicio-lib.mjs y scripts/servicio.mjs: la app en segundo plano en un Mac (4-dic). El dueño tenía
 // que dejar una ventana de la Terminal abierta para usarla; ahora launchd la arranca al iniciar sesión.
 // Aquí no hay launchd (ni macOS): se prueba lo que se escribe y lo que se decide, nunca se carga nada.
-import { test } from 'node:test';
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -10,6 +10,9 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+/** Todo lo temporal de estos tests, debajo de una carpeta que se borra al acabar (sin restos). */
+const BASE = fs.mkdtempSync(path.join(os.tmpdir(), 'servicio-tests-'));
+after(() => fs.rmSync(BASE, { recursive: true, force: true }));
 const lib = (await import(path.join(ROOT, 'scripts', 'servicio-lib.mjs'))) as {
   ETIQUETA: string;
   PUERTO: number;
@@ -18,7 +21,12 @@ const lib = (await import(path.join(ROOT, 'scripts', 'servicio-lib.mjs'))) as {
   guionServicio: (o: { root: string; nodo: string; puerto: number; log: string }) => string;
   necesitaConstruir: (o: { estado: { commit?: string } | null; head: string | null; hayDist: boolean }) => boolean;
   queHacer: (o: { necesitaConstruir: boolean; responde: boolean }) => 'construir' | 'arrancar' | 'abrir';
-  motivoParaNoInstalar: (o: { plataforma: string; uid: number | undefined }) => string | null;
+  motivoParaNoInstalar: (o: { plataforma: string; uid: number | undefined; autoInstalado?: boolean }) => string | null;
+  queHacerConEnv: (o: { necesitaConstruir: boolean; responde: boolean; envCambiado: boolean }) => 'construir' | 'arrancar' | 'abrir';
+  envCambiado: (o: { estado: { envMtime?: number | null } | null; envMtime: number | null }) => boolean;
+  carpetaDelServicio: (plist: string) => string | null;
+  construirWeb: (root: string, opts?: { construir?: () => boolean }) => boolean;
+  rutaAgenteAuto: (home: string) => string;
   ultimasLineas: (fichero: string, n: number, maxBytes?: number) => string[];
   copiaEnVentana: (opts?: { fetch?: typeof fetch }) => Promise<boolean>;
 };
@@ -65,7 +73,7 @@ test('el guion: el log se vacía al arrancar si pasa de 20 MB, guardando el ante
 test('el guion: una ruta con comillas, $ o ` no rompe el bash', () => {
   const sh = lib.guionServicio({ root: '/tmp/a"b$c`d', nodo: '/n/node', puerto: 7373, log: '/tmp/a"b$c`d/data/servicio.log' });
   assert.match(sh, /cd "\/tmp\/a\\"b\\\$c\\`d\/server"/);
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'servicio-'));
+  const dir = fs.mkdtempSync(path.join(BASE, 'servicio-'));
   const f = path.join(dir, 's.sh');
   fs.writeFileSync(f, sh);
   const r = spawnSync('bash', ['-n', f], { encoding: 'utf8' });
@@ -88,7 +96,7 @@ test('npm run go con el servicio: construye y reinicia si cambió el código, lo
 });
 
 test('fuera de un Mac no instala nada y lo dice', { skip: process.platform === 'darwin' }, () => {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'home-'));
+  const home = fs.mkdtempSync(path.join(BASE, 'home-'));
   const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'servicio.mjs')], { encoding: 'utf8', env: { ...process.env, HOME: home } });
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /macOS/);
@@ -111,7 +119,7 @@ test('no se instala como root ni fuera de un Mac', () => {
 });
 
 test('las últimas líneas del log se leen del final, sin cargar el fichero entero', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'log-'));
+  const dir = fs.mkdtempSync(path.join(BASE, 'log-'));
   const f = path.join(dir, 'servicio.log');
   fs.writeFileSync(f, 'x'.repeat(5_000_000) + '\nuna\ndos\ntres\n');
   assert.deepEqual(lib.ultimasLineas(f, 2, 64 * 1024), ['dos', 'tres']);
@@ -129,4 +137,54 @@ test('una copia en una ventana se reconoce por el puerto de la API, que el servi
   assert.equal(await lib.copiaEnVentana({ fetch: falso(7374) }), true);
   assert.equal(await lib.copiaEnVentana({ fetch: falso(7373) }), false);
   assert.equal(await lib.copiaEnVentana({ fetch: falso(null) }), false);
+});
+
+// data-guardian (4-dic): `npm run auto` con el servicio no puede reemplazar la base (está abierta) y caía
+// cada día a reconstruir el tenis bajo el servidor en marcha. No pueden estar los dos puestos.
+test('no se instala con la actualización diaria (npm run auto) puesta', () => {
+  assert.match(lib.motivoParaNoInstalar({ plataforma: 'darwin', uid: 501, autoInstalado: true })!, /npm run auto -- --quitar/);
+  assert.equal(lib.rutaAgenteAuto('/Users/alguien'), '/Users/alguien/Library/LaunchAgents/local.sports-predictor.datos.plist');
+});
+
+// data-guardian (4-dic): la clave se lee al arrancar. Con el servicio, poner la clave con `npm run clave` y
+// abrir con `npm run go` no la reiniciaba: semanas sin cuotas reales ni cierres.
+test('npm run go reinicia el servicio si el .env cambió desde que arrancó', () => {
+  assert.equal(lib.envCambiado({ estado: { envMtime: 100 }, envMtime: 100 }), false);
+  assert.equal(lib.envCambiado({ estado: { envMtime: 100 }, envMtime: 200 }), true);
+  assert.equal(lib.envCambiado({ estado: { envMtime: null }, envMtime: 200 }), true, 'el .env apareció');
+  assert.equal(lib.envCambiado({ estado: { envMtime: 100 }, envMtime: null }), true, 'el .env desapareció');
+  assert.equal(lib.envCambiado({ estado: null, envMtime: 100 }), true);
+  assert.equal(lib.queHacerConEnv({ necesitaConstruir: false, responde: true, envCambiado: true }), 'arrancar');
+  assert.equal(lib.queHacerConEnv({ necesitaConstruir: false, responde: true, envCambiado: false }), 'abrir');
+  assert.equal(lib.queHacerConEnv({ necesitaConstruir: true, responde: true, envCambiado: true }), 'construir');
+});
+
+// data-guardian (4-dic): una etiqueta para todas las carpetas. Instalarlo desde una copia vieja dejaba de
+// alimentar el libro mayor de verdad sin decir nada.
+test('de qué carpeta es el servicio instalado', () => {
+  const x = lib.plistServicio({ guion: '/a&b/data/servicio.sh', log: '/a&b/data/servicio.log', root: '/a&b' });
+  assert.equal(lib.carpetaDelServicio(x), '/a&b');
+  assert.equal(lib.carpetaDelServicio('<plist></plist>'), null);
+});
+
+// data-guardian (4-dic): Vite vacía web/dist al empezar a construir; si fallaba, la app quedaba sin web.
+test('si la web no se construye, se devuelve la que había', () => {
+  const root = fs.mkdtempSync(path.join(BASE, 'web-'));
+  const dist = path.join(root, 'web', 'dist');
+  fs.mkdirSync(dist, { recursive: true });
+  fs.writeFileSync(path.join(dist, 'index.html'), 'la de antes');
+  const falla = () => {
+    fs.rmSync(dist, { recursive: true, force: true });
+    fs.mkdirSync(dist);
+    return false;
+  };
+  assert.equal(lib.construirWeb(root, { construir: falla }), false);
+  assert.equal(fs.readFileSync(path.join(dist, 'index.html'), 'utf8'), 'la de antes');
+  const bien = () => {
+    fs.writeFileSync(path.join(dist, 'index.html'), 'la nueva');
+    return true;
+  };
+  assert.equal(lib.construirWeb(root, { construir: bien }), true);
+  assert.equal(fs.readFileSync(path.join(dist, 'index.html'), 'utf8'), 'la nueva');
+  assert.equal(fs.existsSync(path.join(root, 'data', '.web-anterior')), false, 'la copia se borra');
 });

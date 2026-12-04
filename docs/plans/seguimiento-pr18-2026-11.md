@@ -761,6 +761,21 @@ El propietario preguntó si tenía que dejar siempre dos ventanas de la Terminal
   - `npm run restore` y `fetch-data --force` piden parar el servidor: `npm run servicio -- --parar`.
 - **Sin probar aquí:** launchd en sí, que es de macOS. Lo demás, sí: el guion en un entorno vacío, el plist
   leído con plistlib y la decisión de `npm run go`, con sus tests.
+- **Revisiones:**
+  - security-reviewer: sin inyección ni secretos. Arreglados dos medios (DEV_LAN, el log), uno de
+    macOS (la sonda del puerto) y dos bajos (copia en ventana, sudo).
+  - data-guardian: dos altos arreglados (el candado de la carpeta; `auto` y el servicio no conviven) y
+    cinco medios arreglados (ver CHANGELOG).
+- **Sigue abierto, con su porqué:**
+  - correr el servicio desde una copia fijada y no desde la de trabajo (rediseño);
+  - que `versionsFor` se invalide por fecha de modificación, como `postprocess` (servidor, quant);
+  - la retención por niveles de las copias, `journal_size_limit` y el checkpoint tras la copia,
+    `marcarMuertas` en el ciclo de resultados (servidor, data-guardian);
+  - que `/ready` diga qué proceso es, para reconocer al servicio por identidad y no por el título;
+  - de antes del servicio (segunda revisión de data-guardian): `npm run auto` con la app abierta en una
+    ventana cae a `update-all`, que vacía las tablas del tenis en autocommit bajo el servidor en marcha.
+    Que `update-data`, `update-all` y `fetch-data --force` tomen el candado de la carpeta (y se nieguen
+    si lo tiene el servidor) lo cierra. No es de este cambio.
 
 ### Destacados por deporte (4-dic, a petición del propietario)
 

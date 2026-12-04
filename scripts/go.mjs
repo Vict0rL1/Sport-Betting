@@ -46,8 +46,8 @@ import { fileURLToPath } from 'node:url';
 import os from 'node:os';
 import { pareceEstaApp } from './otra-copia.mjs';
 import {
-  PUERTO as PUERTO_SERVICIO, rutas as rutasServicio, leerEstado, headDe, hayWebConstruida, necesitaConstruir, queHacer,
-  construirWeb, apuntarEstado, recargar, esperarLista, abrirNavegador, copiaEnVentana,
+  PUERTO as PUERTO_SERVICIO, rutas as rutasServicio, leerEstado, headDe, hayWebConstruida, necesitaConstruir, queHacerConEnv,
+  construirWeb, apuntarEstado, recargar, esperarLista, abrirNavegador, copiaEnVentana, carpetaDelServicio, envCambiado, envMtimeDe,
 } from './servicio-lib.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -604,9 +604,17 @@ titulo('Arrancando la app');
     // Con la app también abierta en una ventana (npm run dev), reiniciar el servicio lo dejaría
     // relanzándose cada 30 s contra la misma base (security-reviewer, 4-dic).
     if (await copiaEnVentana()) morir('La app está abierta también en una ventana (npm run dev).', 'Ciérrala con Ctrl+C en esa ventana y vuelve a correr: npm run go');
-    const accion = queHacer({
-      necesitaConstruir: necesitaConstruir({ estado: leerEstado(S.estado), head: headDe(ROOT), hayDist: hayWebConstruida(ROOT) }),
+    // Una etiqueta para todas las copias del proyecto: la de otra carpeta no se toca (data-guardian, 4-dic).
+    const suya = carpetaDelServicio(fs.readFileSync(S.agente, 'utf8'));
+    if (suya && path.resolve(suya) !== path.resolve(ROOT)) {
+      morir(`La app en segundo plano es de otra carpeta: ${suya}`, 'Para usar esta, quítala (npm run servicio -- --quitar) y vuelve a correr: npm run servicio');
+    }
+    const estadoServicio = leerEstado(S.estado);
+    const accion = queHacerConEnv({
+      necesitaConstruir: necesitaConstruir({ estado: estadoServicio, head: headDe(ROOT), hayDist: hayWebConstruida(ROOT) }),
       responde: await pareceEstaApp(PUERTO_SERVICIO),
+      // La clave y lo demás del .env solo se leen al arrancar (data-guardian, 4-dic).
+      envCambiado: envCambiado({ estado: estadoServicio, envMtime: envMtimeDe(ROOT) }),
     });
     if (accion === 'construir') {
       nota('la app está en segundo plano (npm run servicio): construyo la web con los cambios…');
@@ -614,6 +622,7 @@ titulo('Arrancando la app');
       apuntarEstado(S.estado, ROOT);
     }
     if (accion !== 'abrir') {
+      if (accion === 'arrancar') apuntarEstado(S.estado, ROOT);
       const err = recargar(S.agente);
       if (err) morir(`launchd no ha arrancado la app: ${err}`, 'Mira qué pasa con: npm run servicio -- --estado');
       nota('esperando a que conteste…');

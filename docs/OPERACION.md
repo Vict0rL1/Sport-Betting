@@ -664,12 +664,25 @@ npm run servicio -- --quitar     # volver a usarla en una ventana
 - **Con la app también abierta en una ventana** (`npm run dev`), `npm run go` y
   `npm run servicio` se niegan a reiniciar el servicio: serían dos servidores sobre la misma
   base. No se instala con `sudo`.
-- **Las cuotas se refrescan solas** al ritmo del plan, y los resultados se bajan cada 6 h
-  (`RESULTS_REFRESH_HOURS`). Por eso `npm run auto` ya no hace falta. Además choca con el
-  servicio: no puede reemplazar la base mientras está abierta. `npm run servicio` lo avisa
-  si lo tienes puesto.
+- **Las cuotas se refrescan solas** al ritmo del plan, y los resultados de los deportes de equipo
+  se bajan cada 6 h (`RESULTS_REFRESH_HOURS`).
+- **El histórico del tenis no se baja solo.** Su fuente está parada desde enero de 2026. Para traer
+  la base publicada: `npm run servicio -- --parar`, `npm run fetch-data -- --force` y `npm run go`.
+- **`npm run auto` y el servicio no conviven, y cada uno se niega si el otro está puesto.** La
+  descarga diaria no puede reemplazar la base abierta. Si no, caía cada día a reconstruir el tenis
+  bajo el servidor en marcha, que podía registrar para siempre una predicción hecha con los
+  ratings a medio rehacer.
+- **Un solo servidor por carpeta de datos.** El servidor toma un candado (`data/.servidor.lock`)
+  antes de abrir la base. Otro que arranque sobre la misma carpeta sale sin tocarla, y launchd lo
+  reintenta hasta que quede libre. `npm run restore` toma el mismo candado durante toda la
+  restauración.
 - **Antes de `npm run restore`** (o de cualquier cosa que pida parar el servidor):
-  `npm run servicio -- --parar`. Después, `npm run go` la vuelve a arrancar.
+  `npm run servicio -- --parar`. Espera a que el proceso haya salido. Después, `npm run go` la
+  vuelve a arrancar.
+- **`npm run go` reinicia el servicio** si cambió el código o el `.env` (la clave, por ejemplo,
+  solo se lee al arrancar). Si la web no se construye, se devuelve la anterior.
+- **Una etiqueta para todas las copias del proyecto.** Si el servicio instalado es de otra
+  carpeta, `npm run go` y `npm run servicio` lo dicen y no lo tocan.
 - **Dónde está cada cosa:**
   - el plist, en `~/Library/LaunchAgents/local.sports-predictor.app.plist`;
   - el guion que lanza, en `data/servicio.sh`. Busca Node aunque launchd no lea tu

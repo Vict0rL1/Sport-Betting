@@ -27,7 +27,7 @@ cambian.
     la API en 127.0.0.1:7373;
   - el plist, que se lee bien.
 
-  launchd en sí queda para el Mac del propietario. Tests en `scripts/servicio.test.ts`.
+  launchd en sí queda para el Mac del propietario. Tests en `server/src/scripts/servicio.test.ts`.
 - **Revisión de security-reviewer:** sin inyección por rutas en el plist ni en el guion (probado con
   nueve rutas hostiles) y sin secretos en lo que se escribe. Arreglado lo que encontró:
   - **Medio:** con `DEV_LAN=on` en el `.env`, el servicio escuchaba en toda la red sin contraseña. El
@@ -41,9 +41,39 @@ cambian.
     `npm run go` y `npm run servicio` lo reconocen por el puerto de la API, que el servicio no usa, y
     se niegan.
   - **Bajo:** no se instala con `sudo`, y el guion queda solo para ti (0700).
-  - **Sin arreglar:** el servidor escribe en la base antes de escuchar, así que, si launchd lo relanza
-    con el puerto ocupado, escribe en cada intento. Con lo anterior ya no debería pasar; cambiar el
-    orden de arranque es del servidor, con data-guardian.
+  - **Sin arreglar en esta pasada:** el servidor escribía en la base antes de escuchar, así que, si
+    launchd lo relanzaba con el puerto ocupado, escribía en cada intento. Lo resuelve el candado de abajo.
+- **Revisión de data-guardian:**
+  - **Alto, arreglado:** seguían pudiendo abrir la misma base dos servidores. Todas las defensas eran
+    sondas a un puerto, y el servidor abre, migra y escribe la base antes de escuchar. Ahora toma un
+    candado de la carpeta de datos (`db/candado.ts`, `data/.servidor.lock`) antes de abrir nada. Si lo
+    tiene otro, sale con código 3 sin tocar la base, y launchd lo reintenta sin daño. `restaurarCopia`
+    toma el mismo candado durante toda la restauración. Tests en `db/candado.test.ts` y
+    `servidor.candado.test.ts`.
+  - **Alto, arreglado:** `npm run auto` con el servicio caía cada día a reconstruir el tenis bajo el
+    servidor en marcha. No conviven: cada uno se niega si el otro está puesto.
+  - **Medio, arreglado:**
+    - «auto ya no hace falta» era falso para el tenis; la documentación dice cómo traer su base;
+    - `--parar` y los reinicios esperan a que el proceso haya salido;
+    - `npm run go` reinicia si cambió el `.env`, y `npm run clave` lo dice;
+    - una construcción fallida de la web devuelve la anterior;
+    - el servicio de otra carpeta no se toca.
+  - **Medio, sin arreglar** (anotado en el plan):
+    - el servicio corre desde la copia de trabajo: el minuto entre `git pull` y el reinicio, y lo que
+      se esté editando, lo ejecutan los procesos hijo de cada 6 h;
+    - `versionsFor` guarda las versiones mientras dura el proceso, aunque `postprocess.json` cambie.
+  - **Bajo, sin arreglar:** la retención de copias (14 copias ahora son 14 días), el WAL que no se
+    recorta y `marcarMuertas` solo al arrancar.
+- **Segunda revisión de data-guardian, sobre el candado: bien para guardar.**
+  - **Arreglados los cuatro bajos:**
+    - una espera no numérica colgaba el servidor para siempre;
+    - los tests nuevos dejaban carpetas temporales;
+    - el test del segundo servidor no bloqueaba la red del hijo;
+    - el candado dejaba un `-journal` (ahora el diario va en memoria). Queda anotado el cuidado con los
+      cerrojos POSIX.
+  - **Medio, de antes y anotado en el plan:** `npm run auto` con la app abierta en una ventana (no como
+    servicio) sigue pudiendo reconstruir el tenis bajo un servidor en marcha. El arreglo barato es que
+    `update-data`, `update-all` y `fetch-data --force` tomen el mismo candado.
 
 ## Destacados: cada deporte que no sale dice por qué (2026-12-04)
 

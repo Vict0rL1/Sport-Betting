@@ -1,7 +1,8 @@
 // REST API bootstrap (Fastify).
 
 import { captureClosingOdds } from './odds/closingCapture.ts';
-import { env, ROOT } from './config.ts';
+import { env, ROOT, DATA_DIR } from './config.ts';
+import { tomarCandado, type Candado } from './db/candado.ts';
 import path from 'node:path';
 import { readOddsReason, type SportPrefix } from './oddsReason.ts';
 import { inspectEnvFile } from './envFile.ts';
@@ -468,7 +469,25 @@ function resolveAllPredictions(log?: (msg: string) => void): void {
 /** How often to look for results. Cheap: local queries, no network, no quota. */
 const RESOLVE_EVERY_MINUTES = 30;
 
+/**
+ * El candado de la carpeta de datos (db/candado.ts): vive lo que viva el proceso. Se guarda aquí para
+ * que el recolector no cierre su conexión, que lo soltaría.
+ */
+let candadoDatos: Candado | null = null;
+
 async function main() {
+  // Antes de abrir NADA (data-guardian, 4-dic): un segundo servidor sobre la misma base, o uno que
+  // launchd relanza mientras otro la tiene, sale aquí sin tocarla. Se espera un poco por `tsx watch`,
+  // que arranca el nuevo proceso mientras el viejo aún se apaga. CANDADO_ESPERA_MS, solo para tests.
+  candadoDatos = tomarCandado(DATA_DIR, { esperaMs: process.env.CANDADO_ESPERA_MS != null ? Number(process.env.CANDADO_ESPERA_MS) : 15_000 });
+  if (!candadoDatos) {
+    process.stderr.write(
+      `\nOtra copia del servidor está usando ${DATA_DIR} (una ventana con npm run dev, o la app en segundo plano).\n` +
+        'No arranco: dos servidores sobre la misma base gastarían cuota dos veces y duplicarían avisos y apuestas de papel.\n' +
+        '  ¿En segundo plano?  npm run servicio -- --estado\n\n',
+    );
+    process.exit(3);
+  }
   getDb(); // open + create schema up front
   // La configuración de la puerta se comprueba ANTES de construir nada: si esto va a ser
   // público y no hay contraseña, el proceso muere aquí en vez de quedarse abierto.
