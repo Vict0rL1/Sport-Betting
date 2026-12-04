@@ -33,7 +33,10 @@ cambian.
   - Una estrategia con `confianza: false` lo apostaba siempre.
   - Ninguno apuesta ya un precio más viejo que `abstencion.precioViejoHoras`, el umbral de la política
     (6 h), que la capa de confianza ya usaba: `horasDePrecioViejo` en `paper/bankroll.ts` y en el
-    laboratorio de estrategias. Test en `paper/precioViejo.test.ts`.
+    laboratorio de estrategias. Tests en `paper/precioViejo.test.ts` y `paper/precioViejoUmbral.test.ts`
+    (7 h no, 5 h sí: la barrera va atada al umbral).
+  - Ojo al comparar estrategias: con el refresco cada 12 h, una con `confianza: false` ya apostaba
+    precios de 6 a 12 h, y ahora no. Las comparaciones entre `confianza: true` y `false` cruzan este cambio.
 - **Queda abierto (anotado en el plan):**
   - la hora del último refresco de un deporte, tras una pasada a medias, y el `MAX(updated_at)` del doctor
     esconden una liga conservada;
