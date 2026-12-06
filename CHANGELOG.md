@@ -54,7 +54,10 @@ cambian.
     copiar filas; en la segunda vuelta, un ciclo que no empezó contaba como completo, la petición de
     abridores de la MLB no tenía tiempo máximo, un reintento con fecha absurda bloqueaba «al usar», y las
     claves pasan a `programador-cuotas:` (con `cuotas:` saltaba la comprobación de la historia publicada).
-    Quedan anotados en el plan: la retención de `ingestion_runs`, el mes en UTC y el día en
+    También ui-tester (168 cargas: 7 estados, 1280/390/320, claro/oscuro, es/en; sin bloqueantes): la píldora
+    decía «Datos al día» mientras un deporte se actualizaba con precios viejos a la vista; sin red, un «al
+    día» guardado por el service worker no envejecía (ahora se recalcula en el navegador); el aviso
+    empujaba la página al aparecer (guarda su línea mientras carga). Quedan anotados en el plan: la retención de `ingestion_runs`, el mes en UTC y el día en
     hora local del freno de ritmo, y que una clave inválida en `/sports` se reintenta (es gratis).
 - **Tests (todos con el proveedor simulado y reloj simulado; ninguna espera real de 24 h):**
   `odds/programador.test.ts` (arranque, vuelta tras 25 h, fondo frenado y app abierta, reinicio con caché

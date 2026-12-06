@@ -86,3 +86,20 @@ test('llegan cuotas nuevas de un deporte → solo su pestaña vuelve a leer', ()
   quitarN();
   _aplicarParaTest(null);
 });
+
+test('ui-tester: actualizando con precios viejos a la vista es un problema para la píldora (no «al día»)', async () => {
+  const { cuotasConProblemas } = await import('./textoCuotas.ts');
+  assert.equal(cuotasConProblemas([base({ estado: 'actualizando', ultimaConCuotas: hace(25), viejas: true })]), true);
+  assert.equal(cuotasConProblemas([base({ estado: 'actualizando', ultimaConCuotas: hace(1) })]), false);
+  assert.equal(cuotasConProblemas([base({ estado: 'al_dia', ultimaConCuotas: hace(0.1) }), base({ sport: 'nhl', estado: 'error' })]), true);
+  assert.equal(cuotasConProblemas([base({ estado: 'sin_mercado', ultimaRespuesta: hace(0.1) })]), false);
+});
+
+test('ui-tester: un estado «al día» guardado por el service worker sin red envejece solo en el navegador', async () => {
+  const { cuotasConProblemas } = await import('./textoCuotas.ts');
+  const cacheado = base({ estado: 'al_dia', ultimaConCuotas: hace(30), viejas: false });
+  const r = textoCuotas(cacheado, t, hora);
+  assert.match(r.texto, /^Cuotas viejas: hay precios de hace 30 h/);
+  assert.equal(r.nivel, 'aviso');
+  assert.equal(cuotasConProblemas([cacheado]), true);
+});

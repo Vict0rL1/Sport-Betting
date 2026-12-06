@@ -19,10 +19,35 @@ export function haceTexto(t: Traducir, iso: string | null): string {
 export const causaTexto = (t: Traducir, causa: string | null): string => t((causa && CAUSAS.has(causa) ? `cuotas.causa.${causa}` : 'cuotas.causa.otro') as Clave);
 
 /**
+ * El estado, envejecido aquí también: el servidor decide «viejas» al contestar, pero sin red el service
+ * worker puede servir un «al día» de ayer. Con la hora de las cuotas se vuelve a mirar (ui-tester, 6-dic).
+ */
+export function alDiaDeVerdad(d: CuotasDeporte, ahora = Date.now()): CuotasDeporte {
+  const ref = d.masAntigua ?? d.ultimaConCuotas;
+  const edadH = ref ? (ahora - Date.parse(ref)) / 3_600_000 : null;
+  const viejas = d.viejas || (edadH != null && Number.isFinite(edadH) && edadH > d.viejasTrasHoras);
+  if (!viejas) return d;
+  return { ...d, viejas, estado: d.estado === 'al_dia' ? 'viejas' : d.estado };
+}
+
+/**
+ * ¿Algún deporte con cuotas que no se pueden dar por buenas? Para la píldora: viejas, en pausa o con
+ * error, y también «actualizando» mientras lo que se ve es viejo (ui-tester, 6-dic).
+ */
+export function cuotasConProblemas(ds: CuotasDeporte[]): boolean {
+  return ds.some((x) => {
+    const d = alDiaDeVerdad(x);
+    if (d.estado === 'sin_datos' || d.estado === 'sin_clave') return false;
+    return d.estado === 'viejas' || d.estado === 'error' || d.estado === 'frenado' || d.viejas;
+  });
+}
+
+/**
  * Una frase por estado. Las cuotas viejas se dicen viejas en TODOS los estados que las enseñan
  * (actualizando, en pausa, error): nunca pasan por actuales.
  */
-export function textoCuotas(d: CuotasDeporte, t: Traducir, hora: (iso: string) => string): { texto: string; nivel: 'ok' | 'aviso' | 'error' | 'neutro' } {
+export function textoCuotas(dServidor: CuotasDeporte, t: Traducir, hora: (iso: string) => string): { texto: string; nivel: 'ok' | 'aviso' | 'error' | 'neutro' } {
+  const d = alDiaDeVerdad(dServidor);
   const hace = haceTexto(t, d.ultimaConCuotas);
   // Lo viejo se cuenta por el precio MÁS VIEJO a la vista: una liga que no contestó conserva los suyos
   // aunque otra del mismo deporte acabe de contestar (quant-reviewer, 6-dic).

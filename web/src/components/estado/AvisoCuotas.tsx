@@ -10,7 +10,7 @@ import { StatusMark } from '../icons';
 import { useI18n, localeDe } from '../../i18n';
 import { formatearInstante } from '../../lib/zona';
 import { alRenovarCuotas, suscribirEstado, type CuotasDeporte } from '../../lib/estadoCuotas';
-import { textoCuotas } from '../../lib/textoCuotas';
+import { alDiaDeVerdad, textoCuotas } from '../../lib/textoCuotas';
 
 export { haceTexto } from '../../lib/textoCuotas';
 
@@ -34,14 +34,18 @@ export function AvisoCuotas({ sport, onRenovadas }: { sport: string; onRenovadas
     const i = setInterval(() => setTic((n) => n + 1), 60_000);
     return () => clearInterval(i);
   }, []);
-  if (!d || d.estado === 'sin_datos') return null;
+  // Mientras llega el estado, la línea guarda su sitio: aparecer después empujaba todo lo de debajo
+  // (ui-tester, 6-dic: hasta 26 px a 1280).
+  if (!d) return <p aria-hidden className="mt-2 min-h-[1.15rem] text-[13px] leading-snug" />;
+  if (d.estado === 'sin_datos') return null;
   const hora = (iso: string) => formatearInstante(iso, localeDe(idioma), { hour: '2-digit', minute: '2-digit' });
   const { texto, nivel } = textoCuotas(d, t, hora);
+  const estado = alDiaDeVerdad(d).estado;
   const color = nivel === 'ok' ? STATUS.good : nivel === 'aviso' ? STATUS.warning : nivel === 'error' ? STATUS.critical : 'var(--ink-muted)';
   return (
-    <p role="status" aria-live="polite" data-testid={`aviso-cuotas-${sport}`} data-estado={d.estado} className="mt-2 text-[13px] leading-snug text-(--ink-soft)">
+    <p role="status" aria-live="polite" data-testid={`aviso-cuotas-${sport}`} data-estado={estado} className="mt-2 text-[13px] leading-snug text-(--ink-soft)">
       {nivel === 'neutro' ? (
-        <span aria-hidden className={`mr-1.5 inline-block h-2 w-2 rounded-full align-middle ${d.estado === 'actualizando' ? 'animate-pulse' : ''}`} style={{ backgroundColor: color }} />
+        <span aria-hidden className={`mr-1.5 inline-block h-2 w-2 rounded-full align-middle ${estado === 'actualizando' ? 'animate-pulse' : ''}`} style={{ backgroundColor: color }} />
       ) : (
         <StatusMark estado={nivel} color={color} size={13} />
       )}
