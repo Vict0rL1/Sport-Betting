@@ -3,6 +3,7 @@
 // A fifth separate namespace. No endpoint here can return a game from another
 // sport, which is what keeps the five tabs genuinely independent.
 
+import { refrescarAMano } from '../odds/deportesCuotas.ts';
 import { cacheado, firmaDe, registrarCalentador } from '../cache/respuestas.ts';
 import { aplicarPublicada } from '../prediction/publicada.ts';
 import { versionsFor } from '../versions.ts';
@@ -10,7 +11,6 @@ import type { FastifyInstance } from 'fastify';
 import { env, nflConfig } from '../config.ts';
 import { getMeta } from '../db.ts';
 import { buildPrediction, type NafPrediction } from '../nfl/predict.ts';
-import { refreshOdds } from '../nfl/ingest/odds.ts';
 import {
   countGames,
   countTeams,
@@ -263,7 +263,9 @@ export async function registerNflRoutes(app: FastifyInstance): Promise<void> {
     // `true` = refresco MANUAL: alguien ha pulsado el botón. Sin esa marca, el guardia
     // de ritmo mensual —que existe para frenar el TIMER de fondo— frenaba también lo
     // que una persona acababa de pedir, y encima lo reportaba como «no hay partidos».
-    const stored = await refreshOdds(true);
+    // Por el programador (odds/programador.ts): manual, y una sola petición por deporte aunque
+    // pulsen dos pestañas a la vez o coincida con el ciclo de fondo.
+    const stored = await refrescarAMano<number>('nfl');
     return { ok: true, stored };
   });
 }

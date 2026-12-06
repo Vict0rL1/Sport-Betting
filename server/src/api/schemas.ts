@@ -25,9 +25,23 @@ export const ESQUEMA_HEALTH = o({ ok: bool });
 export const ESQUEMA_READY = o({ ok: bool, migraciones: str, trabajos: str, detalle: { type: 'array', items: str } });
 export const ESQUEMA_FEATURE = o({ on: bool, activa: bool, descripcion: str, falta: nullable('string'), anulada: bool, soloArranque: bool });
 export const ESQUEMA_FEATURES = o({ features: { type: 'object', additionalProperties: ESQUEMA_FEATURE } });
+export const ESQUEMA_CUOTAS_DEPORTE = o({
+  sport: str,
+  estado: { type: 'string', enum: ['sin_datos', 'sin_clave', 'actualizando', 'error', 'frenado', 'sin_mercado', 'viejas', 'al_dia', 'sin_consultar'] },
+  causa: nullable('string'),
+  ultimaConCuotas: nullable('string'),
+  ultimaRespuesta: nullable('string'),
+  ultimoIntento: nullable('string'),
+  proximoReintento: nullable('string'),
+  masAntigua: nullable('string'),
+  viejas: bool,
+  viejasTrasHoras: num,
+});
+export const ESQUEMA_CUOTAS_AL_DIA = o({ iniciados: { type: 'array', items: str }, deportes: { type: 'array', items: ESQUEMA_CUOTAS_DEPORTE } });
 export const ESQUEMA_ESTADO = o({
   generado: str,
   cuotas: o({ modo: { type: 'string', enum: ['real', 'demo'] }, clave: bool, restantes: nullable('number'), plan: nullable('number'), ultimaConsulta: nullable('string'), error: nullable('string') }),
+  cuotasDeportes: { type: 'array', items: ESQUEMA_CUOTAS_DEPORTE },
   deportes: { type: 'array', items: o({ sport: str, datosHasta: nullable('string'), proximos: int, ultimaCuota: nullable('string') }) },
   resultados: o({ ultima: nullable('string'), estado: nullable('string') }),
   copia: o({ ultima: nullable('string') }),

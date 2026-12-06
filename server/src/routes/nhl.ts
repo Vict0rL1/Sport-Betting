@@ -5,13 +5,13 @@
 // de 2009-10 a 2024-25, el modelo gana a «siempre el local» y a un Elo básico con el intervalo lejos
 // del cero. `/backtest` enseña esa evaluación (sin el holdout).
 
+import { refrescarAMano } from '../odds/deportesCuotas.ts';
 import type { FastifyInstance } from 'fastify';
 import { cacheado, firmaDe, registrarCalentador } from '../cache/respuestas.ts';
 import { versionsFor } from '../versions.ts';
 import { env } from '../config.ts';
 import { getDb, getMeta } from '../db.ts';
 import { buildPrediction, type NhlPrediction } from '../nhl/predict.ts';
-import { refrescarCuotas } from '../nhl/proximos.ts';
 import { countGames, countTeams, getPowerRanking, getTeamInfo, getUpcoming, lastOddsUpdate, latestDate, listTeams, listUpcoming, type NhlUpcomingRow } from '../nhl/repo.ts';
 import { getNhlTrackRecord, logNhlPrediction, resolveNhlPredictions } from '../nhl/trackRecord.ts';
 import { evaluarNhl } from '../nhl/evaluacion.ts';
@@ -158,7 +158,9 @@ export async function registerNhlRoutes(app: FastifyInstance): Promise<void> {
   app.post('/refresh', async (_req, reply) => {
     if (countGames() === 0) return reply.code(409).send({ error: 'No hay datos de la NHL. Corre `npm run update-data:nhl` primero.' });
     // Manual: alguien ha pulsado el botón (el guardia de ritmo mensual es para el temporizador).
-    return { ok: true, stored: await refrescarCuotas(true) };
+    // Por el programador (odds/programador.ts): manual, y una sola petición por deporte aunque
+    // pulsen dos pestañas a la vez o coincida con el ciclo de fondo.
+    return { ok: true, stored: await refrescarAMano<number>('nhl') };
   });
 }
 

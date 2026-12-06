@@ -32,7 +32,7 @@ import {
 } from '../config.ts';
 import { getDb, getMeta, MIGRACIONES } from '../db.ts';
 import { ODDS_API_BASE, requestOdds, summarizeEvents, OddsApiError } from '../oddsApi.ts';
-import { recordQuota, planTotal, withinMonthlyPace, lastCycleCredits, OddsBudgetSkip, creditCost } from '../oddsQuota.ts';
+import { recordQuota, planTotal, withinMonthlyPace, lastCycleCredits, OddsBudgetSkip, creditCost, recommendedRefreshMinutes, topeUsoDia, gastoUsoHoy } from '../oddsQuota.ts';
 import { readKeyOutcomes, type SportPrefix } from '../oddsReason.ts';
 import {
   comprobarConfiguracion,
@@ -205,7 +205,10 @@ hallazgos.push(
     plan: conBase(() => planTotal(), null),
     ritmo: conBase(() => withinMonthlyPace(1), { ok: true } as const),
     gastoPorCiclo: conBase(() => lastCycleCredits(), null),
-    minutosEntreCiclos: env.autoRefreshMinutes,
+    minutosEntreCiclos: env.autoRefreshMinutesExplicit ? env.autoRefreshMinutes : (conBase(() => recommendedRefreshMinutes(), null) ?? env.autoRefreshMinutes),
+    intervaloFijado: env.autoRefreshMinutesExplicit,
+    recomendado: conBase(() => recommendedRefreshMinutes(), null),
+    alUsar: { minutos: env.cuotasAlUsarMinutos, topeDia: conBase(() => topeUsoDia(), 0), gastadoHoy: conBase(() => gastoUsoHoy(), 0) },
   }),
 );
 

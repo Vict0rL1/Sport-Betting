@@ -1,4 +1,5 @@
 // Piezas compartidas de la interfaz: dashboard. Partido de ui/index.tsx en la Fase 5 (ningún import cambia: index.tsx reexporta).
+import { AvisoCuotas } from '../estado/AvisoCuotas';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import { StatusMark } from '../icons';
@@ -58,6 +59,8 @@ export function DashboardHeader({
   onRefresh,
   refreshing = false,
   refreshTitle,
+  sport,
+  onCuotasRenovadas,
   children,
 }: {
   /** Short facts, always visible: "37.262 partidos", "32 equipos". */
@@ -72,6 +75,13 @@ export function DashboardHeader({
   onRefresh?: () => void;
   refreshing?: boolean;
   refreshTitle?: string;
+  /**
+   * El deporte de la pestaña: debajo de «Actualizar», siempre a la vista, el estado de sus cuotas
+   * (actualizando, al día, viejas, sin mercado, en pausa, error) y la hora de las últimas reales.
+   */
+  sport?: string;
+  /** Llegaron cuotas nuevas sin pulsar nada (al abrir la app): la pestaña vuelve a leer sus partidos. */
+  onCuotasRenovadas?: () => void;
   /** The full block. Hidden until asked for. */
   children: ReactNode;
 }) {
@@ -123,7 +133,7 @@ export function DashboardHeader({
       <div ref={fila} className="flex flex-wrap content-between items-center gap-x-3 gap-y-2" style={reserva ? { minHeight: reserva } : undefined}>
         {onRefresh && (
           <button
-            onClick={onRefresh}
+            onClick={() => onRefresh()}
             disabled={refreshing}
             title={refreshTitle}
             className="shrink-0 rounded-lg bg-(--raised) px-3 py-1.5 text-[14px] font-medium text-(--ink-body) ring-1 ring-inset ring-(--line) transition hover:bg-(--raised-2) disabled:opacity-50"
@@ -151,6 +161,7 @@ export function DashboardHeader({
           {open ? t('cabecera.ocultar') : t('cabecera.detalles')}
         </button>
       </div>
+      {sport && <AvisoCuotas sport={sport} onRenovadas={onCuotasRenovadas} />}
       {open && <div className="mt-3">{children}</div>}
     </header>
   );

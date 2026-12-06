@@ -12,10 +12,10 @@
 
 import { getDb, setMeta } from '../db.ts';
 import { demoKickoffs } from '../demoSchedule.ts';
-import { pruneUpcoming } from '../freshness.ts';
+import { freshSince, pruneUpcoming } from '../freshness.ts';
 import { env, tournamentsConfig } from '../config.ts';
 import { decideReason, recordKeyOutcomes, type OddsReason } from '../oddsReason.ts';
-import { listSports, OddsBudgetSkip } from '../oddsQuota.ts';
+import { listSports, OddsBudgetSkip, type ModoGasto } from '../oddsQuota.ts';
 import { aggregateH2H, outcomeError, outcomeOk, requestOdds, type KeyOutcome } from '../oddsApi.ts';
 import { expectedScore } from '../model/elo.ts';
 import { SURFACE_WEIGHT } from '../model/predict.ts';
@@ -56,7 +56,7 @@ async function fetchActiveTennisSports(): Promise<TennisSport[]> {
     .map((s) => ({ key: s.key as string, title: s.title as string }));
 }
 
-async function fetchLive(sportKey: string, manual: boolean): Promise<{ events: AggregatedEvent[]; outcome: KeyOutcome }> {
+async function fetchLive(sportKey: string, manual: ModoGasto): Promise<{ events: AggregatedEvent[]; outcome: KeyOutcome }> {
   // Una sola forma de pedir, para los cinco deportes: ver oddsApi.ts. Lanza si el freno
   // de presupuesto no deja preguntar, o si la respuesta no es una lista de eventos —
   // nunca devuelve vacío para disimular un error.
@@ -273,15 +273,17 @@ function guessSurface(sportKey: string, title: string): string {
  */
 export type FallbackReason = OddsReason;
 
-export async function ingestOdds(manual = false): Promise<{
+export async function ingestOdds(manual: ModoGasto = false): Promise<{
   source: 'live' | 'fixture';
   count: number;
   reason: FallbackReason;
   detail?: string;
+  /** Torneos que contestaron en esta pasada (con partidos o sin ellos). 0 = no se supo nada nuevo. */
+  renovadas: number;
 }> {
   if (!env.oddsApiKey) {
     const count = generateFixtures();
-    return { source: 'fixture', count, reason: 'sin_clave' };
+    return { source: 'fixture', count, reason: 'sin_clave', renovadas: 0 };
   }
 
   const db = getDb();
@@ -292,29 +294,52 @@ export async function ingestOdds(manual = false): Promise<{
      ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
   );
 
+  /** Partidos reales por delante: lo que una pasada que no sabe nada nuevo NO puede tirar. */
+  const realesPorDelante = (): number =>
+    (db.prepare("SELECT COUNT(*) AS c FROM upcoming_matches WHERE source = 'live' AND commence_time >= ?").get(new Date().toISOString()) as { c: number }).c;
+
   // Discover the tournaments that are live right now (free endpoint).
   let sports: TennisSport[];
   try {
     sports = await fetchActiveTennisSports();
   } catch (e) {
     process.stderr.write(`  could not list tennis sports: ${(e as Error).message}\n`);
-    const count = generateFixtures();
     setMeta('odds_fallback_detail', (e as Error).message.slice(0, 200));
-    return { source: 'fixture', count, reason: 'fuente_falla' };
+    // Sin el listado no se sabe nada nuevo de ningún torneo (investigación del 6-dic): los partidos
+    // reales que había se quedan, con su hora de actualización de entonces. Antes se cambiaban por
+    // los de demostración en cuanto la red tardaba en volver al despertar el equipo.
+    const reales = realesPorDelante();
+    if (reales > 0) return { source: 'live', count: reales, reason: 'fuente_falla', renovadas: 0 };
+    const count = generateFixtures();
+    return { source: 'fixture', count, reason: 'fuente_falla', renovadas: 0 };
   }
 
   const nameIndex: Partial<Record<TourId, Map<string, number>>> = {};
-  clearUpcoming();
   let total = 0;
   /** Partidos con al menos un precio: los que de verdad son «cuotas reales». */
   let conPrecio = 0;
   /** Qué contestó cada torneo. Ver `KeyOutcome` en oddsApi.ts. */
   const outcomes: KeyOutcome[] = [];
+  /**
+   * Lo que se va a escribir, y de qué torneo. Se pregunta TODO antes de borrar nada: la tabla
+   * se vaciaba antes del bucle, y una pasada frenada o sin respuesta dejaba la demostración en
+   * el sitio de los partidos reales (investigación del 6-dic).
+   */
+  const nuevas: unknown[][] = [];
+  /** (circuito, torneo) de los que esta pasada NO sabe nada nuevo: sus filas reales se quedan. */
+  const sinRenovar = new Set<string>();
+  const par = (tour: string, torneo: string) => `${tour}|${torneo}`;
 
   for (const sport of sports) {
     const tour = tourFromKey(sport.key);
     if (!tour) continue; // skip mixed / unknown circuits
     const idx = (nameIndex[tour] ??= buildNameIndex(tour));
+
+    // Map to a configured tournament when possible; otherwise surface the real
+    // event under its own name so nothing is hidden.
+    const conf = matchConfigTournament(sport.key);
+    const tournamentId = conf?.id ?? sport.key;
+    const tournamentName = conf?.name ?? sport.title;
 
     let events: AggregatedEvent[] = [];
     try {
@@ -325,27 +350,22 @@ export async function ingestOdds(manual = false): Promise<{
       // Cada fallo queda anotado CON su causa. Antes solo iba a la consola del servidor,
       // y al final la ingesta llamaba `sin_ligas` a «todos los torneos dieron 401».
       outcomes.push(outcomeError(sport.key, e, e instanceof OddsBudgetSkip));
+      sinRenovar.add(par(tour, tournamentId));
       process.stderr.write(`  ${sport.key}: ${(e as Error).message}\n`);
       continue;
     }
 
-    // Map to a configured tournament when possible; otherwise surface the real
-    // event under its own name so nothing is hidden.
-    const conf = matchConfigTournament(sport.key);
-    const tournamentId = conf?.id ?? sport.key;
-    const tournamentName = conf?.name ?? sport.title;
     // The Odds API doesn't report the surface. Use the config surface, else a
     // keyword hint, else leave it unknown so the model predicts on overall Elo
     // (never wrongly assume a surface).
     const surface = conf?.surface ?? guessSurface(sport.key, sport.title);
 
-    db.exec('BEGIN');
     for (const ev of events) {
       const names = Object.keys(ev.price);
       const p1 = ev.home ?? names[0];
       const p2 = ev.away ?? names[1];
       if (!p1 || !p2) continue;
-      insert.run(
+      nuevas.push([
         ev.id,
         tour,
         tournamentId,
@@ -361,14 +381,54 @@ export async function ingestOdds(manual = false): Promise<{
         ev.books,
         'live',
         new Date().toISOString(),
-      );
+      ]);
       total++;
       if (ev.price[p1] != null && ev.price[p2] != null) conPrecio++;
     }
-    db.exec('COMMIT');
     if (events.length) process.stdout.write(`  ${sport.key}: ${events.length} events\n`);
   }
   recordKeyOutcomes('', outcomes);
+  const renovadas = outcomes.filter((o) => o.ok).length;
+
+  // NINGÚN TORNEO CONTESTÓ (todos frenados o fallidos): no se sabe nada nuevo. Si había partidos
+  // reales por delante, se quedan tal cual, con su hora de entonces; la causa dice por qué no se
+  // renovaron. Sin reales, la demostración de siempre.
+  if (renovadas === 0 && outcomes.length > 0) {
+    const reales = realesPorDelante();
+    const d = decideReason(outcomes, 0);
+    if (reales > 0) return { source: 'live', count: reales, reason: d.reason, detail: d.detail, renovadas: 0 };
+  }
+
+  if (conPrecio > 0 || renovadas > 0) {
+    // Lo de siempre (`clearUpcoming`: lo que empezó hoy se queda, el resto se renueva), salvo los
+    // torneos que esta pasada no pudo preguntar: sus partidos reales por delante se conservan.
+    // IMMEDIATE: escribe enseguida, sin leer primero dentro de una transacción diferida (data-guardian, 6-dic).
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const nowIso = new Date().toISOString();
+      const conservar = [...sinRenovar];
+      const reales = conservar.length
+        ? (db.prepare(`SELECT COUNT(*) AS n, SUM(CASE WHEN p1_odds IS NOT NULL AND p2_odds IS NOT NULL THEN 1 ELSE 0 END) AS p FROM upcoming_matches WHERE source = 'live' AND commence_time >= ? AND (tour || '|' || tournament_id) IN (${conservar.map(() => '?').join(',')})`).get(nowIso, ...conservar) as { n: number; p: number | null })
+        : { n: 0, p: 0 };
+      // Lo de siempre (`clearUpcoming`: lo que empezó hoy se queda, lo de antes de la ventana se va, lo
+      // que está por empezar se renueva), salvo lo por empezar de los torneos que esta pasada no pudo
+      // preguntar, que se queda tal cual, y la demostración, que nunca se mezcla con lo real. Se borra
+      // con filtro en vez de copiar y volver a escribir: una columna nueva no se pierde.
+      db.prepare("DELETE FROM upcoming_matches WHERE source = 'fixture'").run();
+      db.prepare('DELETE FROM upcoming_matches WHERE commence_time < ?').run(freshSince(new Date()));
+      db.prepare(
+        `DELETE FROM upcoming_matches WHERE commence_time >= ?${conservar.length ? ` AND NOT (source = 'live' AND (tour || '|' || tournament_id) IN (${conservar.map(() => '?').join(',')}))` : ''}`,
+      ).run(nowIso, ...conservar);
+      for (const v of nuevas) insert.run(...(v as Parameters<typeof insert.run>));
+      db.exec('COMMIT');
+      if (reales.n) process.stderr.write(`  sin renovar (se quedan los partidos reales que había): ${conservar.join(', ')}\n`);
+      total += reales.n;
+      conPrecio += reales.p ?? 0;
+    } catch (e) {
+      db.exec('ROLLBACK');
+      throw e;
+    }
+  }
 
   // Nothing live at all → keep a working demo with Elo-derived fixtures.
   //
@@ -388,21 +448,24 @@ export async function ingestOdds(manual = false): Promise<{
         detail:
           `el proveedor lista ${sports.length} clave(s) de tenis y ninguna es de un ` +
           `circuito que sepamos traducir${sports.length ? ': ' + sports.map((s) => s.key).slice(0, 8).join(', ') : ''}`,
+        renovadas,
       };
     }
-    return { source: 'fixture', count, reason: d.reason, detail: `${d.detail} · regiones=${env.oddsRegions}` };
+    return { source: 'fixture', count, reason: d.reason, detail: `${d.detail} · regiones=${env.oddsRegions}`, renovadas };
   }
-  return { source: 'live', count: total, reason: null };
+  return { source: 'live', count: total, reason: null, renovadas };
 }
 
 /** Refresh odds and record when it happened. Used by the timer and /api/refresh. */
 export async function refreshOdds(
-  manual = false,
+  manual: ModoGasto = false,
 ): Promise<{ source: 'live' | 'fixture'; count: number }> {
   const result = await ingestOdds(manual);
   setMeta('odds_source', result.source);
   setMeta('odds_fallback_reason', result.reason ?? '');
-  setMeta('odds_refreshed_at', new Date().toISOString());
+  // La hora solo se mueve si algo se renovó de verdad, o si sin clave se rehízo la demostración:
+  // una pasada frenada o sin respuesta decía «actualizadas ahora» de cuotas de ayer (6-dic).
+  if (result.renovadas > 0 || !env.oddsApiKey || result.source === 'fixture') setMeta('odds_refreshed_at', new Date().toISOString());
   // El detalle solo tiene sentido mientras la causa sea esa. Si la siguiente pasada va
   // bien o cae por otro motivo, dejarlo puesto haría que la pantalla enseñara el mensaje
   // de un fallo que ya no ocurre.

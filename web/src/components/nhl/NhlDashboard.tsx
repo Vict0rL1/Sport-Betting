@@ -43,11 +43,12 @@ export default function NhlDashboard() {
       .finally(() => setLoading(false));
   }, []);
 
-  async function handleRefresh() {
+  // `pedir = false`: las cuotas ya se renovaron solas (al abrir la app); solo se vuelve a leer.
+  async function handleRefresh(pedir = true) {
     setRefreshing(true);
     setError(null);
     try {
-      await nhlApi.refresh();
+      if (pedir) await nhlApi.refresh();
       const [m, g] = await Promise.all([nhlApi.meta(), nhlApi.upcoming()]);
       setMeta(m);
       setGames(g);
@@ -75,6 +76,8 @@ export default function NhlDashboard() {
     <div>
       <DashboardHeader
         onRefresh={handleRefresh}
+        sport="nhl"
+        onCuotasRenovadas={() => void handleRefresh(false)}
         refreshing={refreshing}
         refreshTitle={t('eq.refrescarTitulo')}
         chips={meta && <>{t('eq.chipsEquipos', { partidos: meta.counts.games.toLocaleString(localeDe(idioma)), equipos: meta.counts.teams })}</>}

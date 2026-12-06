@@ -77,8 +77,15 @@ export const CLAVES_LEDGER: readonly string[] = [
   // de octubre): en la historia, una nueva (fetch-data --force) los borraba sin decirlo.
   'features.anulaciones',
   'ajustes.usuario',
+  // Lo gastado «al usar la app» (6-dic): la cuenta del tope no puede volver a cero con una historia nueva.
+  'odds:usoDia',
+  'odds:usoMes',
 ];
-export const PREFIJOS_LEDGER: readonly string[] = ['backup:', 'retention:', 'policy:', 'scheduler:', 'telegram:'];
+/**
+ * `programador-cuotas:` (6-dic): el estado del programador de cuotas lleva las horas a las que se usó la app; no
+ * viaja con una copia de la historia, y una historia nueva no provoca un ciclo de más (data-guardian).
+ */
+export const PREFIJOS_LEDGER: readonly string[] = ['backup:', 'retention:', 'policy:', 'scheduler:', 'telegram:', 'programador-cuotas:'];
 
 /**
  * Las claves del dueño que la migración 27 recoge de `main.meta` (y que su copia en la historia

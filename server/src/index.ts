@@ -1,6 +1,7 @@
 // REST API bootstrap (Fastify).
 
 import { captureClosingOdds } from './odds/closingCapture.ts';
+import { programadorCuotas, fijarIntervaloFondo } from './odds/deportesCuotas.ts';
 import { env, ROOT, DATA_DIR } from './config.ts';
 import { tomarCandado, type Candado } from './db/candado.ts';
 import path from 'node:path';
@@ -13,9 +14,7 @@ import { calentar } from './cache/respuestas.ts';
 import { cicloAsistenteTelegram } from './telegram/asistente.ts';
 import { getDb } from './db.ts';
 import { countRows } from './repo.ts';
-import { refreshOdds } from './ingest/odds.ts';
 import { conRegistro, marcarMuertas } from './ingest/runs.ts';
-import { registrarCuotas } from './odds/metricas.ts';
 import { horasDesdeEntorno, cicloResultados, PRIMERA_PASADA_MIN } from './ingest/scheduler.ts';
 import { registrar, arrancar } from './scheduler/registry.ts';
 import { enviarAplazadas } from './notifications/index.ts';
@@ -27,12 +26,6 @@ import { cicloSimulacion } from './simulation/season.ts';
 import { ingestBullpen } from './baseball/ingest/bullpen.ts';
 import { hacerCopia, ultimaCopia } from './db/backup.ts';
 import { featureEncendida } from './features.ts';
-import { refreshBasketballOdds } from './basketball/ingest/odds.ts';
-import { refreshFootballOdds } from './football/ingest/odds.ts';
-import { refreshBaseballOdds } from './baseball/ingest/odds.ts';
-import { refreshOdds as refreshNflOdds } from './nfl/ingest/odds.ts';
-import { refrescarCuotas as refreshNhlOdds } from './nhl/proximos.ts';
-import { refrescarCuotas as refreshUfcOdds } from './ufc/proximos.ts';
 import {
   getQuota,
   lastCycleCredits,
@@ -206,99 +199,87 @@ function avisoDeCuotas(estado: { nombre: string; vivo: boolean; prefijo: SportPr
   process.stdout.write(L.join('\n') + '\n');
 }
 
-function startAutoRefresh(log: (msg: string) => void): void {
+function startAutoRefresh(log: (msg: string) => void, aviso: (msg: string) => void): void {
   if (!env.oddsApiKey) {
     log('Sin ODDS_API_KEY: se refrescará solo el calendario de demostración (no gasta cuota).');
   }
-  if (env.autoRefreshMinutes <= 0) {
-    log('Auto-refresh disabled (AUTO_REFRESH_MINUTES=0).');
-    return;
-  }
+  // ===========================================================================
+  // EL CICLO VIVE EN odds/programador.ts (investigación del 6-dic)
+  // ===========================================================================
+  // Antes era un setTimeout que se rearmaba al final de la pasada: lo que lanzara fuera de sus try lo
+  // dejaba sin rearmar, un fallo temporal esperaba el intervalo entero, y con el equipo dormido el
+  // temporizador no avanzaba. Ahora un latido por minuto mira el reloj de pared, reintenta los fallos
+  // temporales y comparte una petición por deporte con el botón ↻ y con «al usar la app». Aquí solo
+  // queda lo que pasa ALREDEDOR de cada ciclo de fondo, igual que antes.
+  //
   // The interval is a live value, not a constant: every cycle measures what it
   // spent and the next one is scheduled from the plan's budget. A fixed number
   // would be wrong the day a plan changes or six football leagues come back into
   // season, and neither of those is something anyone should have to remember.
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  const prog = programadorCuotas();
+  prog.fijarLog(log);
   let currentMinutes = env.autoRefreshMinutes;
   let primerCiclo = true;
+  let usadoAlEmpezar: number | null = null;
 
-  const run = async () => {
-    const before = getQuota().used;
-    // Qué consiguió cada deporte en ESTE ciclo, para el aviso de abajo. Se recoge aquí y
-    // no se deduce de la base: un deporte cuya tabla está vacía no entra en el aviso, y
-    // desde fuera «vacía» y «en demostración» se parecen demasiado.
-    const estado: { nombre: string; vivo: boolean; prefijo: SportPrefix }[] = [];
-    if (countRows('players') > 0) {
-      try {
-        const r = await registrarCuotas('odds:tenis', () => refreshOdds());
-        log(`Tennis odds refreshed: ${r.count} upcoming matches (${r.source}).`);
-        estado.push({ nombre: 'Tenis', vivo: r.source === 'live', prefijo: '' });
-      } catch (e) {
-        log(`Tennis odds refresh failed: ${(e as Error).message}`);
-        estado.push({ nombre: 'Tenis', vivo: false, prefijo: '' });
+  const recalcular = () => {
+    // An explicit AUTO_REFRESH_MINUTES always wins: someone who set it meant it.
+    //
+    // ===========================================================================
+    // CADENCIA ADAPTATIVA
+    // ===========================================================================
+    // El ritmo base sigue saliendo del tamaño del plan, como antes. Lo nuevo es que se
+    // ACELERA cuando hay un partido inminente o un mercado moviéndose, y se relaja
+    // cuando no hay nada. El gasto medio no cambia —lo que se adelanta hoy se devuelve
+    // mañana— pero el precio llega antes justo cuando llegar antes vale algo.
+    //
+    // Un partido a media hora con la línea moviéndose puede acelerar el ciclo ×8; una
+    // tarde sin nada lo deja en el ritmo del plan. Ver latency/schedule.ts para por qué
+    // el reparto es por deporte y no por partido: el proveedor cobra por petición y
+    // devuelve la liga entera, así que «refrescar solo este partido» no existe.
+    if (env.autoRefreshMinutes <= 0) return;
+    const suggested = env.autoRefreshMinutesExplicit ? null : recommendedRefreshMinutes();
+    let next = suggested ?? env.autoRefreshMinutes;
+    if (!env.autoRefreshMinutesExplicit) {
+      const plan = planTotal();
+      const perCycle = lastCycleCredits();
+      if (plan != null && perCycle != null && perCycle > 0) {
+        try {
+          const a = allocate(plan / 30, perCycle);
+          if (a.cycleMinutes < next) {
+            log(`Latencia: acelerando a ${a.cycleMinutes} min — ${a.explanation}`);
+            next = a.cycleMinutes;
+          }
+        } catch {
+          // Si el reparto falla, el ritmo del plan sigue siendo correcto.
+        }
       }
     }
-    // Basketball refreshes independently: one sport failing must not stop the
-    // other from updating.
-    if (countRows('bb_teams') > 0) {
-      try {
-        const r = await registrarCuotas('odds:baloncesto', () => refreshBasketballOdds());
-        log(`Basketball odds refreshed: ${r.count} games (${r.source}).`);
-        estado.push({ nombre: 'Baloncesto', vivo: r.source === 'live', prefijo: 'bb_' });
-      } catch (e) {
-        log(`Basketball odds refresh failed: ${(e as Error).message}`);
-        estado.push({ nombre: 'Baloncesto', vivo: false, prefijo: 'bb_' });
-      }
+    if (next !== currentMinutes) {
+      log(`Auto-refresh: ${currentMinutes} → ${next} min (ajustado al plan de The Odds API).`);
+      currentMinutes = next;
     }
-    if (countRows('fb_teams') > 0) {
-      try {
-        const r = await registrarCuotas('odds:futbol', () => refreshFootballOdds());
-        log(`Football odds refreshed: ${r.count} fixtures (${r.source}).`);
-        estado.push({ nombre: 'Fútbol', vivo: r.source === 'live', prefijo: 'fb_' });
-      } catch (e) {
-        log(`Football odds refresh failed: ${(e as Error).message}`);
-        estado.push({ nombre: 'Fútbol', vivo: false, prefijo: 'fb_' });
-      }
-    }
-    // Baseball and American football were missing from this loop, so their odds
-    // only ever updated when someone pressed the button. Adding them is safe now
-    // that an out-of-season league costs nothing: the free /sports listing
-    // decides, and in February neither MLB nor the NFL spends a credit.
-    if (countRows('bsb_teams') > 0) {
-      try {
-        const r = await registrarCuotas('odds:beisbol', () => refreshBaseballOdds());
-        log(`Baseball odds refreshed: ${r.count} games (${r.source}).`);
-        estado.push({ nombre: 'Béisbol', vivo: r.source === 'live', prefijo: 'bsb_' });
-      } catch (e) {
-        log(`Baseball odds refresh failed: ${(e as Error).message}`);
-        estado.push({ nombre: 'Béisbol', vivo: false, prefijo: 'bsb_' });
-      }
-    }
-    if (countRows('naf_teams') > 0) {
-      try {
-        const n = await registrarCuotas('odds:nfl', () => refreshNflOdds());
-        log(`NFL odds refreshed: ${n} games.`);
-      } catch (e) {
-        log(`NFL odds refresh failed: ${(e as Error).message}`);
-      }
-    }
-    // La NHL: fuera de temporada no gasta (el listado de /sports, gratis, lo decide).
-    if (countRows('nhl_games') > 0) {
-      try {
-        const n = await registrarCuotas('odds:nhl', () => refreshNhlOdds());
-        log(`NHL odds refreshed: ${n} games.`);
-      } catch (e) {
-        log(`NHL odds refresh failed: ${(e as Error).message}`);
-      }
-    }
-    // La UFC: solo con el archivo (sin él no se sabe quién es quién ni qué cartelera es de la UFC).
-    if (countRows('ufc_fights') > 0) {
-      try {
-        const n = await registrarCuotas('odds:ufc', () => refreshUfcOdds());
-        log(`UFC odds refreshed: ${n} fights.`);
-      } catch (e) {
-        log(`UFC odds refresh failed: ${(e as Error).message}`);
-      }
+  };
+  try {
+    recalcular(); // el plan y el coste del último ciclo están en la base: valen desde el arranque
+  } catch {
+    // con el valor de salida
+  }
+  fijarIntervaloFondo(() => (env.autoRefreshMinutes <= 0 ? 0 : currentMinutes));
+
+  prog.alEmpezarCiclo(() => {
+    usadoAlEmpezar = getQuota().used;
+  });
+  prog.alTerminarCiclo(({ resultados, completo }) => {
+    // Lo que no se pudo renovar, a nivel de aviso: el servicio escribe su log con LOG_LEVEL=warn, y
+    // un freno o un error que solo salía en `info` no lo veía nadie (`npm run servicio -- --estado`).
+    // Solo códigos: ni la clave ni el texto del proveedor.
+    const mal = resultados.filter((r) => r.resultado === 'frenado' || r.resultado === 'error' || r.resultado === 'error_transitorio');
+    if (mal.length) {
+      aviso(
+        `Cuotas sin renovar en el ciclo: ${mal.map((r) => `${r.sport}=${r.resultado}`).join(', ')}. ` +
+          'Se reintentan solas; al abrir la app se piden otra vez.',
+      );
     }
     // Say where the quota stands after every cycle. The whole reason the free
     // plan ran out was that nothing ever mentioned it until it was gone.
@@ -312,8 +293,12 @@ function startAutoRefresh(log: (msg: string) => void): void {
     }
 
     // What did this cycle cost? The difference in the API's own `used` counter,
-    // which is authoritative in a way that adding up our intentions is not.
-    if (before != null && q.used != null && q.used > before) {
+    // which is authoritative in a way that adding up our intentions is not. Only
+    // for a COMPLETE cycle: one that skipped a sport just renewed by a visit would
+    // measure too little and shorten the interval.
+    const before = usadoAlEmpezar;
+    usadoAlEmpezar = null; // una medida por ciclo: el siguiente que no empiece no reutiliza esta
+    if (completo && before != null && q.used != null && q.used > before) {
       recordCycleSpend(q.used - before);
     }
 
@@ -340,6 +325,8 @@ function startAutoRefresh(log: (msg: string) => void): void {
 
     // El banco de papel: liquidar antes de apostar, para que el sizing use el banco
     // actualizado y no el de antes de saber cómo acabaron los partidos del fin de semana.
+    // Solo tras el ciclo de FONDO, como antes: un refresco que pide el navegador no escribe
+    // apuestas inmutables del libro mayor.
     try {
       settle();
       liquidarEstrategias();
@@ -363,57 +350,37 @@ function startAutoRefresh(log: (msg: string) => void): void {
     if (primerCiclo) {
       primerCiclo = false;
       try {
+        const AVISO: Partial<Record<string, { nombre: string; prefijo: SportPrefix }>> = {
+          tennis: { nombre: 'Tenis', prefijo: '' },
+          basketball: { nombre: 'Baloncesto', prefijo: 'bb_' },
+          football: { nombre: 'Fútbol', prefijo: 'fb_' },
+          baseball: { nombre: 'Béisbol', prefijo: 'bsb_' },
+        };
+        const estado = resultados.flatMap((r) => {
+          const a = AVISO[r.sport];
+          if (!a) return [];
+          const v = r.valor as { source?: string } | undefined;
+          return [{ nombre: a.nombre, vivo: v?.source === 'live', prefijo: a.prefijo }];
+        });
         avisoDeCuotas(estado);
       } catch {
         // Un aviso que no se puede imprimir no puede tumbar el servidor.
       }
     }
-    schedule();
-  };
-
-  const schedule = () => {
-    // An explicit AUTO_REFRESH_MINUTES always wins: someone who set it meant it.
-    //
-    // ===========================================================================
-    // CADENCIA ADAPTATIVA
-    // ===========================================================================
-    // El ritmo base sigue saliendo del tamaño del plan, como antes. Lo nuevo es que se
-    // ACELERA cuando hay un partido inminente o un mercado moviéndose, y se relaja
-    // cuando no hay nada. El gasto medio no cambia —lo que se adelanta hoy se devuelve
-    // mañana— pero el precio llega antes justo cuando llegar antes vale algo.
-    //
-    // Un partido a media hora con la línea moviéndose puede acelerar el ciclo ×8; una
-    // tarde sin nada lo deja en el ritmo del plan. Ver latency/schedule.ts para por qué
-    // el reparto es por deporte y no por partido: el proveedor cobra por petición y
-    // devuelve la liga entera, así que «refrescar solo este partido» no existe.
-    const suggested = env.autoRefreshMinutesExplicit ? null : recommendedRefreshMinutes();
-    let next = suggested ?? env.autoRefreshMinutes;
-    if (!env.autoRefreshMinutesExplicit) {
-      const plan = planTotal();
-      const perCycle = lastCycleCredits();
-      if (plan != null && perCycle != null && perCycle > 0) {
-        try {
-          const a = allocate(plan / 30, perCycle);
-          if (a.cycleMinutes < next) {
-            log(`Latencia: acelerando a ${a.cycleMinutes} min — ${a.explanation}`);
-            next = a.cycleMinutes;
-          }
-        } catch {
-          // Si el reparto falla, el ritmo del plan sigue siendo correcto.
-        }
-      }
+    try {
+      recalcular();
+    } catch (e) {
+      log(`Auto-refresh: ${(e as Error).message}`);
     }
-    if (next !== currentMinutes) {
-      log(`Auto-refresh: ${currentMinutes} → ${next} min (ajustado al plan de The Odds API).`);
-      currentMinutes = next;
-    }
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(run, currentMinutes * 60_000);
-    timer.unref?.();
-  };
+  });
 
-  void run(); // once at startup; `run` schedules the next one itself
-  if (env.autoRefreshMinutesExplicit) {
+  prog.arrancar(); // el primer latido ya; luego uno por minuto, por el reloj de pared
+  if (env.autoRefreshMinutes <= 0) {
+    log(
+      'Auto-refresh de fondo desactivado (AUTO_REFRESH_MINUTES=0). ' +
+        (env.cuotasAlUsarMinutos > 0 ? `Al usar la app se piden las cuotas con más de ${env.cuotasAlUsarMinutos} min.` : ''),
+    );
+  } else if (env.autoRefreshMinutesExplicit) {
     // Worth saying out loud. Anyone who copied the old .env.example has
     // AUTO_REFRESH_MINUTES=720 sitting in their file, and would otherwise upgrade
     // their plan, see nothing change, and have no way to know why.
@@ -422,7 +389,7 @@ function startAutoRefresh(log: (msg: string) => void): void {
         'el ajuste automático al tamaño del plan está desactivado — quita esa línea del .env para activarlo).',
     );
   } else {
-    log(`Auto-refresh every ${env.autoRefreshMinutes} min de salida; se ajustará al plan tras el primer ciclo.`);
+    log(`Auto-refresh cada ${currentMinutes} min (ajustado al plan); al usar la app, las de más de ${env.cuotasAlUsarMinutos} min.`);
   }
 }
 
@@ -513,7 +480,7 @@ async function main() {
     if (zonaPolitica().zona == null) {
       app.log.error(`APP_TIMEZONE «${process.env.APP_TIMEZONE}» no es una zona horaria: los límites de pérdida quedan sin evaluar y no se dimensiona ninguna apuesta.`);
     }
-    startAutoRefresh((msg) => app.log.info(msg));
+    startAutoRefresh((msg) => app.log.info(msg), (msg) => app.log.warn(msg));
 
     const resolveLog = (msg: string) => app.log.info(msg);
     // Ingestas que se quedaron «running» porque el proceso anterior cayó: se marcan.
@@ -658,7 +625,12 @@ async function main() {
     else resolveLog('Registro de trabajos apagado (features.json: operacion.registroTrabajos): nada programado salvo el refresco de cuotas.');
 
     // Parar bien: SIGINT/SIGTERM cierran los trabajos, el servidor y la base (ver apagado.ts).
-    instalarApagado(() => app.close(), resolveLog);
+    // El latido de cuotas se para antes de cerrar: si no, uno a mitad del cierre podía apuntar un ciclo
+    // y morir sin hacerlo (data-guardian, 6-dic).
+    instalarApagado(() => {
+      programadorCuotas().parar();
+      return app.close();
+    }, resolveLog);
   } catch (err) {
     app.log.error(err);
     process.exit(1);

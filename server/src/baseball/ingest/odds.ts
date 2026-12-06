@@ -14,10 +14,10 @@
 
 import { getDb, setMeta } from '../../db.ts';
 import { decideReason, recordKeyOutcomes, recordOddsReason, type OddsReason } from '../../oddsReason.ts';
-import { aggregateH2H, outcomeError, outcomeOk, requestOdds, type KeyOutcome } from '../../oddsApi.ts';
+import { aggregateH2H, outcomeError, outcomeOk, requestOdds, type KeyOutcome, senalDeTiempo } from '../../oddsApi.ts';
 import { ligasSinRenovar, podarConReales, pruneUpcoming } from '../../freshness.ts';
 import { env, baseballConfig } from '../../config.ts';
-import { listSports, OddsBudgetSkip } from '../../oddsQuota.ts';
+import { listSports, OddsBudgetSkip, type ModoGasto } from '../../oddsQuota.ts';
 import { demoKickoffs } from '../../demoSchedule.ts';
 import { eloExpectation, HOME_ADVANTAGE } from '../model.ts';
 import { findPitcherByName } from '../repo.ts';
@@ -48,7 +48,7 @@ async function fetchActive(): Promise<{ key: string }[]> {
   return all.filter((s) => s.active && !s.has_outrights && known.has(s.key));
 }
 
-async function fetchLive(sportKey: string, manual: boolean): Promise<{ events: AggregatedEvent[]; outcome: KeyOutcome }> {
+async function fetchLive(sportKey: string, manual: ModoGasto): Promise<{ events: AggregatedEvent[]; outcome: KeyOutcome }> {
   // Petición y errores en oddsApi.ts, iguales para los cinco deportes.
   const r = await requestOdds(sportKey, { manual });
   const events = r.events.map((ev) => {
@@ -90,7 +90,8 @@ export async function fetchProbables(daysAhead = 3): Promise<Probables> {
     const url =
       `${baseballConfig.history.mlbStatsApi}/schedule?sportId=1` +
       `&startDate=${iso(today)}&endDate=${iso(end)}&hydrate=probablePitcher`;
-    const res = await fetch(url);
+    // Con tiempo máximo, como las cuotas: colgada, dejaba el latido y ↻ esperando (data-guardian, 6-dic).
+    const res = await fetch(url, { signal: senalDeTiempo() });
     if (!res.ok) return { byGame, games: 0 };
     const data = (await res.json()) as any;
     for (const day of data?.dates ?? []) {
@@ -231,7 +232,7 @@ export interface BaseballOddsResult {
 }
 
 /** Refresh bsb_upcoming for every configured baseball league. */
-export async function refreshBaseballOdds(manual = false): Promise<BaseballOddsResult> {
+export async function refreshBaseballOdds(manual: ModoGasto = false): Promise<BaseballOddsResult> {
   const db = getDb();
   const insert = db.prepare(
     `INSERT INTO bsb_upcoming

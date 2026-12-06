@@ -146,12 +146,13 @@ export default function FootballDashboard() {
     };
   }, [fixtures]);
 
-  async function handleRefresh() {
+  // `pedir = false`: las cuotas ya se renovaron solas (al abrir la app); solo se vuelve a leer.
+  async function handleRefresh(pedir = true) {
     setRefreshing(true);
     setErrorCarga(null);
     setErrorLiga(null);
     try {
-      await fbApi.refresh();
+      if (pedir) await fbApi.refresh();
       const [m, l, f] = await Promise.all([
         fbApi.meta(),
         fbApi.leagues(),
@@ -203,6 +204,8 @@ export default function FootballDashboard() {
     <div>
       <DashboardHeader
         onRefresh={handleRefresh}
+        sport="football"
+        onCuotasRenovadas={() => void handleRefresh(false)}
         refreshing={refreshing}
         refreshTitle={tr('eq.refrescarTitulo')}
         chips={meta && (<>{tr('eq.chipsEquipos', { partidos: meta.counts.matches.toLocaleString(localeDe(idioma)), equipos: meta.counts.teams })}</>)}

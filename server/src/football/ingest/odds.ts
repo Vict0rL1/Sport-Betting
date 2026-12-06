@@ -12,7 +12,7 @@ import { decideReason, recordKeyOutcomes, recordOddsReason, type OddsReason } fr
 import { aggregateH2H, outcomeError, outcomeOk, requestOdds, type KeyOutcome } from '../../oddsApi.ts';
 import { ligasSinRenovar, podarConReales, pruneUpcoming } from '../../freshness.ts';
 import { env, footballConfig } from '../../config.ts';
-import { listSports, OddsBudgetSkip } from '../../oddsQuota.ts';
+import { listSports, OddsBudgetSkip, type ModoGasto } from '../../oddsQuota.ts';
 import { demoKickoffs } from '../../demoSchedule.ts';
 import { eloExpectation, HOME_ADVANTAGE } from '../model.ts';
 import { buildTeamIndex as buildNameIndex, resolveTeam as resolve } from './teamNames.ts';
@@ -57,7 +57,7 @@ async function fetchActive(): Promise<{ key: string }[]> {
   return all.filter((s) => s.active && !s.has_outrights && known.has(s.key));
 }
 
-async function fetchLive(sportKey: string, manual: boolean): Promise<{ events: Aggregated[]; outcome: KeyOutcome }> {
+async function fetchLive(sportKey: string, manual: ModoGasto): Promise<{ events: Aggregated[]; outcome: KeyOutcome }> {
   // La petición y la clasificación de errores viven en oddsApi.ts, iguales para los cinco
   // deportes. `last_update` se lee de mercado y casa allí mismo (aggregateH2H).
   const r = await requestOdds(sportKey, { manual });
@@ -152,7 +152,7 @@ export interface FootballOddsResult {
   cuarentena: number;
 }
 
-export async function refreshFootballOdds(manual = false): Promise<FootballOddsResult> {
+export async function refreshFootballOdds(manual: ModoGasto = false): Promise<FootballOddsResult> {
   const db = getDb();
   const insert = db.prepare(
     `INSERT INTO fb_upcoming

@@ -1,6 +1,7 @@
 // All REST endpoints. Kept in one place for readability; each handler is thin
 // and delegates to repo (DB reads) and model (predict).
 
+import { refrescarAMano } from '../odds/deportesCuotas.ts';
 import { featureEncendida } from '../features.ts';
 import { aplicarPublicada } from '../prediction/publicada.ts';
 import { validacionEnVivo } from '../evaluation/validation.ts';
@@ -470,7 +471,9 @@ export async function registerRoutes(app: FastifyInstance): Promise<void> {
     // `true` = refresco MANUAL: alguien ha pulsado el botón. Sin esa marca, el guardia
     // de ritmo mensual —que existe para frenar el TIMER de fondo— frenaba también lo
     // que una persona acababa de pedir, y encima lo reportaba como «no hay partidos».
-    const result = await refreshOdds(true);
+    // Por el programador (odds/programador.ts): manual, y una sola petición por deporte aunque
+    // pulsen dos pestañas a la vez o coincida con el ciclo de fondo.
+    const result = await refrescarAMano<Awaited<ReturnType<typeof refreshOdds>>>('tennis');
     return { ok: true, ...result };
   });
 

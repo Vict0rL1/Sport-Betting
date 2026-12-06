@@ -20,7 +20,7 @@ import { decideReason, recordKeyOutcomes, recordOddsReason, type OddsReason } fr
 import { aggregateH2H, outcomeError, outcomeOk, requestOdds, type KeyOutcome } from '../../oddsApi.ts';
 import { ligasSinRenovar, podarConReales, pruneUpcoming } from '../../freshness.ts';
 import { basketballConfig, env } from '../../config.ts';
-import { listSports, OddsBudgetSkip } from '../../oddsQuota.ts';
+import { listSports, OddsBudgetSkip, type ModoGasto } from '../../oddsQuota.ts';
 import { demoKickoffs } from '../../demoSchedule.ts';
 import { buildNameIndex, resolve } from './teamNames.ts';
 import { homeWinProbability } from '../elo.ts';
@@ -62,7 +62,7 @@ async function fetchActiveBasketballSports(): Promise<SportListing[]> {
 }
 
 
-async function fetchLive(sportKey: string, manual: boolean): Promise<{ events: AggregatedEvent[]; outcome: KeyOutcome }> {
+async function fetchLive(sportKey: string, manual: ModoGasto): Promise<{ events: AggregatedEvent[]; outcome: KeyOutcome }> {
   // Petición y errores en oddsApi.ts, iguales para los cinco deportes. Un 404 o 422 ya
   // no se convierten en «no hay partidos»: son errores, y se dicen.
   const r = await requestOdds(sportKey, { manual });
@@ -150,7 +150,7 @@ export interface BasketballOddsResult {
 }
 
 /** Refresh bb_upcoming for every configured basketball league. */
-export async function refreshBasketballOdds(manual = false): Promise<BasketballOddsResult> {
+export async function refreshBasketballOdds(manual: ModoGasto = false): Promise<BasketballOddsResult> {
   const db = getDb();
   const insert = db.prepare(
     `INSERT INTO bb_upcoming

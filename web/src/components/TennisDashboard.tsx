@@ -54,11 +54,12 @@ export default function TennisDashboard() {
   // null = every day. See the note in the other dashboards.
   const [day, setDay] = useFiltroQuery('dia');
 
-  async function handleRefresh() {
+  // `pedir = false`: las cuotas ya se renovaron solas (al abrir la app); solo se vuelve a leer.
+  async function handleRefresh(pedir = true) {
     setRefreshing(true);
     setError(null);
     try {
-      await api.refresh();
+      if (pedir) await api.refresh();
       const [m, tt, up] = await Promise.all([
         api.meta(),
         api.tournaments(tour),
@@ -167,6 +168,8 @@ export default function TennisDashboard() {
     <div>
       <DashboardHeader
         onRefresh={handleRefresh}
+        sport="tennis"
+        onCuotasRenovadas={() => void handleRefresh(false)}
         refreshing={refreshing}
         refreshTitle={t('td.refrescarTitulo')}
         chips={meta && <>{t('td.chips', { partidos: meta.counts.matches.toLocaleString(localeDe(idioma)), jugadores: meta.counts.players })}</>}

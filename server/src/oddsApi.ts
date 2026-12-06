@@ -22,7 +22,7 @@
 //   429  demasiadas peticiones seguidas (EXCEEDED_FREQ_LIMIT) — NO es el cupo del mes
 
 import { env } from './config.ts';
-import { assertCanSpend, creditCost, recordQuota, setOddsError } from './oddsQuota.ts';
+import { assertCanSpend, creditCost, devolverUso, recordQuota, setOddsError, type ModoGasto } from './oddsQuota.ts';
 import { recordOddsResponse } from './odds/snapshots.ts';
 import { anotarCuotas } from './odds/metricas.ts';
 
@@ -110,7 +110,32 @@ export interface OddsEvent {
  * Exportada para poder probarla sin red: es la parte donde un error se convertía en
  * silencio, y es la que tiene que estar fijada por tests.
  */
-export function classifyFailure(status: number, body: string): { kind: OddsApiFailure; message: string } {
+/**
+ * Tiempo máximo de una petición al proveedor. Sin él, una petición colgada (la red a medias al
+ * despertar el equipo) dejaba el latido ocupado y el botón ↻ esperando para siempre (data-guardian,
+ * 6-dic). Un corte cuenta como `sin_red`: se reintenta solo.
+ */
+const TIEMPO_PETICION_MS = 30_000;
+let tiempoPeticionMs = TIEMPO_PETICION_MS;
+export const senalDeTiempo = (): AbortSignal => AbortSignal.timeout(tiempoPeticionMs);
+/** Para los tests: otro tiempo máximo (null vuelve al de siempre). */
+export function fijarTiempoPeticion(ms: number | null): void {
+  tiempoPeticionMs = ms ?? TIEMPO_PETICION_MS;
+}
+
+/**
+ * Sin la clave: si el proveedor (o un proxy) repite la URL de la petición en su respuesta, la clave
+ * acabaría en el detalle guardado en meta, en la consola y en el doctor (security-reviewer, 6-dic).
+ */
+export function sinClave(texto: string): string {
+  let t = texto.replace(/apiKey=[^&\s"'\\]*/gi, 'apiKey=***');
+  const k = env.oddsApiKey;
+  if (k && k.length >= 8) t = t.split(k).join('***');
+  return t;
+}
+
+export function classifyFailure(status: number, rawBody: string): { kind: OddsApiFailure; message: string } {
+  const body = sinClave(rawBody);
   const b = body.toUpperCase();
   const code = /"ERROR_CODE"\s*:\s*"([A-Z_]+)"/.exec(b)?.[1] ?? null;
   const detalle = code ? ` (${code})` : '';
@@ -165,7 +190,7 @@ export interface OddsResponse {
  */
 export async function requestOdds(
   sportKey: string,
-  opts: { markets?: string; manual?: boolean } = {},
+  opts: { markets?: string; manual?: ModoGasto } = {},
 ): Promise<OddsResponse> {
   const markets = opts.markets ?? 'h2h';
   if (!env.oddsApiKey) {
@@ -188,21 +213,23 @@ export async function requestOdds(
 
   let res: Response;
   try {
-    res = await fetch(url);
+    res = await fetch(url, { signal: senalDeTiempo() });
   } catch (e) {
     anotarCuotas({ fallidas: 1, ultimoFallo: `${sportKey}: sin red` });
+    if (opts.manual === 'uso') devolverUso(credits); // no llegó a preguntar: no cuenta en el tope
     throw new OddsApiError('sin_red', `Sin conexión con The Odds API: ${(e as Error).message}`);
   }
   recordQuota(res);
 
   if (!res.ok) {
+    if (opts.manual === 'uso') devolverUso(credits);
     const body = await res.text().catch(() => '');
     const f = classifyFailure(res.status, body);
     anotarCuotas({ fallidas: 1, ultimoFallo: `${sportKey}: ${f.kind}` });
     // Los fallos de la CLAVE valen para todos los deportes y se enseñan en la cabecera;
     // los de una competición concreta, no.
     if (f.kind === 'clave_invalida' || f.kind === 'sin_creditos') setOddsError(f.message);
-    throw new OddsApiError(f.kind, `${sportKey}: ${f.message}`, res.status, body.slice(0, 500));
+    throw new OddsApiError(f.kind, `${sportKey}: ${f.message}`, res.status, sinClave(body.slice(0, 500)));
   }
 
   let data: unknown;
@@ -311,6 +338,8 @@ export interface KeyOutcome {
   ok: boolean;
   status: number | null;
   kind: OddsApiFailure | 'presupuesto' | null;
+  /** Con `presupuesto`: qué freno saltó (ritmo, reserva o tope_uso). Ver oddsQuota.ts. */
+  freno?: string;
   eventos: number;
   conPrecio: number;
   casas: number;
@@ -335,6 +364,7 @@ export function outcomeOk(key: string, r: OddsResponse): KeyOutcome {
 
 export function outcomeError(key: string, e: unknown, presupuesto = false): KeyOutcome {
   const err = e as Error;
+  const message = err?.message ?? String(e);
   return {
     key,
     ok: false,
@@ -343,8 +373,9 @@ export function outcomeError(key: string, e: unknown, presupuesto = false): KeyO
     eventos: 0,
     conPrecio: 0,
     casas: 0,
-    message: err?.message ?? String(e),
+    message: sinClave(message),
     at: new Date().toISOString(),
+    ...(presupuesto && typeof (e as { freno?: unknown })?.freno === 'string' ? { freno: (e as { freno: string }).freno } : {}),
   };
 }
 

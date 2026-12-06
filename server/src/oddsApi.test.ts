@@ -164,3 +164,42 @@ test('eventos sin casas → sin_eventos que dice cuántos eventos y casas vinier
 test('con precio no hay causa', () => {
   assert.equal(decideReason([okVacio('soccer_epl')], 3).reason, null);
 });
+
+test('S5 · un error del proveedor que repite la URL no guarda ni enseña la clave (security-reviewer, 6-dic)', async () => {
+  const clave = process.env.ODDS_API_KEY!;
+  simularFetch(() => new Response(`{"message":"Invalid markets for /v4/sports/soccer_epl/odds/?apiKey=${clave}&regions=eu"}`, { status: 422 }));
+  let err: unknown;
+  try {
+    await requestOdds('soccer_epl', { manual: true });
+  } catch (e) {
+    err = e;
+  }
+  assert.ok(err instanceof OddsApiError);
+  const o = outcomeError('soccer_epl', err);
+  for (const texto of [(err as Error).message, o.message ?? '', JSON.stringify(o)]) {
+    assert.doesNotMatch(texto, new RegExp(clave), 'la clave no puede quedar en el mensaje');
+    assert.match(texto, /apiKey=\*\*\*|parámetros/);
+  }
+});
+
+test('Q7 · una petición «al usar» que falla (sin red o no 2xx) devuelve su parte del tope', async () => {
+  const { setMeta } = await import('./db.ts');
+  const { gastoUsoHoy, gastoUsoMes } = await import('./oddsQuota.ts');
+  setMeta('odds:requestsRemaining', '19000');
+  setMeta('odds:requestsUsed', '1000');
+  setMeta('odds:planTotal', '20000');
+  setMeta('odds:quotaCheckedAt', new Date().toISOString());
+  setMeta('odds:usoDia', 'null');
+  setMeta('odds:usoMes', 'null');
+  simularFetch(() => respuesta(500, { message: 'boom' }));
+  await assert.rejects(() => requestOdds('soccer_epl', { manual: 'uso' }));
+  simularFetch(() => {
+    throw new TypeError('fetch failed');
+  });
+  await assert.rejects(() => requestOdds('soccer_epl', { manual: 'uso' }));
+  assert.equal(gastoUsoHoy(), 0);
+  assert.equal(gastoUsoMes(), 0);
+  simularFetch(() => respuesta(200, []));
+  await requestOdds('soccer_epl', { manual: 'uso' });
+  assert.equal(gastoUsoHoy(), 1, 'la que contesta, cuenta');
+});

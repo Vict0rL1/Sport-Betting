@@ -4,6 +4,64 @@ Por fases de la hoja de ruta (ver `docs/plans/`). Cada fase termina con doctor, 
 `verify:data`, typecheck, lint y build en verde; las cifras de antes y después van aquí cuando
 cambian.
 
+## Las cuotas vuelven solas al usar la app (2026-12-06)
+
+- **Lo que veía el propietario:** tras un día sin usar la app, las cuotas desaparecían y había que volver
+  a la terminal y correr `npm run odds`.
+- **Las causas, comprobadas en el código:**
+  - `npm run odds` pide como manual y se salta el freno de ritmo mensual; el ciclo de fondo no;
+  - el ciclo era un solo temporizador: un fallo temporal esperaba el intervalo entero (12 h con el
+    `AUTO_REFRESH_MINUTES=720` que traía el `.env.example`);
+  - el tenis vaciaba su tabla antes de preguntar y ponía la demostración en una pasada frenada o sin red.
+- **Ahora:**
+  - un latido por minuto mira el reloj de pared y corre el ciclo cuando vence, también al despertar el
+    equipo; lo que falle dentro no lo desarma (`server/src/odds/programador.ts`);
+  - al abrir la app o volver a su pestaña, los deportes con cuotas de más de 60 min se piden otra vez, una
+    vez para todas las pestañas (`POST /api/cuotas/al-dia`). Se salta el ritmo mensual, no la reserva, y
+    tiene un tope diario (1 % del plan). Mirar el estado nunca pide nada;
+  - fallos temporales: reintentos a los 2, 4, 8, 16 y 32 min, y luego el ritmo normal. Clave inválida o
+    sin créditos no reintentan deprisa;
+  - una petición por deporte a la vez para el ciclo, ↻ y las pestañas; el estado vive en la base (un
+    reinicio con las cuotas frescas no gasta);
+  - una lectura del cupo de otro mes ya no frena (ni el ritmo ni la reserva). data-guardian señaló que el
+    listado gratuito ya relee el cupo en cada pasada: probablemente no era la causa;
+  - el tenis conserva sus partidos reales cuando no pudo preguntar, y su hora solo se mueve si renovó algo;
+  - cada pestaña dice bajo «Actualizar» si sus cuotas están actualizándose, al día, viejas (más de 6 h, el
+    umbral con el que el banco de papel no apuesta), sin mercado, en pausa por el presupuesto o con error
+    del proveedor (y cuándo se reintenta), con la hora de las últimas reales; la píldora lo resume. Las
+    nuevas se cargan solas;
+  - `npm run doctor` avisa de un `AUTO_REFRESH_MINUTES` fijado por encima de lo que permite el plan y
+    enseña el umbral y el tope de «al usar»; el `.env.example` ya no fija 720.
+- **Configuración nueva:** `CUOTAS_AL_USAR_MINUTOS` (60; 0 lo apaga) y `CUOTAS_AL_USAR_TOPE_DIA` (vacío =
+  1 % del plan). Consumo estimado y supuestos en `docs/CUOTAS.md`.
+- **Revisiones, todo arreglado con su test:**
+  - security-reviewer (5 bajos): un freno del propio tope se repetía en cada visita; ↻ heredaba ese freno;
+    ↻ pasaba a dejar una fila de ingesta y a dar 500 si fallaba el histórico (vuelve a ser como antes); con
+    `AUTO_REFRESH_MINUTES=0` el latido aún reintentaba; la clave podía quedar en el texto de un error que
+    repitiera la URL (anterior; ahora se tacha).
+  - quant-reviewer (5 medios, 4 bajos): el ciclo se saltaba lo renovado en medio intervalo y el banco
+    apostaba precios de horas (ahora 15 min); lo de «al usar» echaba al fondo y al cierre (ahora va aparte);
+    el plan pequeño se vaciaba (techo mensual: el plan menos el 60 % y la reserva; 175 en el de 500, y la
+    cuenta vuelve a cero cuando el proveedor renueva); un deporte salía «al día» con una liga de hace 10 h
+    a la vista (ahora cuenta el precio más viejo); la reserva se fiaba de una lectura de otro mes; un ciclo
+    a medias medía el gasto; el tope se cobraba en peticiones fallidas; un texto de pausa daba el consejo
+    equivocado; un test intermitente.
+  - data-guardian (6 medios, 10 bajos; nada bloqueante, ninguna fila del libro mayor se reescribe): un
+    deporte que fallaba antes de preguntar cortaba el ciclo; una petición colgada congelaba el latido (ahora
+    se corta a los 30 s); un fallo al guardar el histórico hacía pagar reintentos; un reintento a mitad de un
+    reinicio se repetía; una hora en el futuro lo congelaba todo; SIGTERM no paraba el latido; el estado del
+    programador y lo gastado «al usar» pasan al libro mayor; la transacción del tenis, `IMMEDIATE` y sin
+    copiar filas; en la segunda vuelta, un ciclo que no empezó contaba como completo, la petición de
+    abridores de la MLB no tenía tiempo máximo, un reintento con fecha absurda bloqueaba «al usar», y las
+    claves pasan a `programador-cuotas:` (con `cuotas:` saltaba la comprobación de la historia publicada).
+    Quedan anotados en el plan: la retención de `ingestion_runs`, el mes en UTC y el día en
+    hora local del freno de ritmo, y que una clave inválida en `/sports` se reintenta (es gratis).
+- **Tests (todos con el proveedor simulado y reloj simulado; ninguna espera real de 24 h):**
+  `odds/programador.test.ts` (arranque, vuelta tras 25 h, fondo frenado y app abierta, reinicio con caché
+  fresca y caducada, sin red y recuperación, 500, fin de los reintentos, sin mercado, pestañas + ↻ + ciclo a
+  la vez, `npm run odds` desde otro proceso, clave inválida), `odds/alDia.ruta.test.ts` (HTTP),
+  `oddsQuota.test.ts`, `ingest/odds.test.ts`, `doctor/checks.test.ts` y `web/src/lib/textoCuotas.test.ts`.
+
 ## Las cuotas reales ya no se cambian por las de demostración (2026-12-04)
 
 - **Lo que veía el propietario:** con la clave bien puesta y cuotas reales en el baloncesto, la NFL, la NHL

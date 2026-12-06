@@ -760,7 +760,7 @@ baloncesto, la NFL, la NHL y la UFC, con cuotas reales).
   - quant-reviewer: dos medios arreglados con una sola barrera, ningún precio de más de
     `precioViejoHoras` se apuesta, en el banco ni en las estrategias.
 - **Sigue abierto:**
-  - el tenis (`ingest/odds.ts`), con otra estructura y fuera de temporada;
+  - ~~el tenis (`ingest/odds.ts`), con otra estructura y fuera de temporada~~ cerrado el 6-dic (abajo);
   - la edad por liga en el doctor y en la hora del último refresco;
   - la edad del precio en Destacados;
   - `strategy_bets.odds_timestamp` (esquema, data-guardian);
@@ -861,6 +861,47 @@ estado vacío, y los dibujos los cubre Playwright con datos sintéticos.
 | 5 | Medio | Español en inglés en Confianza: el aviso de muestra del ECE, «Todavía no hay partidos resueltos…», «0 de al menos 30 datos…», «Elo básico», «Grupos por reglas…» y las líneas de resumen | Todo es texto del servidor anterior a este trabajo (`evaluation/sample.ts`, `trust/evaluation.ts`, `evaluation/walkforward.ts`, `staking/risk.ts`, `evaluation/system.ts`). Los paneles nuevos de E van por el catálogo. Diferido con el resto del texto del servidor |
 | 6 | Bajo | A 320 px el nombre del grupo («NHL», «Premier League») se cortaba en «N…» junto al mercado | Arreglado: el mercado baja de línea (`partidos.spec.ts`, 320 y 390 px) |
 | 7 | Info | Los ejemplos del asistente del tenis, en español | Es a propósito: la página dice que las preguntas se entienden en español |
+
+### Cuotas que vuelven solas al usar la app (6-dic, a petición del propietario)
+
+«Después de un día sin usar la app las cuotas dejan de estar disponibles y tengo que correr
+`npm run odds`.» El propietario confirma que la app sigue abierta y solo faltan las cuotas.
+
+- **Comprobado en el código (no en su Mac):**
+  - `npm run odds` pide como manual y se salta el freno de ritmo mensual; el ciclo de fondo no. El freno
+    compara lo gastado en el mes con la línea del 60 %. (Una lectura del mes anterior también frenaba el
+    siguiente si el listado no trajera el cupo; data-guardian vio que lo trae: probablemente no era la causa.)
+  - el ciclo era un `setTimeout` que se rearmaba al final: un fallo temporal esperaba el intervalo
+    entero, y el `.env.example` traía `AUTO_REFRESH_MINUTES=720` (12 h, sin ajuste al plan);
+  - el tenis vaciaba su tabla antes de preguntar (una pasada frenada o sin red ponía la demostración)
+    y movía «actualizadas» a ahora aunque no renovara nada (`ingest/odds.test.ts`).
+- **Hipótesis (no comprobadas):** los temporizadores de macOS con el equipo dormido; el freno activo en
+  su instalación. Para confirmarlo: `npm run doctor` (gratis), y el aviso del ciclo en el log del servicio.
+- **Hecho:** `odds/programador.ts` (latido por minuto con el reloj de pared, una petición por deporte a la
+  vez, reintentos 2-4-8-16-32 min solo en fallos temporales, estado en la base); «al usar la app»
+  (`POST /api/cuotas/al-dia`, clase de gasto `'uso'`: sin ritmo, con reserva y tope diario); el estado de
+  las cuotas por deporte en `/api/estado` y bajo «Actualizar» en cada pestaña; las rutas ↻ por el mismo
+  camino; doctor y `.env.example`.
+- **Decidido:**
+  - abrir la app equivale a pulsar ↻ en las pestañas con cuotas viejas, pero sin entrar en la reserva y
+    con tope diario: así el peor caso al mes se puede decir (ver `docs/CUOTAS.md`);
+  - el banco de papel solo apuesta tras el ciclo de fondo (como antes);
+  - la demostración del tenis sin mercado se queda con `DEMO_FIXTURES=on` por defecto: está marcada como
+    tal y `DEMO_FIXTURES=off` la apaga.
+- **Revisiones:** security-reviewer (5 bajos), quant-reviewer (5 medios, 4 bajos) y data-guardian (6 medios,
+  10 bajos, nada bloqueante): arreglados con su test (detalle en el CHANGELOG del 6-dic).
+- **Sigue abierto:**
+  - `ingestion_runs` (libro mayor) no tiene retención, y las pasadas automáticas añaden filas (data-guardian B9);
+  - el freno de ritmo compara el mes en UTC y cuenta los días en hora local (B8, anterior);
+  - un 401 en el listado gratuito se reintenta cinco veces (B10; no gasta créditos);
+  - en el tenis, «Cuotas actualizadas: ahora» (dentro de «Detalles») tras una pasada a medias convive con el
+    aviso de «viejas»; el banco usa la hora de cada fila, así que no hay riesgo de apuesta (quant y data-guardian);
+  - una liga que falla siempre deja el deporte «viejo» hasta que empiezan sus partidos, y cada visita pasada la
+    hora vuelve a pedir el deporte entero (el tope diario lo acota);
+  - tras un cierre a mitad de ciclo, el siguiente espera su intervalo (lo cubren las visitas);
+  - `npm run odds` en otro proceso no comparte el «una petición a la vez» (sí la frescura);
+  - si una respuesta vacía cobra créditos y el día de renovación del plan, sin verificar en la
+    documentación oficial.
 
 ## Diferido
 

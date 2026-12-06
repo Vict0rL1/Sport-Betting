@@ -16,9 +16,25 @@ import { leerAjustes, guardarAjustes, idiomaDeAcceptLanguage } from '../ajustes/
 import { listarSeguidos, seguir, dejarDeSeguir, validarSeguido } from '../watchlist/index.ts';
 import { anotarGuardada, guardarInstantanea, listarGuardadas, NOTA_MAX, quitarGuardada } from '../watchlist/guardadas.ts';
 import { SPORT_IDS, type SportId } from '../sports.ts';
-import { ESQUEMA_ERROR, ESQUEMA_ESTADO, ESQUEMA_ERRORES, ESQUEMA_FEATURE, ESQUEMA_AJUSTES, ESQUEMA_WATCHLIST, ESQUEMA_SEGUIDO } from '../api/schemas.ts';
+import { cuotasPorDeporte, programadorCuotas } from '../odds/deportesCuotas.ts';
+import { politica } from '../staking/policyStore.ts';
+import { ESQUEMA_ERROR, ESQUEMA_ESTADO, ESQUEMA_CUOTAS_AL_DIA, ESQUEMA_ERRORES, ESQUEMA_FEATURE, ESQUEMA_AJUSTES, ESQUEMA_WATCHLIST, ESQUEMA_SEGUIDO } from '../api/schemas.ts';
 
 const TABLA_PROXIMOS: Record<SportId, string> = { tennis: 'upcoming_matches', football: 'fb_upcoming', basketball: 'bb_upcoming', baseball: 'bsb_upcoming', nfl: 'naf_upcoming', nhl: 'nhl_upcoming', ufc: 'ufc_upcoming' };
+
+function cuotasDeportes(ahora: Date) {
+  let horas = 6;
+  try {
+    horas = politica().abstencion.precioViejoHoras;
+  } catch {
+    // la de la política por defecto
+  }
+  try {
+    return cuotasPorDeporte(ahora, horas);
+  } catch {
+    return [];
+  }
+}
 
 /** El estado que resume la píldora: una sola petición, nada que se repita por pestaña. */
 export function estadoGlobal(ahora = new Date()) {
@@ -59,6 +75,10 @@ export function estadoGlobal(ahora = new Date()) {
   return {
     generado: ahora.toISOString(),
     cuotas: { modo: env.oddsApiKey ? ('real' as const) : ('demo' as const), clave: !!env.oddsApiKey, restantes: q.remaining, plan: planTotal(), ultimaConsulta: q.checkedAt, error: q.lastError },
+    // El estado de las cuotas de cada deporte (investigación del 6-dic): actualizando, al día, viejas,
+    // sin mercado, frenadas o con error, con la hora de las últimas reales. Solo LEE: mirar el estado
+    // nunca dispara una petición (eso es POST /api/cuotas/al-dia, al cargar o volver a la app).
+    cuotasDeportes: cuotasDeportes(ahora),
     deportes,
     resultados: { ultima: resultados?.finished_at ?? resultados?.started_at ?? null, estado: resultados?.status ?? null },
     copia: { ultima: ultimaCopia()?.cuando ?? null },
@@ -69,6 +89,18 @@ export function estadoGlobal(ahora = new Date()) {
 
 export async function registerAjustesRoutes(app: FastifyInstance): Promise<void> {
   app.get('/api/estado', { schema: { tags: ['interfaz'], summary: 'Estado global para la píldora: cuotas, frescura por deporte, resultados, copia y errores', response: { 200: ESQUEMA_ESTADO } } }, async () => estadoGlobal());
+  // ALGUIEN ESTÁ USANDO LA APP (la web lo llama al cargar y al volver a la pestaña, nunca en bucle):
+  // los deportes con cuotas de más de CUOTAS_AL_USAR_MINUTOS se piden en segundo plano, una vez para
+  // todas las pestañas. Contesta enseguida con qué se pidió y el estado de cada deporte.
+  app.post('/api/cuotas/al-dia', { schema: { tags: ['interfaz'], summary: 'Al abrir o volver a la app: renueva en segundo plano las cuotas viejas (una vez para todas las pestañas)', response: { 200: ESQUEMA_CUOTAS_AL_DIA } } }, async () => {
+    let iniciados: string[] = [];
+    try {
+      iniciados = programadorCuotas().alDia();
+    } catch {
+      iniciados = [];
+    }
+    return { iniciados, deportes: cuotasDeportes(new Date()) };
+  });
 
   app.get<{ Querystring: { limite?: string } }>('/api/errores', { schema: { tags: ['interfaz'], summary: 'Últimos errores del servidor (error_log), sin pila ni agente', querystring: { type: 'object', properties: { limite: { type: 'string' } } }, response: { 200: ESQUEMA_ERRORES, 404: ESQUEMA_ERROR } } }, async (req, reply) => {
     if (!featureEncendida('interfaz.diagnostico')) return reply.code(404).send({ error: 'apagado (features.json: interfaz.diagnostico)' });

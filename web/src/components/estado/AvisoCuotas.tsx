@@ -1,0 +1,51 @@
+// El estado de las cuotas de UN deporte, en una línea, bajo «Actualizar» (investigación del 6-dic).
+//
+// Distingue lo que antes se veía igual: actualizando, al día, viejas, sin mercado (normal), en pausa
+// por el presupuesto, error del proveedor (y cuándo se reintenta solo) y demostración. Siempre con la
+// hora de las últimas cuotas REALES, y las viejas dichas como viejas: nunca pasan por actuales.
+// Cuando llegan cuotas nuevas, avisa a la pestaña para que vuelva a leer sus partidos.
+import { useEffect, useRef, useState } from 'react';
+import { STATUS } from '../../lib/theme';
+import { StatusMark } from '../icons';
+import { useI18n, localeDe } from '../../i18n';
+import { formatearInstante } from '../../lib/zona';
+import { alRenovarCuotas, suscribirEstado, type CuotasDeporte } from '../../lib/estadoCuotas';
+import { textoCuotas } from '../../lib/textoCuotas';
+
+export { haceTexto } from '../../lib/textoCuotas';
+
+/** El estado de las cuotas de un deporte, compartido con la píldora (una sola lectura por pestaña). */
+export function useCuotasDeporte(sport: string): CuotasDeporte | null {
+  const [d, setD] = useState<CuotasDeporte | null>(null);
+  useEffect(() => suscribirEstado((e) => setD(e.cuotasDeportes.find((x) => x.sport === sport) ?? null)), [sport]);
+  return d;
+}
+
+export function AvisoCuotas({ sport, onRenovadas }: { sport: string; onRenovadas?: () => void }) {
+  const { t, idioma } = useI18n();
+  const d = useCuotasDeporte(sport);
+  // La última versión de la función, sin volver a suscribirse en cada render.
+  const alRenovar = useRef(onRenovadas);
+  alRenovar.current = onRenovadas;
+  useEffect(() => alRenovarCuotas(sport, () => alRenovar.current?.()), [sport]);
+  // El «hace 3 min» envejece solo: se vuelve a pintar cada minuto.
+  const [, setTic] = useState(0);
+  useEffect(() => {
+    const i = setInterval(() => setTic((n) => n + 1), 60_000);
+    return () => clearInterval(i);
+  }, []);
+  if (!d || d.estado === 'sin_datos') return null;
+  const hora = (iso: string) => formatearInstante(iso, localeDe(idioma), { hour: '2-digit', minute: '2-digit' });
+  const { texto, nivel } = textoCuotas(d, t, hora);
+  const color = nivel === 'ok' ? STATUS.good : nivel === 'aviso' ? STATUS.warning : nivel === 'error' ? STATUS.critical : 'var(--ink-muted)';
+  return (
+    <p role="status" aria-live="polite" data-testid={`aviso-cuotas-${sport}`} data-estado={d.estado} className="mt-2 text-[13px] leading-snug text-(--ink-soft)">
+      {nivel === 'neutro' ? (
+        <span aria-hidden className={`mr-1.5 inline-block h-2 w-2 rounded-full align-middle ${d.estado === 'actualizando' ? 'animate-pulse' : ''}`} style={{ backgroundColor: color }} />
+      ) : (
+        <StatusMark estado={nivel} color={color} size={13} />
+      )}
+      {texto}
+    </p>
+  );
+}

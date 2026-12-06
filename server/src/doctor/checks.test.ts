@@ -85,7 +85,7 @@ const listadoOk = {
   status: 200, cuerpo: '', restantes: 463, usados: 37, ms: 120, errorRed: null,
   deportes: [{ key: 'basketball_nba', active: true }, { key: 'baseball_mlb', active: false }],
 };
-const apiBase = { hayClave: true, sinRed: false, listado: listadoOk, plan: 500, ritmo: { ok: true } as const, gastoPorCiclo: 5, minutosEntreCiclos: 720 };
+const apiBase = { hayClave: true, sinRed: false, listado: listadoOk, plan: 500, ritmo: { ok: true } as const, gastoPorCiclo: 5, minutosEntreCiclos: 720, intervaloFijado: false, recomendado: 720, alUsar: { minutos: 60, topeDia: 30, gastadoHoy: 0 } };
 
 test('API sana: clave válida, responde, créditos y presupuesto', () => {
   const hs = interpretarApi(apiBase);
@@ -106,9 +106,27 @@ test('sin red y créditos agotados', () => {
   assert.equal(buscar(interpretarApi({ ...apiBase, listado: { ...listadoOk, restantes: 0 } }), /Créditos restantes/)?.nivel, 'error');
 });
 
-test('el freno de ritmo se enseña como advertencia, con la salida manual', () => {
+test('el freno de ritmo se enseña como advertencia: frena el FONDO, y abrir la app las pide igual (6-dic)', () => {
   const hs = interpretarApi({ ...apiBase, ritmo: { ok: false, reason: 'vas por delante' } });
-  assert.match(buscar(hs, /freno de ritmo/)!.accion![0], /npm run odds/);
+  const f = buscar(hs, /freno de ritmo/)!;
+  assert.equal(f.nivel, 'aviso');
+  assert.match(f.texto, /FONDO/);
+  assert.match(f.accion![0], /abre la app/);
+  assert.ok(f.detalle!.some((d) => /al abrir la app/i.test(d)));
+});
+
+test('AUTO_REFRESH_MINUTES fijado por encima de lo que permite el plan: aviso con la línea que quitar (6-dic)', () => {
+  const fijado = buscar(interpretarApi({ ...apiBase, plan: 20000, intervaloFijado: true, minutosEntreCiclos: 720, recomendado: 104 }), /AUTO_REFRESH_MINUTES/)!;
+  assert.equal(fijado.nivel, 'aviso');
+  assert.match(fijado.texto, /720/);
+  assert.match(fijado.accion!.join(' '), /quita la línea AUTO_REFRESH_MINUTES/);
+  assert.equal(buscar(interpretarApi({ ...apiBase, intervaloFijado: true, minutosEntreCiclos: 60, recomendado: 104 }), /AUTO_REFRESH_MINUTES/)?.nivel, 'info');
+  assert.equal(buscar(interpretarApi(apiBase), /AUTO_REFRESH_MINUTES/), undefined, 'sin fijar, nada que decir');
+});
+
+test('al usar la app: umbral y tope diario a la vista; apagado se dice', () => {
+  assert.match(buscar(interpretarApi(apiBase), /Al abrir la app/)!.texto, /más de 60 min.*30 créditos al día.*hoy 0/);
+  assert.match(buscar(interpretarApi({ ...apiBase, alUsar: { minutos: 0, topeDia: 30, gastadoHoy: 0 } }), /Al abrir la app/)!.texto, /apagado/);
 });
 
 // ---------------------------------------------------------------------------

@@ -16,7 +16,7 @@
 import { getDb, setMeta } from '../db.ts';
 import { pruneUpcoming } from '../freshness.ts';
 import { env, ufcConfig } from '../config.ts';
-import { activeKeys, creditCost, OddsBudgetSkip } from '../oddsQuota.ts';
+import { activeKeys, creditCost, OddsBudgetSkip, type ModoGasto } from '../oddsQuota.ts';
 import { median, outcomeError, outcomeOk, requestOdds, type KeyOutcome } from '../oddsApi.ts';
 import { decideReason, recordKeyOutcomes, recordOddsReason } from '../oddsReason.ts';
 import { resolverLuchador } from './luchadores.ts';
@@ -145,7 +145,7 @@ export function guardarPeleas(xs: PeleaProxima[], ahora = new Date()): number {
  * Refresca las peleas y sus cuotas. Sin clave no hay cartelera (la fuente del archivo solo trae peleas
  * ya disputadas): se deja la causa, como en los otros deportes.
  */
-export async function refrescarCuotas(manual = false): Promise<number> {
+export async function refrescarCuotas(manual: ModoGasto = false): Promise<number> {
   if (!env.oddsApiKey) {
     recordOddsReason('ufc_', 'sin_clave');
     return 0;
