@@ -7,7 +7,7 @@
 // el holdout final, que está cerrado (regla del proyecto: nunca `--unlock`), así que el
 // candidato NUNCA se acepta aquí: queda registrado con su cifra y a la espera.
 
-import { pairedBootstrap, readRegistry, recordExperiment, type Experiment } from './registry.ts';
+import { pairedBootstrap, readRegistry, recordExperiment, REGISTRY_PATH, type Experiment } from './registry.ts';
 import type { ResultadoWalkForward } from '../evaluation/walkforward.ts';
 import type { SportId } from '../sports.ts';
 
@@ -16,12 +16,12 @@ export const MIN_PARES = 1000;
 export const NOTA_HOLDOUT = 'la promoción exige medirlo en el holdout final, que sigue cerrado (nunca --unlock): se queda como sombra';
 
 /** Decide y escribe el experimento. Devuelve la entrada, o null si no hay muestra o ya está hoy. */
-export function registrarRecalibracion(sport: SportId, wf: ResultadoWalkForward, ahora = new Date()): Experiment | null {
+export function registrarRecalibracion(sport: SportId, wf: ResultadoWalkForward, ahora = new Date(), ruta = REGISTRY_PATH): Experiment | null {
   const pares = wf.pares;
   if (!pares || pares.modelo.length < MIN_PARES) return null;
   const hypothesis = `${sport}: recalibrar con el pasado (${sport === 'football' ? 'potencia' : 'Platt'}) mejora el log loss del campeón`;
   const hoy = ahora.toISOString().slice(0, 10);
-  const yaHoy = readRegistry().experiments.some((e) => e.hypothesis === hypothesis && e.date.slice(0, 10) === hoy && e.dataset.n === pares.modelo.length);
+  const yaHoy = readRegistry(ruta).experiments.some((e) => e.hypothesis === hypothesis && e.date.slice(0, 10) === hoy && e.dataset.n === pares.modelo.length);
   if (yaHoy) return null;
   const bs = pairedBootstrap(pares.modelo, pares.recalibrado);
   const n = pares.modelo.length;
@@ -50,5 +50,5 @@ export function registrarRecalibracion(sport: SportId, wf: ResultadoWalkForward,
       : mejora
         ? `mejora fuera de muestra; ${NOTA_HOLDOUT}`
         : `el intervalo no permite decidir; ${NOTA_HOLDOUT}`,
-  });
+  }, ruta);
 }

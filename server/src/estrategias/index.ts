@@ -26,6 +26,7 @@ import {
   BANCO_INICIAL,
   candidatasPapel,
   conMercadoActual,
+  horasDePrecioViejo,
   juicioDeConfianza,
   liquidador,
   providerId,
@@ -199,11 +200,11 @@ function expuestoDe(id: number): number {
   return r.s;
 }
 
-/** Lo realizado hoy y esta semana (lunes a domingo, hora local), por fecha de liquidación. */
-export function perdidasDe(id: number, now = new Date()): { hoy: number; semana: number } {
+/** Lo realizado hoy y esta semana (lunes a domingo, zona de la política), por fecha de liquidación; null si no se puede saber. */
+export function perdidasDe(id: number, now = new Date()): { hoy: number | null; semana: number | null } {
   const filas = getDb()
     .prepare("SELECT settled_at, profit FROM strategy_bets WHERE strategy_id = ? AND status <> 'pending' AND settled_at >= ?")
-    .all(id, desdeParaPerdidas(now)) as { settled_at: string; profit: number }[];
+    .all(id, desdeParaPerdidas(now)) as { settled_at: string; profit: number | null }[];
   return perdidasRealizadas(filas, now);
 }
 
@@ -275,6 +276,12 @@ export function colocarEstrategias(now = new Date(), candidatas?: Candidato[]): 
       const horas = horasArchivoAtrasado();
       if (horas > 0 && motivoArchivoAtrasado(c.sport as SportId, c.match_key, now, horas)) {
         rechazo('archivo de resultados atrasado');
+        continue;
+      }
+      // Un precio más viejo que el máximo de la política no se apuesta, mire o no la estrategia la capa de
+      // confianza (quant-reviewer, 4-dic: ahora se conservan precios de ligas que no se pudieron renovar).
+      if (horasDePrecioViejo(c.oddsAt, ahora) != null) {
+        rechazo('precio viejo');
         continue;
       }
       let factor = 1;

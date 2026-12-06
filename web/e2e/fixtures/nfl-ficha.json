@@ -1,0 +1,1672 @@
+{
+ "game": {
+  "id": "nfl-2026-12-SINTB-SINTA",
+  "league": "nfl",
+  "season": 2026,
+  "week": 12,
+  "commence_time": "2026-12-01T01:15:00.000Z",
+  "home_name": "Local Sintético",
+  "away_name": "Visitante Sintético",
+  "home_id": "SINTA",
+  "away_id": "SINTB",
+  "neutral": 0,
+  "odds_home": null,
+  "odds_away": null,
+  "spread_line": -3.5,
+  "total_line": 43.5,
+  "books": 0,
+  "source": "schedule",
+  "updated_at": "2026-11-30T17:21:10.587Z",
+  "roof": "outdoors"
+ },
+ "confianza": {
+  "sport": "nfl",
+  "matchKey": "nfl|2026|12|SINTB|SINTA",
+  "outcomes": [
+   "Local Sintético",
+   "Visitante Sintético"
+  ],
+  "probs": [
+   0.6130544146920656,
+   0.38694558530793444
+  ],
+  "calidadDatos": {
+   "puntuacion": 70,
+   "items": [
+    {
+     "estado": "aviso",
+     "texto": "QB supuestos, no confirmados (Nombre Sintético 1 vs Nombre Sintético 2)",
+     "explicacion": {
+      "codigo": "confianza.dato.qbSupuestos",
+      "params": {
+       "qbs": {
+        "t": "txt",
+        "v": "Nombre Sintético 1 vs Nombre Sintético 2"
+       }
+      }
+     },
+     "max": 25,
+     "puntos": 12.5
+    },
+    {
+     "estado": "ok",
+     "texto": "Techo del estadio: outdoors",
+     "explicacion": {
+      "codigo": "confianza.dato.techo",
+      "params": {
+       "techo": {
+        "t": "txt",
+        "v": "outdoors"
+       }
+      }
+     },
+     "max": 5,
+     "puntos": 5
+    },
+    {
+     "estado": "desconocido",
+     "texto": "Clima y viento: no hay previsión",
+     "explicacion": {
+      "codigo": "confianza.dato.sinClima",
+      "params": {}
+     },
+     "max": 0,
+     "puntos": 0
+    },
+    {
+     "estado": "desconocido",
+     "texto": "Lesiones: no hay parte de lesiones",
+     "explicacion": {
+      "codigo": "confianza.dato.sinLesiones",
+      "params": {}
+     },
+     "max": 0,
+     "puntos": 0
+    },
+    {
+     "estado": "ok",
+     "texto": "Campo: Local Sintético en casa",
+     "explicacion": {
+      "codigo": "confianza.dato.campoCasa",
+      "params": {
+       "equipo": {
+        "t": "txt",
+        "v": "Local Sintético"
+       }
+      }
+     },
+     "max": 5,
+     "puntos": 5
+    },
+    {
+     "estado": "ok",
+     "texto": "463 partidos del equipo con menos historia",
+     "explicacion": {
+      "codigo": "confianza.dato.partidosEquipo",
+      "params": {
+       "n": {
+        "t": "txt",
+        "v": "463"
+       }
+      }
+     },
+     "max": 15,
+     "puntos": 15
+    },
+    {
+     "estado": "ok",
+     "texto": "Cuotas recientes (hace 4.2 h)",
+     "explicacion": {
+      "codigo": "confianza.dato.cuotasRecientesH",
+      "params": {
+       "h": {
+        "t": "txt",
+        "v": "4.2"
+       }
+      }
+     },
+     "max": 15,
+     "puntos": 15
+    },
+    {
+     "estado": "aviso",
+     "texto": "No se sabe hasta cuándo llega el archivo de resultados",
+     "explicacion": {
+      "codigo": "confianza.dato.archivoDesconocido",
+      "params": {}
+     },
+     "max": 10,
+     "puntos": 0
+    }
+   ],
+   "explicacion": "53 de 75 puntos posibles. 2 datos marcados DESCONOCIDO no cuentan: la app no tiene esa fuente.",
+   "explicacionCodigo": {
+    "codigo": "confianza.datos.puntosConDesconocidos",
+    "params": {
+     "obtenidos": {
+      "t": "txt",
+      "v": "53"
+     },
+     "posibles": {
+      "t": "txt",
+      "v": "75"
+     },
+     "n": {
+      "t": "int",
+      "v": 2
+     }
+    }
+   }
+  },
+  "incertidumbre": {
+   "ruidoRatingPp": 7.3,
+   "sesgoCalibracionPp": 0,
+   "nTramo": 4702,
+   "totalPp": 7.3,
+   "rango": {
+    "bajo": 0.5400531031930467,
+    "alto": 0.6860557261910845
+   },
+   "significado": "±1σ del ruido estimado de los ratings (propagado en primer orden por la curva del modelo) combinado con el error histórico de calibración de este tramo de probabilidad. No es un intervalo de confianza del 95 %: con supuestos normales cubriría aproximadamente el 68 %.",
+   "significadoExplicacion": {
+    "codigo": "confianza.incertidumbre.significado",
+    "params": {}
+   }
+  },
+  "estabilidad": {
+   "nivel": "MEDIA",
+   "base": 0.6130544146920656,
+   "escenarios": [
+    {
+     "texto": "Quarterback titular (Nombre Sintético 1 vs Nombre Sintético 2): extremo bajo (×0)",
+     "explicacion": {
+      "codigo": "confianza.escenario.bajo",
+      "params": {
+       "factor": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "nfl.factor.qbNombres",
+          "params": {
+           "nombres": {
+            "t": "txt",
+            "v": "Nombre Sintético 1 vs Nombre Sintético 2"
+           }
+          }
+         }
+        ],
+        "sep": "coma"
+       },
+       "m": {
+        "t": "num",
+        "v": 0,
+        "d": 0
+       }
+      }
+     },
+     "p": 0.561996722091698
+    },
+    {
+     "texto": "Ventaja de campo (la que mide la liga hoy): extremo bajo (×0,75)",
+     "explicacion": {
+      "codigo": "confianza.escenario.bajo",
+      "params": {
+       "factor": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "nfl.factor.campo",
+          "params": {}
+         }
+        ],
+        "sep": "coma"
+       },
+       "m": {
+        "t": "num",
+        "v": 0.75,
+        "d": 2
+       }
+      }
+     },
+     "p": 0.5987872737003835
+    },
+    {
+     "texto": "predicción base",
+     "explicacion": {
+      "codigo": "confianza.escenario.base",
+      "params": {}
+     },
+     "p": 0.6130544146920656
+    },
+    {
+     "texto": "Quarterback titular (Nombre Sintético 1 vs Nombre Sintético 2): extremo alto (×1,25)",
+     "explicacion": {
+      "codigo": "confianza.escenario.alto",
+      "params": {
+       "factor": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "nfl.factor.qbNombres",
+          "params": {
+           "nombres": {
+            "t": "txt",
+            "v": "Nombre Sintético 1 vs Nombre Sintético 2"
+           }
+          }
+         }
+        ],
+        "sep": "coma"
+       },
+       "m": {
+        "t": "num",
+        "v": 1.25,
+        "d": 2
+       }
+      }
+     },
+     "p": 0.6254847961755036
+    },
+    {
+     "texto": "Ventaja de campo (la que mide la liga hoy): extremo alto (×1,25)",
+     "explicacion": {
+      "codigo": "confianza.escenario.alto",
+      "params": {
+       "factor": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "nfl.factor.campo",
+          "params": {}
+         }
+        ],
+        "sep": "coma"
+       },
+       "m": {
+        "t": "num",
+        "v": 1.25,
+        "d": 2
+       }
+      }
+     },
+     "p": 0.6271301405139251
+    }
+   ],
+   "p10": 0.5675061421925577,
+   "p90": 0.6213597722770303,
+   "anchoPp": 5.4,
+   "simulaciones": 2000,
+   "supuestos": [
+    "Quarterback titular (Nombre Sintético 1 vs Nombre Sintético 2): +1,5 pts, entre ×0 y ×1,25 (QB SUPUESTO (el último que jugó), no confirmado: desde un titular medio hasta un 25 % más)",
+    "Ventaja de campo (la que mide la liga hoy): +1,7 pts, entre ×0,75 y ×1,25 (ventaja de campo estimada con error: ±25 %)"
+   ],
+   "supuestosExplicados": [
+    {
+     "codigo": "confianza.supuesto",
+     "params": {
+      "factor": {
+       "t": "frases",
+       "v": [
+        {
+         "codigo": "nfl.factor.qbNombres",
+         "params": {
+          "nombres": {
+           "t": "txt",
+           "v": "Nombre Sintético 1 vs Nombre Sintético 2"
+          }
+         }
+        }
+       ],
+       "sep": "coma"
+      },
+      "puntos": {
+       "t": "signo",
+       "v": 1.5,
+       "d": 1
+      },
+      "min": {
+       "t": "num",
+       "v": 0,
+       "d": 0
+      },
+      "max": {
+       "t": "num",
+       "v": 1.25,
+       "d": 2
+      },
+      "porque": {
+       "t": "frases",
+       "v": [
+        {
+         "codigo": "queSi.porQue.qb",
+         "params": {}
+        }
+       ],
+       "sep": "coma"
+      }
+     }
+    },
+    {
+     "codigo": "confianza.supuesto",
+     "params": {
+      "factor": {
+       "t": "frases",
+       "v": [
+        {
+         "codigo": "nfl.factor.campo",
+         "params": {}
+        }
+       ],
+       "sep": "coma"
+      },
+      "puntos": {
+       "t": "signo",
+       "v": 1.7,
+       "d": 1
+      },
+      "min": {
+       "t": "num",
+       "v": 0.75,
+       "d": 2
+      },
+      "max": {
+       "t": "num",
+       "v": 1.25,
+       "d": 2
+      },
+      "porque": {
+       "t": "frases",
+       "v": [
+        {
+         "codigo": "queSi.porQue.home",
+         "params": {}
+        }
+       ],
+       "sep": "coma"
+      }
+     }
+    }
+   ],
+   "criterio": "Ancho entre los percentiles 10 y 90 de 2000 simulaciones moviendo a la vez cada factor (salvo el rating, que es la incertidumbre) dentro de su rango: menos de 4 pp ALTA, menos de 8 pp MEDIA, si no BAJA. Umbrales elegidos a mano, no ajustados a datos.",
+   "criterioExplicacion": {
+    "codigo": "confianza.estabilidad.criterio",
+    "params": {
+     "n": {
+      "t": "txt",
+      "v": "2000"
+     },
+     "alta": {
+      "t": "txt",
+      "v": "4"
+     },
+     "media": {
+      "t": "txt",
+      "v": "8"
+     }
+    }
+   }
+  },
+  "desacuerdo": {
+   "nivel": "MEDIO",
+   "rangoPp": 7.1,
+   "componentes": [
+    {
+     "nombre": "Modelo sin QB",
+     "p": 0.5420385292780995,
+     "nombreExplicacion": {
+      "codigo": "confianza.componente.sinQb",
+      "params": {}
+     }
+    },
+    {
+     "nombre": "Modelo (margen, crudo)",
+     "p": 0.5937409325891236,
+     "nombreExplicacion": {
+      "codigo": "confianza.componente.margenCrudo",
+      "params": {}
+     }
+    },
+    {
+     "nombre": "Publicada (mezcla con mercado)",
+     "p": 0.6130544146920656,
+     "nombreExplicacion": {
+      "codigo": "confianza.componente.publicadaMezcla",
+      "params": {}
+     }
+    }
+   ],
+   "criterio": "Diferencia entre el componente más alto y el más bajo para el resultado más probable: menos de 5 pp BAJO, menos de 10 pp MEDIO, si no ALTO. Desacuerdo no es error: es una fuente de incertidumbre.",
+   "criterioExplicacion": {
+    "codigo": "confianza.desacuerdo.criterio",
+    "params": {
+     "bajo": {
+      "t": "txt",
+      "v": "5"
+     },
+     "medio": {
+      "t": "txt",
+      "v": "10"
+     }
+    }
+   }
+  },
+  "sensibilidad": {
+   "base": 0.49553252467576175,
+   "contribuciones": [
+    {
+     "etiqueta": "Elo (nivel del equipo)",
+     "explicacion": {
+      "codigo": "nfl.factor.elo",
+      "params": {}
+     },
+     "pp": 0.7
+    },
+    {
+     "etiqueta": "Quarterback titular (Nombre Sintético 1 vs Nombre Sintético 2)",
+     "explicacion": {
+      "codigo": "nfl.factor.qbNombres",
+      "params": {
+       "nombres": {
+        "t": "txt",
+        "v": "Nombre Sintético 1 vs Nombre Sintético 2"
+       }
+      }
+     },
+     "pp": 5.2
+    },
+    {
+     "etiqueta": "Ventaja de campo (la que mide la liga hoy)",
+     "explicacion": {
+      "codigo": "nfl.factor.campo",
+      "params": {}
+     },
+     "pp": 5.9
+    }
+   ],
+   "final": 0.6130544146920656,
+   "exacta": false,
+   "metodo": "Valores de Shapley sobre una APROXIMACIÓN logística local del modelo (que no es logístico en estos factores): suman exactamente final − base, pero el reparto entre factores es aproximado."
+  },
+  "queSi": {
+   "pendiente": 0.1406,
+   "exacta": false,
+   "factores": [
+    {
+     "clave": "elo",
+     "etiqueta": "Elo (nivel del equipo)",
+     "puntos": 0.2,
+     "rango": [
+      1,
+      1
+     ],
+     "porQue": "el rating es la incertidumbre, no un supuesto: va aparte",
+     "explicacion": {
+      "codigo": "nfl.factor.elo",
+      "params": {}
+     },
+     "porQueExplicacion": {
+      "codigo": "queSi.porQue.rating",
+      "params": {}
+     }
+    },
+    {
+     "clave": "qb",
+     "etiqueta": "Quarterback titular (Nombre Sintético 1 vs Nombre Sintético 2)",
+     "puntos": 1.5,
+     "rango": [
+      0,
+      1.25
+     ],
+     "porQue": "QB SUPUESTO (el último que jugó), no confirmado: desde un titular medio hasta un 25 % más",
+     "explicacion": {
+      "codigo": "nfl.factor.qbNombres",
+      "params": {
+       "nombres": {
+        "t": "txt",
+        "v": "Nombre Sintético 1 vs Nombre Sintético 2"
+       }
+      }
+     },
+     "porQueExplicacion": {
+      "codigo": "queSi.porQue.qb",
+      "params": {}
+     }
+    },
+    {
+     "clave": "home",
+     "etiqueta": "Ventaja de campo (la que mide la liga hoy)",
+     "puntos": 1.7,
+     "rango": [
+      0.75,
+      1.25
+     ],
+     "porQue": "ventaja de campo estimada con error: ±25 %",
+     "explicacion": {
+      "codigo": "nfl.factor.campo",
+      "params": {}
+     },
+     "porQueExplicacion": {
+      "codigo": "queSi.porQue.home",
+      "params": {}
+     }
+    }
+   ],
+   "etiqueta": "Simulación, no predicción publicada: mueve cada factor dentro de su rango plausible y recalcula con la curva del modelo. No se registra en ningún sitio."
+  },
+  "mercado": {
+   "etiqueta": "proxy de calidad de mercado (no es liquidez real)",
+   "etiquetaExplicacion": {
+    "codigo": "confianza.mercado.etiqueta",
+    "params": {}
+   },
+   "calidad": "SIN DATOS",
+   "dispersion": null,
+   "casas": 0,
+   "lineas": [],
+   "ultimaActualizacionMin": null,
+   "observaciones24h": 0,
+   "horasAlInicio": 3.7,
+   "motivos": [
+    "sin cotizaciones por casa guardadas para este partido (sin cuotas reales o aún no descargadas)"
+   ],
+   "motivosExplicados": [
+    {
+     "codigo": "confianza.mercado.sinCotizaciones",
+     "params": {}
+    }
+   ]
+  },
+  "ood": [],
+  "regimen": {
+   "etiqueta": "temporada regular",
+   "etiquetaExplicacion": {
+    "codigo": "confianza.regimen.regular",
+    "params": {}
+   },
+   "nota": null
+  },
+  "confianza": {
+   "nivel": "BAJA",
+   "porQue": [
+    {
+     "ok": true,
+     "texto": "tramo histórico bien calibrado (sesgo 0 pp, n 4702)",
+     "explicacion": {
+      "codigo": "confianza.senal.calibrado",
+      "params": {
+       "sesgo": {
+        "t": "num",
+        "v": 0,
+        "d": 0
+       },
+       "n": {
+        "t": "txt",
+        "v": "4702"
+       }
+      }
+     }
+    },
+    {
+     "ok": false,
+     "texto": "incertidumbre de rating alta (±7,3 pp)",
+     "explicacion": {
+      "codigo": "confianza.senal.ruidoAlto",
+      "params": {
+       "pp": {
+        "t": "num",
+        "v": 7.3,
+        "d": 1
+       }
+      }
+     }
+    },
+    {
+     "ok": false,
+     "texto": "calidad de datos 70/100",
+     "explicacion": {
+      "codigo": "confianza.senal.calidad",
+      "params": {
+       "p": {
+        "t": "int",
+        "v": 70
+       }
+      }
+     }
+    },
+    {
+     "ok": false,
+     "texto": "estabilidad MEDIA (P10–P90: 5,4 pp)",
+     "explicacion": {
+      "codigo": "confianza.senal.estabilidad",
+      "params": {
+       "nivel": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "confianza.nivel.MEDIA",
+          "params": {}
+         }
+        ],
+        "sep": "coma"
+       },
+       "pp": {
+        "t": "num",
+        "v": 5.4,
+        "d": 1
+       }
+      }
+     }
+    },
+    {
+     "ok": false,
+     "texto": "desacuerdo MEDIO entre componentes (7,1 pp)",
+     "explicacion": {
+      "codigo": "confianza.senal.desacuerdo",
+      "params": {
+       "nivel": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "confianza.nivel.MEDIO",
+          "params": {}
+         }
+        ],
+        "sep": "coma"
+       },
+       "pp": {
+        "t": "num",
+        "v": 7.1,
+        "d": 1
+       }
+      }
+     }
+    },
+    {
+     "ok": true,
+     "texto": "sin señales de fuera de distribución",
+     "explicacion": {
+      "codigo": "confianza.senal.sinOod",
+      "params": {}
+     }
+    }
+   ],
+   "criterio": "ALTA si no hay ningún aviso; BAJA si hay tres o más, o uno grave (OOD grave, estabilidad BAJA o calidad de datos < 60); si no, MEDIA. No depende de la probabilidad: un 80 % puede ser de confianza baja y un 52 % de confianza alta.",
+   "criterioExplicacion": {
+    "codigo": "confianza.criterio",
+    "params": {}
+   }
+  },
+  "decision": {
+   "decision": "SIN MERCADO",
+   "seleccion": null,
+   "razones": [
+    "sin cuotas para este partido"
+   ],
+   "factorStake": 0,
+   "recortes": [],
+   "contrafactual": [],
+   "desaparece": null,
+   "razonesExplicadas": [
+    {
+     "codigo": "confianza.razon.sinCuotas",
+     "params": {}
+    }
+   ],
+   "contrafactualExplicado": []
+  },
+  "deriva": "sin muestra para medir deriva (0 de 100 predicciones en vivo resueltas)",
+  "nota": "No hay un «Trust Score» único a propósito: sumar calidad de datos, estabilidad, calibración y mercado exigiría pesos que no se han medido. Cada componente se enseña por separado, con su criterio.",
+  "derivaExplicacion": {
+   "codigo": "confianza.deriva.sinMuestra",
+   "params": {
+    "n": {
+     "t": "txt",
+     "v": "0"
+    },
+    "ventana": {
+     "t": "txt",
+     "v": "100"
+    }
+   }
+  },
+  "notaExplicacion": {
+   "codigo": "confianza.nota",
+   "params": {}
+  }
+ },
+ "prePartido": {
+  "sport": "nfl",
+  "matchKey": "nfl|2026|12|SINTB|SINTA"
+ },
+ "outcome": {
+  "started": false,
+  "result": null
+ },
+ "prediction": {
+  "league": "nfl",
+  "teams": {
+   "home": {
+    "id": "SINTA",
+    "name": "Local Sintético",
+    "elo": 1487.3864156280151,
+    "eloRank": 17,
+    "gamesInDb": 466,
+    "pf": 22.5,
+    "pa": 21.4,
+    "pythagorean": 0.5015942453972674,
+    "record": {
+     "wins": 221,
+     "losses": 245,
+     "ties": 0
+    },
+    "venueRecord": {
+     "wins": 120,
+     "losses": 114,
+     "ties": 0
+    },
+    "last5": [
+     "L",
+     "L",
+     "W",
+     "W",
+     "L"
+    ],
+    "expectedPoints": 24.6
+   },
+   "away": {
+    "id": "SINTB",
+    "name": "Visitante Sintético",
+    "elo": 1483.8058304263302,
+    "eloRank": 18,
+    "gamesInDb": 463,
+    "pf": 23.5,
+    "pa": 25.6,
+    "pythagorean": 0.4579661427440042,
+    "record": {
+     "wins": 210,
+     "losses": 252,
+     "ties": 1
+    },
+    "venueRecord": {
+     "wins": 94,
+     "losses": 138,
+     "ties": 1
+    },
+    "last5": [
+     "W",
+     "W",
+     "L",
+     "L",
+     "L"
+    ],
+    "expectedPoints": 21.3
+   }
+  },
+  "quarterbacks": {
+   "home": {
+    "name": "Nombre Sintético 1",
+    "adjustment": 6,
+    "points": 0.3,
+    "starts": 132,
+    "assumed": true
+   },
+   "away": {
+    "name": "Nombre Sintético 2",
+    "adjustment": -24,
+    "points": -1.2,
+    "starts": 52,
+    "assumed": true
+   }
+  },
+  "conditions": {
+   "roof": "outdoors",
+   "totalAdjustment": -0.61
+  },
+  "model": {
+   "home": 0.5921143463008331,
+   "away": 0.40514609811353897,
+   "tie": 0.0027395555856280854
+  },
+  "final": {
+   "home": 0.6130544146920656,
+   "away": 0.38694558530793444
+  },
+  "postprocess": {
+   "calibrator": "ninguno",
+   "weight": 0.09961605288184323,
+   "disagreement": 0.0009635673845965823
+  },
+  "spread": {
+   "expectedMargin": 3.3,
+   "label": "Sintéticos −3,3",
+   "line": -3.5,
+   "home": {
+    "line": -3.5,
+    "cover": 0.46450733967786545,
+    "push": 0,
+    "fail": 0.5354926603221344,
+    "label": "Local Sintético −3,5"
+   },
+   "away": {
+    "line": 3.5,
+    "cover": 0.5354926603221344,
+    "push": 0,
+    "fail": 0.46450733967786545,
+    "label": "Visitante Sintético +3,5"
+   },
+   "fromMarket": true,
+   "keyLines": [
+    {
+     "line": -7,
+     "cover": 0.32497103625737406,
+     "push": 0.052553610329304314,
+     "fail": 0.6224753534133214,
+     "label": "Local Sintético −7"
+    },
+    {
+     "line": -3,
+     "cover": 0.46450733967786545,
+     "push": 0.08180397317434068,
+     "fail": 0.45368868714779365,
+     "label": "Local Sintético −3"
+    },
+    {
+     "line": 3,
+     "cover": 0.638211726249672,
+     "push": 0.0733360225036559,
+     "fail": 0.28845225124667245,
+     "label": "Local Sintético +3"
+    },
+    {
+     "line": 7,
+     "cover": 0.7838311469859272,
+     "push": 0.04072597303508289,
+     "fail": 0.17544287997899027,
+     "label": "Local Sintético +7"
+    }
+   ]
+  },
+  "total": {
+   "expected": 45.9,
+   "line": 43.5,
+   "over": 0.5502446928694208,
+   "push": 0,
+   "under": 0.4497553071305794,
+   "fromMarket": true
+  },
+  "points": {
+   "home": 24.6,
+   "away": 21.3
+  },
+  "bands": [
+   {
+    "from": 25,
+    "to": null,
+    "probability": 0.06057976923857118,
+    "label": "local por 25+"
+   },
+   {
+    "from": 17,
+    "to": 24,
+    "probability": 0.10429079251213008,
+    "label": "local por 17-24"
+   },
+   {
+    "from": 9,
+    "to": 16,
+    "probability": 0.136868268516365,
+    "label": "local por 9-16"
+   },
+   {
+    "from": 1,
+    "to": 8,
+    "probability": 0.2903755160337663,
+    "label": "local por 1-8"
+   },
+   {
+    "from": 0,
+    "to": 0,
+    "probability": 0.0027395555856280854,
+    "label": "empate"
+   },
+   {
+    "from": -8,
+    "to": -1,
+    "probability": 0.24706282267455756,
+    "label": "visitante por 1-8"
+   },
+   {
+    "from": -16,
+    "to": -9,
+    "probability": 0.0873777107359878,
+    "label": "visitante por 9-16"
+   },
+   {
+    "from": -24,
+    "to": -17,
+    "probability": 0.05033626182408012,
+    "label": "visitante por 17-24"
+   },
+   {
+    "from": null,
+    "to": -25,
+    "probability": 0.020369302878913618,
+    "label": "visitante por 25+"
+   }
+  ],
+  "scorelines": [
+   {
+    "home": 27,
+    "away": 24,
+    "label": "27-24",
+    "probability": 0.006231417181502413
+   },
+   {
+    "home": 23,
+    "away": 20,
+    "label": "23-20",
+    "probability": 0.00587393205818625
+   },
+   {
+    "home": 22,
+    "away": 19,
+    "label": "22-19",
+    "probability": 0.005679341540682426
+   },
+   {
+    "home": 24,
+    "away": 27,
+    "label": "24-27",
+    "probability": 0.005586371088338182
+   },
+   {
+    "home": 25,
+    "away": 22,
+    "label": "25-22",
+    "probability": 0.005519083341781641
+   },
+   {
+    "home": 20,
+    "away": 17,
+    "label": "20-17",
+    "probability": 0.0054236118836956185
+   }
+  ],
+  "keyNumbers": [
+   {
+    "margin": 3,
+    "probability": 0.15513999567799658
+   },
+   {
+    "margin": 7,
+    "probability": 0.0932795833643872
+   },
+   {
+    "margin": 10,
+    "probability": 0.05451083840060683
+   },
+   {
+    "margin": 14,
+    "probability": 0.04996709349513434
+   }
+  ],
+  "h2h": {
+   "total": 49,
+   "homeWins": 24,
+   "awayWins": 25,
+   "ties": 0,
+   "recent": [
+    {
+     "date": "20261025",
+     "season": 2026,
+     "week": 7,
+     "homeId": "SINTB",
+     "awayId": "SINTA",
+     "homePoints": 13,
+     "awayPoints": 43
+    },
+    {
+     "date": "20260103",
+     "season": 2025,
+     "week": 18,
+     "homeId": "SINTA",
+     "awayId": "SINTB",
+     "homePoints": 16,
+     "awayPoints": 14
+    },
+    {
+     "date": "20251221",
+     "season": 2025,
+     "week": 16,
+     "homeId": "SINTB",
+     "awayId": "SINTA",
+     "homePoints": 23,
+     "awayPoints": 20
+    },
+    {
+     "date": "20241229",
+     "season": 2024,
+     "week": 17,
+     "homeId": "SINTA",
+     "awayId": "SINTB",
+     "homePoints": 48,
+     "awayPoints": 14
+    },
+    {
+     "date": "20241201",
+     "season": 2024,
+     "week": 13,
+     "homeId": "SINTB",
+     "awayId": "SINTA",
+     "homePoints": 23,
+     "awayPoints": 26
+    },
+    {
+     "date": "20240107",
+     "season": 2023,
+     "week": 18,
+     "homeId": "SINTB",
+     "awayId": "SINTA",
+     "homePoints": 0,
+     "awayPoints": 9
+    }
+   ]
+  },
+  "market": {
+   "market": {
+    "source": "spread",
+    "odds": null,
+    "line": -3.5,
+    "home": 0.6151707163524535,
+    "away": 0.38482928364754654,
+    "overround": null
+   },
+   "edge": {
+    "home": -0.002116301660387898,
+    "away": 0.002116301660387898
+   },
+   "verdict": "agree"
+  },
+  "reasoning": {
+   "text": "Local Sintético llega mejor valorado (0,2 puntos por Elo) y jugar en casa vale 1,7 puntos más.",
+   "explicaciones": [
+    {
+     "codigo": "nfl.lectura.casa",
+     "params": {
+      "favorito": {
+       "t": "txt",
+       "v": "Local Sintético"
+      },
+      "puntos": {
+       "t": "num",
+       "v": 0.2,
+       "d": 1
+      },
+      "campo": {
+       "t": "num",
+       "v": 1.7,
+       "d": 1
+      }
+     }
+    }
+   ],
+   "factors": [
+    {
+     "key": "elo",
+     "label": "Elo (nivel del equipo)",
+     "pointsForHome": 0.2,
+     "explicacion": {
+      "codigo": "nfl.factor.elo",
+      "params": {}
+     }
+    },
+    {
+     "key": "qb",
+     "label": "Quarterback titular (Nombre Sintético 1 vs Nombre Sintético 2)",
+     "pointsForHome": 1.5,
+     "explicacion": {
+      "codigo": "nfl.factor.qbNombres",
+      "params": {
+       "nombres": {
+        "t": "txt",
+        "v": "Nombre Sintético 1 vs Nombre Sintético 2"
+       }
+      }
+     }
+    },
+    {
+     "key": "home",
+     "label": "Ventaja de campo (la que mide la liga hoy)",
+     "pointsForHome": 1.7,
+     "explicacion": {
+      "codigo": "nfl.factor.campo",
+      "params": {}
+     }
+    }
+   ]
+  },
+  "reliability": {
+   "level": "medium",
+   "label": "fiabilidad media",
+   "marginPp": 7.3,
+   "reasons": [],
+   "explicaciones": [],
+   "gamesBehind": {
+    "home": 466,
+    "away": 463
+   }
+  },
+  "verdict": {
+   "label": "Gana Local Sintético",
+   "close": false,
+   "marginPp": 18.7,
+   "explicacion": {
+    "codigo": "nfl.veredicto",
+    "params": {
+     "equipo": {
+      "t": "txt",
+      "v": "Local Sintético"
+     }
+    }
+   }
+  },
+  "summary": {
+   "headline": "Lo más probable: gana Local Sintético (59,2 %), 27-24 el marcador más repetido.",
+   "bullets": [
+    "Margen esperado: +3,3 para Local Sintético (24,6-21,3).",
+    "El marcador más probable es 27-24 (0,6 %).",
+    "El margen cae justo en 3 o en 7 puntos el 24,8 % de las veces: son los dos números alrededor de los que se mueve todo el mercado de hándicap.",
+    "Total: 45,9 puntos esperados · over 43,5 al 55,0 %. Sale de los ritmos de anotación de los dos equipos (22,5 y 23,5 a favor, 21,4 y 25,6 en contra), que mueven el total pero no el margen.",
+    "Ventaja de campo actual de la liga: 1,7 puntos.",
+    "El mercado da 61,5 % al local, deducido de la línea de cierre (−3,5). Medido sobre 7.276 partidos, esta cifra predice mejor que la del modelo: Brier 0,2115 frente a 0,2180.",
+    "Historial directo: 24-25 en 49 partidos."
+   ],
+   "explicaciones": {
+    "headline": {
+     "codigo": "nfl.titular",
+     "params": {
+      "ganador": {
+       "t": "txt",
+       "v": "Local Sintético"
+      },
+      "p": {
+       "t": "pct",
+       "v": 0.5921143463008331,
+       "d": 1
+      },
+      "marcador": {
+       "t": "txt",
+       "v": "27-24"
+      }
+     }
+    },
+    "bullets": [
+     {
+      "codigo": "nfl.margen",
+      "params": {
+       "margen": {
+        "t": "signo",
+        "v": 3.320655699526526,
+        "d": 1
+       },
+       "local": {
+        "t": "txt",
+        "v": "Local Sintético"
+       },
+       "puntosLocal": {
+        "t": "num",
+        "v": 24.59229205326104,
+        "d": 1
+       },
+       "puntosVisitante": {
+        "t": "num",
+        "v": 21.271636353734515,
+        "d": 1
+       }
+      }
+     },
+     {
+      "codigo": "nfl.marcador",
+      "params": {
+       "marcador": {
+        "t": "txt",
+        "v": "27-24"
+       },
+       "p": {
+        "t": "pct",
+        "v": 0.006231417181502413,
+        "d": 1
+       }
+      }
+     },
+     {
+      "codigo": "nfl.numerosClave",
+      "params": {
+       "p": {
+        "t": "pct",
+        "v": 0.24841957904238376,
+        "d": 1
+       }
+      }
+     },
+     {
+      "codigo": "nfl.total",
+      "params": {
+       "total": {
+        "t": "num",
+        "v": 45.863928406995555,
+        "d": 1
+       },
+       "linea": {
+        "t": "num",
+        "v": 43.5,
+        "d": 1
+       },
+       "pOver": {
+        "t": "pct",
+        "v": 0.5502446928694208,
+        "d": 1
+       },
+       "aFavorLocal": {
+        "t": "num",
+        "v": 22.484131610196222,
+        "d": 1
+       },
+       "aFavorVisitante": {
+        "t": "num",
+        "v": 23.471607454693515,
+        "d": 1
+       },
+       "enContraLocal": {
+        "t": "num",
+        "v": 21.438983845463056,
+        "d": 1
+       },
+       "enContraVisitante": {
+        "t": "num",
+        "v": 25.550693903638326,
+        "d": 1
+       }
+      }
+     },
+     {
+      "codigo": "nfl.campo",
+      "params": {
+       "puntos": {
+        "t": "num",
+        "v": 1.6659780698635476,
+        "d": 1
+       }
+      }
+     },
+     {
+      "codigo": "nfl.mercado.linea",
+      "params": {
+       "p": {
+        "t": "pct",
+        "v": 0.6151707163524535,
+        "d": 1
+       },
+       "linea": {
+        "t": "signo",
+        "v": -3.5,
+        "d": 1
+       },
+       "n": {
+        "t": "miles",
+        "v": 7276
+       },
+       "brierMercado": {
+        "t": "num",
+        "v": 0.2115,
+        "d": 4
+       },
+       "brierModelo": {
+        "t": "num",
+        "v": 0.218,
+        "d": 4
+       }
+      }
+     },
+     {
+      "codigo": "nfl.h2h",
+      "params": {
+       "victoriasLocal": {
+        "t": "int",
+        "v": 24
+       },
+       "victoriasVisitante": {
+        "t": "int",
+        "v": 25
+       },
+       "n": {
+        "t": "int",
+        "v": 49
+       }
+      }
+     }
+    ]
+   }
+  },
+  "context": {
+   "homeAdvantageElo": 33,
+   "homeAdvantagePoints": 1.67,
+   "leagueTotal": 45.8
+  },
+  "disclaimer": "Estimación estadística basada en Elo por equipo, una ventaja de campo que la liga actualiza sola, los ritmos de anotación de cada equipo, el quarterback titular y una distribución de margen con los números clave del deporte (3 y 7). Da por titular a quien jugó el último partido: ID013 conoce las bajas de esta semana, ni el viento del día (no hay previsión en el calendario), ni el estado del campo. No es una certeza ni una recomendación para apostar.",
+  "publicada": {
+   "en": "2026-11-30T20:00:44.051Z",
+   "actual": [
+    0.6130544146920656,
+    0.38694558530793444
+   ],
+   "difiere": false
+  },
+  "versiones": {
+   "model_version": "nfl-2a08414a1afb",
+   "model_config_version": "ef7d0466f5fc",
+   "calibration_version": "7a445a3ca9ea",
+   "strategy_version": "18e775ed1508",
+   "git_commit": "924d00a08d77+cambios",
+   "data_version": "20261129·7454"
+  }
+ },
+ "marketOnly": null,
+ "teams": {
+  "home": {
+   "id": "SINTA",
+   "league": "nfl",
+   "name": "Local Sintético",
+   "elo": 1487.3864156280151,
+   "eloRank": 17,
+   "gamesInDb": 466,
+   "record": {
+    "wins": 221,
+    "losses": 245,
+    "ties": 0
+   },
+   "homeRecord": {
+    "wins": 120,
+    "losses": 114,
+    "ties": 0
+   },
+   "awayRecord": {
+    "wins": 101,
+    "losses": 131,
+    "ties": 0
+   },
+   "pf": 22.5,
+   "pa": 21.4,
+   "pythagorean": 0.5015942453972674,
+   "form": [
+    {
+     "date": "20261122",
+     "season": 2026,
+     "week": 11,
+     "opponentId": "ID001",
+     "opponentName": "Nombre Sintético 3",
+     "home": false,
+     "result": "L",
+     "pointsFor": 21,
+     "pointsAgainst": 31
+    },
+    {
+     "date": "20261108",
+     "season": 2026,
+     "week": 9,
+     "opponentId": "ID002",
+     "opponentName": "Nombre Sintético 4",
+     "home": false,
+     "result": "L",
+     "pointsFor": 24,
+     "pointsAgainst": 27
+    },
+    {
+     "date": "20261101",
+     "season": 2026,
+     "week": 8,
+     "opponentId": "ID003",
+     "opponentName": "Nombre Sintético 5",
+     "home": true,
+     "result": "W",
+     "pointsFor": 16,
+     "pointsAgainst": 0
+    },
+    {
+     "date": "20261025",
+     "season": 2026,
+     "week": 7,
+     "opponentId": "SINTB",
+     "opponentName": "Visitante Sintético",
+     "home": false,
+     "result": "W",
+     "pointsFor": 43,
+     "pointsAgainst": 13
+    },
+    {
+     "date": "20261018",
+     "season": 2026,
+     "week": 6,
+     "opponentId": "ID004",
+     "opponentName": "Nombre Sintético 6",
+     "home": true,
+     "result": "L",
+     "pointsFor": 19,
+     "pointsAgainst": 26
+    },
+    {
+     "date": "20261008",
+     "season": 2026,
+     "week": 5,
+     "opponentId": "ID005",
+     "opponentName": "Nombre Sintético 7",
+     "home": false,
+     "result": "W",
+     "pointsFor": 24,
+     "pointsAgainst": 16
+    },
+    {
+     "date": "20261004",
+     "season": 2026,
+     "week": 4,
+     "opponentId": "ID012",
+     "opponentName": "Nombre Sintético 8",
+     "home": true,
+     "result": "L",
+     "pointsFor": 14,
+     "pointsAgainst": 17
+    },
+    {
+     "date": "20260927",
+     "season": 2026,
+     "week": 3,
+     "opponentId": "ID006",
+     "opponentName": "Nombre Sintético 9",
+     "home": true,
+     "result": "L",
+     "pointsFor": 16,
+     "pointsAgainst": 23
+    },
+    {
+     "date": "20260920",
+     "season": 2026,
+     "week": 2,
+     "opponentId": "ID007",
+     "opponentName": "Nombre Sintético 10",
+     "home": true,
+     "result": "L",
+     "pointsFor": 19,
+     "pointsAgainst": 23
+    },
+    {
+     "date": "20260913",
+     "season": 2026,
+     "week": 1,
+     "opponentId": "ID008",
+     "opponentName": "Nombre Sintético 11",
+     "home": false,
+     "result": "L",
+     "pointsFor": 27,
+     "pointsAgainst": 33
+    }
+   ]
+  },
+  "away": {
+   "id": "SINTB",
+   "league": "nfl",
+   "name": "Visitante Sintético",
+   "elo": 1483.8058304263302,
+   "eloRank": 18,
+   "gamesInDb": 463,
+   "record": {
+    "wins": 210,
+    "losses": 252,
+    "ties": 1
+   },
+   "homeRecord": {
+    "wins": 116,
+    "losses": 114,
+    "ties": 0
+   },
+   "awayRecord": {
+    "wins": 94,
+    "losses": 138,
+    "ties": 1
+   },
+   "pf": 23.5,
+   "pa": 25.6,
+   "pythagorean": 0.4579661427440042,
+   "form": [
+    {
+     "date": "20261122",
+     "season": 2026,
+     "week": 11,
+     "opponentId": "ID009",
+     "opponentName": "Nombre Sintético 12",
+     "home": true,
+     "result": "W",
+     "pointsFor": 35,
+     "pointsAgainst": 33
+    },
+    {
+     "date": "20261115",
+     "season": 2026,
+     "week": 10,
+     "opponentId": "ID013",
+     "opponentName": "Nombre Sintético 13",
+     "home": false,
+     "result": "W",
+     "pointsFor": 20,
+     "pointsAgainst": 17
+    },
+    {
+     "date": "20261108",
+     "season": 2026,
+     "week": 9,
+     "opponentId": "ID010",
+     "opponentName": "Nombre Sintético 14",
+     "home": true,
+     "result": "L",
+     "pointsFor": 21,
+     "pointsAgainst": 26
+    },
+    {
+     "date": "20261029",
+     "season": 2026,
+     "week": 8,
+     "opponentId": "ID012",
+     "opponentName": "Nombre Sintético 8",
+     "home": false,
+     "result": "L",
+     "pointsFor": 19,
+     "pointsAgainst": 27
+    },
+    {
+     "date": "20261025",
+     "season": 2026,
+     "week": 7,
+     "opponentId": "SINTA",
+     "opponentName": "Local Sintético",
+     "home": true,
+     "result": "L",
+     "pointsFor": 13,
+     "pointsAgainst": 43
+    },
+    {
+     "date": "20261018",
+     "season": 2026,
+     "week": 6,
+     "opponentId": "ID011",
+     "opponentName": "Nombre Sintético 15",
+     "home": false,
+     "result": "W",
+     "pointsFor": 25,
+     "pointsAgainst": 14
+    },
+    {
+     "date": "20261004",
+     "season": 2026,
+     "week": 4,
+     "opponentId": "ID001",
+     "opponentName": "Nombre Sintético 3",
+     "home": true,
+     "result": "W",
+     "pointsFor": 32,
+     "pointsAgainst": 26
+    },
+    {
+     "date": "20260927",
+     "season": 2026,
+     "week": 3,
+     "opponentId": "ID007",
+     "opponentName": "Nombre Sintético 10",
+     "home": false,
+     "result": "L",
+     "pointsFor": 18,
+     "pointsAgainst": 21
+    },
+    {
+     "date": "20260920",
+     "season": 2026,
+     "week": 2,
+     "opponentId": "ID003",
+     "opponentName": "Nombre Sintético 5",
+     "home": false,
+     "result": "W",
+     "pointsFor": 34,
+     "pointsAgainst": 3
+    },
+    {
+     "date": "20260913",
+     "season": 2026,
+     "week": 1,
+     "opponentId": "ID002",
+     "opponentName": "Nombre Sintético 4",
+     "home": true,
+     "result": "L",
+     "pointsFor": 37,
+     "pointsAgainst": 59
+    }
+   ]
+  }
+ },
+ "linesFromMarket": true,
+ "clima": {
+  "estado": "DESCONOCIDO",
+  "horizonte": null,
+  "estadio": {
+   "nombre": "Estadio Sintético",
+   "ciudad": "Ciudad Sintética",
+   "techo": "outdoors"
+  },
+  "tempC": null,
+  "vientoMph": null,
+  "lluviaMm": null,
+  "probLluvia": null,
+  "descripcion": null,
+  "cielo": null,
+  "fechaDato": null,
+  "motivo": "todavía sin previsión (se pide desde 24 h antes)",
+  "motivoCodigo": "sin-prevision"
+ }
+}

@@ -45,11 +45,12 @@ export default function UfcDashboard() {
       .finally(() => setLoading(false));
   }, []);
 
-  async function handleRefresh() {
+  // `pedir = false`: las cuotas ya se renovaron solas (al abrir la app); solo se vuelve a leer.
+  async function handleRefresh(pedir = true) {
     setRefreshing(true);
     setError(null);
     try {
-      await ufcApi.refresh();
+      if (pedir) await ufcApi.refresh();
       const [m, f] = await Promise.all([ufcApi.meta(), ufcApi.upcoming()]);
       setMeta(m);
       setFights(f);
@@ -78,6 +79,8 @@ export default function UfcDashboard() {
     <div>
       <DashboardHeader
         onRefresh={handleRefresh}
+        sport="ufc"
+        onCuotasRenovadas={() => void handleRefresh(false)}
         refreshing={refreshing}
         refreshTitle={t('ufc.refrescarTitulo')}
         chips={meta && <>{t('ufc.chips', { peleas: n(meta.counts.fights), luchadores: n(meta.counts.fighters) })}</>}
@@ -115,7 +118,8 @@ export default function UfcDashboard() {
           <p className="mt-1 text-rose-300/90">{conNodos(t('ufc.sinDatosCuerpo'), { cmd: <code className="rounded bg-rose-900/40 px-1">npm run update-data:ufc</code> })}</p>
         </div>
       ) : fights.length === 0 ? (
-        <EmptySlate what="UFC" reason="sin-partidos" />
+        // Fase D: con un error arriba, el vacío «normal» lo contradecía.
+        error == null && <EmptySlate what="UFC" reason="sin-partidos" />
       ) : (
         <>
           <DayFilter days={dayChips} selected={day} onSelect={setDay} />

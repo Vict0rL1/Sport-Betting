@@ -20,7 +20,8 @@ function sembrarFutbol(): void {
   const ins = db.prepare("INSERT OR IGNORE INTO fb_matches (league, season, match_date, home_id, away_id, home_goals, away_goals, result) VALUES ('test_liga', ?, ?, ?, ?, ?, ?, ?)");
   let semilla = 7;
   const rnd = () => (semilla = (semilla * 48271) % 2147483647) / 2147483647;
-  for (let temporada = 2023; temporada <= 2026; temporada++) {
+  // Temporadas abiertas: desde el 30-nov la reconstrucción no puntúa las del holdout final.
+  for (let temporada = 2022; temporada <= 2025; temporada++) {
     let dia = 0;
     for (const h of equipos) {
       for (const a of equipos) {
@@ -38,7 +39,7 @@ function sembrarFutbol(): void {
 test('fútbol: la reconstrucción y la repetición directa con el módulo compartido dan las mismas probabilidades', () => {
   sembrarFutbol();
   olvidarReconstrucciones();
-  const desde = '20260101';
+  const desde = '20250101';
   const rec = reconstruirDesde(desde).partidos.filter((p) => p.deporte === 'Fútbol' && p.liga === 'test_liga');
   assert.ok(rec.length > 20, `reconstruidos: ${rec.length}`);
   // La repetición directa, como la haría el backtest.
@@ -65,7 +66,8 @@ test('NFL: la reconstrucción usa la misma función de dos salidas que el backte
   for (const t of ['AAA', 'BBB', 'CCC', 'DDD']) db.prepare("INSERT OR IGNORE INTO naf_teams (id, league, name) VALUES (?, 'nfl', ?)").run(t, t);
   const ins = db.prepare("INSERT OR IGNORE INTO naf_games (league, season, week, game_date, home_id, away_id, home_points, away_points, neutral, playoff) VALUES ('nfl', ?, ?, ?, ?, ?, ?, ?, 0, 0)");
   let n = 0;
-  for (let season = 2022; season <= 2026; season++) {
+  // Temporadas abiertas (el holdout de la NFL empieza en 2024).
+  for (let season = 2019; season <= 2023; season++) {
     for (let week = 1; week <= 12; week++) {
       const fecha = `${season}${String(9 + Math.floor((week - 1) / 4)).padStart(2, '0')}${String(1 + ((week - 1) % 4) * 7).padStart(2, '0')}`;
       ins.run(season, week, fecha, week % 2 ? 'AAA' : 'CCC', week % 2 ? 'BBB' : 'DDD', 20 + (n % 7), 17 + (n % 5));
@@ -74,7 +76,7 @@ test('NFL: la reconstrucción usa la misma función de dos salidas que el backte
     }
   }
   olvidarReconstrucciones();
-  const rec = reconstruirDesde('20260901').partidos.filter((p) => p.deporte === 'NFL');
+  const rec = reconstruirDesde('20230901').partidos.filter((p) => p.deporte === 'NFL');
   assert.ok(rec.length > 0);
   const juegos = listGamesWithMarket('nfl' as never)
     .filter((r) => r.home_points != null && r.away_points != null)
@@ -87,7 +89,7 @@ test('NFL: la reconstrucción usa la misma función de dos salidas que el backte
   const directo: number[][] = [];
   replayGames(juegos as never, {
     onGame: ({ game, expectedMargin, expectedTotal }) => {
-      if (game.game_date < '20260901' || game.home_points === game.away_points) return;
+      if (game.game_date < '20230901' || game.home_points === game.away_points) return;
       directo.push(prediccionNflEnReplay(expectedMargin, expectedTotal));
     },
   });

@@ -10,6 +10,7 @@ import { EstrellaSeguir } from '../components/seguimiento';
 import { rutaLiga, rutaPartido } from '../rutas';
 import { aComun, nombrePartido, URL_PROXIMOS, type DeporteId, type PartidoComun } from '../lib/partidos';
 import { useI18n, formato } from '../i18n';
+import { porCiento } from '../lib/formato';
 import { tieneSimulacion } from '../lib/simulacion';
 
 interface Historia { puntos: { fecha: string; elo: number; rival: string; local: boolean }[]; nota: string }
@@ -124,7 +125,7 @@ function FichaEquipo({ sport, league, id }: { sport: string; league: string; id:
                   <table className="mt-3 w-full text-[13px]">
                     <caption className="mb-1 text-left text-[12px] font-medium uppercase tracking-wide text-(--ink-muted)">{t('equipo.rotacion')}</caption>
                     <thead><tr className="text-left text-(--ink-muted)"><th scope="col" className="py-1 pr-2">{t('equipo.lanzador')}</th><th scope="col" className="py-1 pr-2 text-right">{t('equipo.aperturas')}</th><th scope="col" className="py-1 text-right">{t('equipo.vsEsperado')}</th></tr></thead>
-                    <tbody>{info.rotation.map((r) => (<tr key={r.id} className="border-t border-(--line)"><td className="py-1 pr-2 break-words text-(--ink-body)">{r.name}</td><td className="py-1 pr-2 text-right tabular-nums">{r.starts}</td><td className="py-1 text-right tabular-nums">{r.rating != null ? `${r.rating <= 1 ? '−' : '+'}${Math.abs(Math.round((r.rating - 1) * 100))} %` : '—'}</td></tr>))}</tbody>
+                    <tbody>{info.rotation.map((r) => (<tr key={r.id} className="border-t border-(--line)"><td className="py-1 pr-2 break-words text-(--ink-body)">{r.name}</td><td className="py-1 pr-2 text-right tabular-nums">{r.starts}</td><td className="py-1 text-right tabular-nums">{r.rating != null ? `${r.rating <= 1 ? '−' : '+'}${porCiento(Math.abs(Math.round((r.rating - 1) * 100)), 0)}` : '—'}</td></tr>))}</tbody>
                   </table>
                 )}
               </section>

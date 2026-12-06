@@ -197,8 +197,8 @@ tú a mano.
 **Dos límites, y hacen cosas distintas.** La reserva protege el *final* del plan; la **guarda de
 ritmo** protege la mitad del mes, que es donde un plan cuarenta veces mayor se pierde de verdad —
 no llegando a cero, sino gastando tres semanas en tres días. Si el gasto va por delante del
-calendario, el refresco automático se abstiene hasta que el mes lo alcance; **el botón ↻ nunca se
-bloquea por esto**.
+calendario, el refresco de fondo se abstiene hasta que el mes lo alcance; **el botón ↻ nunca se
+bloquea por esto, y abrir la app tampoco** (ver abajo).
 
 Si prefieres fijarlo tú, `AUTO_REFRESH_MINUTES` en el `.env` manda y el ajuste automático se aparta.
 
@@ -208,14 +208,82 @@ consenso sin vig sale de más precios. Con 20.000 créditos cabe: el ciclo pasa 
 unas 4 h, todo calculado solo. No lo he cambiado por defecto porque **mueve todos los números de
 mercado de la app** y esa es una decisión tuya, no mía.
 
-### Que se actualice solo
+### Que se actualice solo (y que vuelva solo al abrir la app)
 
-Con la key configurada, el servidor **refresca las odds automáticamente** mientras corre (al arrancar
-y cada `AUTO_REFRESH_MINUTES`, **12 h** por defecto), en los cinco deportes. Las ligas fuera de
-temporada no gastan nada. También puedes pulsar **↻ Actualizar** en el dashboard para refrescar al
-instante, y el pie de la app te dice cuántas peticiones te quedan.
+Investigación del 6 de diciembre de 2026: «después de un día sin usar la app las cuotas desaparecen y
+tengo que correr `npm run odds`». Lo comprobado en el código:
 
-Para desactivarlo del todo: `AUTO_REFRESH_MINUTES=0`.
+* `npm run odds` pide como **manual**, que se salta el **freno de ritmo mensual** (y la reserva); el
+  ciclo de fondo no. Cuando lo gastado en el mes (todo: fondo, manual, cierres) va por delante de la
+  línea del 60 %, el fondo deja de preguntar, y solo lo manual las trae.
+* (Se arregló también que una lectura del cupo de otro mes frenara el mes nuevo, pero data-guardian
+  señaló que el listado gratuito `/sports` ya relee el cupo en cada pasada, así que eso probablemente
+  no era la causa.)
+* el ciclo era un único temporizador que se rearmaba al final de la pasada: un fallo temporal (sin red
+  al despertar el equipo) esperaba el intervalo entero, y el `.env.example` traía
+  `AUTO_REFRESH_MINUTES=720` (12 h fijas, sin ajuste al plan).
+* el tenis vaciaba su tabla **antes** de preguntar: una pasada frenada ponía la demostración.
+
+Hipótesis sin comprobar en tu Mac: los temporizadores de Node en macOS cuentan el tiempo despierto,
+así que con el portátil dormido un intervalo largo tarda más. El diseño nuevo no depende de ello.
+
+**Cómo funciona ahora** (`server/src/odds/programador.ts`):
+
+| Cuándo | Qué pide | Clase de gasto |
+|---|---|---|
+| **Ciclo de fondo**, mientras el servidor está encendido | todos los deportes con archivo, cada `AUTO_REFRESH_MINUTES` (vacío = ajustado al plan) | reserva + ritmo mensual |
+| **Al abrir la app o volver a su pestaña** | solo los deportes con algún precio a la vista de más de `CUOTAS_AL_USAR_MINUTOS` (60) | sin ritmo mensual; con reserva, tope diario `CUOTAS_AL_USAR_TOPE_DIA` (1 % del plan) y techo mensual (el plan menos el 60 % del fondo y la reserva); se lleva aparte, así que no le quita sitio al fondo |
+| **Fallo temporal** (sin red, 5xx, 429) | ese deporte, a los 2, 4, 8, 16 y 32 min; luego el ritmo normal | la del intento que falló |
+| **↻ Actualizar** o `npm run odds` | ese deporte / todos | manual: puede entrar en la reserva |
+
+* Un **latido por minuto** mira el reloj de pared: al despertar el equipo, el primero ve que el ciclo
+  venció y lo corre. Lo que falle dentro de un ciclo (un deporte, la base ocupada) no desarma nada, y
+  cada petición se corta a los 30 s (cuenta como «sin red» y se reintenta).
+* El ciclo solo se salta lo que una visita renovó hace **menos de 15 minutos**: tras el ciclo apuesta el
+  banco de papel, y con más margen apostaba precios de horas.
+* **Una petición por deporte a la vez**, compartida por el ciclo, el botón de cada pestaña y las
+  pestañas que vuelven a la vez.
+* El estado vive en la base: un servidor que launchd relanza no gasta un ciclo por relanzamiento, y lo
+  que trae `npm run odds` desde otro proceso cuenta como fresco.
+* Mirar el estado (`GET /api/estado`, la píldora cada 5 min) **solo lee**. Lo que pide es
+  `POST /api/cuotas/al-dia`, que la web manda al cargar, al volver a la pestaña o al recuperar la red.
+* La pantalla dice en cada pestaña, bajo «Actualizar»: actualizando, al día, **viejas** (algún precio
+  a la vista de más de `abstencion.precioViejoHoras`, 6 h: el mismo umbral, y por fila, con el que el
+  banco de papel no apuesta), sin mercado (normal entre jornadas), en pausa (por el ritmo, por el tope
+  de «al abrir» o por la reserva, cada una con lo que hay que hacer), o error del proveedor y a qué
+  hora se reintenta; siempre con la hora de las cuotas reales.
+* El banco de papel solo apuesta tras el ciclo de fondo, como antes: un refresco que pide el navegador
+  no escribe apuestas.
+
+**Lo que no hace**: pedir cuotas con el equipo apagado o dormido. Nada corre entonces; al volver, el
+primer latido o la primera visita las renuevan.
+
+**Consumo estimado** (supuestos de diciembre, una región `eu`; el coste real de cada ciclo se mide con
+la cabecera `x-requests-used` y lo enseña `npm run doctor`):
+
+| | créditos por ciclo |
+|---|---|
+| Fútbol, h2h × ~15 ligas en temporada | ~15 |
+| Baloncesto, h2h × ~5 (NBA, NCAAB, NCAAW, Euroliga, NBL) | ~5 |
+| NFL + NCAAF, 3 mercados | 6 |
+| NHL, 2 mercados | 2 |
+| UFC | 1 |
+| Béisbol y tenis, fuera de temporada | 0 |
+| **Total** | **~29** |
+
+Con 20.000 créditos: el fondo ajustado al plan sale cada ~104 min y como mucho llega a la línea del
+60 % (12.000 al mes; cuenta todo lo gastado **menos** lo de «al usar», que va aparte); «al usar» suma
+como mucho 200 al día (6.200 en un mes de 31 días, en el peor caso de abrir la app a todas horas).
+Peor caso automático ≈ 18.200, por debajo de 19.600 (plan menos la reserva de 400). Lo manual no tiene
+tope, a propósito, y cuenta en la línea del fondo, como los cierres de las apuestas de papel
+(`cierre-cuotas`). En el plan gratuito (500), «al usar» tiene como mucho 30 al día y 175 al mes. Si el plan se renueva a
+mitad de mes, la app lo nota porque el `used` del proveedor baja, y la cuenta de «al usar» vuelve a cero.
+
+Sin verificar en la documentación oficial (no se pudo abrir desde aquí): si una respuesta vacía cobra
+créditos y el día exacto de renovación de tu plan. La app supone el mes natural (UTC); la fecha real
+está en tu cuenta del proveedor.
+
+Para desactivar el fondo: `AUTO_REFRESH_MINUTES=0`. Para no pedir al abrir: `CUOTAS_AL_USAR_MINUTOS=0`.
 
 ## El histórico del mercado: snapshots de cuotas
 

@@ -187,6 +187,25 @@ export function comprobarConfiguracion(e: EntradaConfig): Hallazgo[] {
   out.push(
     h(S, 'ok', `Zona horaria: ${e.zonaHoraria} (UTC${signo}${hh}:${mm}). Las horas se guardan en UTC y se muestran en esta zona.`),
   );
+  // La zona de la política de riesgo (staking/contabilidad.ts). Mal escrita, los informes caen a la del
+  // servidor, pero los límites de pérdida NO: quedan sin evaluar y no se apuesta, tampoco el banco de
+  // papel ni las estrategias. Eso no puede pasar en silencio (revisión quant del seguimiento del PR #18).
+  const zp = e.valoresProceso.APP_TIMEZONE?.trim();
+  if (zp) {
+    let valida = true;
+    try {
+      new Intl.DateTimeFormat('en', { timeZone: zp });
+    } catch {
+      valida = false;
+    }
+    out.push(
+      valida
+        ? h(S, 'ok', `APP_TIMEZONE: ${zp}. Es la zona de los informes y de los límites de pérdida (días y semanas).`)
+        : h(S, 'error', `APP_TIMEZONE «${zp}» no es una zona horaria: los límites de pérdida quedan sin evaluar y no se dimensiona ninguna apuesta (registro personal, banco de papel y estrategias); los informes usan la zona del servidor.`, {
+            accion: ['Escribe una zona IANA en .env, por ejemplo APP_TIMEZONE=Europe/Madrid, o quita la línea para usar la del servidor'],
+          }),
+    );
+  }
   return out;
 }
 
@@ -213,6 +232,12 @@ export interface EntradaApi {
   ritmo: { ok: true } | { ok: false; reason: string };
   gastoPorCiclo: number | null;
   minutosEntreCiclos: number;
+  /** ¿AUTO_REFRESH_MINUTES está en el .env? Entonces no se ajusta al plan. */
+  intervaloFijado: boolean;
+  /** Lo que el plan permitiría (recommendedRefreshMinutes), o null si aún no se sabe. */
+  recomendado: number | null;
+  /** Cuotas al usar la app: umbral en minutos (0 = apagado), tope diario y lo gastado hoy. */
+  alUsar: { minutos: number; topeDia: number; gastadoHoy: number };
 }
 
 export function interpretarApi(e: EntradaApi): Hallazgo[] {
@@ -256,14 +281,40 @@ export function interpretarApi(e: EntradaApi): Hallazgo[] {
   }
   if (!e.ritmo.ok) {
     out.push(
-      h(S, 'aviso', 'El freno de ritmo de la app está deteniendo el refresco AUTOMÁTICO', {
-        detalle: [e.ritmo.reason, 'No es un límite del proveedor: es la app repartiendo el plan a lo largo del mes.'],
-        accion: ['npm run odds   # a mano se salta el freno'],
+      h(S, 'aviso', 'El freno de ritmo de la app está deteniendo el refresco de FONDO', {
+        detalle: [
+          e.ritmo.reason,
+          'No es un límite del proveedor: es la app repartiendo el plan a lo largo del mes.',
+          e.alUsar.minutos > 0
+            ? `Al abrir la app, las cuotas de más de ${e.alUsar.minutos} min se piden igualmente (hasta ${e.alUsar.topeDia} créditos al día).`
+            : 'Las cuotas al abrir la app están apagadas (CUOTAS_AL_USAR_MINUTOS=0).',
+        ],
+        accion: ['abre la app (o pulsa «Actualizar» en la pestaña): se salta el freno · npm run odds también'],
       }),
     );
   } else if (e.plan != null) {
     out.push(h(S, 'ok', 'Presupuesto mensual dentro del límite (el freno de ritmo no está activo)'));
   }
+  // Investigación del 6-dic: el .env.example de antes traía AUTO_REFRESH_MINUTES=720, que apaga el
+  // ajuste al plan. Con un plan grande, doce horas entre ciclos es mucho menos de lo que se puede.
+  if (e.intervaloFijado) {
+    const lento = e.recomendado != null && e.minutosEntreCiclos > e.recomendado;
+    out.push(
+      h(S, lento ? 'aviso' : 'info', `AUTO_REFRESH_MINUTES=${e.minutosEntreCiclos} está fijado en el .env: el ritmo de fondo no se ajusta al plan`, {
+        detalle: lento ? [`Con tu plan y lo que cuesta un ciclo, podría ser cada ~${e.recomendado} min.`] : [],
+        accion: lento ? ['quita la línea AUTO_REFRESH_MINUTES del .env y reinicia (npm run servicio -- --reiniciar, o cierra y npm run go)'] : undefined,
+      }),
+    );
+  }
+  out.push(
+    h(
+      S,
+      'info',
+      e.alUsar.minutos > 0
+        ? `Al abrir la app: las cuotas de más de ${e.alUsar.minutos} min se piden otra vez · tope ${e.alUsar.topeDia} créditos al día (hoy ${e.alUsar.gastadoHoy})`
+        : 'Al abrir la app: apagado (CUOTAS_AL_USAR_MINUTOS=0); solo el ciclo de fondo y «Actualizar»',
+    ),
+  );
   return out;
 }
 
@@ -339,7 +390,8 @@ export function comprobarDeportes(
     const accion = [...kinds]
       .filter((k): k is OddsApiFailure => !!k && k !== 'presupuesto')
       .map((k) => ACCION_POR_FALLO[k]);
-    if (kinds.has('presupuesto')) accion.push('npm run odds   # a mano se salta el freno de ritmo');
+    // Tres frenos (ritmo, tope de «al abrir», reserva): «Actualizar» se los salta todos (6-dic).
+    if (kinds.has('presupuesto')) accion.push('pulsa «Actualizar» en la pestaña (o npm run odds): se salta los frenos de la app');
     out.push(h(S, nivel, texto, { detalle, accion: nivel === 'ok' || nivel === 'info' ? undefined : accion.length ? accion : ['npm run odds   # vuelve a descargar y mira el detalle'] }));
   }
   return out;

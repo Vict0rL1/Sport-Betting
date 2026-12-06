@@ -1,0 +1,1675 @@
+{
+ "fight": {
+  "id": "odds-fixture-ufc",
+  "league": "ufc",
+  "commence_time": "2026-12-03T20:01:41.409Z",
+  "home_name": "Local Sintético",
+  "away_name": "Visitante Sintético",
+  "home_id": "SINTA",
+  "away_id": "SINTB",
+  "odds_home": 1.7,
+  "odds_away": 2.2,
+  "books": 4,
+  "source": "live",
+  "updated_at": "2026-11-30T20:01:41.409Z"
+ },
+ "confianza": {
+  "sport": "ufc",
+  "matchKey": "ufc|2026-12-03|SINTA|SINTB",
+  "outcomes": [
+   "Local Sintético",
+   "Visitante Sintético"
+  ],
+  "probs": [
+   0.6111,
+   0.3889
+  ],
+  "calidadDatos": {
+   "puntuacion": 83,
+   "items": [
+    {
+     "estado": "desconocido",
+     "texto": "Peleas fuera de la UFC: no hay fuente (un veterano de otra organización empieza como debutante)",
+     "explicacion": {
+      "codigo": "confianza.dato.sinFueraUfc",
+      "params": {}
+     },
+     "max": 0,
+     "puntos": 0
+    },
+    {
+     "estado": "desconocido",
+     "texto": "Lesiones, cambio de categoría y corte de peso: no hay fuente",
+     "explicacion": {
+      "codigo": "confianza.dato.sinPeso",
+      "params": {}
+     },
+     "max": 0,
+     "puntos": 0
+    },
+    {
+     "estado": "ok",
+     "texto": "42 peleas en la UFC del luchador con menos historia",
+     "explicacion": {
+      "codigo": "confianza.dato.peleas",
+      "params": {
+       "n": {
+        "t": "txt",
+        "v": "42"
+       }
+      }
+     },
+     "max": 25,
+     "puntos": 25
+    },
+    {
+     "estado": "ok",
+     "texto": "Fecha de nacimiento de los dos",
+     "explicacion": {
+      "codigo": "confianza.dato.nacimiento",
+      "params": {}
+     },
+     "max": 5,
+     "puntos": 5
+    },
+    {
+     "estado": "ok",
+     "texto": "Alcance de los dos",
+     "explicacion": {
+      "codigo": "confianza.dato.alcance",
+      "params": {}
+     },
+     "max": 5,
+     "puntos": 5
+    },
+    {
+     "estado": "ok",
+     "texto": "Cuotas recientes (hace 1.5 h)",
+     "explicacion": {
+      "codigo": "confianza.dato.cuotasRecientesH",
+      "params": {
+       "h": {
+        "t": "txt",
+        "v": "1.5"
+       }
+      }
+     },
+     "max": 15,
+     "puntos": 15
+    },
+    {
+     "estado": "aviso",
+     "texto": "No se sabe hasta cuándo llega el archivo de resultados",
+     "explicacion": {
+      "codigo": "confianza.dato.archivoDesconocido",
+      "params": {}
+     },
+     "max": 10,
+     "puntos": 0
+    }
+   ],
+   "explicacion": "50 de 60 puntos posibles. 2 datos marcados DESCONOCIDO no cuentan: la app no tiene esa fuente.",
+   "explicacionCodigo": {
+    "codigo": "confianza.datos.puntosConDesconocidos",
+    "params": {
+     "obtenidos": {
+      "t": "txt",
+      "v": "50"
+     },
+     "posibles": {
+      "t": "txt",
+      "v": "60"
+     },
+     "n": {
+      "t": "int",
+      "v": 2
+     }
+    }
+   }
+  },
+  "incertidumbre": {
+   "ruidoRatingPp": 6.7,
+   "sesgoCalibracionPp": -0.6,
+   "nTramo": 3119,
+   "totalPp": 6.7,
+   "rango": {
+    "bajo": 0.5438642518321013,
+    "alto": 0.6783357481678987
+   },
+   "significado": "±1σ del ruido estimado de los ratings (propagado en primer orden por la curva del modelo) combinado con el error histórico de calibración de este tramo de probabilidad. No es un intervalo de confianza del 95 %: con supuestos normales cubriría aproximadamente el 68 %.",
+   "significadoExplicacion": {
+    "codigo": "confianza.incertidumbre.significado",
+    "params": {}
+   }
+  },
+  "estabilidad": {
+   "nivel": "ALTA",
+   "base": 0.6111,
+   "escenarios": [
+    {
+     "texto": "Edad: extremo bajo (×0,75)",
+     "explicacion": {
+      "codigo": "confianza.escenario.bajo",
+      "params": {
+       "factor": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "ufc.rasgo.edad",
+          "params": {}
+         }
+        ],
+        "sep": "coma"
+       },
+       "m": {
+        "t": "num",
+        "v": 0.75,
+        "d": 2
+       }
+      }
+     },
+     "p": 0.5920023615409312
+    },
+    {
+     "texto": "Alcance: extremo alto (×1,5)",
+     "explicacion": {
+      "codigo": "confianza.escenario.alto",
+      "params": {
+       "factor": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "ufc.rasgo.alcance",
+          "params": {}
+         }
+        ],
+        "sep": "coma"
+       },
+       "m": {
+        "t": "num",
+        "v": 1.5,
+        "d": 1
+       }
+      }
+     },
+     "p": 0.5941499625379189
+    },
+    {
+     "texto": "Récord en la UFC: extremo bajo (×0,5)",
+     "explicacion": {
+      "codigo": "confianza.escenario.bajo",
+      "params": {
+       "factor": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "ufc.rasgo.record",
+          "params": {}
+         }
+        ],
+        "sep": "coma"
+       },
+       "m": {
+        "t": "num",
+        "v": 0.5,
+        "d": 1
+       }
+      }
+     },
+     "p": 0.6086615949704055
+    },
+    {
+     "texto": "Peleas en la UFC: extremo bajo (×0,5)",
+     "explicacion": {
+      "codigo": "confianza.escenario.bajo",
+      "params": {
+       "factor": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "ufc.rasgo.experiencia",
+          "params": {}
+         }
+        ],
+        "sep": "coma"
+       },
+       "m": {
+        "t": "num",
+        "v": 0.5,
+        "d": 1
+       }
+      }
+     },
+     "p": 0.609280636223826
+    },
+    {
+     "texto": "predicción base",
+     "explicacion": {
+      "codigo": "confianza.escenario.base",
+      "params": {}
+     },
+     "p": 0.6111
+    },
+    {
+     "texto": "Peleas en la UFC: extremo alto (×1,5)",
+     "explicacion": {
+      "codigo": "confianza.escenario.alto",
+      "params": {
+       "factor": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "ufc.rasgo.experiencia",
+          "params": {}
+         }
+        ],
+        "sep": "coma"
+       },
+       "m": {
+        "t": "num",
+        "v": 1.5,
+        "d": 1
+       }
+      }
+     },
+     "p": 0.6129162742292746
+    },
+    {
+     "texto": "Récord en la UFC: extremo alto (×1,5)",
+     "explicacion": {
+      "codigo": "confianza.escenario.alto",
+      "params": {
+       "factor": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "ufc.rasgo.record",
+          "params": {}
+         }
+        ],
+        "sep": "coma"
+       },
+       "m": {
+        "t": "num",
+        "v": 1.5,
+        "d": 1
+       }
+      }
+     },
+     "p": 0.6135328585613051
+    },
+    {
+     "texto": "Alcance: extremo bajo (×0,5)",
+     "explicacion": {
+      "codigo": "confianza.escenario.bajo",
+      "params": {
+       "factor": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "ufc.rasgo.alcance",
+          "params": {}
+         }
+        ],
+        "sep": "coma"
+       },
+       "m": {
+        "t": "num",
+        "v": 0.5,
+        "d": 1
+       }
+      }
+     },
+     "p": 0.6277856099869396
+    },
+    {
+     "texto": "Edad: extremo alto (×1,25)",
+     "explicacion": {
+      "codigo": "confianza.escenario.alto",
+      "params": {
+       "factor": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "ufc.rasgo.edad",
+          "params": {}
+         }
+        ],
+        "sep": "coma"
+       },
+       "m": {
+        "t": "num",
+        "v": 1.25,
+        "d": 2
+       }
+      }
+     },
+     "p": 0.6298626213329157
+    }
+   ],
+   "p10": 0.5910358941775878,
+   "p90": 0.6307005765440812,
+   "anchoPp": 4,
+   "simulaciones": 2000,
+   "supuestos": [
+    "Récord en la UFC: +3,6 pts, entre ×0,5 y ×1,5 (peso pequeño de la logística (≈0,15), con poca señal propia además del Elo: ±50 %)",
+    "Edad: +55,4 pts, entre ×0,75 y ×1,25 (peso estable en cada ajuste anual desde 2007 (−0,56 a −0,68 por década): ±25 %)",
+    "Alcance: −24,6 pts, entre ×0,5 y ×1,5 (peso pequeño y sin medir por separado: ±50 %)",
+    "Peleas en la UFC: +2,7 pts, entre ×0,5 y ×1,5 (su peso bajó de 0,43 a 0,13 entre 2007 y 2025: ±50 %)"
+   ],
+   "supuestosExplicados": [
+    {
+     "codigo": "confianza.supuesto",
+     "params": {
+      "factor": {
+       "t": "frases",
+       "v": [
+        {
+         "codigo": "ufc.rasgo.record",
+         "params": {}
+        }
+       ],
+       "sep": "coma"
+      },
+      "puntos": {
+       "t": "signo",
+       "v": 3.561214751606665,
+       "d": 1
+      },
+      "min": {
+       "t": "num",
+       "v": 0.5,
+       "d": 1
+      },
+      "max": {
+       "t": "num",
+       "v": 1.5,
+       "d": 1
+      },
+      "porque": {
+       "t": "frases",
+       "v": [
+        {
+         "codigo": "queSi.porQue.record",
+         "params": {}
+        }
+       ],
+       "sep": "coma"
+      }
+     }
+    },
+    {
+     "codigo": "confianza.supuesto",
+     "params": {
+      "factor": {
+       "t": "frases",
+       "v": [
+        {
+         "codigo": "ufc.rasgo.edad",
+         "params": {}
+        }
+       ],
+       "sep": "coma"
+      },
+      "puntos": {
+       "t": "signo",
+       "v": 55.381232332302666,
+       "d": 1
+      },
+      "min": {
+       "t": "num",
+       "v": 0.75,
+       "d": 2
+      },
+      "max": {
+       "t": "num",
+       "v": 1.25,
+       "d": 2
+      },
+      "porque": {
+       "t": "frases",
+       "v": [
+        {
+         "codigo": "queSi.porQue.edad",
+         "params": {}
+        }
+       ],
+       "sep": "coma"
+      }
+     }
+    },
+    {
+     "codigo": "confianza.supuesto",
+     "params": {
+      "factor": {
+       "t": "frases",
+       "v": [
+        {
+         "codigo": "ufc.rasgo.alcance",
+         "params": {}
+        }
+       ],
+       "sep": "coma"
+      },
+      "puntos": {
+       "t": "signo",
+       "v": -24.598439455000182,
+       "d": 1
+      },
+      "min": {
+       "t": "num",
+       "v": 0.5,
+       "d": 1
+      },
+      "max": {
+       "t": "num",
+       "v": 1.5,
+       "d": 1
+      },
+      "porque": {
+       "t": "frases",
+       "v": [
+        {
+         "codigo": "queSi.porQue.alcance",
+         "params": {}
+        }
+       ],
+       "sep": "coma"
+      }
+     }
+    },
+    {
+     "codigo": "confianza.supuesto",
+     "params": {
+      "factor": {
+       "t": "frases",
+       "v": [
+        {
+         "codigo": "ufc.rasgo.experiencia",
+         "params": {}
+        }
+       ],
+       "sep": "coma"
+      },
+      "puntos": {
+       "t": "signo",
+       "v": 2.657882229247901,
+       "d": 1
+      },
+      "min": {
+       "t": "num",
+       "v": 0.5,
+       "d": 1
+      },
+      "max": {
+       "t": "num",
+       "v": 1.5,
+       "d": 1
+      },
+      "porque": {
+       "t": "frases",
+       "v": [
+        {
+         "codigo": "queSi.porQue.experiencia",
+         "params": {}
+        }
+       ],
+       "sep": "coma"
+      }
+     }
+    }
+   ],
+   "criterio": "Ancho entre los percentiles 10 y 90 de 2000 simulaciones moviendo a la vez cada factor (salvo el rating, que es la incertidumbre) dentro de su rango: menos de 4 pp ALTA, menos de 8 pp MEDIA, si no BAJA. Umbrales elegidos a mano, no ajustados a datos.",
+   "criterioExplicacion": {
+    "codigo": "confianza.estabilidad.criterio",
+    "params": {
+     "n": {
+      "t": "txt",
+      "v": "2000"
+     },
+     "alta": {
+      "t": "txt",
+      "v": "4"
+     },
+     "media": {
+      "t": "txt",
+      "v": "8"
+     }
+    }
+   }
+  },
+  "desacuerdo": {
+   "nivel": "BAJO",
+   "rangoPp": 2.1,
+   "componentes": [
+    {
+     "nombre": "Elo de luchador solo",
+     "p": 0.5904983662172993,
+     "nombreExplicacion": {
+      "codigo": "confianza.componente.soloElo",
+      "params": {}
+     }
+    },
+    {
+     "nombre": "Modelo (Elo + récord + edad, alcance y experiencia)",
+     "p": 0.6111,
+     "nombreExplicacion": {
+      "codigo": "confianza.componente.ufcCompleto",
+      "params": {}
+     }
+    }
+   ],
+   "criterio": "Diferencia entre el componente más alto y el más bajo para el resultado más probable: menos de 5 pp BAJO, menos de 10 pp MEDIO, si no ALTO. Desacuerdo no es error: es una fuente de incertidumbre.",
+   "criterioExplicacion": {
+    "codigo": "confianza.desacuerdo.criterio",
+    "params": {
+     "bajo": {
+      "t": "txt",
+      "v": "5"
+     },
+     "medio": {
+      "t": "txt",
+      "v": "10"
+     }
+    }
+   }
+  },
+  "sensibilidad": {
+   "base": 0.5,
+   "contribuciones": [
+    {
+     "etiqueta": "Elo en la UFC",
+     "explicacion": {
+      "codigo": "ufc.rasgo.elo",
+      "params": {}
+     },
+     "pp": 5.9
+    },
+    {
+     "etiqueta": "Récord en la UFC",
+     "explicacion": {
+      "codigo": "ufc.rasgo.record",
+      "params": {}
+     },
+     "pp": 0.5
+    },
+    {
+     "etiqueta": "Edad",
+     "explicacion": {
+      "codigo": "ufc.rasgo.edad",
+      "params": {}
+     },
+     "pp": 7.8
+    },
+    {
+     "etiqueta": "Alcance",
+     "explicacion": {
+      "codigo": "ufc.rasgo.alcance",
+      "params": {}
+     },
+     "pp": -3.4
+    },
+    {
+     "etiqueta": "Peleas en la UFC",
+     "explicacion": {
+      "codigo": "ufc.rasgo.experiencia",
+      "params": {}
+     },
+     "pp": 0.4
+    }
+   ],
+   "final": 0.6111,
+   "exacta": true,
+   "metodo": "Valores de Shapley sobre la curva logística del modelo: suman exactamente final − base y no dependen del orden."
+  },
+  "queSi": {
+   "pendiente": 0.005755677850752351,
+   "exacta": true,
+   "factores": [
+    {
+     "clave": "elo",
+     "etiqueta": "Elo en la UFC",
+     "puntos": 41.51855246995087,
+     "rango": [
+      1,
+      1
+     ],
+     "porQue": "el rating es la incertidumbre, no un supuesto: va aparte",
+     "explicacion": {
+      "codigo": "ufc.rasgo.elo",
+      "params": {}
+     },
+     "porQueExplicacion": {
+      "codigo": "queSi.porQue.rating",
+      "params": {}
+     }
+    },
+    {
+     "clave": "record",
+     "etiqueta": "Récord en la UFC",
+     "puntos": 3.561214751606665,
+     "rango": [
+      0.5,
+      1.5
+     ],
+     "porQue": "peso pequeño de la logística (≈0,15), con poca señal propia además del Elo: ±50 %",
+     "explicacion": {
+      "codigo": "ufc.rasgo.record",
+      "params": {}
+     },
+     "porQueExplicacion": {
+      "codigo": "queSi.porQue.record",
+      "params": {}
+     }
+    },
+    {
+     "clave": "edad",
+     "etiqueta": "Edad",
+     "puntos": 55.381232332302666,
+     "rango": [
+      0.75,
+      1.25
+     ],
+     "porQue": "peso estable en cada ajuste anual desde 2007 (−0,56 a −0,68 por década): ±25 %",
+     "explicacion": {
+      "codigo": "ufc.rasgo.edad",
+      "params": {}
+     },
+     "porQueExplicacion": {
+      "codigo": "queSi.porQue.edad",
+      "params": {}
+     }
+    },
+    {
+     "clave": "alcance",
+     "etiqueta": "Alcance",
+     "puntos": -24.598439455000182,
+     "rango": [
+      0.5,
+      1.5
+     ],
+     "porQue": "peso pequeño y sin medir por separado: ±50 %",
+     "explicacion": {
+      "codigo": "ufc.rasgo.alcance",
+      "params": {}
+     },
+     "porQueExplicacion": {
+      "codigo": "queSi.porQue.alcance",
+      "params": {}
+     }
+    },
+    {
+     "clave": "experiencia",
+     "etiqueta": "Peleas en la UFC",
+     "puntos": 2.657882229247901,
+     "rango": [
+      0.5,
+      1.5
+     ],
+     "porQue": "su peso bajó de 0,43 a 0,13 entre 2007 y 2025: ±50 %",
+     "explicacion": {
+      "codigo": "ufc.rasgo.experiencia",
+      "params": {}
+     },
+     "porQueExplicacion": {
+      "codigo": "queSi.porQue.experiencia",
+      "params": {}
+     }
+    }
+   ],
+   "etiqueta": "Simulación, no predicción publicada: mueve cada factor dentro de su rango plausible y recalcula con la curva del modelo. No se registra en ningún sitio."
+  },
+  "mercado": {
+   "etiqueta": "proxy de calidad de mercado (no es liquidez real)",
+   "etiquetaExplicacion": {
+    "codigo": "confianza.mercado.etiqueta",
+    "params": {}
+   },
+   "calidad": "SIN DATOS",
+   "dispersion": null,
+   "casas": 0,
+   "lineas": [],
+   "ultimaActualizacionMin": null,
+   "observaciones24h": 0,
+   "horasAlInicio": 70.5,
+   "motivos": [
+    "sin cotizaciones por casa guardadas para este partido (sin cuotas reales o aún no descargadas)"
+   ],
+   "motivosExplicados": [
+    {
+     "codigo": "confianza.mercado.sinCotizaciones",
+     "params": {}
+    }
+   ]
+  },
+  "ood": [
+   {
+    "grave": false,
+    "texto": "Nombre Sintético 13: más de año y medio sin pelear en la UFC",
+    "explicacion": {
+     "codigo": "confianza.ood.parado",
+     "params": {
+      "luchador": {
+       "t": "txt",
+       "v": "Nombre Sintético 13"
+      }
+     }
+    }
+   }
+  ],
+  "regimen": {
+   "etiqueta": "sin temporadas (la UFC pelea todo el año)",
+   "etiquetaExplicacion": {
+    "codigo": "confianza.regimen.sinTemporadas",
+    "params": {}
+   },
+   "nota": null
+  },
+  "confianza": {
+   "nivel": "MEDIA",
+   "porQue": [
+    {
+     "ok": true,
+     "texto": "tramo histórico bien calibrado (sesgo −0,6 pp, n 3119)",
+     "explicacion": {
+      "codigo": "confianza.senal.calibrado",
+      "params": {
+       "sesgo": {
+        "t": "num",
+        "v": -0.6,
+        "d": 1
+       },
+       "n": {
+        "t": "txt",
+        "v": "3119"
+       }
+      }
+     }
+    },
+    {
+     "ok": false,
+     "texto": "incertidumbre de rating alta (±6,7 pp)",
+     "explicacion": {
+      "codigo": "confianza.senal.ruidoAlto",
+      "params": {
+       "pp": {
+        "t": "num",
+        "v": 6.7,
+        "d": 1
+       }
+      }
+     }
+    },
+    {
+     "ok": true,
+     "texto": "calidad de datos alta (83/100)",
+     "explicacion": {
+      "codigo": "confianza.senal.calidadAlta",
+      "params": {
+       "p": {
+        "t": "int",
+        "v": 83
+       }
+      }
+     }
+    },
+    {
+     "ok": true,
+     "texto": "predicción estable ante sus supuestos",
+     "explicacion": {
+      "codigo": "confianza.senal.estable",
+      "params": {}
+     }
+    },
+    {
+     "ok": true,
+     "texto": "los componentes del modelo coinciden",
+     "explicacion": {
+      "codigo": "confianza.senal.componentesCoinciden",
+      "params": {}
+     }
+    },
+    {
+     "ok": false,
+     "texto": "Nombre Sintético 13: más de año y medio sin pelear en la UFC",
+     "explicacion": {
+      "codigo": "confianza.ood.parado",
+      "params": {
+       "luchador": {
+        "t": "txt",
+        "v": "Nombre Sintético 13"
+       }
+      }
+     }
+    }
+   ],
+   "criterio": "ALTA si no hay ningún aviso; BAJA si hay tres o más, o uno grave (OOD grave, estabilidad BAJA o calidad de datos < 60); si no, MEDIA. No depende de la probabilidad: un 80 % puede ser de confianza baja y un 52 % de confianza alta.",
+   "criterioExplicacion": {
+    "codigo": "confianza.criterio",
+    "params": {}
+   }
+  },
+  "decision": {
+   "decision": "NO BET",
+   "seleccion": {
+    "indice": 0,
+    "nombre": "Local Sintético",
+    "p": 0.6111,
+    "cuota": 1.7,
+    "edge": 0.03886999999999996
+   },
+   "razones": [
+    "la ventaja no sobrevive a la incertidumbre: con 54,4 % (−6,7 pp) la apuesta pierde"
+   ],
+   "razonesExplicadas": [
+    {
+     "codigo": "confianza.razon.incertidumbre",
+     "params": {
+      "p": {
+       "t": "pct",
+       "v": 0.5441,
+       "d": 1
+      },
+      "pp": {
+       "t": "num",
+       "v": 6.7,
+       "d": 1
+      }
+     }
+    }
+   ],
+   "factorStake": 0,
+   "recortes": [
+    {
+     "texto": "señal leve de fuera de distribución",
+     "factor": 0.5,
+     "explicacion": {
+      "codigo": "confianza.recorte.oodLeve",
+      "params": {}
+     }
+    }
+   ],
+   "contrafactual": [
+    "cuota ≥ 1,84 o incertidumbre ≤ ±2,3 pp"
+   ],
+   "contrafactualExplicado": [
+    {
+     "codigo": "confianza.falta.incertidumbre",
+     "params": {
+      "cuota": {
+       "t": "num",
+       "v": 1.837897445322551,
+       "d": 2
+      },
+      "pp": {
+       "t": "num",
+       "v": 2.28647058823529,
+       "d": 1
+      }
+     }
+    }
+   ],
+   "desaparece": 0.4405
+  },
+  "deriva": "sin muestra para medir deriva (0 de 100 predicciones en vivo resueltas)",
+  "nota": "No hay un «Trust Score» único a propósito: sumar calidad de datos, estabilidad, calibración y mercado exigiría pesos que no se han medido. Cada componente se enseña por separado, con su criterio.",
+  "derivaExplicacion": {
+   "codigo": "confianza.deriva.sinMuestra",
+   "params": {
+    "n": {
+     "t": "txt",
+     "v": "0"
+    },
+    "ventana": {
+     "t": "txt",
+     "v": "100"
+    }
+   }
+  },
+  "notaExplicacion": {
+   "codigo": "confianza.nota",
+   "params": {}
+  }
+ },
+ "prePartido": {
+  "sport": "ufc",
+  "matchKey": "ufc|2026-12-03|SINTA|SINTB"
+ },
+ "outcome": {
+  "started": false,
+  "result": null
+ },
+ "prediction": {
+  "league": "ufc",
+  "fighters": {
+   "home": {
+    "id": "SINTA",
+    "name": "Nombre Sintético 1",
+    "nickname": "Nombre Sintético 2",
+    "elo": 1588.988378149112,
+    "eloRank": 234,
+    "fightsInDb": 48,
+    "record": {
+     "wins": 28,
+     "losses": 19,
+     "draws": 0,
+     "noContests": 1
+    },
+    "smoothedRecord": 0.58,
+    "age": 43.252566735112936,
+    "birthDate": "1983-08-30",
+    "heightCm": 172.7,
+    "reachCm": 180.3,
+    "stance": "Southpaw",
+    "weightClass": "Lightweight",
+    "lastDate": "2026-11-14",
+    "form": [
+     {
+      "date": "2026-11-14",
+      "opponentId": "ID001",
+      "opponentName": "Nombre Sintético 3",
+      "result": "L",
+      "method": "KO/TKO",
+      "round": 1
+     },
+     {
+      "date": "2026-05-09",
+      "opponentId": "ID002",
+      "opponentName": "Nombre Sintético 4",
+      "result": "W",
+      "method": "Submission",
+      "round": 1
+     },
+     {
+      "date": "2025-04-12",
+      "opponentId": "ID003",
+      "opponentName": "Nombre Sintético 5",
+      "result": "L",
+      "method": "Decision - Unanimous",
+      "round": 3
+     },
+     {
+      "date": "2024-11-16",
+      "opponentId": "ID004",
+      "opponentName": "Nombre Sintético 6",
+      "result": "W",
+      "method": "Submission",
+      "round": 1
+     },
+     {
+      "date": "2024-04-13",
+      "opponentId": "ID005",
+      "opponentName": "Nombre Sintético 7",
+      "result": "L",
+      "method": "Decision - Unanimous",
+      "round": 3
+     },
+     {
+      "date": "2024-01-13",
+      "opponentId": "ID006",
+      "opponentName": "Nombre Sintético 8",
+      "result": "W",
+      "method": "Submission",
+      "round": 3
+     },
+     {
+      "date": "2023-06-03",
+      "opponentId": "ID007",
+      "opponentName": "Nombre Sintético 9",
+      "result": "W",
+      "method": "KO/TKO",
+      "round": 1
+     },
+     {
+      "date": "2023-02-18",
+      "opponentId": "ID008",
+      "opponentName": "Nombre Sintético 10",
+      "result": "L",
+      "method": "Decision - Unanimous",
+      "round": 3
+     },
+     {
+      "date": "2022-07-02",
+      "opponentId": "ID009",
+      "opponentName": "Nombre Sintético 11",
+      "result": "W",
+      "method": "Submission",
+      "round": 2
+     },
+     {
+      "date": "2022-02-19",
+      "opponentId": "ID010",
+      "opponentName": "Nombre Sintético 12",
+      "result": "W",
+      "method": "KO/TKO",
+      "round": 2
+     }
+    ],
+    "last5": [
+     "L",
+     "W",
+     "L",
+     "W",
+     "L"
+    ]
+   },
+   "away": {
+    "id": "SINTB",
+    "name": "Nombre Sintético 13",
+    "nickname": "Nombre Sintético 14",
+    "elo": 1525.40315352792,
+    "eloRank": null,
+    "fightsInDb": 42,
+    "record": {
+     "wins": 23,
+     "losses": 18,
+     "draws": 0,
+     "noContests": 1
+    },
+    "smoothedRecord": 0.5454545454545454,
+    "age": 47.81930184804928,
+    "birthDate": "1979-02-04",
+    "heightCm": 190.5,
+    "reachCm": 195.6,
+    "stance": "Orthodox",
+    "weightClass": "Heavyweight",
+    "lastDate": "2024-06-29",
+    "form": [
+     {
+      "date": "2024-06-29",
+      "opponentId": "ID011",
+      "opponentName": "Nombre Sintético 15",
+      "result": "L",
+      "method": "Decision - Split",
+      "round": 3
+     },
+     {
+      "date": "2024-01-13",
+      "opponentId": "ID012",
+      "opponentName": "Nombre Sintético 16",
+      "result": "L",
+      "method": "Decision - Unanimous",
+      "round": 3
+     },
+     {
+      "date": "2023-06-03",
+      "opponentId": "ID013",
+      "opponentName": "Nombre Sintético 17",
+      "result": "L",
+      "method": "KO/TKO",
+      "round": 2
+     },
+     {
+      "date": "2022-10-29",
+      "opponentId": "ID014",
+      "opponentName": "Nombre Sintético 18",
+      "result": "L",
+      "method": "Submission",
+      "round": 1
+     },
+     {
+      "date": "2022-04-30",
+      "opponentId": "ID015",
+      "opponentName": "Nombre Sintético 19",
+      "result": "W",
+      "method": "Decision - Split",
+      "round": 3
+     },
+     {
+      "date": "2022-02-12",
+      "opponentId": "ID016",
+      "opponentName": "Nombre Sintético 20",
+      "result": "W",
+      "method": "Decision - Split",
+      "round": 3
+     },
+     {
+      "date": "2021-10-16",
+      "opponentId": "ID017",
+      "opponentName": "Nombre Sintético 21",
+      "result": "W",
+      "method": "Decision - Unanimous",
+      "round": 3
+     },
+     {
+      "date": "2021-04-17",
+      "opponentId": "ID018",
+      "opponentName": "Nombre Sintético 22",
+      "result": "W",
+      "method": "Decision - Unanimous",
+      "round": 3
+     },
+     {
+      "date": "2021-02-20",
+      "opponentId": "ID019",
+      "opponentName": "Nombre Sintético 23",
+      "result": "L",
+      "method": "Submission",
+      "round": 2
+     },
+     {
+      "date": "2020-11-07",
+      "opponentId": "ID020",
+      "opponentName": "Nombre Sintético 24",
+      "result": "W",
+      "method": "Decision - Unanimous",
+      "round": 3
+     }
+    ],
+    "last5": [
+     "L",
+     "L",
+     "L",
+     "L",
+     "W"
+    ]
+   }
+  },
+  "model": {
+   "home": 0.6111,
+   "away": 0.3889
+  },
+  "final": {
+   "home": 0.6111,
+   "away": 0.3889
+  },
+  "postprocess": {
+   "calibrator": "ninguno",
+   "weight": null,
+   "disagreement": null,
+   "note": "sin post-proceso: no hay cuotas históricas de la UFC para ajustar la calibración ni la mezcla"
+  },
+  "rasgos": {
+   "elo": 0.3660259758685859,
+   "record": 0.14045183546909645,
+   "edad": -0.45667351129363426,
+   "alcance": -1.5299999999999983,
+   "experiencia": 0.13062018241706408
+  },
+  "factors": [
+   {
+    "key": "elo",
+    "label": "Elo en la UFC",
+    "explicacion": {
+     "codigo": "ufc.rasgo.elo",
+     "params": {}
+    },
+    "diff": 64,
+    "logit": 0.239,
+    "pp": 5.8
+   },
+   {
+    "key": "record",
+    "label": "Récord en la UFC",
+    "explicacion": {
+     "codigo": "ufc.rasgo.record",
+     "params": {}
+    },
+    "diff": 3.5,
+    "logit": 0.0205,
+    "pp": 0.5
+   },
+   {
+    "key": "edad",
+    "label": "Edad",
+    "explicacion": {
+     "codigo": "ufc.rasgo.edad",
+     "params": {}
+    },
+    "diff": -4.6,
+    "logit": 0.3188,
+    "pp": 7.8
+   },
+   {
+    "key": "alcance",
+    "label": "Alcance",
+    "explicacion": {
+     "codigo": "ufc.rasgo.alcance",
+     "params": {}
+    },
+    "diff": -15.3,
+    "logit": -0.1416,
+    "pp": -3.3
+   },
+   {
+    "key": "experiencia",
+    "label": "Peleas en la UFC",
+    "explicacion": {
+     "codigo": "ufc.rasgo.experiencia",
+     "params": {}
+    },
+    "diff": 6,
+    "logit": 0.0153,
+    "pp": 0.4
+   }
+  ],
+  "h2h": [],
+  "market": {
+   "market": {
+    "odds": {
+     "home": 1.7,
+     "away": 2.2
+    },
+    "home": 0.5641025641025641,
+    "away": 0.4358974358974359,
+    "overround": 1.0427807486631016
+   },
+   "edge": {
+    "home": 0.047,
+    "away": -0.047
+   },
+   "verdict": "agree"
+  },
+  "reliability": {
+   "level": "medium",
+   "label": "fiabilidad media",
+   "marginPp": 6.7,
+   "reasons": [
+    "Nombre Sintético 13 no pelea en la UFC desde hace más de año y medio.",
+    "Solo cuenta lo hecho en la UFC: no sabe de peleas en otras organizaciones, lesiones ni del corte de peso."
+   ],
+   "explicaciones": [
+    {
+     "codigo": "ufc.fiab.parado",
+     "params": {
+      "luchadores": {
+       "t": "lista",
+       "v": [
+        "Nombre Sintético 13"
+       ]
+      },
+      "n": {
+       "t": "int",
+       "v": 1
+      }
+     }
+    },
+    {
+     "codigo": "ufc.fiab.soloUfc",
+     "params": {}
+    }
+   ],
+   "fightsBehind": {
+    "home": 48,
+    "away": 42
+   }
+  },
+  "verdict": {
+   "label": "Nombre Sintético 1",
+   "close": false,
+   "marginPp": 6.7
+  },
+  "summary": {
+   "headline": "Nombre Sintético 1 gana a Nombre Sintético 13 con un 61,1 %",
+   "bullets": [
+    "Nombre Sintético 1 es 4,6 años más joven: 7,8 pp para Nombre Sintético 1.",
+    "Elo 1589 contra 1525: 5,8 pp para Nombre Sintético 1.",
+    "Nombre Sintético 13 tiene 15 cm más de alcance: 3,3 pp para Nombre Sintético 13.",
+    "La casa da 56,4 % a Nombre Sintético 1 sin margen; el modelo, 61,1 %.",
+    "Vienen de categorías distintas (Lightweight y Heavyweight): uno cambia de peso."
+   ],
+   "explicaciones": {
+    "headline": {
+     "codigo": "ufc.titular",
+     "params": {
+      "fav": {
+       "t": "txt",
+       "v": "Nombre Sintético 1"
+      },
+      "rival": {
+       "t": "txt",
+       "v": "Nombre Sintético 13"
+      },
+      "p": {
+       "t": "pct",
+       "v": 0.6111166982760021,
+       "d": 1
+      }
+     }
+    },
+    "bullets": [
+     {
+      "codigo": "ufc.factor.edad",
+      "params": {
+       "quien": {
+        "t": "txt",
+        "v": "Nombre Sintético 1"
+       },
+       "pp": {
+        "t": "num",
+        "v": 7.8,
+        "d": 1
+       },
+       "joven": {
+        "t": "txt",
+        "v": "Nombre Sintético 1"
+       },
+       "anios": {
+        "t": "num",
+        "v": 4.6,
+        "d": 1
+       }
+      }
+     },
+     {
+      "codigo": "ufc.factor.elo",
+      "params": {
+       "quien": {
+        "t": "txt",
+        "v": "Nombre Sintético 1"
+       },
+       "pp": {
+        "t": "num",
+        "v": 5.8,
+        "d": 1
+       },
+       "eloA": {
+        "t": "int",
+        "v": 1589
+       },
+       "eloB": {
+        "t": "int",
+        "v": 1525
+       }
+      }
+     },
+     {
+      "codigo": "ufc.factor.alcance",
+      "params": {
+       "quien": {
+        "t": "txt",
+        "v": "Nombre Sintético 13"
+       },
+       "pp": {
+        "t": "num",
+        "v": 3.3,
+        "d": 1
+       },
+       "largo": {
+        "t": "txt",
+        "v": "Nombre Sintético 13"
+       },
+       "cm": {
+        "t": "num",
+        "v": 15.3,
+        "d": 0
+       }
+      }
+     },
+     {
+      "codigo": "ufc.mercado",
+      "params": {
+       "pMercado": {
+        "t": "pct",
+        "v": 0.5641025641025641,
+        "d": 1
+       },
+       "luchador": {
+        "t": "txt",
+        "v": "Nombre Sintético 1"
+       },
+       "pModelo": {
+        "t": "pct",
+        "v": 0.6111166982760021,
+        "d": 1
+       }
+      }
+     },
+     {
+      "codigo": "ufc.categorias",
+      "params": {
+       "categoriaA": {
+        "t": "txt",
+        "v": "Lightweight"
+       },
+       "categoriaB": {
+        "t": "txt",
+        "v": "Heavyweight"
+       }
+      }
+     }
+    ]
+   }
+  },
+  "context": {
+   "modelo": "elo+record+ficha",
+   "pesos": {
+    "elo": 0.6531,
+    "record": 0.1457,
+    "edad": -0.698,
+    "alcance": 0.0926,
+    "experiencia": 0.1174
+   },
+   "ajustadaCon": 8288,
+   "holdoutDesde": 2026
+  },
+  "disclaimer": "Estimación estadística: una regresión logística con la diferencia de Elo de los dos luchadores en la UFC, su récord, su edad, su alcance y cuántas peleas llevan en la UFC. NO sabe nada de lo que hicieron fuera de la UFC, ni de lesiones, cambios de categoría o el corte de peso, y no se mezcla con el mercado (no hay cuotas históricas de la UFC con las que medir esa mezcla). No es una certeza ni una recomendación para apostar.",
+  "publicada": {
+   "en": "2026-11-30T20:01:42.214Z",
+   "actual": [
+    0.6111,
+    0.3889
+   ],
+   "difiere": false
+  },
+  "versiones": {
+   "model_version": "ufc-f64b0ad6a904",
+   "model_config_version": "4b9ace274008",
+   "calibration_version": "7a445a3ca9ea",
+   "strategy_version": "18e775ed1508",
+   "git_commit": "924d00a08d77+cambios",
+   "data_version": "20261121·9013"
+  }
+ },
+ "sinPrediccion": null,
+ "fighters": {
+  "home": {
+   "id": "SINTA",
+   "name": "Nombre Sintético 1",
+   "nickname": "Nombre Sintético 2",
+   "elo": 1588.988378149112,
+   "eloRank": 234,
+   "fightsInDb": 48,
+   "record": {
+    "wins": 28,
+    "losses": 19,
+    "draws": 0,
+    "noContests": 1
+   },
+   "smoothedRecord": 0.58,
+   "age": 43.252566735112936,
+   "birthDate": "1983-08-30",
+   "heightCm": 172.7,
+   "reachCm": 180.3,
+   "stance": "Southpaw",
+   "weightClass": "Lightweight",
+   "lastDate": "2026-11-14",
+   "form": [
+    {
+     "date": "2026-11-14",
+     "opponentId": "ID001",
+     "opponentName": "Nombre Sintético 3",
+     "result": "L",
+     "method": "KO/TKO",
+     "round": 1
+    },
+    {
+     "date": "2026-05-09",
+     "opponentId": "ID002",
+     "opponentName": "Nombre Sintético 4",
+     "result": "W",
+     "method": "Submission",
+     "round": 1
+    },
+    {
+     "date": "2025-04-12",
+     "opponentId": "ID003",
+     "opponentName": "Nombre Sintético 5",
+     "result": "L",
+     "method": "Decision - Unanimous",
+     "round": 3
+    },
+    {
+     "date": "2024-11-16",
+     "opponentId": "ID004",
+     "opponentName": "Nombre Sintético 6",
+     "result": "W",
+     "method": "Submission",
+     "round": 1
+    },
+    {
+     "date": "2024-04-13",
+     "opponentId": "ID005",
+     "opponentName": "Nombre Sintético 7",
+     "result": "L",
+     "method": "Decision - Unanimous",
+     "round": 3
+    },
+    {
+     "date": "2024-01-13",
+     "opponentId": "ID006",
+     "opponentName": "Nombre Sintético 8",
+     "result": "W",
+     "method": "Submission",
+     "round": 3
+    },
+    {
+     "date": "2023-06-03",
+     "opponentId": "ID007",
+     "opponentName": "Nombre Sintético 9",
+     "result": "W",
+     "method": "KO/TKO",
+     "round": 1
+    },
+    {
+     "date": "2023-02-18",
+     "opponentId": "ID008",
+     "opponentName": "Nombre Sintético 10",
+     "result": "L",
+     "method": "Decision - Unanimous",
+     "round": 3
+    },
+    {
+     "date": "2022-07-02",
+     "opponentId": "ID009",
+     "opponentName": "Nombre Sintético 11",
+     "result": "W",
+     "method": "Submission",
+     "round": 2
+    },
+    {
+     "date": "2022-02-19",
+     "opponentId": "ID010",
+     "opponentName": "Nombre Sintético 12",
+     "result": "W",
+     "method": "KO/TKO",
+     "round": 2
+    }
+   ]
+  },
+  "away": {
+   "id": "SINTB",
+   "name": "Nombre Sintético 13",
+   "nickname": "Nombre Sintético 14",
+   "elo": 1525.40315352792,
+   "eloRank": null,
+   "fightsInDb": 42,
+   "record": {
+    "wins": 23,
+    "losses": 18,
+    "draws": 0,
+    "noContests": 1
+   },
+   "smoothedRecord": 0.5454545454545454,
+   "age": 47.81930184804928,
+   "birthDate": "1979-02-04",
+   "heightCm": 190.5,
+   "reachCm": 195.6,
+   "stance": "Orthodox",
+   "weightClass": "Heavyweight",
+   "lastDate": "2024-06-29",
+   "form": [
+    {
+     "date": "2024-06-29",
+     "opponentId": "ID011",
+     "opponentName": "Nombre Sintético 15",
+     "result": "L",
+     "method": "Decision - Split",
+     "round": 3
+    },
+    {
+     "date": "2024-01-13",
+     "opponentId": "ID012",
+     "opponentName": "Nombre Sintético 16",
+     "result": "L",
+     "method": "Decision - Unanimous",
+     "round": 3
+    },
+    {
+     "date": "2023-06-03",
+     "opponentId": "ID013",
+     "opponentName": "Nombre Sintético 17",
+     "result": "L",
+     "method": "KO/TKO",
+     "round": 2
+    },
+    {
+     "date": "2022-10-29",
+     "opponentId": "ID014",
+     "opponentName": "Nombre Sintético 18",
+     "result": "L",
+     "method": "Submission",
+     "round": 1
+    },
+    {
+     "date": "2022-04-30",
+     "opponentId": "ID015",
+     "opponentName": "Nombre Sintético 19",
+     "result": "W",
+     "method": "Decision - Split",
+     "round": 3
+    },
+    {
+     "date": "2022-02-12",
+     "opponentId": "ID016",
+     "opponentName": "Nombre Sintético 20",
+     "result": "W",
+     "method": "Decision - Split",
+     "round": 3
+    },
+    {
+     "date": "2021-10-16",
+     "opponentId": "ID017",
+     "opponentName": "Nombre Sintético 21",
+     "result": "W",
+     "method": "Decision - Unanimous",
+     "round": 3
+    },
+    {
+     "date": "2021-04-17",
+     "opponentId": "ID018",
+     "opponentName": "Nombre Sintético 22",
+     "result": "W",
+     "method": "Decision - Unanimous",
+     "round": 3
+    },
+    {
+     "date": "2021-02-20",
+     "opponentId": "ID019",
+     "opponentName": "Nombre Sintético 23",
+     "result": "L",
+     "method": "Submission",
+     "round": 2
+    },
+    {
+     "date": "2020-11-07",
+     "opponentId": "ID020",
+     "opponentName": "Nombre Sintético 24",
+     "result": "W",
+     "method": "Decision - Unanimous",
+     "round": 3
+    }
+   ]
+  }
+ }
+}

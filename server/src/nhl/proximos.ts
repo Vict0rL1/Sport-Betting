@@ -15,7 +15,7 @@ import { parse } from 'csv-parse/sync';
 import { getDb, setMeta } from '../db.ts';
 import { pruneUpcoming } from '../freshness.ts';
 import { env, nhlConfig } from '../config.ts';
-import { activeKeys, creditCost, OddsBudgetSkip } from '../oddsQuota.ts';
+import { activeKeys, creditCost, OddsBudgetSkip, type ModoGasto } from '../oddsQuota.ts';
 import { median, outcomeError, outcomeOk, requestOdds, type KeyOutcome } from '../oddsApi.ts';
 import { decideReason, recordKeyOutcomes, recordOddsReason } from '../oddsReason.ts';
 import { nombreDe, resolverEquipo } from './equipos.ts';
@@ -187,7 +187,7 @@ export function guardarEventos(eventos: EventoNhl[], ahora = new Date()): number
  * Refresca las cuotas. Devuelve cuántos partidos se guardaron y deja la causa si no hubo precio
  * (sin clave, fuera de temporada, fallo del proveedor…), como los otros cinco deportes.
  */
-export async function refrescarCuotas(manual = false): Promise<number> {
+export async function refrescarCuotas(manual: ModoGasto = false): Promise<number> {
   if (!env.oddsApiKey) {
     recordOddsReason('nhl_', 'sin_clave');
     return 0;

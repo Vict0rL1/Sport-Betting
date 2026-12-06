@@ -143,6 +143,19 @@ export const env = {
    */
   autoRefreshMinutesExplicit: !!process.env.AUTO_REFRESH_MINUTES?.trim(),
   /**
+   * Cuotas AL USAR la app (investigación del 6-dic): al abrirla o volver a ella, cada deporte cuyas
+   * cuotas tengan más de estos minutos se pide otra vez, una sola vez para todas las pestañas.
+   * 0 lo apaga. No es un sondeo: con la app cerrada o en segundo plano no gasta nada.
+   */
+  cuotasAlUsarMinutos: numberFromEnv(process.env.CUOTAS_AL_USAR_MINUTOS, 60),
+  /**
+   * Créditos al día como mucho para lo de arriba. Vacío = el 1 % del plan (ver `topeUsoDia` en
+   * oddsQuota.ts). Cuenta lo que cuesta cada petición (mercados × regiones), antes de hacerla.
+   */
+  cuotasAlUsarTopeDia: process.env.CUOTAS_AL_USAR_TOPE_DIA?.trim()
+    ? numberFromEnv(process.env.CUOTAS_AL_USAR_TOPE_DIA, 0)
+    : null,
+  /**
    * ¿Se pueden inventar partidos y cuotas cuando no llegan los de verdad?
    *
    * ===========================================================================

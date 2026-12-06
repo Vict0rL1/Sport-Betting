@@ -25,9 +25,23 @@ export const ESQUEMA_HEALTH = o({ ok: bool });
 export const ESQUEMA_READY = o({ ok: bool, migraciones: str, trabajos: str, detalle: { type: 'array', items: str } });
 export const ESQUEMA_FEATURE = o({ on: bool, activa: bool, descripcion: str, falta: nullable('string'), anulada: bool, soloArranque: bool });
 export const ESQUEMA_FEATURES = o({ features: { type: 'object', additionalProperties: ESQUEMA_FEATURE } });
+export const ESQUEMA_CUOTAS_DEPORTE = o({
+  sport: str,
+  estado: { type: 'string', enum: ['sin_datos', 'sin_clave', 'actualizando', 'error', 'frenado', 'sin_mercado', 'viejas', 'al_dia', 'sin_consultar'] },
+  causa: nullable('string'),
+  ultimaConCuotas: nullable('string'),
+  ultimaRespuesta: nullable('string'),
+  ultimoIntento: nullable('string'),
+  proximoReintento: nullable('string'),
+  masAntigua: nullable('string'),
+  viejas: bool,
+  viejasTrasHoras: num,
+});
+export const ESQUEMA_CUOTAS_AL_DIA = o({ iniciados: { type: 'array', items: str }, deportes: { type: 'array', items: ESQUEMA_CUOTAS_DEPORTE } });
 export const ESQUEMA_ESTADO = o({
   generado: str,
   cuotas: o({ modo: { type: 'string', enum: ['real', 'demo'] }, clave: bool, restantes: nullable('number'), plan: nullable('number'), ultimaConsulta: nullable('string'), error: nullable('string') }),
+  cuotasDeportes: { type: 'array', items: ESQUEMA_CUOTAS_DEPORTE },
   deportes: { type: 'array', items: o({ sport: str, datosHasta: nullable('string'), proximos: int, ultimaCuota: nullable('string') }) },
   resultados: o({ ultima: nullable('string'), estado: nullable('string') }),
   copia: o({ ultima: nullable('string') }),
@@ -35,7 +49,7 @@ export const ESQUEMA_ESTADO = o({
   trabajosConError: int,
 });
 export const ESQUEMA_ERRORES = o({ errores: { type: 'array', items: o({ id: int, created_at: str, request_id: nullable('string'), method: nullable('string'), url: nullable('string'), status: int, message: str }) }, total24h: int });
-export const ESQUEMA_AJUSTES = o({ ajustes: o({ deportesOcultos: { type: 'array', items: str }, tema: { type: 'string', enum: ['auto', 'oscuro', 'claro'] }, idioma: { type: 'string', enum: ['es', 'en'] }, bancoPersonal: nullable('number'), recorridoVisto: bool }), idiomaNavegador: { type: 'string', enum: ['es', 'en'] } });
+export const ESQUEMA_AJUSTES = o({ ajustes: o({ deportesOcultos: { type: 'array', items: str }, tema: { type: 'string', enum: ['auto', 'oscuro', 'claro'] }, idioma: { type: 'string', enum: ['es', 'en'] }, bancoPersonal: nullable('number'), recorridoVisto: bool, silencio: { type: 'object', nullable: true, properties: { activo: bool, desde: str, hasta: str, zona: str, modo: { type: 'string', enum: ['suprimir', 'aplazar'] }, caducaHoras: int }, required: ['activo', 'desde', 'hasta', 'zona', 'modo', 'caducaHoras'], additionalProperties: false } }, ['deportesOcultos', 'tema', 'idioma', 'bancoPersonal', 'recorridoVisto']), idiomaNavegador: { type: 'string', enum: ['es', 'en'] } });
 export const ESQUEMA_SEGUIDO = o({ id: int, kind: { type: 'string', enum: ['equipo', 'jugador', 'partido'] }, sport: str, league: nullable('string'), ref_id: str, label: str, created_at: str });
 export const ESQUEMA_WATCHLIST = o({ seguidos: { type: 'array', items: ESQUEMA_SEGUIDO } });
 export const ESQUEMA_DATOS_ESTADO = o({
@@ -100,6 +114,8 @@ export const ESQUEMA_COMBINADA = o({
   patas: int, independiente: num, conjunta: num, factorCorrelacion: num,
   vinculos: { type: 'array', items: o({ a: str, b: str, rho: num, motivo: str }) }, incompatibles: { type: 'array', items: str },
   cuotaCombinada: nullable('number'), cuotaJusta: nullable('number'), ventaja: nullable('number'), etiqueta: str,
+  // La misma nota como código del catálogo ({codigo, params, texto}); sin declararla, el esquema la quitaba (4-dic).
+  etiquetaExplicacion: { type: 'object', additionalProperties: true },
 });
 const EVENTO_MERCADO = { eventId: str, sport: str, league: str, market: str, partido: str, cuando: nullable('string') };
 export const ESQUEMA_INTEL = o({
@@ -111,10 +127,12 @@ export const ESQUEMA_INTEL = o({
 });
 export const ESQUEMA_HISTORIA_ELO = o({ sport: str, league: str, teamId: str, puntos: { type: 'array', items: o({ fecha: str, elo: num, rival: str, local: bool }) }, generado: str, nota: str });
 export const ESQUEMA_HISTORIAL_SIMULACION = o({ sport: str, league: str, dias: { type: 'array', items: o({ dia: str, equipos: { type: 'array', items: o({ id: str, nombre: str, titulo: num, top: num, descenso: num, puntosEsperados: num }) } }) } });
-export const ESQUEMA_RESULTADO = o({ sport: str, matchKey: str, casa: str, fuera: str, cuando: nullable('string'), probabilidades: { type: 'array', items: num }, resuelto: bool, resultado: { type: ['string', 'null'], enum: ['casa', 'empate', 'fuera', null] }, marcador: nullable('string'), probabilidadDada: nullable('number'), acerto: { type: ['boolean', 'null'] } });
+/** Qué predicción se puntuó (evaluation/evaluada.ts): la política, el tipo y de dónde salió, o por qué no. */
+const ESQUEMA_EVALUACION = o({ politica: str, tipo: { type: ['string', 'null'], enum: ['final', 'legado', null] }, fuente: { type: ['string', 'null'], enum: ['instantanea', 'registro', null] }, capturadaEn: nullable('string'), snapshotId: nullable('integer'), version: nullable('string'), motivo: { type: ['string', 'null'], enum: ['final-invalida', 'publicacion-invalida', 'sin-publicacion', 'publicacion-tardia', null] } });
+export const ESQUEMA_RESULTADO = o({ sport: str, matchKey: str, casa: str, fuera: str, cuando: nullable('string'), probabilidades: { type: 'array', items: num }, resuelto: bool, resultado: { type: ['string', 'null'], enum: ['casa', 'empate', 'fuera', null] }, marcador: nullable('string'), probabilidadDada: nullable('number'), acerto: { type: ['boolean', 'null'] }, evaluacion: ESQUEMA_EVALUACION, publicada: { type: 'object', nullable: true, properties: { probabilidades: { type: 'array', items: num }, en: str }, required: ['probabilidades', 'en'], additionalProperties: false } });
 export const ESQUEMA_BUSQUEDA = o({ q: str, resultados: { type: 'array', items: o({ tipo: { type: 'string', enum: ['equipo', 'jugador', 'partido', 'liga'] }, sport: str, league: nullable('string'), id: str, etiqueta: str, detalle: nullable('string'), ruta: str }) } });
 export const ESQUEMA_CUOTAS_POR_CASA = o({ eventId: str, market: str, casas: { type: 'array', items: str }, series: { type: 'array', items: o({ casa: str, seleccion: str, puntos: { type: 'array', items: o({ at: str, cuota: num }) } }) } });
-export const ESQUEMA_EXPORT_JSON = o({ dataset: str, filas: int, columnas: { type: 'array', items: str }, datos: { type: 'array', items: { type: 'object', additionalProperties: true } } });
+export const ESQUEMA_EXPORT_JSON = o({ dataset: str, filas: int, columnas: { type: 'array', items: str }, datos: { type: 'array', items: { type: 'object', additionalProperties: true } }, aviso: nullable('string') }, ['dataset', 'filas', 'columnas', 'datos']);
 
 /** Comprueba que `valor` cumple `esquema`. Devuelve los problemas (vacío = cumple). */
 export function validar(valor: unknown, esquema: Esquema, ruta = '$'): string[] {

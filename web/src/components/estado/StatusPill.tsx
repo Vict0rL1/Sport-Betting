@@ -7,30 +7,17 @@ import { STATUS, tenido } from '../../lib/theme';
 import { StatusMark } from '../icons';
 import { useI18n, type Clave, type Traducir } from '../../i18n';
 import { useDialogo } from '../ui/useDialogo';
+import { diaDeCalendario } from '../../lib/zona';
+import { suscribirEstado, type EstadoGlobal } from '../../lib/estadoCuotas';
+import { haceTexto } from './AvisoCuotas';
+import { alDiaDeVerdad, cuotasConProblemas } from '../../lib/textoCuotas';
 
-interface Estado {
-  generado: string;
-  cuotas: { modo: 'real' | 'demo'; clave: boolean; restantes: number | null; plan: number | null; ultimaConsulta: string | null; error: string | null };
-  deportes: { sport: string; datosHasta: string | null; proximos: number; ultimaCuota: string | null }[];
-  resultados: { ultima: string | null; estado: string | null };
-  copia: { ultima: string | null };
-  errores24h: number;
-  trabajosConError: number;
-}
+type Estado = EstadoGlobal;
 
 const DEPORTES = new Set(['tennis', 'football', 'basketball', 'baseball', 'nfl', 'nhl', 'ufc']);
 const nombreDe = (t: Traducir, sport: string) => (DEPORTES.has(sport) ? t(`deporte.${sport}` as Clave) : sport);
 
-function hace(t: Traducir, iso: string | null): string {
-  if (!iso) return t('estado.nunca');
-  const min = Math.round((Date.now() - Date.parse(iso)) / 60_000);
-  if (!Number.isFinite(min)) return t('estado.desconocido');
-  if (min < 1) return t('estado.ahoraMismo');
-  if (min < 60) return t('estado.haceMin', { n: min });
-  const h = Math.round(min / 60);
-  if (h < 48) return t('estado.haceH', { n: h });
-  return t('estado.haceDias', { n: Math.round(h / 24) });
-}
+const hace = haceTexto;
 
 function diasDesde(iso: string | null): number | null {
   if (!iso) return null;
@@ -38,31 +25,25 @@ function diasDesde(iso: string | null): number | null {
   return Number.isFinite(d) ? Math.floor(d) : null;
 }
 
+/**
+ * El estado global, compartido con el aviso de cuotas de cada pestaña (lib/estadoCuotas.ts): una
+ * lectura por pestaña, y al cargar o volver a la app, el aviso de presencia que renueva las cuotas
+ * viejas.
+ */
 export function useEstadoGlobal(): Estado | null {
   const [e, setE] = useState<Estado | null>(null);
-  useEffect(() => {
-    let vivo = true;
-    const leer = () =>
-      fetch('/api/estado')
-        .then((r) => (r.ok ? r.json() : Promise.reject()))
-        .then((j: Estado) => vivo && setE(j))
-        .catch(() => undefined);
-    void leer();
-    const t = setInterval(leer, 5 * 60_000);
-    return () => {
-      vivo = false;
-      clearInterval(t);
-    };
-  }, []);
+  useEffect(() => suscribirEstado(setE), []);
   return e;
 }
 
 /** El resumen de una palabra y su color: lo peor que haya manda. */
 export function resumenEstado(e: Estado, t: Traducir): { texto: string; color: string; nivel: 'ok' | 'aviso' | 'error' } {
   const viejo = e.deportes.some((d) => (diasDesde(d.datosHasta) ?? 0) > 7 && d.proximos > 0);
+  // Cuotas viejas, en pausa o con error en algún deporte: «revisar», nunca «al día».
+  const cuotasMal = cuotasConProblemas(e.cuotasDeportes ?? []);
   if (e.trabajosConError > 0 || e.cuotas.error) return { texto: t('estado.conErrores'), color: STATUS.critical, nivel: 'error' };
   if (e.cuotas.modo === 'demo') return { texto: t('estado.demo'), color: STATUS.warning, nivel: 'aviso' };
-  if (viejo || (e.cuotas.restantes != null && e.cuotas.restantes < 50)) return { texto: t('estado.realAtencion'), color: STATUS.warning, nivel: 'aviso' };
+  if (viejo || cuotasMal || (e.cuotas.restantes != null && e.cuotas.restantes < 50)) return { texto: t('estado.realAtencion'), color: STATUS.warning, nivel: 'aviso' };
   return { texto: t('estado.real'), color: STATUS.good, nivel: 'ok' };
 }
 
@@ -94,14 +75,14 @@ export default function StatusPill({ compacto = false }: { compacto?: boolean })
         aria-expanded={abierto}
         aria-label={t('estado.aria', { texto: r.texto })}
         data-testid="status-pill"
-        className="toque inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] [--toque-y:13px] font-medium text-(--ink-body) transition hover:bg-(--raised)"
+        className="toque inline-flex min-h-6 max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] [--toque-y:13px] font-medium text-(--ink-body) transition hover:bg-(--raised)"
         style={{ borderColor: tenido(r.color, 40) }}
       >
         <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: r.color }} />
         <span className={compacto ? 'sr-only sm:not-sr-only' : ''}>{r.texto}</span>
       </button>
       {abierto && (
-        <div ref={dialogo} role="dialog" aria-modal="true" aria-label={t('estado.dialogo')} className="absolute left-0 z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-(--line) bg-(--surface-card) p-3 text-[12px] leading-relaxed text-(--ink-soft) shadow-xl">
+        <div ref={dialogo} role="dialog" aria-modal="true" aria-label={t('estado.dialogo')} className={`absolute ${compacto ? 'right-0' : 'left-0'} z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-(--line) bg-(--surface-card) p-3 text-[12px] leading-relaxed text-(--ink-soft) shadow-xl`}>
           <p className="mb-1 font-semibold text-(--ink-strong)">
             <StatusMark estado={r.nivel === 'ok' ? 'ok' : r.nivel === 'aviso' ? 'aviso' : 'error'} color={r.color} />
             {r.texto}
@@ -127,12 +108,30 @@ export default function StatusPill({ compacto = false }: { compacto?: boolean })
                 <li key={d.sport} className="flex justify-between gap-2">
                   <span className="text-(--ink-body)">{nombreDe(t, d.sport)}</span>
                   <span className="text-right">
-                    {d.datosHasta ? `${t('estado.datosHasta', { fecha: new Date(d.datosHasta).toLocaleDateString(loc) })}${dias != null && dias > 7 ? t('estado.dias', { n: dias }) : ''}` : t('estado.sinArchivo')} · {t('estado.proximos', { n: d.proximos })}
+                    {d.datosHasta ? `${t('estado.datosHasta', { fecha: (diaDeCalendario(d.datosHasta) ?? new Date(d.datosHasta)).toLocaleDateString(loc) })}${dias != null && dias > 7 ? t('estado.dias', { n: dias }) : ''}` : t('estado.sinArchivo')} · {t('estado.proximos', { n: d.proximos })}
                   </span>
                 </li>
               );
             })}
           </ul>
+          {(e.cuotasDeportes ?? []).some((d) => d.estado !== 'sin_datos') && (
+            <>
+              <p className="mt-2 font-medium text-(--ink-body)">{t('estado.cuotasTitulo')}</p>
+              <ul className="space-y-0.5" data-testid="estado-cuotas">
+                {e.cuotasDeportes
+                  .filter((d) => d.estado !== 'sin_datos')
+                  .map(alDiaDeVerdad)
+                  .map((d) => (
+                    <li key={d.sport} className="flex justify-between gap-2" data-estado={d.estado}>
+                      <span className="text-(--ink-body)">{nombreDe(t, d.sport)}</span>
+                      <span className="text-right" style={d.estado === 'error' ? { color: STATUS.critical } : d.estado === 'viejas' || d.estado === 'frenado' ? { color: STATUS.warning } : undefined}>
+                        {t(`cuotas.corto.${d.estado}` as Clave, { hace: hace(t, d.estado === 'viejas' ? (d.masAntigua ?? d.ultimaConCuotas) : d.ultimaConCuotas) })}
+                      </span>
+                    </li>
+                  ))}
+              </ul>
+            </>
+          )}
           <p className="mt-2">
             {t('estado.resultados', { cuando: e.resultados.ultima ? `${hace(t, e.resultados.ultima)}${e.resultados.estado && e.resultados.estado !== 'ok' ? ` (${e.resultados.estado})` : ''}` : t('estado.sinPasada') })} ·{' '}
             {t('estado.copia', { cuando: hace(t, e.copia.ultima) })}

@@ -118,8 +118,8 @@ en los tres casos que las producen, y cada uno pide algo distinto:
 
 | Lo que pasa | Lo que dice | Qué hacer |
 | --- | --- | --- |
-| No hay partidos con cuotas reales | «no hay ningún partido con cuotas reales por delante» | arreglar las cuotas |
-| Los hay y se descartan todos | «se evaluaron N partidos y ninguno pasó la política de riesgo» | **nada: es el modelo decidiendo no apostar** |
+| No hay partidos con cuotas reales | «No hay ningún partido con CUOTAS REALES por delante» | arreglar las cuotas |
+| Los hay y se descartan todos | «Se evaluaron N partidos con cuotas reales y ninguno pasó la política de riesgo» | **nada: es el modelo decidiendo no apostar** |
 | Los hay y apuesta | la tabla de apuestas | seguirlo |
 
 El tercer caso —el que más despista— es el experimento funcionando perfectamente. Sin
@@ -635,6 +635,61 @@ en un Mac— sencillamente no está en el PATH, y el doble clic abre una ventana
 comando de la Terminal escrito**, en vez de cerrarse. La ventana tampoco se cierra sola al
 terminar: si algo falló, el motivo está justo encima.
 
+## Sin ventana abierta: `npm run servicio` (Mac)
+
+Con `npm run go` la app vive en su ventana de la Terminal: al cerrarla, se para. Con el
+servicio, macOS (launchd) la arranca al iniciar sesión y la vuelve a levantar si se cae. Se
+abre en el navegador en la dirección de siempre, `http://localhost:7373`, así que el
+navegador conserva lo guardado (idioma, selección, seguidos).
+
+```bash
+npm run servicio                 # instalarla: arranca sola al iniciar sesión
+npm run servicio -- --estado     # ¿está en marcha?, ¿contesta?, últimas líneas del log
+npm run servicio -- --reiniciar  # reconstruir la web y reiniciarla
+npm run servicio -- --parar      # pararla hasta el próximo inicio de sesión
+npm run servicio -- --quitar     # volver a usarla en una ventana
+```
+
+- **Actualizar sigue siendo `npm run go`** (o el doble clic en `abrir.command`). Trae los
+  cambios y, con el servicio puesto, reconstruye la web y lo reinicia en vez de abrir otra
+  copia sobre la misma base. Después se puede cerrar la ventana.
+- **Un solo proceso:** el servidor sirve la API y la web construida en el 7373, y **solo
+  escucha en este ordenador, siempre**. El guion fija `HOST=127.0.0.1` aunque el `.env` diga
+  `DEV_LAN=on`; si no, estaría abierta a la red sin contraseña a cada inicio de sesión. Para
+  abrirla desde el móvil hace falta la app en una ventana con `DEV_LAN=on npm run dev` (o en
+  Fly.io), así que antes hay que quitar el servicio. El resto del `.env` manda igual, y ni el
+  plist ni el guion llevan ningún secreto.
+- **El log solo apunta avisos y errores** (`LOG_LEVEL=warn`). En `info` se apuntaría cada
+  petición, y entre reinicios el log no se recorta.
+- **Con la app también abierta en una ventana** (`npm run dev`), `npm run go` y
+  `npm run servicio` se niegan a reiniciar el servicio: serían dos servidores sobre la misma
+  base. No se instala con `sudo`.
+- **Las cuotas se refrescan solas** al ritmo del plan, y los resultados de los deportes de equipo
+  se bajan cada 6 h (`RESULTS_REFRESH_HOURS`).
+- **El histórico del tenis no se baja solo.** Su fuente está parada desde enero de 2026. Para traer
+  la base publicada: `npm run servicio -- --parar`, `npm run fetch-data -- --force` y `npm run go`.
+- **`npm run auto` y el servicio no conviven, y cada uno se niega si el otro está puesto.** La
+  descarga diaria no puede reemplazar la base abierta. Si no, caía cada día a reconstruir el tenis
+  bajo el servidor en marcha, que podía registrar para siempre una predicción hecha con los
+  ratings a medio rehacer.
+- **Un solo servidor por carpeta de datos.** El servidor toma un candado (`data/.servidor.lock`)
+  antes de abrir la base. Otro que arranque sobre la misma carpeta sale sin tocarla, y launchd lo
+  reintenta hasta que quede libre. `npm run restore` toma el mismo candado durante toda la
+  restauración.
+- **Antes de `npm run restore`** (o de cualquier cosa que pida parar el servidor):
+  `npm run servicio -- --parar`. Espera a que el proceso haya salido. Después, `npm run go` la
+  vuelve a arrancar.
+- **`npm run go` reinicia el servicio** si cambió el código o el `.env` (la clave, por ejemplo,
+  solo se lee al arrancar). Si la web no se construye, se devuelve la anterior.
+- **Una etiqueta para todas las copias del proyecto.** Si el servicio instalado es de otra
+  carpeta, `npm run go` y `npm run servicio` lo dicen y no lo tocan.
+- **Dónde está cada cosa:**
+  - el plist, en `~/Library/LaunchAgents/local.sports-predictor.app.plist`;
+  - el guion que lanza, en `data/servicio.sh`. Busca Node aunque launchd no lea tu
+    `~/.zshrc`, y pone `npm` en el PATH para las descargas de resultados;
+  - el log, en `data/servicio.log`. Al arrancar se vacía si pasa de 20 MB, guardando el
+    anterior en `servicio.log.1`.
+
 ## Ponerla en línea (Fly.io)
 
 Para abrirla desde el móvil en cualquier sitio, no solo en tu wifi. Cuatro comandos una
@@ -757,6 +812,7 @@ probar ese caso concreto, no leyendo el código.
 | `npm run deploy` | Sube la app a Fly.io, comprobando antes todo lo que fallaría al final del despliegue |
 | `npm run go` | **Todo en uno**: rama, pull, dependencias, base de datos y arranque. El único que hace falta saber |
 | `npm run auto` | Instala la actualización diaria de los datos (launchd en macOS) y deja de hacer falta acordarse |
+| `npm run servicio` | La app en segundo plano en un Mac: arranca sola al iniciar sesión, sin ventana abierta |
 | `npm run demo` | Enciende o apaga los partidos inventados. `-- --off` deja solo lo real |
 | `npm run paper` | El banco de papel del modelo: liquida lo resuelto, apuesta lo que apruebe la política y resume |
 | `npm run tokens` | Tokens que ha gastado el enrutador con modelo del asistente, y su coste si pones los precios |

@@ -242,3 +242,16 @@ test('todo motivo de abstención que generan las reglas cae en una familia', asy
   assert.equal(familiaDeMotivo('algo que nadie ha escrito').familia, 'otro');
   assert.equal(new Set(FAMILIAS_MOTIVO.map((f) => f.familia)).size, FAMILIAS_MOTIVO.length, 'familias sin repetir');
 });
+
+// Revisión de quant-reviewer de la propuesta 3: la columna `ood` de prediction_assessments (inmutable) guarda
+// lo de siempre, grave y texto. Los códigos no se guardan todavía (tercera parte, con su revisión).
+test('lo guardado de fuera de distribución es lo de siempre: grave y texto, sin códigos', () => {
+  const conCodigo = bueno({
+    matchKey: 'atp|1|2|ood-forma',
+    odds: [1.55, 2.6],
+    ood: [{ grave: true, texto: 'Novato tiene solo 5 partidos efectivos registrados', explicacion: { codigo: 'confianza.ood.pocosEfectivos', params: {} } }],
+  });
+  assert.equal(registrarEvaluacion(conCodigo, evaluar(conCodigo, { now: ahora }), ahora), 'nueva');
+  const fila = getDb().prepare("SELECT ood FROM prediction_assessments WHERE match_key = 'atp|1|2|ood-forma'").get() as { ood: string };
+  assert.deepEqual(JSON.parse(fila.ood), [{ grave: true, texto: 'Novato tiene solo 5 partidos efectivos registrados' }]);
+});

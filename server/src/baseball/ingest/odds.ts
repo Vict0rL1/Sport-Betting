@@ -14,10 +14,10 @@
 
 import { getDb, setMeta } from '../../db.ts';
 import { decideReason, recordKeyOutcomes, recordOddsReason, type OddsReason } from '../../oddsReason.ts';
-import { aggregateH2H, outcomeError, outcomeOk, requestOdds, type KeyOutcome } from '../../oddsApi.ts';
-import { pruneUpcoming } from '../../freshness.ts';
+import { aggregateH2H, outcomeError, outcomeOk, requestOdds, type KeyOutcome, senalDeTiempo } from '../../oddsApi.ts';
+import { ligasSinRenovar, podarConReales, pruneUpcoming } from '../../freshness.ts';
 import { env, baseballConfig } from '../../config.ts';
-import { listSports, OddsBudgetSkip } from '../../oddsQuota.ts';
+import { listSports, OddsBudgetSkip, type ModoGasto } from '../../oddsQuota.ts';
 import { demoKickoffs } from '../../demoSchedule.ts';
 import { eloExpectation, HOME_ADVANTAGE } from '../model.ts';
 import { findPitcherByName } from '../repo.ts';
@@ -48,7 +48,7 @@ async function fetchActive(): Promise<{ key: string }[]> {
   return all.filter((s) => s.active && !s.has_outrights && known.has(s.key));
 }
 
-async function fetchLive(sportKey: string, manual: boolean): Promise<{ events: AggregatedEvent[]; outcome: KeyOutcome }> {
+async function fetchLive(sportKey: string, manual: ModoGasto): Promise<{ events: AggregatedEvent[]; outcome: KeyOutcome }> {
   // Petición y errores en oddsApi.ts, iguales para los cinco deportes.
   const r = await requestOdds(sportKey, { manual });
   const events = r.events.map((ev) => {
@@ -90,7 +90,8 @@ export async function fetchProbables(daysAhead = 3): Promise<Probables> {
     const url =
       `${baseballConfig.history.mlbStatsApi}/schedule?sportId=1` +
       `&startDate=${iso(today)}&endDate=${iso(end)}&hydrate=probablePitcher`;
-    const res = await fetch(url);
+    // Con tiempo máximo, como las cuotas: colgada, dejaba el latido y ↻ esperando (data-guardian, 6-dic).
+    const res = await fetch(url, { signal: senalDeTiempo() });
     if (!res.ok) return { byGame, games: 0 };
     const data = (await res.json()) as any;
     for (const day of data?.dates ?? []) {
@@ -226,10 +227,12 @@ export interface BaseballOddsResult {
   count: number;
   leagues: string[];
   withStarters: number;
+  /** Ligas cuyos partidos reales se quedaron como estaban porque esta pasada no pudo renovarlas. */
+  conservadas?: string[];
 }
 
 /** Refresh bsb_upcoming for every configured baseball league. */
-export async function refreshBaseballOdds(manual = false): Promise<BaseballOddsResult> {
+export async function refreshBaseballOdds(manual: ModoGasto = false): Promise<BaseballOddsResult> {
   const db = getDb();
   const insert = db.prepare(
     `INSERT INTO bsb_upcoming
@@ -257,6 +260,10 @@ export async function refreshBaseballOdds(manual = false): Promise<BaseballOddsR
   // La causa de la demostración, por etapas. Ver `oddsReason.ts`.
   let motivo: OddsReason = 'sin_clave';
   let detalle = '';
+  // Qué ligas tienen información nueva en esta pasada; las demás conservan sus partidos reales (4-dic,
+  // ver ligasSinRenovar en freshness.ts).
+  const renovadas = new Set<LeagueId>();
+  const sinOferta = new Set<LeagueId>();
 
   if (env.oddsApiKey) {
     motivo = 'fuente_falla';
@@ -279,6 +286,7 @@ export async function refreshBaseballOdds(manual = false): Promise<BaseballOddsR
         try {
           const { events, outcome } = await fetchLive(s.key, manual);
           outcomes.push(outcome);
+          if (outcome.ok) renovadas.add(league);
           conPrecio += events.filter((e) => e.price[e.home] != null && e.price[e.away] != null).length;
           if (events.length) perLeague.set(league, [...(perLeague.get(league) ?? []), ...events]);
         } catch (e) {
@@ -286,6 +294,8 @@ export async function refreshBaseballOdds(manual = false): Promise<BaseballOddsR
           console.warn(`⚠️  ${s.key}: ${(e as Error).message}`);
         }
       }
+      const ofrecidas = new Set(activos.map((x) => byKey.get(x.key)).filter((l): l is LeagueId => !!l));
+      for (const l of byKey.values()) if (!ofrecidas.has(l)) sinOferta.add(l);
       recordKeyOutcomes('bsb_', outcomes);
       if (conPrecio > 0) source = 'live';
       else perLeague.clear();
@@ -299,14 +309,20 @@ export async function refreshBaseballOdds(manual = false): Promise<BaseballOddsR
             : '';
     }
   }
-  if (perLeague.size === 0) {
+  // Una pasada que no pudo preguntar no cambia lo real por la demostración (4-dic).
+  const conservadas = env.oddsApiKey ? ligasSinRenovar(db, 'bsb_upcoming', new Set(byKey.values()), renovadas, sinOferta) : new Set<string>();
+  if (perLeague.size === 0 && conservadas.size === 0) {
     for (const l of baseballConfig.leagues) {
       const fx = generateFixtures(l.id);
       if (fx.length) perLeague.set(l.id, fx);
     }
+  } else if (perLeague.size === 0) {
+    source = 'live'; // nada nuevo, pero lo que hay es real
   }
 
-  const probables = source === 'live' ? await fetchProbables() : { byGame: new Map(), games: 0 };
+  // Los lanzadores probables, solo si hay partidos nuevos que escribir.
+  const pedirAbridores = source === 'live' && perLeague.size > 0;
+  const probables = pedirAbridores ? await fetchProbables() : { byGame: new Map(), games: 0 };
 
   const now = new Date().toISOString();
   let count = 0;
@@ -317,7 +333,8 @@ export async function refreshBaseballOdds(manual = false): Promise<BaseballOddsR
   try {
     // Keeps the matches that already kicked off today — see pruneUpcoming.
     // An unconditional DELETE here is what made this morning's game vanish.
-    pruneUpcoming(db, 'bsb_upcoming');
+    if (source === 'fixture') pruneUpcoming(db, 'bsb_upcoming');
+    else podarConReales(db, 'bsb_upcoming', conservadas);
     for (const [league, events] of perLeague) {
       const idx = buildNameIndex(league);
       let inserted = 0;
@@ -365,8 +382,13 @@ export async function refreshBaseballOdds(manual = false): Promise<BaseballOddsR
   }
 
   setMeta('bsb_odds_source', source);
-  recordOddsReason('bsb_', source === 'live' ? null : motivo, detalle);
-  setMeta('bsb_odds_refreshed_at', now);
-  setMeta('bsb_probables', String(probables.games));
-  return { source, count, leagues, withStarters };
+  // La causa solo se borra si algo se renovó con precio: si todo se conservó, sigue siendo verdad.
+  recordOddsReason('bsb_', source === 'live' && perLeague.size > 0 ? null : motivo, detalle);
+  // Solo si algo se renovó de verdad: si no, diría «actualizado ahora» de cuotas de hace horas.
+  if (source === 'fixture' || renovadas.size > 0) setMeta('bsb_odds_refreshed_at', now);
+  // Solo si se pidieron: sin pedirlos no se sabe cuántos hay, y «0» haría decir a la pantalla que no hay
+  // fuente de abridores (data-guardian, 4-dic).
+  if (pedirAbridores) setMeta('bsb_probables', String(probables.games));
+  if (conservadas.size) console.warn(`⚠️  sin renovar (se quedan los partidos reales que había): ${[...conservadas].join(', ')}`);
+  return { source, count, leagues, withStarters, conservadas: [...conservadas] };
 }

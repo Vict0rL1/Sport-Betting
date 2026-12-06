@@ -4,6 +4,1056 @@ Por fases de la hoja de ruta (ver `docs/plans/`). Cada fase termina con doctor, 
 `verify:data`, typecheck, lint y build en verde; las cifras de antes y después van aquí cuando
 cambian.
 
+## Las cuotas vuelven solas al usar la app (2026-12-06)
+
+- **Lo que veía el propietario:** tras un día sin usar la app, las cuotas desaparecían y había que volver
+  a la terminal y correr `npm run odds`.
+- **Las causas, comprobadas en el código:**
+  - `npm run odds` pide como manual y se salta el freno de ritmo mensual; el ciclo de fondo no;
+  - el ciclo era un solo temporizador: un fallo temporal esperaba el intervalo entero (12 h con el
+    `AUTO_REFRESH_MINUTES=720` que traía el `.env.example`);
+  - el tenis vaciaba su tabla antes de preguntar y ponía la demostración en una pasada frenada o sin red.
+- **Ahora:**
+  - un latido por minuto mira el reloj de pared y corre el ciclo cuando vence, también al despertar el
+    equipo; lo que falle dentro no lo desarma (`server/src/odds/programador.ts`);
+  - al abrir la app o volver a su pestaña, los deportes con cuotas de más de 60 min se piden otra vez, una
+    vez para todas las pestañas (`POST /api/cuotas/al-dia`). Se salta el ritmo mensual, no la reserva, y
+    tiene un tope diario (1 % del plan). Mirar el estado nunca pide nada;
+  - fallos temporales: reintentos a los 2, 4, 8, 16 y 32 min, y luego el ritmo normal. Clave inválida o
+    sin créditos no reintentan deprisa;
+  - una petición por deporte a la vez para el ciclo, ↻ y las pestañas; el estado vive en la base (un
+    reinicio con las cuotas frescas no gasta);
+  - una lectura del cupo de otro mes ya no frena (ni el ritmo ni la reserva). data-guardian señaló que el
+    listado gratuito ya relee el cupo en cada pasada: probablemente no era la causa;
+  - el tenis conserva sus partidos reales cuando no pudo preguntar, y su hora solo se mueve si renovó algo;
+  - cada pestaña dice bajo «Actualizar» si sus cuotas están actualizándose, al día, viejas (más de 6 h, el
+    umbral con el que el banco de papel no apuesta), sin mercado, en pausa por el presupuesto o con error
+    del proveedor (y cuándo se reintenta), con la hora de las últimas reales; la píldora lo resume. Las
+    nuevas se cargan solas;
+  - `npm run doctor` avisa de un `AUTO_REFRESH_MINUTES` fijado por encima de lo que permite el plan y
+    enseña el umbral y el tope de «al usar»; el `.env.example` ya no fija 720.
+- **Configuración nueva:** `CUOTAS_AL_USAR_MINUTOS` (60; 0 lo apaga) y `CUOTAS_AL_USAR_TOPE_DIA` (vacío =
+  1 % del plan). Consumo estimado y supuestos en `docs/CUOTAS.md`.
+- **Revisiones, todo arreglado con su test:**
+  - security-reviewer (5 bajos): un freno del propio tope se repetía en cada visita; ↻ heredaba ese freno;
+    ↻ pasaba a dejar una fila de ingesta y a dar 500 si fallaba el histórico (vuelve a ser como antes); con
+    `AUTO_REFRESH_MINUTES=0` el latido aún reintentaba; la clave podía quedar en el texto de un error que
+    repitiera la URL (anterior; ahora se tacha).
+  - quant-reviewer (5 medios, 4 bajos): el ciclo se saltaba lo renovado en medio intervalo y el banco
+    apostaba precios de horas (ahora 15 min); lo de «al usar» echaba al fondo y al cierre (ahora va aparte);
+    el plan pequeño se vaciaba (techo mensual: el plan menos el 60 % y la reserva; 175 en el de 500, y la
+    cuenta vuelve a cero cuando el proveedor renueva); un deporte salía «al día» con una liga de hace 10 h
+    a la vista (ahora cuenta el precio más viejo); la reserva se fiaba de una lectura de otro mes; un ciclo
+    a medias medía el gasto; el tope se cobraba en peticiones fallidas; un texto de pausa daba el consejo
+    equivocado; un test intermitente.
+  - data-guardian (6 medios, 10 bajos; nada bloqueante, ninguna fila del libro mayor se reescribe): un
+    deporte que fallaba antes de preguntar cortaba el ciclo; una petición colgada congelaba el latido (ahora
+    se corta a los 30 s); un fallo al guardar el histórico hacía pagar reintentos; un reintento a mitad de un
+    reinicio se repetía; una hora en el futuro lo congelaba todo; SIGTERM no paraba el latido; el estado del
+    programador y lo gastado «al usar» pasan al libro mayor; la transacción del tenis, `IMMEDIATE` y sin
+    copiar filas; en la segunda vuelta, un ciclo que no empezó contaba como completo, la petición de
+    abridores de la MLB no tenía tiempo máximo, un reintento con fecha absurda bloqueaba «al usar», y las
+    claves pasan a `programador-cuotas:` (con `cuotas:` saltaba la comprobación de la historia publicada).
+    También ui-tester (168 cargas: 7 estados, 1280/390/320, claro/oscuro, es/en; sin bloqueantes): la píldora
+    decía «Datos al día» mientras un deporte se actualizaba con precios viejos a la vista; sin red, un «al
+    día» guardado por el service worker no envejecía (ahora se recalcula en el navegador); el aviso
+    empujaba la página al aparecer (guarda su línea mientras carga). Y al cerrar: Destacados, Mi selección y
+    Partidos avisan también si las cuotas de algún deporte no son actuales; una pestaña que sigue abierta
+    tras dormir el equipo cuenta como «volver» (foco, `pageshow` y un salto del reloj); la renovación del
+    plan solo se da por buena si el `used` del proveedor cae a menos de la mitad, y no tira una respuesta
+    pagada si el libro mayor está ocupado (data-guardian). Quedan anotados en el plan: la retención de `ingestion_runs`, el mes en UTC y el día en
+    hora local del freno de ritmo, y que una clave inválida en `/sports` se reintenta (es gratis).
+- **Tests (todos con el proveedor simulado y reloj simulado; ninguna espera real de 24 h):**
+  `odds/programador.test.ts` (arranque, vuelta tras 25 h, fondo frenado y app abierta, reinicio con caché
+  fresca y caducada, sin red y recuperación, 500, fin de los reintentos, sin mercado, pestañas + ↻ + ciclo a
+  la vez, `npm run odds` desde otro proceso, clave inválida), `odds/alDia.ruta.test.ts` (HTTP),
+  `oddsQuota.test.ts`, `ingest/odds.test.ts`, `doctor/checks.test.ts` y `web/src/lib/textoCuotas.test.ts`.
+
+## Las cuotas reales ya no se cambian por las de demostración (2026-12-04)
+
+- **Lo que veía el propietario:** con la clave bien puesta y cuotas reales en el baloncesto, la NFL, la NHL
+  y la UFC, el fútbol enseñaba «partido de demostración».
+- **La causa,** en el fútbol, el baloncesto y el béisbol, que piden sus cuotas liga a liga:
+  - una pasada sin precios borraba los partidos reales y ponía los de demostración. Pasaba cuando la app
+    se frenaba sola para no pasarse del plan (el fútbol, con 17 ligas, es lo que más gasta) o cuando el
+    proveedor no contestaba;
+  - en una pasada a medias, las ligas frenadas perdían sus partidos.
+- **Ahora no haber preguntado no es saber que no hay partidos.** Una liga sin información nueva conserva
+  sus partidos reales, con su hora de actualización, que la pantalla y la capa de confianza leen. Solo se
+  renuevan las ligas que contestaron, o que el proveedor ya no ofrece. La demostración solo sale si no hay
+  nada real que conservar (o no hay clave), y nunca se mezcla con lo real. La hora del último refresco
+  solo se mueve si algo se renovó.
+- Ayudas comunes en `freshness.ts` (`ligasSinRenovar`, `podarConReales`).
+- Tests en `football/ingest/odds.test.ts` (5 nuevos), `basketball/ingest/odds.test.ts` y
+  `baseball/ingest/odds.test.ts`. El tenis tiene otra estructura y está fuera de temporada: queda anotado.
+- **Revisión de data-guardian, arreglado con su test:**
+  - **Medio:** una liga quitada de la configuración se «conservaba» para siempre y se seguía prediciendo.
+    Ahora solo se conservan las configuradas, y todo lo demás se poda.
+  - **Bajo:** la causa se borraba aunque todo se hubiera conservado. Ahora sobrevive, y `npm run odds`
+    dice «sin renovar», con su causa, en vez de «✓ 0 partidos».
+  - **Bajo:** una pasada que no escribió nada dejaba una muestra de latencia.
+  - **Bajo:** el béisbol apuntaba 0 abridores sin haberlos pedido.
+- **Revisión de quant-reviewer, arreglado con su test:** un precio conservado puede tener días.
+  - El banco de papel lo apostaba si la última evaluación, de cuando el precio era fresco, seguía valiendo.
+  - Una estrategia con `confianza: false` lo apostaba siempre.
+  - Ninguno apuesta ya un precio más viejo que `abstencion.precioViejoHoras`, el umbral de la política
+    (6 h), que la capa de confianza ya usaba: `horasDePrecioViejo` en `paper/bankroll.ts` y en el
+    laboratorio de estrategias. Tests en `paper/precioViejo.test.ts` y `paper/precioViejoUmbral.test.ts`
+    (7 h no, 5 h sí: la barrera va atada al umbral).
+  - Ojo al comparar estrategias: con el refresco cada 12 h, una con `confianza: false` ya apostaba
+    precios de 6 a 12 h, y ahora no. Las comparaciones entre `confianza: true` y `false` cruzan este cambio.
+- **Queda abierto (anotado en el plan):**
+  - la hora del último refresco de un deporte, tras una pasada a medias, y el `MAX(updated_at)` del doctor
+    esconden una liga conservada;
+  - Destacados no enseña la edad del precio;
+  - `strategy_bets` no guarda la hora de la cuota (cambio de esquema);
+  - el CLV de las señales no exige un cierre posterior, y eso ya pasaba antes.
+
+## La app sin ventana abierta: `npm run servicio` (2026-12-04)
+
+- **Antes, para usar la app había que dejar abierta su ventana de la Terminal.** Ahora `npm run servicio`
+  la instala como servicio de macOS (launchd), y:
+  - arranca sola al iniciar sesión y se vuelve a levantar si se cae;
+  - sirve la API y la web construida en `http://localhost:7373`, la dirección de siempre;
+  - solo escucha en este ordenador.
+- **Las opciones** son `--estado`, `--reiniciar`, `--parar` y `--quitar`. Fuera de macOS no instala nada
+  y lo dice.
+- **`npm run go` sigue siendo el que actualiza.** Con el servicio puesto, en vez de abrir otra copia sobre
+  la misma base:
+  - reconstruye la web si cambió el código;
+  - reinicia el servicio y abre el navegador.
+
+  `npm run dev` también lo reconoce. `abrir.command` ya no dice «App cerrada» si la app sigue en marcha.
+- **El guion que lanza launchd** busca Node aunque launchd no lea el `~/.zshrc`. También pone `npm` en el
+  PATH, porque el servidor lo lanza para bajar resultados, y vacía su log a partir de 20 MB.
+- **Sin secretos:** ni el plist ni el guion llevan ninguno; el servidor lee el `.env` él mismo.
+- **Probado aquí, que no es un Mac:**
+  - el guion, en un entorno vacío como el de launchd: encuentra Node y npm, y el servidor sirve la web y
+    la API en 127.0.0.1:7373;
+  - el plist, que se lee bien.
+
+  launchd en sí queda para el Mac del propietario. Tests en `server/src/scripts/servicio.test.ts`.
+- **Revisión de security-reviewer:** sin inyección por rutas en el plist ni en el guion (probado con
+  nueve rutas hostiles) y sin secretos en lo que se escribe. Arreglado lo que encontró:
+  - **Medio:** con `DEV_LAN=on` en el `.env`, el servicio escuchaba en toda la red sin contraseña. El
+    guion fija `HOST=127.0.0.1`.
+  - **Medio:** el log solo se recortaba al arrancar, y cada petición se apuntaba. Ahora el servicio
+    registra solo avisos y errores (`LOG_LEVEL=warn`), y `--estado` lee solo el final del log.
+  - **Medio, solo en un Mac:** se miraba si el puerto estaba libre antes de preguntar a la app. En un
+    Mac, 127.0.0.1:7373 se puede ocupar aunque otra copia escuche en 0.0.0.0:7373, y salían dos
+    servidores sobre la misma base. `npm run dev` y `npm run servicio` preguntan ahora siempre a la app.
+  - **Bajo:** con la app abierta en una ventana, reiniciar el servicio lo dejaba relanzándose cada 30 s.
+    `npm run go` y `npm run servicio` lo reconocen por el puerto de la API, que el servicio no usa, y
+    se niegan.
+  - **Bajo:** no se instala con `sudo`, y el guion queda solo para ti (0700).
+  - **Sin arreglar en esta pasada:** el servidor escribía en la base antes de escuchar, así que, si
+    launchd lo relanzaba con el puerto ocupado, escribía en cada intento. Lo resuelve el candado de abajo.
+- **Revisión de data-guardian:**
+  - **Alto, arreglado:** seguían pudiendo abrir la misma base dos servidores. Todas las defensas eran
+    sondas a un puerto, y el servidor abre, migra y escribe la base antes de escuchar. Ahora toma un
+    candado de la carpeta de datos (`db/candado.ts`, `data/.servidor.lock`) antes de abrir nada. Si lo
+    tiene otro, sale con código 3 sin tocar la base, y launchd lo reintenta sin daño. `restaurarCopia`
+    toma el mismo candado durante toda la restauración. Tests en `db/candado.test.ts` y
+    `servidor.candado.test.ts`.
+  - **Alto, arreglado:** `npm run auto` con el servicio caía cada día a reconstruir el tenis bajo el
+    servidor en marcha. No conviven: cada uno se niega si el otro está puesto.
+  - **Medio, arreglado:**
+    - «auto ya no hace falta» era falso para el tenis; la documentación dice cómo traer su base;
+    - `--parar` y los reinicios esperan a que el proceso haya salido;
+    - `npm run go` reinicia si cambió el `.env`, y `npm run clave` lo dice;
+    - una construcción fallida de la web devuelve la anterior;
+    - el servicio de otra carpeta no se toca.
+  - **Medio, sin arreglar** (anotado en el plan):
+    - el servicio corre desde la copia de trabajo: el minuto entre `git pull` y el reinicio, y lo que
+      se esté editando, lo ejecutan los procesos hijo de cada 6 h;
+    - `versionsFor` guarda las versiones mientras dura el proceso, aunque `postprocess.json` cambie.
+  - **Bajo, sin arreglar:** la retención de copias (14 copias ahora son 14 días), el WAL que no se
+    recorta y `marcarMuertas` solo al arrancar.
+- **Segunda revisión de data-guardian, sobre el candado: bien para guardar.**
+  - **Arreglados los cuatro bajos:**
+    - una espera no numérica colgaba el servidor para siempre;
+    - los tests nuevos dejaban carpetas temporales;
+    - el test del segundo servidor no bloqueaba la red del hijo;
+    - el candado dejaba un `-journal` (ahora el diario va en memoria). Queda anotado el cuidado con los
+      cerrojos POSIX.
+  - **Medio, de antes y anotado en el plan:** `npm run auto` con la app abierta en una ventana (no como
+    servicio) sigue pudiendo reconstruir el tenis bajo un servidor en marcha. El arreglo barato es que
+    `update-data`, `update-all` y `fetch-data --force` tomen el mismo candado.
+
+## Destacados: cada deporte que no sale dice por qué (2026-12-04)
+
+- **El propietario solo veía NHL y NFL en Destacados.** Reproducido sobre una copia de la release, sin
+  clave:
+  - la NHL y la NFL tienen calendario propio y gratuito, así que sus partidos son reales sin cuotas;
+  - el fútbol, el baloncesto, el béisbol y el tenis solo tienen partidos reales cuando llegan por las
+    cuotas; si no, son de demostración, y esos no entran nunca (su probabilidad no es de un partido real);
+  - la UFC no tenía combates en la ventana.
+
+  La página solo daba un total («N de demostración no se incluyen») y no decía qué deporte faltaba ni por qué.
+- **Ahora `/api/top-picks` trae `porDeporte`.** Para los siete deportes, cuántos entran, cuántos se quedan
+  fuera y la causa que dejó la última ingesta de sus cuotas (`readOddsReason`, solo lectura).
+- **La página tiene una caja, «Deportes que no salen aquí».** Para cada deporte sin partidos dice por qué:
+  - solo partidos de demostración, con la causa de las cuotas (sin clave, freno del plan, el proveedor no
+    contesta, no ofrece la competición, sin precios);
+  - partidos aún sin predicción;
+  - estimaciones ilegibles;
+  - ningún partido en la ventana;
+  - sin datos de ese deporte.
+- No cambia qué partidos entran ni su orden, cifras o confianza. Los totales de siempre siguen y son la
+  suma de los deportes. Con un servidor de antes, la caja no sale.
+- Tests en `picks/ausentes.test.ts` y `revision-pr17.spec.ts`.
+- **Revisión de quant-reviewer:** la lista sale idéntica con el `top.ts` de antes y el de ahora (24, 48 y
+  168 h), los totales cuadran y la lectura no escribe nada. Arreglado lo que encontró, con su test:
+  - **Medio:** de un deporte cuyos partidos llegan con las cuotas (la UFC siempre, y los demás sin
+    demostración), sin filas, la caja decía «ningún partido en las próximas 48 h», y eso no se sabe. Ahora
+    `porDeporte` dice qué deportes tienen calendario propio (`calendario`: NFL y NHL). De los demás, si sus
+    cuotas fallaron, la caja dice «Sus partidos llegan con las cuotas: sin ellas, no se sabe si juega», y por qué.
+  - **Bajo:** un fallo en una sola fila marcaba el deporte entero como «sin datos» y se llevaba el partido.
+    Ahora «sin datos» es solo que no se pudo leer su tabla. Unas razones ilegibles dejan el partido, con
+    su confianza y sin motivo.
+  - **De antes, anotado:** si dos predicciones registradas apuntan al mismo partido, sale dos veces. No se
+    ha visto en datos reales.
+- **«Mi selección» en inglés (lo vio ui-tester).** La nota de la combinada era la frase del servidor en
+  español. Viaja también como código (`picks.combinada.etiqueta`). El esquema de la respuesta la declara;
+  sin eso, Fastify la quitaba.
+
+## Lo que encontró ui-tester en las propuestas del 30-nov (2026-12-01)
+
+- **Mis apuestas: el botón ya no se queda en «Guardando…».** Con una hora del partido que no existe en tu
+  zona (el salto de primavera), el aviso salía pero el botón seguía desactivado, también después de
+  corregir la hora. La salida temprana de `BetForm.tsx` no devolvía el estado. Test en
+  `revision-pr17.spec.ts`.
+- **El banco de papel dice en inglés por qué no apuesta.** El motivo era una frase del servidor en español
+  (`paper/bankroll.ts`). Viaja ahora también con código: `papel.motivo.sinCuotasReales`, `ningunoPaso`
+  (con su plural: «Se evaluó 1 partido…», ya no «partido(s)») y `errorCandidatas`. El motivo no se guarda
+  en ninguna parte. Los rechazos de la última pasada, que sí se guardan, siguen en español: son la
+  tercera parte de la propuesta 3. Tests en `paper/motivo.test.ts` y `revision-pr17.spec.ts`.
+  - Revisado por quant-reviewer: sin defectos. Con los mismos datos, el árbol de antes y el de ahora
+    apuestan lo mismo y guardan las mismas señales, alertas y última pasada.
+  - `paper/bankroll.ts` está en la huella de la estrategia, así que cambia `strategy_version`. Este PR ya
+    lo cambiaba (fase B), y se despliega todo junto: no añade una frontera nueva.
+- **Sin tocar:** tres tablas de 22rem son más anchas que la pantalla a 320 px. Se desplazan dentro de su
+  contenedor, con su indicación, y la página no se desborda.
+
+## Propuesta 3: lo que encontró quant-reviewer (2026-11-30)
+
+- **Sin bloqueantes, y nada cambia una decisión.** En 80.000 casos al azar (con la política de siempre y
+  con una rara) salen las mismas decisiones, selecciones, importes, razones, familias y niveles de
+  confianza con el árbol de antes y con el de ahora. Lo guardado al registrar una evaluación es igual. El
+  test de mutantes pasa de 36 a 38, y siguen todos los que quitan una regla o un recorte.
+- **Medio, arreglado con su test:** la columna `ood` de `prediction_assessments` (inmutable) empezaba a
+  guardar los códigos. Vuelve a guardar lo de siempre, grave y texto. Guardar códigos es la tercera parte,
+  con su revisión.
+- **Bajo, arreglado con su test:** un factor diminuto se escribía «0,0 pts» aunque se simula. Conserva sus
+  cifras («+0,04 pts»).
+- **Info, arreglado:** un nivel que no estuviera en el catálogo ya no deja el partido sin evaluación.
+- **Info, sin tocar:** un nombre con «{n}» dentro se rellenaría como parámetro. Ningún nombre real lleva
+  llaves, y la web hace lo mismo.
+
+## Propuesta 3 del 30-nov, segunda parte (2): el panel de confianza entero, en tu idioma (2026-11-30)
+
+- **18 códigos más:**
+  - los motivos y la etiqueta del mercado;
+  - los escenarios y los supuestos de la sensibilidad;
+  - los criterios de estabilidad y desacuerdo;
+  - lo que significa la incertidumbre;
+  - la deriva y la nota;
+  - el régimen de la UFC.
+
+  La web escribe el empate («Empate», el nombre del resultado en el motor) en tu idioma.
+- **Arreglado, con su test antes:** los supuestos escribían los puntos con todos los decimales del cálculo
+  («Alcance: −24,598439455000182 pts»). Ahora llevan uno: «−24,6 pts», y también «+8,0 pts» donde antes
+  decía «+8». No se guardan.
+- **El español cambia en una frase más:** «solo 1 casa cotiza» / «solo 3 casas cotizan» en vez de
+  «casa(s) cotizan». Esta sí puede ir dentro de una razón guardada («mercado de calidad baja (proxy): …»):
+  las filas nuevas la dirán así, y la familia («mercado de calidad baja») se reconoce igual.
+- **El test de las fichas ya no excluye el panel «¿Me puedo fiar?».** Las siete fichas llevan su
+  evaluación de confianza calculada con el motor de ahora sobre la base de pruebas, abren lo plegado y, en
+  inglés, no queda nada en español.
+- Lo que falta de la propuesta 3, para otra tanda:
+  - guardar los códigos con cada evaluación nueva (columna nueva, data-guardian);
+  - reconocer las familias por código (quant-reviewer);
+  - las alertas, el archivo y el banco de papel, que leen la frase guardada.
+
+## Propuesta 3 del 30-nov, segunda parte (1): datos, fuera de distribución, componentes y régimen (2026-11-30)
+
+- **115 códigos más** en el panel «¿Me puedo fiar?»:
+  - los datos que entran en la calidad de datos, en los siete deportes, y la frase de la puntuación;
+  - lo que está fuera de distribución;
+  - los nombres de los componentes del modelo;
+  - el régimen y su nota.
+- La plantilla española de cada frase **se sacó del literal de antes** (cada `${…}` pasa a su parámetro),
+  así que no puede cambiar por una errata. El arnés da las mismas frases; solo cambian los parámetros de
+  las razones, que ahora llevan esos trozos con su código: «fuera de distribución: …», «componentes en
+  contra: …» y los avisos de «lo que haría falta».
+- **El español cambia en dos frases, que no se guardan:** «1 retirada reciente» y «1 dato marcado
+  DESCONOCIDO no cuenta», en vez de «retirada(s)» y «dato(s)» (la regla D14 del catálogo).
+- Queda para la siguiente: el mercado, los escenarios de la sensibilidad, los criterios de estabilidad y
+  desacuerdo, y la deriva.
+
+## Propuesta 3 del 30-nov, primera parte: las razones del motor de confianza, en tu idioma (2026-11-30)
+
+- **Antes.** El panel «¿Me puedo fiar?» de cada tarjeta escribía en español también en inglés: por qué
+  apostar o no, lo que haría falta, los recortes del importe, las señales de la confianza y su criterio.
+- **Ahora** cada una de esas frases sale del catálogo de explicaciones con su código (58 códigos nuevos),
+  y la web las escribe en tu idioma. Una pieza sin código sale con la frase del servidor.
+- **La frase en español es la misma, byte a byte:** es la que se guarda en `prediction_assessments`
+  (inmutable) y por la que se reconocen las familias de motivo. Con los dos árboles, las 161 decisiones
+  del arnés dan las mismas decisiones, importes y frases; solo se añaden los códigos.
+- **Lo que queda para la segunda parte**, con su frase en español dentro de la traducida:
+  - el texto de fuera de distribución;
+  - los nombres de los componentes;
+  - los avisos de calidad de datos y del mercado;
+  - el régimen, la deriva y los escenarios de la sensibilidad.
+
+  Por eso el test de las fichas aún deja fuera el panel.
+- Tests:
+  - `web/src/i18n/confianza.test.ts`: 20 salidas reales del motor; en español, la frase guardada; en
+    inglés, sin español fuera de esos trozos;
+  - el catálogo comprueba los 58 códigos en los dos idiomas;
+  - `trust/mutantes.test.ts` reconoce las ayudas nuevas (`razon(…)`, `recorte(…)`), y cada mutante de
+    `decidir` sigue cayendo.
+
+## Propuesta 7 del 30-nov, segunda parte: la hora del partido en las apuestas (migración v33) (2026-11-30)
+
+- **Antes.** Una apuesta personal sin enlace a una instantánea no sabía el día de su partido, y lo
+  pendiente contaba en el tope de pérdida de cada día (estricto, y correcto).
+- **Ahora** cada apuesta puede llevar la hora de su partido (`bets.commence_time`, migración v33,
+  aditiva; las de antes quedan sin hora, sin suponerles ninguna):
+  - el formulario la pide opcional, en la zona elegida, y la rellena sola desde la ficha del partido o al
+    elegir uno de la lista;
+  - la lista de Mis apuestas la enseña;
+  - el CSV la exporta y la importa; la vista previa de la importación la enseña.
+- **Exposición por día:** lo pendiente con hora cuenta en el día de su partido. La hora apuntada en la
+  apuesta manda sobre la de la instantánea enlazada (un aplazamiento se corrige en la apuesta). Sin hora
+  ni enlace, «día desconocido», como antes.
+- **Solo un instante con zona.** Una hora sin zona no se adivina, y una fecha que no existe (30 de
+  febrero) se rechaza en vez de correrse al 2 de marzo.
+- **Revisado por data-guardian:**
+  - la migración es aditiva e idempotente en las dos disposiciones (una base y libro mayor aparte);
+  - restaurar una copia anterior y volver atrás de versión funcionan;
+  - el CSV va y vuelve igual.
+
+  Arreglado lo que encontró, con su test:
+  - medio: las fechas imposibles se corrían de día. Lo arrastraba también el `settled_at` del CSV, desde
+    antes; arreglado igual;
+  - bajo: al editar, la hora se reenviaba rehecha desde el minuto local (perdía segundos y, en el cambio
+    de hora de otoño, podía caer en la otra 02:30). Ahora solo viaja si cambia;
+  - bajo: test de la migración sobre un libro mayor en v32 (`db/v33.test.ts`);
+  - bajo: la instantánea mandaba sobre una hora corregida;
+  - la vista previa del CSV la enseña.
+- Tests: `bets/horaPartido.test.ts`, `db/v33.test.ts`, `web/src/lib/horaLocal.test.ts` (horario de
+  verano, la hora que no existe) y uno de navegador.
+
+## Propuesta 7: lo que encontró quant-reviewer en el panel del favorito y en la huella (2026-11-30)
+
+- **Medio:** con su propia familia de dos pruebas, el panel del favorito subía la probabilidad de que la
+  página dijera «descalibrado» por puro azar: del 3,7 % al 7,6 % en el fútbol. En los binarios, además,
+  su Spiegelhalter es el mismo número que el del local. Ahora **solo describe**: cubetas con su intervalo,
+  lo dicho y lo pasado, sin pruebas ni veredicto. La definición (`calibracion-partido-v1`) y los umbrales
+  de los paneles de siempre no cambian.
+- **Bajo:** el texto prometía más de lo que mide. Ahora dice «sirve para mirar si…», «si pasó» (el
+  favorito puede ser el empate) y que es la estimación congelada más alta, no el favorito de la casa ni
+  siempre la cifra de la tarjeta.
+- **Bajo, en el test de la huella:**
+  - la infraestructura (base de datos, esquemas, ingestas) solo se acepta si llega por `db.ts`;
+  - se leen los imports con comillas simples y dobles;
+  - un import dinámico relativo hace fallar el test;
+  - la regla de `explicar.ts` vale para todos los ficheros de la huella.
+- Comprobado por quant-reviewer: elegir el favorito por la probabilidad más alta no sesga nada (en
+  20.000 simulaciones bien calibradas, el panel rechaza el 3,7 % y el 4,7 %), y la lista de excepciones
+  de la huella no deja fuera nada que mueva una cifra.
+- Anotado, sin tocar: la NFL corta la ventaja con `>` y el resto con `≥`; es de antes.
+
+## Propuesta 7 del 30-nov: el panel del favorito y tres decisiones de las tarjetas (2026-11-30)
+
+- **El panel del favorito** (Confianza, «Calibración por partido»): cada partido una vez, la
+  probabilidad que se le dio al favorito y si ganó. Responde a «cuando dice 70 %, ¿gana el 70 %?».
+  - Un empate exacto en lo más alto no tiene favorito: queda fuera y se cuenta.
+  - Es su propia familia de dos pruebas (z de Bonferroni del binario, 2,24); los paneles por resultado
+    y sus umbrales no cambian.
+  - Mismas reglas que el resto de la calibración: la estimación congelada, registrada y legado aparte,
+    nada con menos de 30 y nunca «calibrado».
+  - Tests: `evaluation/calibracion.favorito.test.ts` y la prueba de navegador de la fase E.
+- **Tres decisiones de diseño que estaban abiertas** (plan, «D, por diseño»):
+  - **Destacados:** sin cuota real, la línea ya dice «sin cuota real · justa …», y ahora lleva la nota
+    de «Sin mercado» al pasar por encima. La insignia aparte ya no lo repite. Con cuota real y sin
+    mercado guardado, la insignia sigue: dicen cosas distintas.
+  - **La frase del método en cada tarjeta de la NHL** se queda corta («Prórroga y tanda incluidas»),
+    y entera al pasar por encima. La cabecera de la página y el titular de la tarjeta ya la dicen.
+  - **Qué resultado se espera en cada fila de Partidos:** a la vista sigue igual (el favorito en negrita
+    y con la cifra más grande). Pero el enlace de la fila tiene nombre propio y tapaba las cifras para un
+    lector de pantalla, que oía «Abrir A – B» y nada más. Ahora oye «Abrir A – B. Lo más probable: gana
+    A, 62,0 %», o «Igualado» si las dos cifras más altas se escriben igual.
+  - Tests de navegador en `revision-pr17.spec.ts`; los dos fallaban antes.
+
+## Propuesta 4 del 30-nov: las frases de la tarjeta, fuera de la huella del modelo (2026-11-30)
+
+- **Antes.** `model_version` es la huella del contenido de los ficheros del modelo, y el resumen de
+  cada tarjeta (el titular y las viñetas) se armaba dentro de `predict.ts`. Cambiar qué se cuenta o
+  con qué cifras abría una versión nueva del modelo sin que cambiara ningún número: una instantánea
+  más por partido próximo y otro grupo en la evaluación por versión. (El texto ya vivía en
+  `explicaciones/catalogo.ts`, fuera de la huella, desde la fase C.)
+- **Ahora** el resumen de cada deporte vive en `<deporte>/explicar.ts` (`model/explicar.ts` en el
+  tenis), fuera de `MODEL_FILES`, junto a dos ayudas que solo escriben (`describeStarter` del béisbol;
+  `humanGap` y el descanso del baloncesto).
+- **Sigue en la huella** lo que decide algo: las probabilidades, la fiabilidad con sus motivos, los
+  factores y su lectura, y el veredicto.
+- **Mismo resultado.** Con los dos árboles, 2.000 predicciones de los siete deportes, 756 casos de
+  fiabilidad del tenis y 161 decisiones de confianza salen iguales byte a byte.
+- **Efecto al desplegar.** Esta vez `model_version` cambia en los siete deportes porque se mueve
+  código; este PR ya lo cambiaba, así que sigue siendo un solo cambio. Desde aquí, una frase nueva no
+  abre versión.
+- Test: `versions.test.ts` comprueba que ningún `explicar.ts` ni el catálogo entran en la huella, y
+  que cada fichero de la huella existe.
+- Queda como texto de la API, sin que la web lo enseñe: `reliability.label` («fiabilidad alta»), la
+  nota del tenis sobre los sets y la nota de post-proceso de la NHL y la UFC.
+- **Revisado por quant-reviewer**, sin bloqueantes: nada de lo movido cambia una probabilidad, un nivel
+  o banda de fiabilidad, un factor, una decisión de confianza ni una fila guardada. Lo que encontró, cada
+  cosa con un test que antes fallaba:
+  - **Medio, de antes:** la huella dejaba fuera código que mueve la cifra publicada: la calibración y la
+    mezcla (`postprocess/blend.ts`, `platt.ts`, `isotonic.ts`, `params.ts`), el de-vig y la comparación
+    con el mercado, los repos de cada deporte, y en el fútbol las bajas, las alineaciones, las mitades,
+    los conteos, las props y la elección del Dixon-Coles. En la UFC, el corte del holdout con el que se
+    ajustan los pesos. Lo reprodujo: con la mitad de peso en la mezcla, la NFL publicaba 55,3 % en vez
+    de 55,7 % con la misma `model_version`.
+    - Ahora están en `MODEL_FILES`.
+    - `versions.test.ts` recorre los imports de cada `predict.ts` y falla si algo que corre al predecir
+      no está en la huella ni en una lista de excepciones con su porqué: la base de datos, los esquemas,
+      el catálogo de frases, el resumen y los informes.
+  - **Bajo:** `humanGap` del baloncesto y `describeStarter` del béisbol habían salido de la huella, y
+    también escriben los motivos de la fiabilidad y la etiqueta del abridor. Vuelven a `predict.ts`, y el
+    test vigila que `predict.ts` solo tome de `explicar.ts` el resumen.
+  - **Info:** la frase del mercado del tenis y del baloncesto recalculaba el veredicto con otra resta. En
+    el umbral exacto de 5 pp podía decir «coincide» con ventaja a la vista. Ahora lee el veredicto
+    (`model/explicar.test.ts`).
+  - **Info:** el comentario de `football/lineups.ts` decía que el calendario ensancha la banda de
+    fiabilidad, y no lo hace. Arreglado el comentario.
+  - Las 2.000 predicciones siguen iguales byte a byte.
+
+## Propuesta 6 del 30-nov: la ficha de los siete deportes, probada en el navegador (2026-11-30)
+
+- **Antes.** El servidor de los e2e arranca sin datos, así que la tarjeta completa de cada deporte solo
+  se había visto con datos a mano.
+- **Ahora** `web/e2e/fichas.spec.ts` abre la ficha de los siete deportes, en español e inglés, a 1280
+  y 320 px (28 casos). Cada ficha se sirve desde `web/e2e/fixtures/<deporte>-ficha.json`, con la forma
+  de una respuesta real de su API y todos los nombres, estadios, ciudades e ids sustituidos por
+  sintéticos. Comprueba que:
+  - la tarjeta se pinta, sin `undefined` ni `NaN` ni claves del catálogo a la vista;
+  - en inglés no queda español dentro de la tarjeta;
+  - la página no se desborda a lo ancho;
+  - no hay errores de JavaScript.
+- **Lo que encontró.** A 320 px la ficha del béisbol desbordaba la página 25 px en español y 5 en
+  inglés: la fila de insignias de la tarjeta («abridores estimados», «bullpen cargado», «partido demo»)
+  no se partía ni se encogía. Las tarjetas de fútbol, baloncesto, béisbol, NFL y NHL tenían la misma
+  fila; en las cinco ahora se parte en líneas y se alinea a la derecha. El test fallaba antes del arreglo.
+- **Segunda pasada: lo plegado.** El test abre ahora lo plegado de la tarjeta («¿Por qué?», el detalle)
+  y busca más palabras del español. Encontró, cada cosa con el test fallando antes del arreglo:
+  - **Español en la web en inglés**, cuatro frases que escribía el servidor:
+    - la nota del post-proceso del fútbol y la NFL («sin precio para este partido», «sin cuotas
+      históricas suficientes…»). Lleva ahora un código (`postprocess.applied.nota`). La nota medida
+      tiene cifras dentro del texto; el código dice lo mismo sin ellas, y la API sigue dando la nota
+      con sus cifras en `note`. En español la ficha dice ahora «sin cuotas históricas suficientes para
+      ajustar el peso de la mezcla, así que queda apagada».
+    - El aviso de calendario del fútbol («2 partidos en 10 días y solo 1 de descanso…»): con código
+      (`rotation.explicacion`), la misma frase en español.
+    - Los nombres de los mercados poco líquidos del fútbol: la web los escribe por su clave.
+    - «empate» en el reparto del margen de la NFL.
+  - **Un desborde a 320 px en inglés**: la tabla de señales del detalle del baloncesto y del tenis no
+    dejaba encoger la columna de la etiqueta. Ahora se parte.
+  - Queda fuera el panel «¿Me puedo fiar?»: su texto es del motor de confianza (propuesta 3). El test lo
+    excluye por ahora (`data-panel="confianza"`).
+  - Test del servidor: `football/notasCodigo.test.ts`. Las probabilidades no cambian: 2.000 predicciones
+    de los siete deportes dan las mismas cifras y frases, y solo añaden `nota`.
+  - `postprocess/apply.ts` está en la huella del fútbol y la NFL. Su `model_version` ya cambiaba con
+    este PR, así que al desplegar sigue siendo un solo cambio.
+
+## Propuesta 5 del 30-nov: «¿Acertó?» y «Hoy» ya no escriben al leer (2026-11-30)
+
+- **Antes.** Cada petición de «¿Acertó?» y «Hoy» rellenaba `shown_*` de las filas antiguas del fútbol y
+  la NFL con un UPDATE.
+- **Ahora** lo hacen el arranque, una vez antes de escuchar y con el recuento o el error en el
+  registro, y el ciclo de resultados, que ya lo hacía.
+- Las filas nuevas se registran ya con `shown_*`.
+- Test: `today.sinEscribir.test.ts`. Con el `today.ts` de antes falla.
+- **Revisado por data-guardian:**
+  - los disparadores permiten escribir `shown_*` una vez y nada más, como antes;
+  - el arranque corre después de las migraciones y antes del planificador;
+  - 3.000 + 3.000 filas, en 885 ms.
+
+  Arreglado lo que pidió: el error ya no se traga en silencio, y el comentario dice qué lecturas dejan
+  de escribir (otras rutas, como el historial de la NFL, siguen haciéndolo a su manera).
+
+## Propuestas del 30-nov, 1 y 2: el estado de los datos y el holdout en la reconstrucción (2026-11-30)
+
+- **1. ¿Están al día los datos?** Comprobado sobre la última release publicada (bajada a una carpeta
+  temporal, sin `--force`); el servidor real no está al alcance de esta sesión.
+  - Al día: fútbol, baloncesto, NFL y NHL hasta el 29-30 de noviembre, y la UFC hasta el 21.
+  - El béisbol acaba el 28 de septiembre, con la temporada.
+  - El tenis ATP se queda en el 17 de enero de 2026: las dos fuentes de GitHub dejaron de
+    actualizarse (ver `docs/FUENTES.md`), y la de reserva, tennis-data.co.uk, no se alcanza desde aquí.
+    La página del tenis ya avisa de que su historia está atrasada.
+  - Los otros avisos de `doctor` eran de una copia vieja; con la release de hoy no salen.
+
+  No cambia código.
+- **2. La reconstrucción ya no puntúa el holdout final.**
+  - Antes, «¿Acertó?» rellenaba los huecos del registro en vivo con el modelo de hoy reproducido
+    sobre partidos pasados, también de temporadas reservadas (fútbol desde 2026, NFL desde 2024, NHL
+    desde la 2025-26, UFC desde 2026), y con ellos hacía porcentajes por deporte y por día.
+  - Ahora esos partidos no se reconstruyen: se cuentan como «reservados» y la página lo dice.
+  - Lo registrado en vivo sí se sigue puntuando: se predijo antes del partido.
+  - La NHL y la UFC usan además su `puntuable` (calentamiento y holdout), como sus backtests; antes lo
+    ignoraban.
+  - Efecto visible: en esos cuatro deportes, «¿Acertó?» enseña solo lo registrado en vivo de la
+    temporada en curso.
+  - Tests: `recent/reserva.test.ts`. Además:
+    - las comprobaciones de equivalencia con el backtest (`evaluation/replay.test.ts`) pasan a
+      temporadas abiertas;
+    - las de la NHL y la UFC dicen la regla nueva.
+  - **Revisado por quant-reviewer.** La regla está bien leída, y ninguna otra ruta puntúa el modelo
+    de hoy sobre el holdout. Arreglado, con su test:
+    - el cierre del fútbol y la NFL no tenía test;
+    - el pie contaba como «dejados fuera» partidos ya puntuados en vivo (y como «sin historia», desde
+      antes) y partidos posteriores a la ventana;
+    - la UFC usaba pesos ajustados con todas las peleas anteriores al holdout. Con el holdout cerrado,
+      toda pelea reconstruida estaba dentro de ese ajuste. Ahora usa el walk-forward del backtest,
+      igual cifra a cifra.
+
+## Seguimiento del PR #18: lo diferido (2026-11-25)
+
+Cada arreglo, con un test que antes fallaba. El detalle, en «Decisiones», diferidos, del plan.
+
+- **La cifra de un partido, dicha** (decisión del propietario).
+  - Partidos enseña la última instantánea y la ficha la publicación, como antes.
+  - Ahora la ficha dice las dos siempre que se escriban distinto, y la fila dice «Última estimación»
+    o «Publicada». Antes, desde 0,5 pp, y con una nota que hablaba de otra cifra.
+- **Los tests ya no escriben el registro de experimentos real**, ni la referencia del walk-forward:
+  rutas opcionales con la versionada por defecto, y sin variable de entorno.
+- **El visitante del fútbol, el guardado, en todas partes**, no 1 − local − empate:
+  - «¿Acertó?», la lista y la ficha (`/api/resultado`);
+  - Partidos sin instantánea;
+  - Destacados.
+
+  Una publicación que no suma 1 se excluye, como en la evaluación en vivo; en Destacados se cuenta
+  aparte. Tres de estos sitios los encontró quant-reviewer al revisar la tanda.
+- **Rendimiento en el tiempo: los pendientes por periodo.** Los partidos empezados y aún sin
+  resultado; esos periodos salen «provisional» y huecos.
+- **Números en inglés**: «56.8%», no «56.8 %», en once componentes, el historial de la ficha y 37
+  frases del catálogo; lo que usó el modelo, sin separador de miles.
+- **Lo que quedaba de D.**
+  - Un esqueleto mientras se comprueba la sesión, en vez de una página en blanco.
+  - El panel lateral ya no repite «Abrir partido».
+  - Pasadas 12 h sin resultado, «el resultado aún no está descargado» en vez de «En juego».
+- **No se cambia, con evidencia:**
+  - la señal de que la fila de deportes se desliza ya existe (máscara de `desliza-x`);
+  - «CON RESERVAS» es la forma corta de «Estimación con reservas».
+
+## Seguimiento del PR #18, segunda tanda: revisiones finales (2026-11-25)
+
+- **quant-reviewer sobre C (2) a C (5): solo cambió el texto.** Con los dos árboles, 1.351
+  predicciones, 876 casos de fiabilidad y de bajas y 161 decisiones de confianza dan los mismos
+  números, decisiones y razones. Dos cosas que se dicen aquí:
+  - **`model_version` cambia en los siete deportes.** La huella es del contenido de sus ficheros
+    (`versions.ts`), y los textos estaban en ellos. Al desplegar, cada partido próximo gana una
+    instantánea más («nueva versión del modelo»), y la evaluación por versión empieza un grupo nuevo.
+    Ningún número cambia. Los textos viven ahora en `explicaciones/catalogo.ts`, que no entra en la
+    huella.
+  - **El español cambia solo en los espacios.** Pasan a duros en «±25 %», alrededor de « – » en los
+    marcadores y en «~5 %» y «~−3 %» de las bajas. Nada guarda ni analiza esas frases.
+- **Pasada final de ui-tester** a 1280, 390 y 320 px, en claro y oscuro, en los dos idiomas. Arreglado,
+  con su test:
+  - en inglés, la diferencia modelo − mercado que redondea a cero decía «0,0 pp»; ahora «0.0 pp»
+    (`diferenciaPp` en `lib/formato.ts`);
+  - a 320 px, el nombre del grupo en Partidos se cortaba en «N…» junto al mercado; ahora el mercado baja
+    de línea.
+- **El gráfico de deriva de siempre** ya no dibuja los días cuya ventana no llega al mínimo con el que
+  el servidor concluye algo (100 predicciones), y lo dice. Antes bastaba una. Lo había pedido
+  quant-reviewer en la fase E.
+- **Encontrado y no arreglado, anterior a este trabajo** (en «Diferido» del plan):
+  - Partidos enseña la última instantánea y la ficha la primera publicación: por debajo de 0,5 pp de
+    diferencia, dos cifras sin decirlo. Pide decidir cuál es «la» cifra.
+  - Texto del servidor en español en Confianza.
+  - Mezclas de formato de números en inglés en la ficha.
+
+## Seguimiento del PR #18, fase D: jerarquía visual y móvil (2026-11-24)
+
+Sale de una auditoría de ui-tester en el navegador, a 1280, 390 y 320 px (la tabla, con lo que se hizo
+con cada hallazgo, en `docs/plans/seguimiento-pr18-2026-11.md`). Cada arreglo tiene antes un test de
+Playwright que fallaba.
+
+- **Partidos, la fila.**
+  - Los nombres se parten en líneas en vez de cortarse. A 320 px, 103 de 134 se cortaban
+    («Edmonton Oi…») y solo se leían con el ratón encima.
+  - La probabilidad del favorito es la cifra más visible de la fila: 18 px, frente a los 15 de los
+    nombres.
+  - La fila no se estira a todo el ancho: a 1280 px la probabilidad quedaba a unos 700 px del nombre.
+  - Una marca «›» dice que la fila se abre. Antes no había nada visible.
+- **«Lo que el modelo ve más probable»**, en la página de cada deporte y en el móvil:
+  - empieza cerrado: abierto medía unos 1.830 px y el primer partido quedaba a más de 2.200 px;
+  - sin precio de mercado en ninguna fila, no enseña las columnas «Mercado» y «Dif.», que solo
+    repetían «—»; sin cuota en ninguna, tampoco «Pago si gana».
+- **Zonas de toque de 24 px como mínimo** en «Abrir partido», «Ver contra qué se ha medido»,
+  «Cambiar» (la zona), «Mis estimaciones guardadas», «Quitar filtros», el estado y «Por qué esa
+  confianza». Medían de 17 a 20 px de alto.
+- **NHL y UFC, con un error del servidor**, ya no enseñan debajo «No hay partidos próximos», que lo
+  contradecía.
+- Dos tests del móvil (K4 y K12) abren antes el panel, que ahora empieza cerrado: es un cambio a
+  propósito.
+- Sin hacer, en «Diferido» del plan:
+  - las insignias casi repetidas de las tarjetas;
+  - la página en blanco mientras carga;
+  - la señal de que la fila de deportes se desliza a 320 px;
+  - los enlaces repetidos del panel lateral;
+  - decir en la fila qué resultado se espera, no solo su probabilidad.
+
+## Seguimiento del PR #18, fase E: calibración por partido y rendimiento en el tiempo (2026-11-24)
+
+- **El defecto.** El diagrama de fiabilidad contaba cada SALIDA como una observación: tres por partido
+  en el fútbol y dos, espejadas, en los binarios.
+  - 50 partidos al 50 % que ganó siempre el local salían «perfectos», y un sesgo hacia el local no se
+    veía.
+  - Mezclaba registrada y legado.
+  - No tenía intervalos ni un mínimo de muestra.
+- **Calibración por partido** (`calibracion-partido-v1`, `GET /api/evaluation/calibracion`):
+  - un partido por panel; en el fútbol, local, empate y visitante;
+  - intervalo de Wilson, y nada dibujado con menos de 30;
+  - registrada y legado aparte, y lo reconstruido fuera;
+  - veredicto con calibración en grande y Spiegelhalter, corregido por pruebas múltiples, que nunca
+    dice «calibrado».
+- **Rendimiento en el tiempo** (`rendimiento-periodo-v1`, `GET /api/evaluation/rendimiento`):
+  - Brier por mes o por semana en la zona de la política, por cohorte y versión;
+  - n e intervalo en cada punto, sin línea que los una;
+  - las exclusiones por motivo y la comparación con el mercado en los mismos partidos;
+  - un desglose por periodo y una exportación nueva (`evaluadas`) que salen de la misma función.
+- **Lo de siempre se calcula como antes.** El diagrama de siempre, su ECE y `/api/monitoring` no
+  cambian de método; solo sus rótulos: «por salida» y «deriva del modelo (cifra cruda al publicar)».
+  - Una excepción, el arreglo del fútbol del final de esta entrada, que también les llega: una
+    publicación cuya suma se aparta de 1 en más de 0,001 deja de contarse.
+  - Las bien formadas dan lo mismo.
+  - La deriva que recorta importes (`trust/drift.ts`) lee las publicaciones tal cual y no cambia.
+- **Definiciones de quant-reviewer**, fijadas antes del código. 17 tests de sus casos: bordes de
+  cubeta, el 50 %, empates, cambio de versión, cambio de hora, solo legado, Wilson, veredictos,
+  periodos vacíos, zona inválida y el mercado. También un test de rutas y Playwright con datos
+  sintéticos.
+- Interruptores nuevos: `analitica.calibracion` y `analitica.rendimiento`.
+- **Revisión de quant-reviewer sobre la implementación**, arreglada con sus tests:
+  - el desglose pide la cohorte y la versión de su punto;
+  - el conjunto de un panel no da cifra con menos de 30 partidos, ni pruebas con menos de 100;
+  - las exclusiones van con su cohorte y se enseñan una vez;
+  - un periodo cortado por el filtro lo dice;
+  - la exportación avisa con una zona inválida y trae los excluidos;
+  - un formateador de fechas por zona, no por fila;
+  - en el fútbol, una publicación que no suma 1 ya no se renormaliza antes de la política: se excluye,
+    como en la exportación de predicciones.
+
+## Seguimiento del PR #18, fase C (5): la ficha común, en tu idioma (2026-11-24)
+
+- **Lo que usó el modelo.** Las entradas de cada instantánea se escriben por su clave y los nombres
+  del partido (`explicaciones/entradas.ts`), también en las instantáneas guardadas antes:
+  - no se lee la etiqueta guardada en español;
+  - el código solo se adjunta si dice exactamente lo que se guardó; si no, se enseña lo guardado.
+- **El «¿Y si…?» y «Qué mueve la probabilidad».**
+  - Cada factor lleva el código de su etiqueta, que es la de la predicción, y el del porqué de su
+    rango.
+  - La NHL y la UFC ganan códigos para sus etiquetas de factores.
+  - La nota de la simulación y la del método de Shapley salen del catálogo.
+- **El aviso de cada deporte** sale del catálogo: el `DISCLAIMER` del servidor es la misma frase, y
+  la web lo escribe en tu idioma. Las siete frases en español son idénticas a las de antes.
+- **Sigue en español: lo que escribe el motor de confianza.**
+  - Qué es:
+    - las razones de apostar o no y lo que haría falta;
+    - las señales de confianza;
+    - la calidad de datos;
+    - los escenarios de estabilidad;
+    - lo fuera de distribución;
+    - el régimen y los hitos.
+  - Por qué queda fuera:
+    - sus razones se guardan como texto en `prediction_assessments.reasons`, una tabla inmutable del
+      libro mayor;
+    - las familias de razones se reconocen con expresiones sobre ese texto (`trust/decision.ts`).
+
+    Darles código pide una columna nueva (migración), reglas de familia por código con las antiguas
+    para las filas de antes, y la revisión de data-guardian y quant-reviewer. Queda anotado en el plan.
+- **Ningún número ni rango cambia.**
+
+## Seguimiento del PR #18, fase C (4): baloncesto y béisbol, en tu idioma (2026-11-24)
+
+- **El baloncesto y el béisbol escriben sus explicaciones con código** (84 códigos):
+  - el titular y las viñetas;
+  - los motivos y el aviso de fiabilidad;
+  - la lectura de la ficha y sus factores;
+  - el veredicto del béisbol («Gana …»);
+  - el hándicap del baloncesto («sin favorito claro (pick'em)»);
+  - la descripción del abridor del béisbol, que la tarjeta enseña al pasar por encima.
+- **Fechas.** Nuevo parámetro `fecha`, escrito con el formato de cada idioma y sin depender de la zona
+  del navegador. Lo usa «Los datos llegan hasta 03/10/2025».
+- **Formato y frases.**
+  - La diferencia de Elo del béisbol, el hándicap de la línea de carreras («−1,5») y la diferencia
+    media del historial del baloncesto salen con la coma o el punto de cada idioma.
+  - En béisbol, «Partido muy igualado: Gana X es solo ligeramente favorito» pasa a «X es solo
+    ligeramente favorito».
+  - Plurales arreglados.
+- **Un abridor sin nombre en la base** se nombra por el identificador que trae el dato, nunca por un
+  nombre inventado (antes salía «null»).
+- **No cambia ningún número.**
+- **Con esto, los siete deportes escriben en tu idioma** la tarjeta y la lectura y los factores de la
+  ficha. Siguen en español las piezas comunes de la ficha: entradas, «¿Y si…?», panel de confianza y
+  aviso.
+- **Fechas mal escritas en el registro.** La entrada del fútbol y una nota del plan decían 25-nov; eran
+  del 24.
+
+## Seguimiento del PR #18, fase C (3): el fútbol, en tu idioma (2026-11-24)
+
+- **El fútbol escribe sus explicaciones con código** (46 códigos):
+  - el veredicto («Gana X», «Empate») y la doble oportunidad («X o empate»);
+  - la «Lectura completa»;
+  - los motivos y el aviso de fiabilidad;
+  - la lectura de la ficha y sus factores;
+  - las bajas.
+- **La opción suelta dentro de la frase** («la opción suelta más probable es…») tiene su propio código.
+  Antes la web pasaba la etiqueta a minúsculas, y el nombre del club con ella.
+- **Formato.** La diferencia de Elo de la lectura salía con punto («45.3 puntos») y ahora sale con
+  coma. El «%» de las bajas lleva espacio duro.
+- **Plurales** («1 partido», «1 temporada»). El tiempo sin jugar usa los códigos comunes `tiempo.*`,
+  que comparte con el tenis.
+- **No cambia:** ningún número, y el panel de noticias, que cita artículos de fuera y no se traduce.
+
+## Seguimiento del PR #18, fase C (2): el tenis, en tu idioma (2026-11-24)
+
+- **El tenis escribe sus explicaciones con código** (55 códigos). Cubre la tarjeta (titular y viñetas),
+  los motivos de fiabilidad, la lectura de la ficha y sus factores. La web las escribe en el idioma
+  elegido; el servidor sigue mandando la frase en español al lado.
+- **Piezas anidadas** (`frases` en `server/src/explicaciones/`). Algunas frases se arman con un número
+  variable de piezas: «Forma: A; B», las señales físicas de cada jugador, el historial en el torneo,
+  el tiempo sin jugar. Cada idioma escribe cada pieza con su catálogo y las une. Si una sola pieza es
+  desconocida, la web enseña la frase entera del servidor, no media.
+- **Plurales.** «tiene solo 1 partido(s)» pasa a «1 partido» / «3 partidos», y lo mismo con meses y años.
+- **El nivel de fiabilidad de la ficha** («fiabilidad media») sale del catálogo por su nivel, no de la
+  frase del servidor.
+- **Sin cambio en ningún número.** Las probabilidades, los rangos y los umbrales son los de antes.
+- **Tests:**
+  - el tenis, en `prediction/formatoTexto.test.ts`: sin frases sin código, y cada frase igual a su
+    código;
+  - las piezas anidadas en los dos idiomas, y una pieza desconocida;
+  - Playwright en inglés (`e2e/idioma.spec.ts`).
+
+## Seguimiento del PR #18: pasada final de ui-tester (2026-11-24)
+
+- **A 320 px el selector de moneda del banco ya no desplaza la página.** Iba en la misma fila que el
+  banco y empujaba la página 35 px fuera de la pantalla (23 en inglés). Ahora baja de línea.
+- **El veredicto de la NFL, en tu idioma.** En inglés la tarjeta decía «Most likely: Gana Cincinnati
+  Bengals». Ahora lleva su código (`nfl.veredicto`), y la comprobación de coherencia cubre también los
+  veredictos.
+- **Anotado y sin hacer** (`docs/plans/seguimiento-pr18-2026-11.md`, «Diferido»):
+  - en las fichas de NHL y NFL, en inglés, siguen en español las entradas, el «¿Y si…?», el panel de
+    confianza y el aviso;
+  - «60.71 %» en el historial de estimaciones, anterior a este trabajo.
+
+## Seguimiento del PR #18, fase G: un aviso que nadie aceptó ya no cuenta como enviado (2026-11-24)
+
+- **El defecto.** Lo aplazado por las horas de silencio se borraba de la cola y contaba como «enviado»
+  aunque TODOS los canales lo rechazaran (un 503, un token caducado). El fallo se volvía éxito y el aviso
+  se perdía.
+- **Ahora,** si ningún canal lo acepta:
+  - se queda con su intento y su error;
+  - se reintenta con espera (5, 10, 20 y 40 min), hasta 5 intentos o hasta que caduque;
+  - un 4xx definitivo (no 408 ni 429) no se reintenta;
+  - lo descartado queda anotado.
+
+  Si un canal lo acepta, sale de la cola aunque otro lo rechace, y el rechazo queda en su canal.
+- **Migración v32 `intentos-de-avisos`:** `attempts` y `last_error` en la cola, en el libro mayor.
+  Aditiva e idempotente, probada desde v31 con avisos dentro.
+- **La garantía, dicha como es** (`docs/NOTIFICACIONES.md`): al menos una vez, no «exactamente una vez».
+  Una caída tras enviar, o una copia restaurada de antes, lo repite. El webhook lleva la misma cabecera
+  `Idempotency-Key` en cada intento, para que el receptor lo descarte.
+- **«Enviado» es «aceptado por el canal».** Ningún proveedor confirma que la persona lo vio, y la prueba
+  de un canal ya lo dice así.
+- **Revisiones.** data-guardian:
+  - una versión nueva del mismo aviso, llegada mientras se enviaba la vieja, se borraba sin enviar;
+  - una versión nueva heredaba los intentos de la vieja.
+
+  security-reviewer: un `WEBHOOK_URL` con credenciales o un token acababa en el registro de errores. Los
+  errores ya no guardan secretos.
+- Nada sale a la red en los tests: son transportes de mentira.
+
+## Seguimiento del PR #18, fase F: la importación por CSV dice antes qué entra, qué no y qué se pierde (2026-11-24)
+
+- **Vista previa** (`POST /api/bets/import/preview`, que no escribe nada). Dice, fila a fila:
+  - qué entraría y qué no, con la línea, el campo y un código que la web traduce;
+  - qué columnas no se leen;
+  - qué filas pasan del límite de 1.000, que antes se ignoraban en silencio.
+- **La web:** pegar o elegir el fichero → «Revisar» → «Importar N».
+- **Importar vuelve a leer y validar todo desde cero:** una vista previa no autoriza nada.
+- **Avisos que no impiden importar:**
+  - el enlace a la estimación original no se puede restaurar: un id de instantánea es de su
+    instalación y nunca se engancha a otra;
+  - posible duplicado: idéntica en fecha, deporte, evento, mercado, selección, cuota e importe a una
+    apuesta guardada o a otra fila; no se descarta en silencio;
+  - liquidada sin fecha de liquidación: los límites de pérdida no sabrán su día.
+- **La fecha de liquidación del CSV se conserva**, si es un instante ISO con zona coherente con la
+  colocación. Antes se cambiaba por la hora de la importación, y un histórico importado dejaba los
+  límites «sin evaluar» hasta el lunes.
+  - Una fecha a secas o una hora sin zona no se adivinan.
+  - Una apuesta que entró ya liquidada en su instalación sigue sin día conocido.
+- Revisado por data-guardian: 1 alto, 1 medio, 3 bajos y 1 informativo, arreglados o con destino en el
+  plan.
+- **Revisión de seguridad:**
+  - una cabecera de 110.000 columnas bloqueaba el proceso 1,8 s, porque se buscaba en ella en cada
+    celda;
+  - la vista previa devolvía todos los nombres de columna desconocidos.
+
+  Ahora las columnas se leen una vez por fichero y se devuelven como mucho 50 nombres.
+
+## Seguimiento del PR #18, fase C (1): explicaciones con código, en tu idioma: NHL, UFC y NFL (2026-11-24)
+
+- **Antes,** el titular, las viñetas, los avisos de fiabilidad, la «lectura» y los factores de cada
+  deporte llegaban del servidor como frases en español, y en inglés se leían en español.
+- **Ahora** cada frase lleva al lado un código estable con parámetros tipados
+  (`server/src/explicaciones/`). La web la escribe en el idioma elegido con su catálogo
+  (`explica.<código>`) y los formatos del idioma. Los nombres de equipos y luchadores van tal cual.
+- **Hechos:** NHL, UFC y NFL. Son 50 códigos, con titular, viñetas y avisos; en la NFL, también la
+  lectura y los factores.
+- **Faltan** tenis, fútbol, baloncesto y béisbol: siguen en español, con el mismo mecanismo de reserva.
+- **Compatibilidad.** El servidor sigue mandando las frases en español de siempre, escritas con el mismo
+  catálogo. Cambio cosmético: el «%» y los rangos llevan espacio duro.
+- **Reserva.** Un código desconocido enseña la frase del servidor, nunca una clave.
+- **Vigilancia.**
+  - `web/src/i18n/explicaciones.test.ts` falla si un código nuevo no tiene su frase en `es.ts` (la
+    misma del servidor) y en `en.ts` (traducida, con los mismos parámetros).
+  - En cada deporte estructurado, un test comprueba que cada frase de la API es la escritura de su
+    código.
+- **No cambia ninguna probabilidad.**
+
+## Seguimiento del PR #18, fase B: la contabilidad del riesgo, exacta, por moneda y por día de liquidación (2026-11-24)
+
+El contrato está en `server/src/staking/contabilidad.ts` (`riesgo-v1`), y las decisiones y su revisión en
+`docs/plans/seguimiento-pr18-2026-11.md`. Los porcentajes de los límites, Kelly, los topes y el modelo
+no cambian.
+
+**Lo que estaba mal, reproducido antes de arreglarlo** (`staking/riesgo.test.ts`, en `92339dc`)
+- Los límites de pérdida calculaban con coma flotante: 4,75475 en vez de 4,75.
+- Un cashout sin importe valía 0: «por debajo del límite» sin saberlo.
+- Se sumaban euros y dólares: 30 € y 30 $ contaban como 60 de lo mismo.
+- La exposición pendiente también sumaba monedas: 110 en vez de 40 €.
+- Una pérdida contaba el día en que se COLOCÓ la apuesta, no el día en que se perdió. Una apuesta del
+  domingo perdida el lunes no contaba en la semana del lunes.
+- El día y la semana se cortaban con la hora del servidor y no con la de la política.
+- Corregir el resultado de una apuesta ya liquidada la «liquidaba» de nuevo, con la hora de la
+  corrección.
+- El tope por día comparaba el día del partido con lo pendiente agrupado por día de colocación: el
+  sábado podía quedar en el 9 % con un tope del 6 %.
+
+**Ahora**
+- **Dinero exacto en céntimos**, con el mismo pago que el registro y la exportación (`dinero.ts`). El
+  límite es −⌈banco × %⌉ en céntimos, la misma comparación que antes con pérdidas en céntimos.
+- **Monedas separadas.**
+  - La cartera de Mis apuestas tiene moneda, junto al importe del banco, y la API la recibe
+    (`/api/staking/book?moneda=`).
+  - Lo de otra moneda no cuenta.
+  - Lo sin moneda puede contar y se trata como tal.
+  - Sin moneda en el banco no se atribuye nada.
+  - Sin tipos de cambio.
+- **El día en que se liquidó, en la zona de la política** (APP_TIMEZONE o la del servidor), de lunes a
+  domingo. Una apuesta que entró ya liquidada días después de colocarse no tiene día conocido, y no se
+  inventa.
+- **Lo que no se sabe, con cotas.** El veredicto puede ser «alcanzado», «por debajo» o «sin evaluar».
+  «Sin evaluar» no apuesta, y la cartera dice por qué: qué falta y en cuántas apuestas. Un dato que falta
+  nunca vale 0.
+- **El tope por día cuenta lo pendiente en el día de su partido.** Si no se sabe ese día, cuenta en el de
+  cualquiera.
+- **Una APP_TIMEZONE mal escrita** deja los límites sin evaluar, y lo dicen `npm run doctor` (error) y el
+  servidor al arrancar.
+- **Un banco ilegible** (`?bankroll=abc` o con tres decimales) da 400. Antes se cambiaba por 1000 en
+  silencio.
+- **verify:data y el ejemplo de `npm run staking`** ya no leen las apuestas personales de la instalación
+  para comprobar las puertas.
+
+**Cambia, a sabiendas**
+- Con APP_TIMEZONE distinta de la zona del servidor, el banco de papel y las estrategias cortan el día
+  en APP_TIMEZONE, también en políticas ya guardadas. Es el mismo calendario para todos los bancos.
+- Un beneficio que falta en el papel o en una estrategia deja el periodo sin evaluar en vez de contar 0.
+  `settle()` nunca lo deja nulo.
+- La fecha de colocación por defecto es «hoy» en APP_TIMEZONE.
+
+**Revisiones.** quant-reviewer: 6 hallazgos (2 medios, 3 bajos, 1 informativo); data-guardian: 3 bajos y
+2 informativos. Arreglados o con destino en el plan. Lo que no se arregla aquí:
+- importar el `settled_at` del CSV, que va a la fase F;
+- las apuestas corregidas antes de este cambio, que no se pueden reparar sin inventar fechas.
+
+## Seguimiento del PR #18, fase A: la línea base y la documentación, reconciliadas (2026-11-23)
+
+Plan, matriz y hallazgos en `docs/plans/seguimiento-pr18-2026-11.md`. Rama local
+`claude/seguimiento-pr18`, desde `92339dc` (cabeza del PR #18, sin fusionar).
+
+- **Línea base real en `92339dc`, el 23-nov:**
+  - servidor 801/801, web 148/148 y Playwright 208/208;
+  - `verify:data` 533/533 y `audit` 6007/6007, sobre una copia temporal de la release;
+  - el `audit` baja de 6047 (21-nov) a 6007 solo por el calendario: la copia está congelada y hay 21
+    partidos próximos en la ventana en vez de 31.
+- **`web/src/lib/dinero.ts` es una copia idéntica de `server/src/dinero.ts`**, vigilada por un test, y
+  no una reexportación como decía el comentario de los dos ficheros. Corregido el comentario.
+- **Cifras del plan del PR 17 con su fecha y su commit.** Las de `0aeafcd` (20-nov) se conservan y se
+  añaden las de `92339dc`. El informe del 20-nov lleva una nota: lo que decía «en parte» lo cerró
+  `92339dc`.
+- **Pistas de riesgo confirmadas en el código:** coma flotante, cashout sin importe tomado como 0,
+  monedas sumadas, día de colocación en vez de liquidación, y la hora del servidor. Se arreglan en la
+  fase B, cada una con un test que falle antes.
+
+## Revisión del PR 17, lo que quedaba abierto: zona, idioma, etiquetas, desplegable y desglose (2026-11-21)
+
+Sigue a la entrada de abajo. Destino de cada punto en `docs/plans/revision-pr17-2026-11.md`.
+
+**G1. La zona elegida, en lo que faltaba**
+- Los días de «¿Acertó?» se cortan en la zona de Ajustes: la web la manda (`/api/recent-results?zona=`)
+  y el servidor corta a su medianoche (`today.ts`). Antes era la hora del servidor. Una zona inválida
+  no rompe: se usa la del servidor y la respuesta dice `zona: null` (`recent/zona.test.ts`).
+- Las horas sueltas de tarjetas, paneles y pestañas pasan por `formatearInstante` (la zona elegida).
+- Un DÍA de calendario ya no se trata como instante (`diaDeCalendario`, `lib/diaCalendario.test.ts`,
+  que corre en Nueva York):
+  - la píldora de estado decía «datos hasta el 19» con datos hasta el 20 al oeste de UTC;
+  - «Datos de» decía agosto para un archivo que llega al 1 de septiembre.
+- Lo que queda con `toLocale*String` son números (sin zona) y etiquetas de días de calendario.
+
+**G2. Textos del servidor, traducidos por id**
+- Ajustes: las descripciones de los 49 interruptores (`funcion.<id>`) y de los 13 trabajos
+  programados (`trabajo.<nombre>`) salían en español con la interfaz en inglés. La española del
+  catálogo es la del servidor y un test lo vigila, con un interruptor o trabajo nuevo incluido
+  (`i18n/funciones.test.ts`). Sin clave, se enseña el texto del servidor.
+- Clima de la ficha: el servidor añade `cielo` y `motivoCodigo` (códigos estables) junto a los
+  textos de siempre, y la web los traduce (`weather/openMeteo.test.ts`, `lib/clima.test.ts`).
+- Siguen en español los motivos de las tarjetas: son frases del modelo con datos dentro.
+
+**F1. De «¿Acertó?» a la ficha**
+- Cada fila «registrada antes» lleva su deporte y la clave del registro, y abre su ficha: resultado,
+  predicción evaluada e historial pre-partido. Las reconstruidas no tienen registro: sin enlace y sin
+  clave inventada (`recent/enlace.test.ts`, e2e F1).
+
+**Arreglado, anterior a este cambio**
+- Etiquetas de apuestas por CSV: la exportación las escribe como lista JSON y la importación las leía
+  como una sola. Ahora entra la lista; una celda a mano sigue separándose por `|` o `;`. Las dos
+  vías y la API usan la misma regla (`normalizarEtiquetas`: sin repetidas, 30 caracteres, 12 como
+  mucho). Antes, una celda a mano entraba sin recortar (`bets/dinero.test.ts`).
+- La importación por CSV no validaba como la API: una fila con deporte «foo», mercado «bar», cuota
+  5000, estado «zzz», probabilidad 2 o un cashout sin importe entraba en el libro mayor. La
+  validación de POST /api/bets pasa a `bets/validar.ts` y cada fila pasa por ella; lo que no pasa se
+  devuelve con su línea y su campo. Un número opcional ilegible (`55%` en model_prob) se sigue
+  rechazando, no se guarda como vacío (`bets/importar.validacion.test.ts`). Lo vio el data-guardian.
+- El desplegable de la píldora de estado se salía de la pantalla a 390 y 320 px: en la cabecera se
+  abre hacia la izquierda y no pasa del ancho de la pantalla (e2e «ui-tester 7»).
+
+## Revisión del PR 17, fases B a G: lo que se puntúa, el dinero exacto, estados que no mienten, la ficha en orden, lo personal, zona, idioma y silencio (2026-11-20)
+
+Plan, matriz y destino de cada hallazgo en `docs/plans/revision-pr17-2026-11.md`.
+
+**B1. Una sola predicción evaluada** (`server/src/evaluation/evaluada.ts`, política
+`final-congelada-v1`)
+- Antes, «¿Acertó?», los resultados recientes y la evaluación en vivo puntuaban la publicación
+  original, mientras el historial llamaba «evaluada» a la final congelada. Con 20/20/60 publicado,
+  60/20/20 congelado y el local ganando, la app contaba un fallo y señalaba como evaluada la
+  instantánea que acertaba.
+- Ahora se puntúa la final congelada antes del inicio. Sin ella, la publicación, marcada «legado» y
+  contada aparte. Una final ilegible se excluye y se cuenta.
+- La misma regla vale para el veredicto de la ficha (`/api/resultado`, que ahora dice qué se puntuó),
+  los resultados recientes, la evaluación en vivo (con recuentos por tipo), la exportación (columnas
+  `eval_*`) y la etiqueta del historial.
+- Destacados, el banco de papel, las estrategias y la deriva no cambian: actúan al publicar.
+- Arreglado de paso, tras la revisión quant:
+  - en el tenis, una final con los jugadores al revés se reordena; si los nombres no casan, se
+    excluye;
+  - un partido excluido ya no vuelve a entrar como reconstruido;
+  - una publicación tardía queda fuera en todas las vías;
+  - cinco de las siete consultas de la exportación de predicciones nombraban columnas que no existen
+    y caían a `SELECT *`, sin columnas comunes y, en el baloncesto, sin `match_key`.
+- En la copia de datos reales no hay predicciones en vivo resueltas: ninguna cifra real cambia hoy.
+
+**B2. Dinero exacto** (`server/src/dinero.ts`, y su copia idéntica en `web/src/lib/dinero.ts`)
+- Apuesta y cuota como fracciones decimales exactas y un solo redondeo al céntimo, la mitad hacia
+  arriba.
+  - 1,02 a 1,25 paga 1,28 (antes 1,27 en el servidor).
+  - 1,05 a 2,30 paga 2,42 (antes 2,41 en la vista previa).
+  - 3 a 1,005 paga 3,02 (antes 3,01 en los dos).
+- Vista previa, API, resúmenes (sumados en céntimos enteros) y exportación de apuestas (columnas
+  `pago_bruto` y `neto`) dicen lo mismo. No se reescribe ninguna apuesta guardada.
+
+**B3. Lo guardado, sin mentir**
+- Una lectura de `/api/guardadas` por pantalla, con estados explícitos (`web/src/lib/remoto.ts`).
+- Si la lectura falla, la ficha dice «No se pudo comprobar si está guardada · reintentar» en vez de
+  «Guardar». Partidos avisa de que «Guardados» puede estar incompleto.
+
+**B4. Filtros a la vista**
+- Cada filtro activo (competición, búsqueda, «Guardados», umbral, orden) es una etiqueta que se
+  quita.
+- Una competición sin partidos dice «Ningún partido de NHL en la competición khl…», no «No hay
+  partidos de NHL».
+- Fecha, deporte, competición y quitar un filtro se pueden deshacer con «atrás».
+
+**B5. Procedencia en cada fila**
+- La hora de la estimación, siempre a la vista.
+- «Procedencia» despliega la versión del modelo, de dónde sale el partido (casa, calendario oficial o
+  demostración) y la fuente, casas y frescura de las cuotas. Lo que no se sabe dice DESCONOCIDO.
+- Un partido empezado dice «Empezado», nunca «en directo».
+
+**C. Partidos**
+- Los filtros en orden: fecha → búsqueda y competición → deporte → filtros activos → recuento.
+- Densidad cómoda o compacta, recordada en este navegador y fuera de la URL.
+- Estados de carga reutilizables (`components/ui/carga.tsx`): en Ajustes, los interruptores, las
+  cadencias y los canales de aviso decían «Cargando…» para siempre, o nada, cuando la petición
+  fallaba. Ahora dicen «No se pudo cargar…» con «Reintentar».
+
+**D. La ficha**
+- En el orden del brief: veredicto → estimación vigente con su hora y versión → «Lo que este número
+  no es» → entradas → historial → mercado → «Lo que puedes hacer».
+- **D1.** El historial resume original → última con Δpp por resultado, si cambió el favorito y qué
+  versiones del modelo intervinieron, y marca la «última» y la «evaluada».
+- **D2.** En pantallas de 1280 px o más, un partido se abre en un panel lateral sin salir de la
+  lista. Escape, el fondo o «atrás» lo cierran y el foco vuelve a la fila. La página completa sigue
+  ahí.
+- **D3.** Un partido de demostración no enseña mercado: no hay cuotas reales con las que comparar.
+
+**E. Lo personal**
+- **E1.** «Seguidos» (avisos) y «Guardados» (estimaciones guardadas) son filtros distintos.
+- **E2.** Vistas guardadas de Partidos: nombre, aplicar, renombrar y quitar. «Hoy» sigue siendo hoy.
+- **E3/E4.** `/guardadas` («Mis estimaciones guardadas») pone cada guardada al lado de la última
+  registrada, con Δpp, y deja una nota personal que se puede escribir, cambiar o borrar. La
+  instantánea no se toca.
+- **E5.** Una apuesta se puede apuntar desde la ficha enlazada a la estimación vigente.
+  - El enlace se valida al crear y al cambiar deporte o partido.
+  - Las apuestas de antes quedan sin enlazar, y Mis apuestas lo dice.
+- **Migración v30**, solo aditiva: `bets.snapshot_id`, `saved_predictions.note` y `note_updated_at`.
+  `verify:data` comprueba que cada enlace apunta a una instantánea del mismo deporte y partido.
+
+**F. Rendimiento y Mis apuestas**
+- **F1.** Rendimiento empieza por «Cómo se mide»: la política, las cohortes, el periodo, la muestra y
+  que acertar no es ganar dinero. Va con una tabla por deporte de evaluadas con la final, legado y
+  fuera.
+- Los paneles que fallaban en silencio (alertas, riesgo, modelos en la sombra, versiones,
+  experimentos) lo dicen y se pueden reintentar.
+- **F2.** Mis apuestas filtra abiertas o liquidadas. La pastilla del deporte elegido ya no
+  desaparece con el filtro puesto.
+
+**G. Zona, idioma y horas de silencio**
+- **G1.** La zona de Ajustes vale en los formateadores comunes (fechas, horas y días), también a
+  medianoche y con el cambio de hora; una fecha inválida sale «—».
+- **G2.** Los errores de validación de las apuestas llegan con un código estable y la web los enseña
+  en el idioma de la pantalla.
+- **G3.** Horas de silencio opcionales para los avisos externos (Ajustes › Notificaciones).
+  - En la zona elegida, también si la ventana cruza la medianoche.
+  - Suprimir, o aplazar al final de la ventana: una vez por aviso, y caduca en las horas que se
+    elijan.
+  - La bandeja lo recibe todo y «Enviar prueba» nunca se calla.
+  - Migración v31, solo aditiva: la cola `notification_pending`.
+
+**Segunda revisión quant**
+- La deriva sale de las publicaciones, sin pasar por la política.
+- `/api/prematch` aplica la regla de la publicación tardía.
+- La evaluación por horizontes se orienta como el registro.
+- Lo arriesgado en las medias deja el ROI exacto, y las apuestas antiguas suman igual en apostado y
+  en beneficio.
+
+**B6.** La documentación decía que el fútbol registra predicciones de demostración. Era falso: todos
+los deportes registran solo partidos reales (evidencia en `docs/plans/rediseno-2026-11.md`). No se
+cambió código.
+
 ## Rediseño de noviembre: un explorador de partidos, menos ruido, más verdad (2026-11-19)
 
 Plan, matriz de requisitos y relevo en `docs/plans/rediseno-2026-11.md`.

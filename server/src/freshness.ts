@@ -152,6 +152,11 @@ export function freshFilter(now = new Date()): { sql: string; params: string[] }
 //
 // The window is now uniform. What the reader asked for is "today's matches stay
 // today", and that rule does not have an interesting exception.
+//
+// One exception since 4-dic, in `podarConReales` below: whenever the table holds real rows
+// (new prices, or real ones kept from a pass that could not renew them), every demo row goes,
+// the ones that kicked off today included. Real and invented matches never share a list; with
+// real rows there is no "every row is a demo row" case to protect.
 
 
 /** The five tables that hold scheduled matches. */
@@ -200,4 +205,52 @@ export function pruneUpcoming(
     .prepare(`SELECT COUNT(*) AS c FROM ${table} WHERE 1 = 1${extra}`)
     .get(...scope.map(([, v]) => v)) as { c: number };
   return row.c;
+}
+
+// ===========================================================================
+// UNA PASADA QUE NO PUDO PREGUNTAR NO BORRA LO REAL (4-dic)
+// ===========================================================================
+// El fútbol, el baloncesto y el béisbol piden sus cuotas liga a liga. Si la app se frena para no pasarse
+// del plan del mes, o el proveedor no contesta, esa pasada no sabe nada nuevo de esas ligas; antes
+// borraba sus partidos REALES y, si no quedaba ninguno, ponía los de demostración. El propietario veía
+// «partido de demostración» con la clave bien puesta. Ahora solo se renuevan las ligas de las que la
+// pasada sabe algo: las que contestaron (con partidos o sin ellos) y las que el listado ya no ofrece.
+
+/**
+ * Las ligas con partidos reales por delante de las que esta pasada no sabe nada nuevo: se conservan.
+ * Una liga cuenta como renovada si contesta CUALQUIERA de sus claves: si algún día una liga tiene dos
+ * claves de ganador del partido, renovarla solo cuando contesten todas (data-guardian, 4-dic).
+ * Hoy la única con dos (ncaab) tiene una de campeón, que el listado filtra.
+ * Solo las configuradas: una liga quitada de la configuración no se pregunta nunca, y conservarla la
+ * dejaría para siempre prediciéndose y registrándose (data-guardian, 4-dic).
+ */
+export function ligasSinRenovar(
+  db: DatabaseSync,
+  table: 'fb_upcoming' | 'bb_upcoming' | 'bsb_upcoming',
+  configuradas: ReadonlySet<string>,
+  renovadas: ReadonlySet<string>,
+  sinOferta: ReadonlySet<string>,
+  now = new Date(),
+): Set<string> {
+  const filas = db.prepare(`SELECT DISTINCT league FROM ${table} WHERE source = 'live' AND commence_time >= ?`).all(now.toISOString()) as { league: string }[];
+  return new Set(filas.map((f) => f.league).filter((l) => configuradas.has(l) && !renovadas.has(l) && !sinOferta.has(l)));
+}
+
+/**
+ * Antes de escribir cuotas reales: fuera la demostración (nunca se mezcla con lo real) y lo que ya es muy
+ * viejo, y se vacían todas las ligas menos las conservadas (las renovadas, las que ya no se ofrecen y las
+ * que ya no están en la configuración), con la regla de siempre para lo que empezó hoy.
+ */
+export function podarConReales(
+  db: DatabaseSync,
+  table: 'fb_upcoming' | 'bb_upcoming' | 'bsb_upcoming',
+  conservadas: ReadonlySet<string>,
+  now = new Date(),
+): void {
+  db.prepare(`DELETE FROM ${table} WHERE source = 'fixture'`).run();
+  db.prepare(`DELETE FROM ${table} WHERE commence_time < ?`).run(freshSince(now));
+  const ligas = db.prepare(`SELECT DISTINCT league FROM ${table}`).all() as { league: string }[];
+  for (const { league } of ligas) {
+    if (!conservadas.has(league)) pruneUpcoming(db, table, { scope: { league }, now });
+  }
 }

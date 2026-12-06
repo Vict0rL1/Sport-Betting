@@ -25,9 +25,10 @@
 // «probabilidad» sería del modelo contra un rival que no existe.
 
 import { getDb } from '../db.ts';
-import { CON_ARROBA, FUENTES, probSql, empateSql, type Fuente, type PartidoDeHoy } from '../today.ts';
+import { CON_ARROBA, FUENTES, probSql, empateSql, visitanteSql, type Fuente, type PartidoDeHoy } from '../today.ts';
 import { readCalibration } from '../staking/calibration.ts';
 import type { SportId } from '../sports.ts';
+import { readOddsReason, type OddsReason, type SportPrefix } from '../oddsReason.ts';
 
 export interface OpcionPick {
   nombre: string;
@@ -80,9 +81,40 @@ export interface MejoresPartidos {
   partidos: Pick[];
   /** Partidos reales de la ventana que todavía no tienen predicción registrada. */
   sinPrediccion: number;
+  /** Con predicción, pero ilegible (las tres del fútbol no suman 1): no entran y se cuentan. */
+  invalidas: number;
   /** Partidos de demostración que no entran. */
   demo: number;
+  /**
+   * Lo mismo, deporte por deporte y para los siete, en el orden de `FUENTES` (4-dic): sin esto, un
+   * deporte que no sale no decía si es que no juega, que solo tiene partidos de demostración o que
+   * aún no tiene predicción.
+   */
+  porDeporte: EstadoDeporte[];
 }
+
+export interface EstadoDeporte {
+  sport: SportId;
+  /** Partidos reales de la ventana que entran en la lista. */
+  incluidos: number;
+  sinPrediccion: number;
+  invalidas: number;
+  demo: number;
+  /** Por qué sus cuotas cayeron a demostración, según la última ingesta; null si no dejó causa. */
+  motivoCuotas: OddsReason;
+  /** Su tabla no se pudo leer (el deporte aún no tiene datos). */
+  sinDatos: boolean;
+  /**
+   * Sus partidos salen de un calendario propio y gratuito (NFL, NHL). Los demás solo tienen partidos
+   * reales cuando llegan con las cuotas: sin filas y con causa, no se sabe si juegan (quant-reviewer, 4-dic).
+   */
+  calendario: boolean;
+}
+
+const CON_CALENDARIO = new Set<SportId>(['nfl', 'nhl']);
+
+/** El prefijo de `meta` con que cada deporte guarda la causa de sus cuotas (oddsReason.ts). */
+const PREFIJO: Record<SportId, SportPrefix> = { tennis: '', football: 'fb_', basketball: 'bb_', baseball: 'bsb_', nfl: 'naf_', nhl: 'nhl_', ufc: 'ufc_' };
 
 export const HORIZONTES = [24, 48, 168] as const;
 
@@ -134,7 +166,9 @@ export function mejoresPartidos(now = new Date(), horas: number = HORIZONTES[1])
   const calibracion = readCalibration();
   const out: Pick[] = [];
   let sinPrediccion = 0;
+  let invalidas = 0;
   let demo = 0;
+  const porDeporte: EstadoDeporte[] = [];
 
   const ultimaEvaluacion = db.prepare(
     `SELECT confidence, data_quality, stability, disagreement, uncertainty_pp, decision, reasons, assessed_at
@@ -144,34 +178,55 @@ export function mejoresPartidos(now = new Date(), horas: number = HORIZONTES[1])
   for (const f of FUENTES as Fuente[]) {
     const cuotas = CUOTAS[f.deporte];
     const [cId, fId] = CASA_ID[f.deporte];
+    const estado: EstadoDeporte = { sport: SPORT[f.deporte], incluidos: 0, sinPrediccion: 0, invalidas: 0, demo: 0, motivoCuotas: null, sinDatos: false, calendario: CON_CALENDARIO.has(SPORT[f.deporte]) };
+    porDeporte.push(estado);
     try {
-      const filas = db
+      estado.motivoCuotas = readOddsReason(PREFIJO[estado.sport]).reason;
+    } catch {
+      // Sin la tabla `meta` no hay causa que contar; la lista sigue.
+    }
+    let filas: Record<string, unknown>[];
+    try {
+      filas = db
         .prepare(
           `SELECT u.id AS uid, u.commence_time AS cuando, u.source AS fuente, u.${LIGA[f.deporte]} AS liga, u.books AS casas,
                   u.${cId} AS casaId, u.${fId} AS fueraId, ${cuotas.map((c, i) => `u.${c} AS c${i}`).join(', ')},
                   l.${f.clave} AS clave, l.${f.casa} AS casa, l.${f.fuera} AS fuera, l.reliability AS fiabilidad,
-                  ${probSql(f, 'l.')} AS p ${f.empate ? `, ${empateSql(f, 'l.')} AS pEmpate` : ''}
+                  ${probSql(f, 'l.')} AS p ${f.empate ? `, ${empateSql(f, 'l.')} AS pEmpate, ${visitanteSql(f, 'l.')} AS pFuera` : ''}
              FROM ${f.up} u
              LEFT JOIN ${f.log} l ON l.upcoming_id = u.id
             WHERE u.commence_time > ? AND u.commence_time <= ?`,
         )
         .all(desde, hasta) as Record<string, unknown>[];
-
+    } catch {
+      // Un deporte sin tablas todavía no deja sin lista a los otros seis; se dice.
+      estado.sinDatos = true;
+      continue;
+    }
+    try {
       for (const r of filas) {
         if (r.fuente === 'fixture') {
           demo++;
+          estado.demo++;
           continue;
         }
         if (typeof r.p !== 'number' || !r.casa || !r.fuera || !r.clave) {
           sinPrediccion++;
+          estado.sinPrediccion++;
           continue;
         }
         const casa = String(r.casa);
         const fuera = String(r.fuera);
-        const pE = typeof r.pEmpate === 'number' ? r.pEmpate : 0;
-        const ps = f.empate ? [r.p, pE, 1 - r.p - pE] : [r.p, 1 - r.p];
+        // El visitante del fútbol, el guardado, como la tarjeta y el banco de papel (no 1 − local −
+        // empate). Si los tres no suman 1, la publicación es ilegible: no entra y se cuenta.
+        const ps = f.empate ? [r.p, r.pEmpate, r.pFuera] : [r.p, 1 - r.p];
+        if (!ps.every((x) => typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= 1) || Math.abs((ps as number[]).reduce((a, b) => a + b, 0) - 1) > 1e-3) {
+          invalidas++;
+          estado.invalidas++;
+          continue;
+        }
         const nombres = f.empate ? [casa, 'Empate', fuera] : [casa, fuera];
-        const opciones: OpcionPick[] = ps.map((p, i) => {
+        const opciones: OpcionPick[] = (ps as number[]).map((p, i) => {
           const c = r[`c${i}`];
           return { nombre: nombres[i], p, cuota: typeof c === 'number' && c > 1 ? c : null };
         });
@@ -180,7 +235,14 @@ export function mejoresPartidos(now = new Date(), horas: number = HORIZONTES[1])
         const ev = ultimaEvaluacion.get(sport, String(r.clave)) as
           | { confidence: 'ALTA' | 'MEDIA' | 'BAJA'; data_quality: number; stability: string; disagreement: string; uncertainty_pp: number; decision: 'BET' | 'NO BET' | 'SIN MERCADO'; reasons: string; assessed_at: string }
           | undefined;
-        const motivos = ev ? (JSON.parse(ev.reasons) as string[]) : [];
+        // Unas razones ilegibles no se llevan el partido ni el resto del deporte (quant-reviewer, 4-dic).
+        let motivos: unknown[] = [];
+        try {
+          const x: unknown = ev ? JSON.parse(ev.reasons) : [];
+          if (Array.isArray(x)) motivos = x;
+        } catch {
+          // sin razón legible: el motivo queda en null
+        }
         out.push({
           deporte: f.deporte,
           sport,
@@ -210,18 +272,19 @@ export function mejoresPartidos(now = new Date(), horas: number = HORIZONTES[1])
                 desacuerdo: ev.disagreement,
                 incertidumbrePp: ev.uncertainty_pp,
                 decision: ev.decision,
-                motivo: motivos[0] ?? null,
+                motivo: typeof motivos[0] === 'string' ? motivos[0] : null,
                 evaluadaEn: ev.assessed_at,
               }
             : null,
           historico: franjaDe(calibracion[sport]?.bands, fav.p),
         });
+        estado.incluidos++;
       }
     } catch {
-      // Un deporte sin tablas todavía no deja sin lista a los otros cuatro.
+      // Un fallo inesperado a mitad del deporte no tira la lista de los demás, como siempre. No es «sin datos».
     }
   }
 
   out.sort(ordenar);
-  return { horas, generado: now.toISOString(), partidos: out, sinPrediccion, demo };
+  return { horas, generado: now.toISOString(), partidos: out, sinPrediccion, invalidas, demo, porDeporte };
 }

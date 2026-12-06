@@ -7,6 +7,7 @@ import { Badge, Card, Disclosure, EmptyState, HeroStat, MatchTime, ProbabilityBa
 import { fmtLine, KeyNumbers, TeamName, Detail } from './GameCardPartes';
 import { conNodos, useI18n } from '../../i18n';
 import { cifra } from '../../lib/formato';
+import { escribir, escribirTodas } from '../../lib/explicacion';
 
 /**
  * One NFL game.
@@ -29,7 +30,7 @@ export default function GameCard({
   item: NflGameWithPrediction;
   onOpenTeam: (league: string, id: string) => void;
 }) {
-  const { t } = useI18n();
+  const { t, idioma } = useI18n();
   const { game, prediction, marketOnly, teams } = item;
   // La cabecera es la final publicada (la que registra el historial y lee Destacados), no la cruda.
   const probs = prediction?.final ?? marketOnly ?? null;
@@ -44,7 +45,7 @@ export default function GameCard({
           iso={game.commence_time}
           extra={game.week != null ? <span className="ml-1.5">{t('nflc.semana', { n: game.week })}</span> : undefined}
         />
-        <div className="flex items-center gap-1.5">
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
           {game.neutral === 1 && <Badge>{t('nflc.neutral')}</Badge>}
           {game.source === 'schedule' && <Badge>{t('nflc.calendario')}</Badge>}
           {game.source === 'fixture' && <Badge tone="warning">{t('eq.partidoDemo')}</Badge>}
@@ -56,6 +57,7 @@ export default function GameCard({
           history — see ResultBanner for the three states it distinguishes. */}
       <ResultBanner
         started={item.outcome.started}
+        inicio={game.commence_time}
         score={
           item.outcome.result
             ? `${item.outcome.result.awayScore}-${item.outcome.result.homeScore}`
@@ -150,7 +152,7 @@ export default function GameCard({
                       {conNodos(t('bsc.igualado'), {
                         cual: (
                           <strong className="font-semibold text-(--ink-strong)">
-                            {prediction.verdict.label}
+                            {escribir(t, idioma, prediction.verdict.explicacion, prediction.verdict.label)}
                           </strong>
                         ),
                       })}
@@ -160,7 +162,7 @@ export default function GameCard({
                       {conNodos(t('fbc.loMasProbable'), {
                         cual: (
                           <strong className="font-semibold text-(--ink-strong)">
-                            {prediction.verdict.label}
+                            {escribir(t, idioma, prediction.verdict.explicacion, prediction.verdict.label)}
                           </strong>
                         ),
                       })}
@@ -194,7 +196,7 @@ export default function GameCard({
                     title={[
                       t('eq.margenPp', { pp: prediction.reliability.marginPp }),
                       t('nflc.calibrado'),
-                      ...prediction.reliability.reasons,
+                      ...escribirTodas(t, idioma, prediction.reliability.explicaciones, prediction.reliability.reasons),
                     ].join('\n')}
                   />
                 </div>

@@ -6,7 +6,9 @@
 // ±0,02 por azar, y llamar «deriva» a eso sería cambiar de opinión con cada racha.
 // No abstiene: recorta el importe (ver trust/decision.ts).
 
-import { predicciones } from '../evaluation/live.ts';
+import { explica, sinTexto, txt, type Explicacion, type ExplicacionConTexto } from '../explicaciones/index.ts';
+const conTexto = (e: ExplicacionConTexto) => ({ texto: e.texto, explicacion: sinTexto(e) });
+import { publicacionesResueltas } from '../evaluation/live.ts';
 import { leerMetricasBacktest } from '../evaluation/report.ts';
 import type { SportId } from '../sports.ts';
 
@@ -20,20 +22,23 @@ export interface Deriva {
   errorTipico: number | null;
   deriva: boolean;
   texto: string;
+  explicacion?: Explicacion;
 }
 
 export function derivaReciente(sport: SportId): Deriva {
   const base = leerMetricasBacktest()[sport]?.logLoss ?? null;
+  // Lo PUBLICADO, no lo evaluado (revisión quant de B1): este aviso recorta los importes del banco de
+  // papel y de las estrategias, que apuestan al publicar con la cuota de ese momento.
   let xs: { p: number[]; y: number }[] = [];
   try {
-    xs = predicciones(sport).slice(-VENTANA);
+    xs = publicacionesResueltas(sport).slice(-VENTANA).map((x) => ({ p: x.p, y: x.y }));
   } catch {
     xs = [];
   }
   const ll = xs.map((x) => -Math.log(Math.max(x.p[x.y], 1e-15)));
   const n = ll.length;
   if (n < VENTANA || base == null) {
-    return { sport, n, logLossReciente: null, logLossBacktest: base, errorTipico: null, deriva: false, texto: `sin muestra para medir deriva (${n} de ${VENTANA} predicciones en vivo resueltas)` };
+    return { sport, n, logLossReciente: null, logLossBacktest: base, errorTipico: null, deriva: false, ...conTexto(explica('confianza.deriva.sinMuestra', { n: txt(String(n)), ventana: txt(String(VENTANA)) })) };
   }
   const m = ll.reduce((a, b) => a + b, 0) / n;
   const sd = Math.sqrt(ll.reduce((a, b) => a + (b - m) ** 2, 0) / (n - 1));
@@ -41,8 +46,9 @@ export function derivaReciente(sport: SportId): Deriva {
   const deriva = m - base > 2 * se;
   return {
     sport, n, logLossReciente: m, logLossBacktest: base, errorTipico: se, deriva,
-    texto: deriva
-      ? `log loss de las últimas ${n} en vivo ${m.toFixed(3)} contra ${base.toFixed(3)} del backtest (más de 2 errores típicos peor)`
-      : `sin deriva: ${m.toFixed(3)} en vivo contra ${base.toFixed(3)} del backtest`,
+    // Con toFixed y no con el formato de cifras: la frase siempre lo escribió así (y assess.ts la reconoce por «log loss»).
+    ...conTexto(deriva
+      ? explica('confianza.deriva.si', { n: txt(String(n)), m: txt(m.toFixed(3)), base: txt(base.toFixed(3)) })
+      : explica('confianza.deriva.no', { m: txt(m.toFixed(3)), base: txt(base.toFixed(3)) })),
   };
 }

@@ -23,11 +23,13 @@
 // Lo que sí cambia con el calendario es QUIÉN juega, que es otra cosa. Un titular con
 // tres partidos en siete días tiene más probabilidad de descansar, y eso no contradice
 // la medición anterior: dice que la incertidumbre sobre la alineación es mayor, no que
-// el equipo vaya a rendir menos. Así que `rotationRisk` NO toca la λ — ensancha la banda
-// de fiabilidad y avisa. Convertirlo en un ajuste de fuerza sería resucitar un efecto
-// que este proyecto ya midió y descartó.
+// el equipo vaya a rendir menos. Así que `rotationRisk` NO toca la λ ni la banda de
+// fiabilidad: solo avisa (comprobado en la revisión de quant-reviewer del 30-nov; ensanchar la
+// banda sería un cambio del modelo y pasaría por el registro). Convertirlo en un ajuste de
+// fuerza sería resucitar un efecto que este proyecto ya midió y descartó.
 
 import { getDb } from '../db.ts';
+import { explica, int, sinTexto, type Explicacion } from '../explicaciones/index.ts';
 import { getSquad, type SquadPlayer } from './players.ts';
 import type { LeagueId } from './types.ts';
 
@@ -135,6 +137,8 @@ export interface RotationRisk {
   /** 0..1. Cuánta más incertidumbre hay sobre quién sale de inicio. */
   risk: number;
   reason: string;
+  /** La misma frase, como código (explicaciones/): la web la escribe en su idioma. */
+  explicacion: Explicacion;
 }
 
 const WINDOW_DAYS = 10;
@@ -192,12 +196,12 @@ export function rotationRisk(
   if (daysRest != null && daysRest <= 3) risk += 0.25;
   risk = Math.min(1, Math.round(risk * 100) / 100);
 
-  const reason =
+  const e =
     recentMatches <= 1
-      ? 'Semana limpia: un partido o menos en los últimos diez días.'
+      ? explica('futbol.rotacion.limpia')
       : daysRest != null && daysRest <= 3
-        ? `${recentMatches} partidos en ${windowDays} días y solo ${daysRest} de descanso: es probable que rote.`
-        : `${recentMatches} partidos en ${windowDays} días.`;
+        ? explica('futbol.rotacion.sinDescanso', { n: int(recentMatches), dias: int(windowDays), descanso: int(daysRest) })
+        : explica('futbol.rotacion.cargada', { n: int(recentMatches), dias: int(windowDays) });
 
-  return { recentMatches, daysRest, risk, reason };
+  return { recentMatches, daysRest, risk, reason: e.texto, explicacion: sinTexto(e) };
 }

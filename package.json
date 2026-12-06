@@ -76,6 +76,7 @@
     "study:params-bb": "npm run study:params-bb --workspace server --",
     "study:params-bsb": "npm run study:params-bsb --workspace server --",
     "auto": "node scripts/auto.mjs",
+    "servicio": "node scripts/servicio.mjs",
     "demo": "node scripts/demo.mjs",
     "paper": "npm run paper --workspace server --",
     "tokens": "npm run tokens --workspace server --",

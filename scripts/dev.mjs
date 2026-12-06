@@ -39,9 +39,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:net';
-import { networkInterfaces } from 'node:os';
+import { homedir, networkInterfaces } from 'node:os';
 import { DEFAULT_API, DEFAULT_PREVIEW, DEFAULT_WEB } from './ports.mjs';
 import { mensajeOtraCopia, pareceEstaApp } from './otra-copia.mjs';
+import { PUERTO as PUERTO_SERVICIO, rutas as rutasServicio } from './servicio-lib.mjs';
 import { abiertaALaRed, hostDeEscucha } from './escucha.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -141,11 +142,22 @@ const webPinned = !!process.env.WEB_PORT?.trim();
 // Before walking to another port: is the busy one held by another copy of THIS app?
 // Then moving would hide the new copy behind the old one's address (see the header).
 if (!process.argv.includes('--junto')) {
-  const ocupadoPorEstaApp = async (port) => !(await free(port)) && (await pareceEstaApp(port));
+  // Se pregunta a la app aunque el puerto parezca libre: en un Mac, 127.0.0.1:7373 se puede ocupar
+  // aunque otra copia escuche en 0.0.0.0:7373, y saldrían dos servidores sobre la misma base
+  // (security-reviewer, 4-dic).
+  const ocupadoPorEstaApp = (port) => pareceEstaApp(port);
   const webDeseado = Number(process.env.WEB_PORT) || DEFAULT_WEB;
   const apiDeseado = Number(process.env.PORT) || DEFAULT_API;
   const [webNuestro, apiNuestro] = await Promise.all([ocupadoPorEstaApp(webDeseado), ocupadoPorEstaApp(apiDeseado)]);
   if (webNuestro || apiNuestro) {
+    // Si es la app en segundo plano, cerrarla a mano no sirve: launchd la vuelve a levantar.
+    if (process.platform === 'darwin' && fs.existsSync(rutasServicio(homedir(), ROOT).agente)) {
+      console.error(
+        `\nℹ️  La app ya está en marcha en segundo plano (npm run servicio): ábrela en http://localhost:${PUERTO_SERVICIO}.\n` +
+          '   Para usarla en una ventana en vez de en segundo plano, quítala antes: npm run servicio -- --quitar\n',
+      );
+      process.exit(1);
+    }
     console.error(mensajeOtraCopia({ web: webNuestro ? webDeseado : null, api: apiNuestro ? apiDeseado : null }));
     process.exit(1);
   }

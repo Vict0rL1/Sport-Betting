@@ -104,12 +104,13 @@ export default function BasketballDashboard() {
       });
   }, [league]);
 
-  async function handleRefresh() {
+  // `pedir = false`: las cuotas ya se renovaron solas (al abrir la app); solo se vuelve a leer.
+  async function handleRefresh(pedir = true) {
     setRefreshing(true);
     setErrorCarga(null);
     setErrorLiga(null);
     try {
-      await bbApi.refresh();
+      if (pedir) await bbApi.refresh();
       const [m, l, g] = await Promise.all([
         bbApi.meta(),
         bbApi.leagues(),
@@ -158,6 +159,8 @@ export default function BasketballDashboard() {
     <div>
       <DashboardHeader
         onRefresh={handleRefresh}
+        sport="basketball"
+        onCuotasRenovadas={() => void handleRefresh(false)}
         refreshing={refreshing}
         refreshTitle={tr('eq.refrescarTitulo')}
         chips={meta && (<>{tr('eq.chipsEquipos', { partidos: meta.counts.games.toLocaleString(localeDe(idioma)), equipos: meta.counts.teams })}</>)}

@@ -22,6 +22,8 @@
 // confidence tier derived purely from how far the probability sits from 50%.
 // ===========================================================================
 
+import { buildSummary } from './explicar.ts';
+import { explica, frases, sinTexto, txt, type Explicacion, type ExplicacionConTexto, type Resumen, EXPLICACIONES } from '../explicaciones/index.ts';
 import {
   calibratedExpectedScore,
   calibrationScaleFor,
@@ -33,7 +35,6 @@ import { computeH2H, type H2HSignal } from './h2h.ts';
 import {
   compareToMarket,
   impliedProbabilities,
-  VALUE_THRESHOLD,
   type MarketComparison,
   type MarketProbabilities,
 } from './market.ts';
@@ -61,13 +62,10 @@ import type {
 // SURFACE_WEIGHT vive en elo.ts (ver allí por qué), y se reexporta desde aquí porque
 // es donde lo buscan los que ya lo importaban.
 import { SURFACE_WEIGHT } from './elo.ts';
-import { num, pct } from '../numeros.ts';
 export { SURFACE_WEIGHT };
 
-export const DISCLAIMER =
-  'Estimación estadística basada en Elo, forma reciente, head-to-head y odds de mercado. ' +
-  'NO considera lesiones de último momento, clima, cansancio ni motivación (p. ej. exhibiciones). ' +
-  'No es una certeza ni una recomendación para apostar.';
+/** El aviso de este deporte, del catálogo de explicaciones (la web lo escribe en su idioma con `aviso.tennis`). */
+export const DISCLAIMER: string = EXPLICACIONES['aviso.tennis'];
 
 export type ConfidenceTier = 'toss_up' | 'slight' | 'clear' | 'strong';
 
@@ -89,12 +87,16 @@ export interface ReasoningFactor {
   key: 'rating' | 'form' | 'h2h' | 'layoff';
   label: string;
   pointsForP1: number;
+  /** La misma etiqueta, como código (explicaciones/): la web la escribe en su idioma. */
+  explicacion: Explicacion;
 }
 
 export interface Reasoning {
   factors: ReasoningFactor[];
   topFactor: ReasoningFactor | null;
   text: string; // plain-language summary (Spanish)
+  /** El mismo texto, como códigos (explicaciones/), en orden. */
+  explicaciones: Explicacion[];
 }
 
 export interface ExpectedScore {
@@ -103,11 +105,8 @@ export interface ExpectedScore {
   note: string;
 }
 
-/** Plain-language "what is most likely to happen" for this match. */
-export interface MatchSummary {
-  headline: string;
-  bullets: string[];
-}
+/** Plain-language "what is most likely to happen" for this match (y sus códigos, ver explicaciones/). */
+export type MatchSummary = Resumen;
 
 export interface Prediction {
   tour: TourId;
@@ -188,29 +187,34 @@ function buildReasoning(
   h2hGap: number, // 2 * h2h.delta
   layoffGap: number, // layoff1 - layoff2 (both ≤ 0)
 ): Reasoning {
+  const factor = (key: ReasoningFactor['key'], pointsForP1: number): ReasoningFactor => {
+    const e = explica(`tenis.factor.${key}`);
+    return { key, label: e.texto, pointsForP1, explicacion: sinTexto(e) };
+  };
   const factors: ReasoningFactor[] = [
-    { key: 'rating', label: 'Elo (nivel + superficie)', pointsForP1: round1(ratingGap) },
-    { key: 'form', label: 'Forma reciente', pointsForP1: round1(formGap) },
-    { key: 'h2h', label: 'Head-to-head', pointsForP1: round1(h2hGap) },
-    { key: 'layoff', label: 'Inactividad', pointsForP1: round1(layoffGap) },
+    factor('rating', round1(ratingGap)),
+    factor('form', round1(formGap)),
+    factor('h2h', round1(h2hGap)),
+    factor('layoff', round1(layoffGap)),
   ];
   const ranked = [...factors].sort((a, b) => Math.abs(b.pointsForP1) - Math.abs(a.pointsForP1));
   const top = ranked[0];
   const totalGap = ratingGap + formGap + h2hGap + layoffGap;
   const favored = totalGap >= 0 ? p1Name : p2Name;
 
-  let text: string;
+  let lectura: ExplicacionConTexto;
   if (!top || Math.abs(top.pointsForP1) < 1) {
-    text = 'Ambos jugadores están muy igualados en todas las señales.';
+    lectura = explica('tenis.lectura.igualados');
   } else {
     const driverName = top.pointsForP1 >= 0 ? p1Name : p2Name;
-    const agrees = driverName === favored;
-    text = agrees
-      ? `El modelo favorece a ${favored}; la señal que más pesa es su ventaja en ${top.label.toLowerCase()}.`
-      : `El modelo favorece ligeramente a ${favored}, aunque en ${top.label.toLowerCase()} ` +
-        `la ventaja es para ${driverName}.`;
+    // La señal, dentro de la frase y en minúscula («su ventaja en forma reciente»).
+    const enFrase = frases([explica(`tenis.factorEnFrase.${top.key}`)], 'coma');
+    lectura =
+      driverName === favored
+        ? explica('tenis.lectura.favorece', { fav: txt(favored), factor: enFrase })
+        : explica('tenis.lectura.matiza', { fav: txt(favored), factor: enFrase, otro: txt(driverName) });
   }
-  return { factors, topFactor: top ?? null, text };
+  return { factors, topFactor: top ?? null, text: lectura.texto, explicaciones: [sinTexto(lectura)] };
 }
 
 /** Rough scoreline estimate from the win probability. Honest: it's a heuristic. */
@@ -237,232 +241,7 @@ function round1(n: number): number {
   return Math.round(n * 10) / 10;
 }
 
-const SURFACE_ES: Record<string, string> = { hard: 'dura', clay: 'arcilla', grass: 'hierba' };
 
-/** Format a 0..1 probability as a percentage string with one decimal. */
-function pct1(p: number): string {
-  return pct(p);
-}
-
-/**
- * Write the "what's most likely to happen" summary in plain Spanish. Everything
- * here restates numbers already computed above — no new modelling — so the text
- * can never disagree with the figures shown next to it. Uncertainty is stated
- * explicitly (a coin-flip is described as such, not dressed up as a pick).
- */
-function buildSummary(args: {
-  p1: string;
-  p2: string;
-  prob1: number;
-  confidence: ConfidenceTier;
-  surface: string;
-  eff1: EffectiveRating;
-  eff2: EffectiveRating;
-  form1: FormSignal;
-  form2: FormSignal;
-  h2h: H2HSignal;
-  serve1: ServeStats;
-  serve2: ServeStats;
-  rec1: SurfaceRecord;
-  rec2: SurfaceRecord;
-  market: MarketComparison;
-  scorelines: ScorelineDistribution;
-  fitness: { p1: FitnessSignals; p2: FitnessSignals };
-  tournamentHistory: { p1: TournamentHistory; p2: TournamentHistory } | null;
-  reliability: Reliability;
-}): MatchSummary {
-  const { p1, p2, prob1, confidence, h2h, market } = args;
-  const favIsP1 = prob1 >= 0.5;
-  const fav = favIsP1 ? p1 : p2;
-  const dog = favIsP1 ? p2 : p1;
-  // One decimal everywhere, matching what the UI displays, so the prose and the
-  // big numbers never show different figures for the same quantity.
-  const favProb = pct1(Math.max(prob1, 1 - prob1));
-  const dogProb = pct1(Math.min(prob1, 1 - prob1));
-  const surfName = SURFACE_ES[args.surface.toLowerCase()] ?? args.surface.toLowerCase();
-
-  // --- Headline ---
-  // Most likely single outcome, with its own probability — derived, not guessed.
-  const top = args.scorelines.outcomes[0];
-  const topPct = pct1(top.probability);
-  const headline =
-    confidence === 'toss_up'
-      ? `Partido muy parejo: ligerísima ventaja para ${fav} (${favProb}–${dogProb}). ` +
-        `Cualquiera de los dos puede ganar.`
-      : `Lo más probable: gana ${fav} (${favProb}). ` +
-        `El marcador más probable es ${top.label} para ` +
-        `${top.side === 1 ? p1 : p2} (${topPct}).`;
-
-  const bullets: string[] = [];
-
-  // --- Surface / rating ---
-  const favEff = favIsP1 ? args.eff1 : args.eff2;
-  const dogEff = favIsP1 ? args.eff2 : args.eff1;
-  if (favEff.surface != null && dogEff.surface != null) {
-    // Judge "who is better" on the very numbers shown, so the words can't
-    // contradict the figures (a 2-point gap is not an advantage).
-    const favS = Math.round(favEff.surface);
-    const dogS = Math.round(dogEff.surface);
-    const leader = favS >= dogS ? fav : dog;
-    bullets.push(
-      Math.abs(favS - dogS) >= 25
-        ? `En ${surfName}, ${leader} llega con mejor Elo (${Math.max(favS, dogS)} vs ${Math.min(favS, dogS)}).`
-        : `Nivel muy parejo en ${surfName} (${favS} vs ${dogS}); la ventaja viene de otras señales.`,
-    );
-  } else {
-    bullets.push(
-      `Superficie no identificada: la predicción usa el Elo general (${Math.round(favEff.overall)} vs ${Math.round(dogEff.overall)}).`,
-    );
-  }
-
-  // --- Surface record ---
-  const favRec = favIsP1 ? args.rec1 : args.rec2;
-  const dogRec = favIsP1 ? args.rec2 : args.rec1;
-  if (favRec.wins + favRec.losses >= 5 && dogRec.wins + dogRec.losses >= 5) {
-    bullets.push(
-      `Historial en ${surfName}: ${fav} ${favRec.wins}–${favRec.losses}, ${dog} ${dogRec.wins}–${dogRec.losses}.`,
-    );
-  }
-
-  // --- Form ---
-  const favForm = favIsP1 ? args.form1 : args.form2;
-  const dogForm = favIsP1 ? args.form2 : args.form1;
-  const streakTxt = (f: FormSignal, who: string) =>
-    f.streak >= 2
-      ? `${who} llega con ${f.streak} victorias seguidas`
-      : f.streak <= -2
-        ? `${who} llega con ${-f.streak} derrotas seguidas`
-        : null;
-  const favStreak = streakTxt(favForm, fav);
-  const dogStreak = streakTxt(dogForm, dog);
-  if (favStreak || dogStreak) {
-    bullets.push(`Forma: ${[favStreak, dogStreak].filter(Boolean).join('; ')}.`);
-  } else {
-    bullets.push(
-      `Forma reciente parecida (${pct(favForm.winRate, 0)} vs ${pct(dogForm.winRate, 0)} de victorias).`,
-    );
-  }
-
-  // --- Head-to-head ---
-  if (h2h.total === 0) {
-    bullets.push('Nunca se han enfrentado, así que no hay historial directo que pese.');
-  } else {
-    const favWins = favIsP1 ? h2h.p1Wins : h2h.p2Wins;
-    const dogWins = favIsP1 ? h2h.p2Wins : h2h.p1Wins;
-    const leader = favWins > dogWins ? fav : dog;
-    const hi = Math.max(favWins, dogWins);
-    const lo = Math.min(favWins, dogWins);
-    if (favWins === dogWins) {
-      bullets.push(`El head-to-head está igualado ${hi}–${lo} en ${h2h.total} enfrentamientos.`);
-    } else if (h2h.total <= 2) {
-      // One or two meetings is anecdote, not dominance — say it plainly.
-      bullets.push(
-        `Solo se han enfrentado ${h2h.total} ${h2h.total === 1 ? 'vez' : 'veces'} ` +
-          `(ganó ${leader}): poco peso en la predicción.`,
-      );
-    } else {
-      bullets.push(
-        hi - lo >= 2
-          ? `${leader} domina el head-to-head ${hi}–${lo}.`
-          : `El head-to-head está muy ajustado (${hi}–${lo} para ${leader}).`,
-      );
-    }
-  }
-
-  // --- Serve edge ---
-  const favServe = favIsP1 ? args.serve1 : args.serve2;
-  const dogServe = favIsP1 ? args.serve2 : args.serve1;
-  if (favServe.acePct != null && dogServe.acePct != null) {
-    const diff = favServe.acePct - dogServe.acePct;
-    if (Math.abs(diff) >= 3) {
-      const better = diff > 0 ? fav : dog;
-      bullets.push(
-        `${better} tiene el saque más fuerte (${num(Math.max(favServe.acePct, dogServe.acePct))}\u00a0% de aces vs ${num(Math.min(favServe.acePct, dogServe.acePct))}\u00a0%).`,
-      );
-    }
-  }
-
-  // --- Scoreline shape: how the match is likely to unfold ---
-  bullets.push(
-    `Probabilidad de que se vaya al set decisivo: ` +
-      `${pct1(args.scorelines.decidingSetProbability)}; ` +
-      `de que el favorito gane sin ceder sets: ${pct1(args.scorelines.straightSetsProbability)}.`,
-  );
-
-  // --- Tournament history ---
-  if (args.tournamentHistory) {
-    const th = favIsP1 ? args.tournamentHistory.p1 : args.tournamentHistory.p2;
-    const to = favIsP1 ? args.tournamentHistory.p2 : args.tournamentHistory.p1;
-    if (th.played > 0 || to.played > 0) {
-      const describe = (who: string, h: TournamentHistory) =>
-        h.played === 0
-          ? `${who} nunca ha jugado aquí`
-          : `${who} ${h.wins}–${h.losses}` +
-            (h.titles > 0 ? `, ${h.titles} ${h.titles === 1 ? 'título' : 'títulos'}` : '') +
-            (h.titles === 0 && h.bestRound ? `, mejor ronda ${h.bestRound}` : '');
-      bullets.push(`En este torneo: ${describe(fav, th)}; ${describe(dog, to)}.`);
-    }
-  }
-
-  // --- Physical availability (evidence from results, not a medical claim) ---
-  const fitnessNotes: string[] = [];
-  for (const [who, f] of [
-    [fav, favIsP1 ? args.fitness.p1 : args.fitness.p2],
-    [dog, favIsP1 ? args.fitness.p2 : args.fitness.p1],
-  ] as [string, FitnessSignals][]) {
-    const flags: string[] = [];
-    if (f.retirements > 0)
-      flags.push(`${f.retirements} retiro${f.retirements > 1 ? 's' : ''} en sus últimos 20 partidos`);
-    if (f.walkovers > 0) flags.push(`${f.walkovers} W/O`);
-    if (f.daysSinceLastMatch != null && f.daysSinceLastMatch > 45)
-      flags.push(`${f.daysSinceLastMatch} días sin competir`);
-    if (f.matchesLast30Days >= 12) flags.push(`carga alta (${f.matchesLast30Days} partidos en 30 días)`);
-    if (flags.length) fitnessNotes.push(`${who}: ${flags.join(', ')}`);
-  }
-  if (fitnessNotes.length) {
-    bullets.push(`Señales físicas — ${fitnessNotes.join('; ')}.`);
-  }
-
-  // --- Market agreement ---
-  if (market.market) {
-    const marketFav = favIsP1 ? market.market.implied1 : market.market.implied2;
-    const modelFav = Math.max(prob1, 1 - prob1);
-    const gapPp = (modelFav - marketFav) * 100; // percentage points
-    const marketFavProb = pct1(marketFav);
-    if (Math.abs(gapPp) < VALUE_THRESHOLD * 100) {
-      bullets.push(`Las casas de apuestas coinciden (${marketFavProb} para ${fav}).`);
-    } else if (gapPp > 0) {
-      bullets.push(
-        `El modelo es más optimista con ${fav} (${favProb}) que el mercado (${marketFavProb}): posible value en ${fav}.`,
-      );
-    } else {
-      bullets.push(
-        `El mercado ve a ${fav} más favorito (${marketFavProb}) que el modelo (${favProb}): el valor estaría en ${dog}.`,
-      );
-    }
-  } else {
-    bullets.push('Sin cuotas disponibles para comparar con el mercado.');
-  }
-
-  // --- How solid is this prediction? (closing caveat, last on purpose) ---
-  // Stated as a range rather than a single number when the evidence is thin, so
-  // the confidence of the wording matches the confidence of the data.
-  const rel = args.reliability;
-  if (rel.level !== 'high') {
-    const band = `${pct1(Math.max(prob1, 1 - prob1))} ± ${num(rel.marginPp, 1)} pp`;
-    bullets.push(
-      `⚠️ ${cap(rel.label)}: tómalo como un rango (${band}) más que como una cifra exacta.` +
-        (rel.reasons.length ? ` ${rel.reasons[0]}` : ''),
-    );
-  }
-
-  return { headline, bullets };
-}
-
-/** Capitalise the first letter (labels are stored lowercase for inline use). */
-function cap(s: string): string {
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
 
 /**
  * Build a full, explainable prediction between two players on a given surface.

@@ -15,6 +15,7 @@ import { getDb, getMeta, setMeta } from '../db.ts';
 import { LEDGER_SCHEMA, LAYOUT, ficherosDe, directorioCopias, PATRON_COPIA, apartarLateralesHuerfanos, apartarLibroVacio, nombreLibre } from './layout.ts';
 import { subirS3, configS3 } from './s3.ts';
 import { copiaConsistente, integridadDe, otraConexionAbierta, quitarLaterales } from './sqliteSeguro.ts';
+import { tomarCandado } from './candado.ts';
 import { compararManifiestos, manifiestoDeFichero, type DiferenciaTabla } from './manifiesto.ts';
 
 export const CLAVE_ULTIMA = 'backup:last_at';
@@ -251,11 +252,22 @@ export function restaurarCopia(origen: string, opts: { ahora?: Date; destino?: s
   // data-guardian del 20 de octubre, hallazgo 1).
   const destinoFinal = opts.destino ?? ficherosDe().ledger;
   if (!destinoFinal) throw new Error(`En disposición ${LAYOUT} no hay ledger.db que restaurar.`);
+  // El candado de la carpeta durante TODA la restauración (data-guardian, 4-dic): la sonda de abajo
+  // mira una vez, y un servidor que arrancase a mitad (npm run go, o launchd) abriría el libro mayor
+  // justo antes de que se le borren el -wal y se renombre el fichero bajo su conexión.
+  const candado = tomarCandado(path.dirname(destinoFinal), { esperaMs: 0 });
+  if (!candado) {
+    throw new Error('La app está en marcha (en una ventana o en segundo plano). Párala antes: npm run servicio -- --parar, o Ctrl+C en su ventana.');
+  }
   const dirTrabajo = fs.mkdtempSync(path.join(path.dirname(destinoFinal), '.restaurar-'));
   try {
     return restaurarDesde(copiaDeTrabajo(origen, dirTrabajo), destinoFinal, opts.ahora);
   } finally {
-    fs.rmSync(dirTrabajo, { recursive: true, force: true });
+    try {
+      fs.rmSync(dirTrabajo, { recursive: true, force: true });
+    } finally {
+      candado.soltar();
+    }
   }
 }
 

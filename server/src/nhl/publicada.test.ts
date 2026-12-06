@@ -92,11 +92,14 @@ test('cuotas de un evento: mediana entre casas y la línea de total que ofrecen 
   assert.equal(ev.books, 3);
 });
 
-test('la predicción: todo sale de una distribución y cuadra', () => {
+test('la predicción: todo sale de una distribución y cuadra', async () => {
   getDb().exec('DELETE FROM nhl_games');
   guardarPartidos(liga(400));
   guardarEquipos();
   const p = buildPrediction({ homeId: 'TOR', awayId: 'MTL', oddsHome: 1.4, oddsAway: 3.2, totalLine: 6 })!;
+  // Fase C: las frases y sus códigos dicen lo mismo.
+  assert.deepEqual((await import('../explicaciones/coherencia.ts')).incoherencias(p), []);
+  assert.ok(p.summary.explicaciones.bullets.length > 0);
   assert.ok(p.model.home > 0.6, `el fuerte en casa es favorito: ${p.model.home}`);
   assert.ok(Math.abs(p.model.home + p.model.away - 1) < 1e-9);
   assert.deepEqual(p.final, p.model, 'sin post-proceso medido, lo publicado es el modelo');
@@ -158,13 +161,14 @@ test('registro: la primera predicción manda, el puntero sigue al partido y el r
   assert.ok(tr.totalMae != null);
 });
 
-test('reconstrucción: los partidos recientes del archivo, con el Elo de antes de cada uno', () => {
+// Desde el 30-nov la reconstrucción no puntúa temporadas del holdout final, y estos partidos son de la
+// 2025-26, la primera reservada de la NHL: se cuentan como reservados, no se reconstruyen. Que con una
+// temporada abierta sí se reconstruya, con el Elo de antes, lo prueba recent/reserva.test.ts.
+test('reconstrucción: los partidos recientes de una temporada reservada se cuentan, no se puntúan', () => {
   const desde = ymd(dia(-130)).replace(/-/g, '');
   const r = reconstruirDesde(desde);
-  const nhl = r.partidos.filter((p) => p.deporte === 'NHL');
-  assert.ok(nhl.length > 0);
-  assert.ok(nhl.every((p) => /^\d{8}$/.test(p.fecha) && Math.abs(p.probs[0] + p.probs[1] - 1) < 1e-9));
-  assert.ok(r.sinHistoria.NHL > 0, 'los primeros de cada equipo no tienen historia suficiente');
+  assert.equal(r.partidos.filter((p) => p.deporte === 'NHL').length, 0);
+  assert.ok(r.reservadas.NHL > 0);
 });
 
 test('rutas: próximos con predicción y confianza, ficha de equipo, y errores claros', async () => {

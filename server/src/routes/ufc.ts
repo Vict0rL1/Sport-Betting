@@ -6,6 +6,7 @@
 // referencias con el intervalo por debajo de cero, en todo lo puntuable y en 2025 por separado.
 // `/backtest` enseña esa evaluación (sin el holdout).
 
+import { refrescarAMano } from '../odds/deportesCuotas.ts';
 import type { FastifyInstance } from 'fastify';
 import { aplicarPublicada } from '../prediction/publicada.ts';
 import { cacheado, firmaDe, registrarCalentador } from '../cache/respuestas.ts';
@@ -13,7 +14,6 @@ import { versionsFor } from '../versions.ts';
 import { env } from '../config.ts';
 import { getDb, getMeta } from '../db.ts';
 import { buildPrediction, type UfcPrediction } from '../ufc/predict.ts';
-import { refrescarCuotas } from '../ufc/proximos.ts';
 import { countFighters, countFights, estadoUfc, getFighterInfo, getPowerRanking, getUpcoming, HOLDOUT_UFC, lastOddsUpdate, latestDate, listUpcoming, type UfcUpcomingRow } from '../ufc/repo.ts';
 import { fechaUfc, getUfcTrackRecord, logUfcPrediction, resolveUfcPredictions } from '../ufc/trackRecord.ts';
 import { CANDIDATOS, MODELO_PUBLICADO, evaluacionPublicada } from '../ufc/combinado.ts';
@@ -186,7 +186,9 @@ export async function registerUfcRoutes(app: FastifyInstance): Promise<void> {
   app.post('/refresh', async (_req, reply) => {
     if (countFights() === 0) return reply.code(409).send({ error: 'No hay archivo de la UFC. Corre `npm run update-data:ufc` primero.' });
     // Manual: alguien ha pulsado el botón (el guardia de ritmo mensual es para el temporizador).
-    return { ok: true, stored: await refrescarCuotas(true) };
+    // Por el programador (odds/programador.ts): manual, y una sola petición por deporte aunque
+    // pulsen dos pestañas a la vez o coincida con el ciclo de fondo.
+    return { ok: true, stored: await refrescarAMano<number>('ufc') };
   });
 }
 

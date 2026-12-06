@@ -4,7 +4,7 @@
 import { useId, type ReactNode } from 'react';
 import { useI18n } from '../../i18n';
 import { HOME_COLOR, AWAY_COLOR, DRAW_COLOR, NEUTRAL_COLOR, PROFIT_COLOR, LOSS_COLOR } from '../../lib/theme';
-import { num as numF } from '../../lib/formato';
+import { num as numF, porCiento } from '../../lib/formato';
 
 export const SERIES = [HOME_COLOR, AWAY_COLOR, DRAW_COLOR, '#a78bfa', '#f5b544', NEUTRAL_COLOR];
 
@@ -43,7 +43,7 @@ function escalas(series: Serie[], ancho: number, alto: number, m: { l: number; r
 }
 
 /** Líneas: una o varias series sobre el mismo eje. `formatoX` convierte la x (p. ej. una fecha). */
-export function LineChart({ series, titulo, unidad = '', formatoX = (x) => String(x), yMin, yMax, alto = 180, referencia }: { series: Serie[]; titulo?: string; unidad?: string; formatoX?: (x: number) => string; yMin?: number; yMax?: number; alto?: number; referencia?: { y: number; etiqueta: string } }) {
+export function LineChart({ series, titulo, unidad = '', formatoX = (x) => String(x), formatoY, yMin, yMax, alto = 180, referencia }: { series: Serie[]; titulo?: string; unidad?: string; formatoX?: (x: number) => string; /** Escribe un valor de y (eje: los tres del eje; si no, el resumen). Sin él, número y `unidad`. */ formatoY?: (y: number, eje: boolean) => string; yMin?: number; yMax?: number; alto?: number; referencia?: { y: number; etiqueta: string } }) {
   const { t: tr } = useI18n();
   const ancho = 640;
   const m = { l: 44, r: 12, t: 10, b: 24 };
@@ -55,7 +55,8 @@ export function LineChart({ series, titulo, unidad = '', formatoX = (x) => Strin
     .map((s) => {
       const u = s.puntos[s.puntos.length - 1];
       const p = s.puntos[0];
-      return tr('ch.resumenLinea', { nombre: s.nombre, a: `${fmt(p.y)}${unidad}`, xa: formatoX(p.x), b: `${fmt(u.y)}${unidad}`, xb: formatoX(u.x), n: s.puntos.length });
+      const y = (v: number) => (formatoY ? formatoY(v, false) : `${fmt(v)}${unidad}`);
+      return tr('ch.resumenLinea', { nombre: s.nombre, a: y(p.y), xa: formatoX(p.x), b: y(u.y), xb: formatoX(u.x), n: s.puntos.length });
     })
     .join('; ');
   return (
@@ -64,7 +65,7 @@ export function LineChart({ series, titulo, unidad = '', formatoX = (x) => Strin
         {ticks.map((t) => (
           <g key={t}>
             <line x1={m.l} x2={ancho - m.r} y1={sy(t)} y2={sy(t)} stroke="var(--line)" />
-            <text x={m.l - 6} y={sy(t) + 4} textAnchor="end" fontSize="11" fill="var(--ink-muted)">{fmtEje(t)}{unidad}</text>
+            <text x={m.l - 6} y={sy(t) + 4} textAnchor="end" fontSize="11" fill="var(--ink-muted)">{formatoY ? formatoY(t, true) : `${fmtEje(t)}${unidad}`}</text>
           </g>
         ))}
         {referencia && (
@@ -148,8 +149,8 @@ export function ReliabilityDiagram({ cubetas, titulo }: { cubetas: { desde: numb
         <line x1={s(0)} y1={t(0)} x2={s(1)} y2={t(1)} stroke="var(--ink-faint)" strokeDasharray="4 4" />
         {[0, 0.5, 1].map((v) => (
           <g key={v}>
-            <text x={s(v)} y={alto - 10} textAnchor="middle" fontSize="11" fill="var(--ink-muted)">{Math.round(v * 100)} %</text>
-            <text x={m.l - 6} y={t(v) + 4} textAnchor="end" fontSize="11" fill="var(--ink-muted)">{Math.round(v * 100)} %</text>
+            <text x={s(v)} y={alto - 10} textAnchor="middle" fontSize="11" fill="var(--ink-muted)">{porCiento(v * 100, 0)}</text>
+            <text x={m.l - 6} y={t(v) + 4} textAnchor="end" fontSize="11" fill="var(--ink-muted)">{porCiento(v * 100, 0)}</text>
           </g>
         ))}
         <text x={(s(0) + s(1)) / 2} y={alto - 0} textAnchor="middle" fontSize="10" fill="var(--ink-faint)">{tr('ch.predicha')}</text>
@@ -170,14 +171,14 @@ export function Histogram({ valores, etiquetas, titulo, color = HOME_COLOR, resa
   const alto = 120;
   const max = Math.max(...valores, 1e-9);
   const w = (ancho - 8) / valores.length;
-  const resumen = valores.map((v, i) => `${etiquetas[i]}: ${Math.round(v * 100)} %`).join('; ');
+  const resumen = valores.map((v, i) => `${etiquetas[i]}: ${porCiento(v * 100, 0)}`).join('; ');
   return (
     <Marco titulo={titulo} resumen={resumen} alto={alto + 18}>
       <svg viewBox={`0 0 ${ancho} ${alto + 18}`} width="100%" height="100%" role="img" aria-label={titulo ?? tr('ch.distribucion')} preserveAspectRatio="none">
         {valores.map((v, i) => (
           <g key={i}>
             <rect x={4 + i * w + 1} y={alto - (v / max) * (alto - 8)} width={Math.max(1, w - 2)} height={(v / max) * (alto - 8)} fill={resaltar === i ? AWAY_COLOR : color} fillOpacity={0.85}>
-              <title>{`${etiquetas[i]}: ${Math.round(v * 100)} %`}</title>
+              <title>{`${etiquetas[i]}: ${porCiento(v * 100, 0)}`}</title>
             </rect>
             {(valores.length <= 12 || i % Math.ceil(valores.length / 12) === 0) && <text x={4 + i * w + w / 2} y={alto + 13} textAnchor="middle" fontSize="10" fill="var(--ink-muted)">{etiquetas[i]}</text>}
           </g>

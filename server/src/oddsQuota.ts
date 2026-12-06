@@ -41,7 +41,7 @@
 // cycle, twice a day, ~480 a month. Inside the free plan, with the reserve as
 // the backstop if a month runs long.
 
-import { classifyFailure, OddsApiError, ODDS_API_BASE } from './oddsApi.ts';
+import { classifyFailure, OddsApiError, ODDS_API_BASE, senalDeTiempo, sinClave } from './oddsApi.ts';
 import { getMeta, setMeta } from './db.ts';
 import { env } from './config.ts';
 import { anotarCuotas } from './odds/metricas.ts';
@@ -118,6 +118,19 @@ export function getQuota(): OddsQuota {
 export function recordQuota(res: Response): void {
   const remaining = res.headers.get('x-requests-remaining');
   const used = res.headers.get('x-requests-used');
+  // El `used` del proveedor cae a MENOS DE LA MITAD: el plan se renovó (sea el día que sea). Lo gastado
+  // «al usar» antes de la renovación ya no es de este periodo (quant-reviewer, 6-dic). Una bajada pequeña
+  // es solo un orden distinto de llegada (el cierre, ↻ y npm run odds piden a la vez), no una renovación.
+  const usadoAntes = getQuota().used;
+  // Va al libro mayor: si otro proceso lo tiene ocupado, no se borra la cuenta (se equivoca hacia gastar
+  // menos) antes que tirar una respuesta ya pagada y volver a pagarla (data-guardian, 6-dic).
+  if (used != null && usadoAntes != null && Number(used) < usadoAntes / 2) {
+    try {
+      setMeta(KEY_USO_MES, JSON.stringify({ mes: mesUtc(new Date()), creditos: 0 }));
+    } catch {
+      // se reintenta en la próxima renovación vista; mientras, «al usar» cuenta de más
+    }
+  }
   if (remaining != null) setMeta(KEY_REMAINING, remaining);
   if (used != null) setMeta(KEY_USED, used);
   if (remaining != null || used != null) setMeta(KEY_CHECKED, new Date().toISOString());
@@ -217,22 +230,35 @@ export function recommendedRefreshMinutes(): number | null {
  * If the real reset falls mid-month the guard is merely conservative early and
  * relaxes afterwards, which is the right way round to be wrong.
  */
-export function withinMonthlyPace(credits: number): { ok: true } | { ok: false; reason: string } {
-  const total = planTotal();
-  const { used } = getQuota();
-  if (total == null || used == null) return { ok: true };
+/** ¿La lectura del cupo es de este mes (UTC)? Una de otro mes no dice nada del plan renovado. */
+function lecturaDeEsteMes(checkedAt: string | null, now: Date): boolean {
+  const leida = checkedAt ? new Date(checkedAt) : null;
+  return !!leida && !Number.isNaN(leida.getTime()) && leida.getUTCFullYear() === now.getUTCFullYear() && leida.getUTCMonth() === now.getUTCMonth();
+}
 
-  const now = new Date();
+export function withinMonthlyPace(credits: number, now = new Date()): { ok: true } | { ok: false; reason: string } {
+  const total = planTotal();
+  const { used, checkedAt } = getQuota();
+  if (total == null || used == null) return { ok: true };
+  // UNA LECTURA DE OTRO MES NO DICE NADA DE ESTE (6-dic). El plan se renueva a primeros de mes
+  // (supuesto: mes natural, en UTC; ver la nota de arriba). Con el fondo frenado, solo el listado
+  // gratuito vuelve a leer el cupo; si un día no trajera las cabeceras, un `used` de noviembre frenaría
+  // diciembre. De otro mes, se trata como desconocida y la primera petición trae la de verdad.
+  if (!lecturaDeEsteMes(checkedAt, now)) return { ok: true };
+  // Lo gastado «al usar» va APARTE de esta línea (quant-reviewer, 6-dic): contaba en `used` y echaba
+  // al fondo y al cierre de las apuestas de papel crédito a crédito.
+  const usado = Math.max(0, used - gastoUsoMes(now));
+
   const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   // +1 so the first day of the month has a day's worth of budget, not zero.
   const elapsed = Math.min(daysInMonth, now.getDate());
   const allowedSoFar = (total * AUTO_BUDGET_SHARE * elapsed) / daysInMonth;
 
-  if (used + credits > allowedSoFar) {
+  if (usado + credits > allowedSoFar) {
     return {
       ok: false,
       reason:
-        `ritmo mensual: llevas ${used} de las ${Math.round(allowedSoFar)} peticiones que tocan a día ` +
+        `ritmo mensual: llevas ${usado} de las ${Math.round(allowedSoFar)} peticiones que tocan a día ` +
         `${elapsed} de ${daysInMonth} (presupuesto automático ${Math.round(total * AUTO_BUDGET_SHARE)} de ${total}). ` +
         'Las actualizaciones manuales siguen disponibles.',
     };
@@ -284,39 +310,159 @@ export function creditCost(markets: string): number {
  * Por eso lanza en vez de devolver vacío: quien llame tiene que decidir qué hacer, y no
  * puede confundirlo con el caso normal por descuido.
  */
+/** Qué freno saltó: cada uno pide algo distinto (quant-reviewer, 6-dic). */
+export type Freno = 'ritmo' | 'reserva' | 'tope_uso';
+
 export class OddsBudgetSkip extends Error {
-  constructor(reason: string) {
+  constructor(
+    reason: string,
+    public readonly freno: Freno = 'ritmo',
+  ) {
     super(reason);
     this.name = 'OddsBudgetSkip';
   }
 }
 
 /** Como `canSpend`, pero lanza `OddsBudgetSkip` en vez de devolver un booleano. */
-export function assertCanSpend(credits: number, manual = false): void {
+/**
+ * Quién pide el gasto. Tres clases, no dos (investigación del 6-dic):
+ *
+ *   false    el ciclo de FONDO: reserva + ritmo mensual. Nadie está mirando.
+ *   'uso'    alguien ABRIÓ la app y sus cuotas eran viejas: se salta el ritmo mensual (si no, la
+ *            app abierta seguía enseñando cuotas de ayer, que es el fallo), pero NO la reserva, y
+ *            tiene un tope diario de créditos (`topeUsoDia`). Lo dispara solo la presencia (cargar
+ *            la página o volver a ella), nunca un sondeo: una pestaña abierta no es «uso».
+ *   true     ↻ o `npm run odds`: lo pidió una persona a propósito. Puede entrar en la reserva.
+ */
+export type ModoGasto = boolean | 'uso';
+
+export function assertCanSpend(credits: number, manual: ModoGasto = false): void {
   const allowed = canSpend(credits, manual);
-  if (!allowed.ok) throw new OddsBudgetSkip(allowed.reason);
+  if (!allowed.ok) throw new OddsBudgetSkip(allowed.reason, allowed.freno);
 }
 
-export function canSpend(credits: number, manual = false): { ok: true } | { ok: false; reason: string } {
-  const { remaining } = getQuota();
-  if (remaining == null) return { ok: true }; // never called yet — find out by trying
-  const reserve = quotaReserve();
-  const floor = manual ? 0 : reserve;
-  if (remaining - credits < floor) {
-    return {
-      ok: false,
-      reason:
-        `quedan ${remaining} peticiones del plan de The Odds API y esta operación cuesta ${credits}` +
-        (manual ? '' : ` (se reservan ${reserve} para las actualizaciones manuales)`),
-    };
+// ---------------------------------------------------------------------------
+// El tope diario de «uso»
+// ---------------------------------------------------------------------------
+const KEY_USO_DIA = 'odds:usoDia';
+/** Sin plan conocido (aún no hubo respuesta): unos tres ciclos de diciembre. */
+const TOPE_USO_SIN_PLAN = 100;
+const TOPE_USO_MINIMO = 30;
+const TOPE_USO_CUOTA_PLAN = 0.01;
+
+/** El día local (el servidor y quien lo usa están en la misma máquina; ver freshness.ts). */
+function diaLocal(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * Créditos al día que puede gastar «abrir la app». `CUOTAS_AL_USAR_TOPE_DIA` manda si está; si
+ * no, el 1 % del plan (200 en uno de 20.000: unas 6.000 al mes como mucho), y 30 como mínimo para
+ * que el plan gratuito pueda al menos un ciclo.
+ */
+export function topeUsoDia(): number {
+  if (env.cuotasAlUsarTopeDia != null) return env.cuotasAlUsarTopeDia;
+  const plan = planTotal();
+  if (plan == null) return TOPE_USO_SIN_PLAN;
+  return Math.max(TOPE_USO_MINIMO, Math.round(plan * TOPE_USO_CUOTA_PLAN));
+}
+
+/** Créditos que «uso» lleva autorizados hoy (se apuntan al autorizar: el coste de la petición). */
+export function gastoUsoHoy(now = new Date()): number {
+  try {
+    const v = JSON.parse(getMeta(KEY_USO_DIA) ?? 'null') as { dia?: string; creditos?: number } | null;
+    return v && v.dia === diaLocal(now) && Number.isFinite(v.creditos) ? Number(v.creditos) : 0;
+  } catch {
+    return 0;
   }
-  // The reserve protects the END of the plan; the pace guard protects the middle
-  // of the month, which is where a plan forty times bigger actually gets lost —
-  // not by running to zero but by spending three weeks' worth in three days.
-  if (!manual) {
-    const pace = withinMonthlyPace(credits);
-    if (!pace.ok) return pace;
+}
+
+const KEY_USO_MES = 'odds:usoMes';
+const mesUtc = (d: Date) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+
+/** Créditos que «uso» lleva este mes (UTC, como la renovación supuesta del plan). */
+export function gastoUsoMes(now = new Date()): number {
+  try {
+    const v = JSON.parse(getMeta(KEY_USO_MES) ?? 'null') as { mes?: string; creditos?: number } | null;
+    return v && v.mes === mesUtc(now) && Number.isFinite(v.creditos) ? Number(v.creditos) : 0;
+  } catch {
+    return 0;
   }
+}
+
+/**
+ * Techo de «uso» al mes: lo que no es del fondo (60 %) ni de la reserva (2 %). En el plan de 500,
+ * 190; en el de 20.000, 7.600 (no llega a tocarse con el tope diario de 200). Sin él, el mínimo de
+ * 30 al día se comía el plan pequeño hasta la reserva a mitad de mes (quant-reviewer, 6-dic).
+ */
+export function topeUsoMes(): number | null {
+  const plan = planTotal();
+  // La reserva de verdad, con su mínimo de 25: con el 2 % a secas el plan de 500 aún se quedaba sin
+  // nada los últimos días (quant-reviewer, 6-dic).
+  return plan == null ? null : Math.max(0, Math.floor(plan * (1 - AUTO_BUDGET_SHARE)) - quotaReserve());
+}
+
+function apuntarUso(credits: number, now: Date): void {
+  setMeta(KEY_USO_DIA, JSON.stringify({ dia: diaLocal(now), creditos: Math.max(0, gastoUsoHoy(now) + credits) }));
+  setMeta(KEY_USO_MES, JSON.stringify({ mes: mesUtc(now), creditos: Math.max(0, gastoUsoMes(now) + credits) }));
+}
+
+/**
+ * Una petición «uso» que no llegó a contestar (sin red, o no 2xx) devuelve lo que se apuntó al
+ * autorizarla: si no, cinco reintentos fallidos se comían el tope del día (quant-reviewer, 6-dic).
+ * Si el proveedor cobrara también las fallidas, el fondo lo nota en `used`: se equivoca hacia gastar menos.
+ */
+export function devolverUso(credits: number, now = new Date()): void {
+  apuntarUso(-credits, now);
+}
+
+export function canSpend(credits: number, manual: ModoGasto = false, now = new Date()): { ok: true } | { ok: false; reason: string; freno: Freno } {
+  // Los topes de «uso» van primero: se cumplen aunque aún no se sepa nada del cupo.
+  if (manual === 'uso') {
+    const tope = topeUsoDia();
+    const hoy = gastoUsoHoy(now);
+    if (hoy + credits > tope) {
+      return {
+        ok: false,
+        freno: 'tope_uso',
+        reason:
+          `tope diario de actualizaciones al abrir la app: llevas ${hoy} de ${tope} créditos hoy. ` +
+          'Se reanuda mañana; el ciclo de fondo y ↻ siguen disponibles.',
+      };
+    }
+    const techo = topeUsoMes();
+    const mes = gastoUsoMes(now);
+    if (techo != null && mes + credits > techo) {
+      return {
+        ok: false,
+        freno: 'tope_uso',
+        reason: `tope de actualizaciones al abrir la app del mes: llevas ${mes} de ${techo} créditos. El ciclo de fondo y ↻ siguen disponibles.`,
+      };
+    }
+  }
+  const { remaining, checkedAt } = getQuota();
+  // Una lectura de otro mes tampoco vale para la reserva: el plan ya se renovó (quant-reviewer, 6-dic).
+  if (remaining != null && lecturaDeEsteMes(checkedAt, now)) {
+    const reserve = quotaReserve();
+    const floor = manual === true ? 0 : reserve;
+    if (remaining - credits < floor) {
+      return {
+        ok: false,
+        freno: 'reserva',
+        reason:
+          `quedan ${remaining} peticiones del plan de The Odds API y esta operación cuesta ${credits}` +
+          (manual === true ? '' : ` (se reservan ${reserve} para las actualizaciones manuales)`),
+      };
+    }
+    // The reserve protects the END of the plan; the pace guard protects the middle
+    // of the month, which is where a plan forty times bigger actually gets lost —
+    // not by running to zero but by spending three weeks' worth in three days.
+    if (manual === false) {
+      const pace = withinMonthlyPace(credits, now);
+      if (!pace.ok) return { ...pace, freno: 'ritmo' };
+    }
+  }
+  if (manual === 'uso') apuntarUso(credits, now);
   return { ok: true };
 }
 
@@ -351,7 +497,7 @@ export async function listSports(): Promise<SportListing[]> {
   // «ninguna petición a la API».
   let res: Response;
   try {
-    res = await fetch(`${ODDS_API_BASE}/sports/?apiKey=${encodeURIComponent(env.oddsApiKey)}`);
+    res = await fetch(`${ODDS_API_BASE}/sports/?apiKey=${encodeURIComponent(env.oddsApiKey)}`, { signal: senalDeTiempo() });
   } catch (e) {
     anotarCuotas({ fallidas: 1, ultimoFallo: '/sports: sin_red' });
     throw new OddsApiError('sin_red', `Sin conexión con The Odds API: ${(e as Error).message}`);
@@ -365,7 +511,7 @@ export async function listSports(): Promise<SportListing[]> {
     const f = classifyFailure(res.status, body);
     anotarCuotas({ fallidas: 1, ultimoFallo: `/sports: ${f.kind}` });
     if (f.kind === 'clave_invalida' || f.kind === 'sin_creditos') setOddsError(f.message);
-    throw new OddsApiError(f.kind, `/sports: ${f.message}`, res.status, body.slice(0, 500));
+    throw new OddsApiError(f.kind, `/sports: ${f.message}`, res.status, sinClave(body.slice(0, 500)));
   }
   let sports: SportListing[];
   try {
