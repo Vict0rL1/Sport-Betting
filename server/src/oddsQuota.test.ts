@@ -1,9 +1,9 @@
 // El freno de presupuesto: lo que la investigación del 6-dic encontró y la clase de gasto «uso».
 //
 // `npm run odds` (manual) se salta el freno de ritmo mensual; el ciclo automático no. Estos tests
-// fijan dos cosas: que una lectura del cupo de OTRO mes no frena (el plan ya se renovó, y frenado
-// no se vuelve a preguntar nunca, así que la lectura vieja no se corregiría sola), y que abrir la
-// app (`'uso'`) se salta el ritmo pero respeta la reserva y su tope diario.
+// fijan dos cosas: que una lectura del cupo de OTRO mes no frena (el plan ya se renovó; con el fondo
+// frenado solo el listado gratuito relee el cupo, y si no trajera las cabeceras la lectura vieja no se
+// corregiría sola), y que abrir la app (`'uso'`) se salta el ritmo pero respeta la reserva y sus topes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import './test/setup.ts';
@@ -26,7 +26,7 @@ test('una lectura del cupo de este mes por delante del ritmo frena el fondo (el 
   assert.equal(canSpend(29, false, ahora).ok, false, 'el fondo se frena');
 });
 
-test('EL FALLO: una lectura de NOVIEMBRE frenaba todo diciembre (frenado nunca pregunta, así que nunca se corrige)', () => {
+test('una lectura de NOVIEMBRE no frena diciembre (si el listado no trajera el cupo, no se corregiría sola)', () => {
   const ahora = new Date(Date.UTC(2026, 11, 3, 12, 0));
   cupo({ used: 15000, remaining: 5000, plan: 20000, checkedAt: new Date(Date.UTC(2026, 10, 29, 20, 0)).toISOString() });
   assert.deepEqual(withinMonthlyPace(29, ahora), { ok: true }, 'la lectura es de otro mes: no se sabe lo gastado este mes');
@@ -128,6 +128,29 @@ test('Q2b · si el plan se renueva a mitad de mes (el `used` del proveedor baja)
   setMeta('odds:usoMes', JSON.stringify({ mes: mes(ahora), creditos: 2800 }));
   recordQuota(new Response('[]', { headers: { 'x-requests-used': '12010', 'x-requests-remaining': '7990' } }));
   assert.equal(gastoUsoMes(ahora), 2800, 'sigue subiendo: el mismo periodo');
+  // Respuestas que llegan desordenadas (el cierre, ↻ en otra pestaña, npm run odds): bajar un poco no es renovar.
+  recordQuota(new Response('[]', { headers: { 'x-requests-used': '12004', 'x-requests-remaining': '7996' } }));
+  assert.equal(gastoUsoMes(ahora), 2800, 'un orden distinto de llegada no es una renovación (advisor, 6-dic)');
   recordQuota(new Response('[]', { headers: { 'x-requests-used': '30', 'x-requests-remaining': '19970' } }));
   assert.equal(gastoUsoMes(ahora), 0, 'el proveedor renovó: lo gastado antes no es de este periodo');
+});
+
+test('la renovación detectada con el libro mayor ocupado por otro proceso no tira una respuesta ya pagada (data-guardian, 6-dic)', async () => {
+  const { DatabaseSync } = await import('node:sqlite');
+  const { ficherosDe } = await import('./db/layout.ts');
+  const { getMeta } = await import('./db.ts');
+  const { requestOdds } = await import('./oddsApi.ts');
+  const { simularFetch } = await import('./test/setup.ts');
+  cupo({ used: 15000, remaining: 5000, plan: 20000, checkedAt: new Date().toISOString() });
+  simularFetch(() => new Response('[]', { status: 200, headers: { 'x-requests-used': '3', 'x-requests-remaining': '19997' } }));
+  const otra = new DatabaseSync(ficherosDe().ledger);
+  otra.exec('BEGIN IMMEDIATE');
+  try {
+    const r = await requestOdds('soccer_epl', { manual: true });
+    assert.deepEqual(r.events, [], 'la respuesta llega a quien la pidió');
+    assert.equal(getMeta('odds:requestsUsed'), '3', 'y el cupo se anota igual');
+  } finally {
+    otra.exec('ROLLBACK');
+    otra.close();
+  }
 });

@@ -464,6 +464,7 @@ export const es = {
   'cuotas.ultimasViejas': " Las que ves son de {hace}: viejas, no son las actuales.",
   'cuotas.sinClave': "Sin clave de The Odds API: lo que ves es demostración, no cuotas reales.",
   'cuotas.sinConsultar': "Cuotas aún sin consultar.",
+  'cuotas.global': "Cuotas viejas o sin renovar en {deportes}: no son las actuales. No apuestes con ellas sin antes pulsar «Actualizar» en su pestaña.",
   'cuotas.causa.sin_red': "sin conexión",
   'cuotas.causa.error_proveedor': "el proveedor no responde",
   'cuotas.causa.limite_ritmo': "demasiadas peticiones seguidas",

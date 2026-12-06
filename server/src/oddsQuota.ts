@@ -118,10 +118,19 @@ export function getQuota(): OddsQuota {
 export function recordQuota(res: Response): void {
   const remaining = res.headers.get('x-requests-remaining');
   const used = res.headers.get('x-requests-used');
-  // El `used` del proveedor BAJA: el plan se renovó (sea el día que sea). Lo gastado «al usar» antes de
-  // la renovación ya no es de este periodo (quant-reviewer, 6-dic).
+  // El `used` del proveedor cae a MENOS DE LA MITAD: el plan se renovó (sea el día que sea). Lo gastado
+  // «al usar» antes de la renovación ya no es de este periodo (quant-reviewer, 6-dic). Una bajada pequeña
+  // es solo un orden distinto de llegada (el cierre, ↻ y npm run odds piden a la vez), no una renovación.
   const usadoAntes = getQuota().used;
-  if (used != null && usadoAntes != null && Number(used) < usadoAntes) setMeta(KEY_USO_MES, JSON.stringify({ mes: mesUtc(new Date()), creditos: 0 }));
+  // Va al libro mayor: si otro proceso lo tiene ocupado, no se borra la cuenta (se equivoca hacia gastar
+  // menos) antes que tirar una respuesta ya pagada y volver a pagarla (data-guardian, 6-dic).
+  if (used != null && usadoAntes != null && Number(used) < usadoAntes / 2) {
+    try {
+      setMeta(KEY_USO_MES, JSON.stringify({ mes: mesUtc(new Date()), creditos: 0 }));
+    } catch {
+      // se reintenta en la próxima renovación vista; mientras, «al usar» cuenta de más
+    }
+  }
   if (remaining != null) setMeta(KEY_REMAINING, remaining);
   if (used != null) setMeta(KEY_USED, used);
   if (remaining != null || used != null) setMeta(KEY_CHECKED, new Date().toISOString());
@@ -231,11 +240,10 @@ export function withinMonthlyPace(credits: number, now = new Date()): { ok: true
   const total = planTotal();
   const { used, checkedAt } = getQuota();
   if (total == null || used == null) return { ok: true };
-  // UNA LECTURA DE OTRO MES NO DICE NADA DE ESTE (investigación del 6-dic). El plan se renueva a
-  // primeros de mes (supuesto: mes natural, en UTC; ver la nota de arriba), y mientras el freno
-  // salta no se pregunta nada, así que la lectura vieja no se corregiría nunca sola: `used` de
-  // noviembre frenaba todo diciembre hasta que alguien corría `npm run odds`. De otro mes, se trata
-  // como desconocida y la primera petición trae la de verdad.
+  // UNA LECTURA DE OTRO MES NO DICE NADA DE ESTE (6-dic). El plan se renueva a primeros de mes
+  // (supuesto: mes natural, en UTC; ver la nota de arriba). Con el fondo frenado, solo el listado
+  // gratuito vuelve a leer el cupo; si un día no trajera las cabeceras, un `used` de noviembre frenaría
+  // diciembre. De otro mes, se trata como desconocida y la primera petición trae la de verdad.
   if (!lecturaDeEsteMes(checkedAt, now)) return { ok: true };
   // Lo gastado «al usar» va APARTE de esta línea (quant-reviewer, 6-dic): contaba en `used` y echaba
   // al fondo y al cierre de las apuestas de papel crédito a crédito.

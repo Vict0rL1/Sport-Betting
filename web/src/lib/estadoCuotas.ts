@@ -56,6 +56,8 @@ let temporizador: ReturnType<typeof setTimeout> | undefined;
 let deprisaDesde: number | null = null;
 let ultimaPresencia = 0;
 let instalado = false;
+/** Cuándo debía saltar el temporizador: si salta mucho más tarde, el equipo estuvo dormido. */
+let esperadoEn = 0;
 
 const huella = (d: CuotasDeporte) => `${d.ultimaConCuotas ?? ''}|${d.ultimaRespuesta ?? ''}`;
 
@@ -79,7 +81,14 @@ function programar(): void {
   if (algunoActualizando) deprisaDesde ??= Date.now();
   else deprisaDesde = null;
   const deprisa = algunoActualizando && deprisaDesde != null && Date.now() - deprisaDesde < DEPRISA_MAX_MS;
-  temporizador = setTimeout(() => void leer(), deprisa ? DEPRISA_MS : NORMAL_MS);
+  const ms = deprisa ? DEPRISA_MS : NORMAL_MS;
+  esperadoEn = Date.now() + ms;
+  temporizador = setTimeout(() => {
+    // Una pestaña que sigue a la vista tras dormir el equipo no siempre recibe `visibilitychange`: si el
+    // temporizador llega más de un minuto tarde por el reloj de pared, eso también es volver (advisor, 6-dic).
+    if (Date.now() - esperadoEn > 60_000 && typeof document !== 'undefined' && document.visibilityState === 'visible') void presencia();
+    void leer();
+  }, ms);
 }
 
 async function leer(): Promise<void> {
@@ -121,6 +130,12 @@ function instalar(): void {
   window.addEventListener('online', () => {
     ultimaPresencia = 0;
     void presencia();
+  });
+  // Volver a la ventana (o a la página desde el historial) también es presencia; el límite de una por
+  // minuto evita repetirla.
+  window.addEventListener('focus', () => void presencia());
+  window.addEventListener('pageshow', (e) => {
+    if ((e as PageTransitionEvent).persisted) void presencia();
   });
 }
 

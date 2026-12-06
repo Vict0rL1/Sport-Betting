@@ -57,7 +57,11 @@ cambian.
     También ui-tester (168 cargas: 7 estados, 1280/390/320, claro/oscuro, es/en; sin bloqueantes): la píldora
     decía «Datos al día» mientras un deporte se actualizaba con precios viejos a la vista; sin red, un «al
     día» guardado por el service worker no envejecía (ahora se recalcula en el navegador); el aviso
-    empujaba la página al aparecer (guarda su línea mientras carga). Quedan anotados en el plan: la retención de `ingestion_runs`, el mes en UTC y el día en
+    empujaba la página al aparecer (guarda su línea mientras carga). Y al cerrar: Destacados, Mi selección y
+    Partidos avisan también si las cuotas de algún deporte no son actuales; una pestaña que sigue abierta
+    tras dormir el equipo cuenta como «volver» (foco, `pageshow` y un salto del reloj); la renovación del
+    plan solo se da por buena si el `used` del proveedor cae a menos de la mitad, y no tira una respuesta
+    pagada si el libro mayor está ocupado (data-guardian). Quedan anotados en el plan: la retención de `ingestion_runs`, el mes en UTC y el día en
     hora local del freno de ritmo, y que una clave inválida en `/sports` se reintenta (es gratis).
 - **Tests (todos con el proveedor simulado y reloj simulado; ninguna espera real de 24 h):**
   `odds/programador.test.ts` (arranque, vuelta tras 25 h, fondo frenado y app abierta, reinicio con caché

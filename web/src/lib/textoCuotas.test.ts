@@ -103,3 +103,17 @@ test('ui-tester: un estado «al día» guardado por el service worker sin red en
   assert.equal(r.nivel, 'aviso');
   assert.equal(cuotasConProblemas([cacheado]), true);
 });
+
+test('fuera de las pestañas (Destacados, Mi selección, Partidos): qué deportes tienen cuotas que no son actuales', async () => {
+  const { deportesConProblemas } = await import('./textoCuotas.ts');
+  assert.deepEqual(
+    deportesConProblemas([
+      base({ sport: 'football', estado: 'viejas', ultimaConCuotas: hace(26), viejas: true }),
+      base({ sport: 'nhl', estado: 'al_dia', ultimaConCuotas: hace(0.2) }),
+      base({ sport: 'nfl', estado: 'actualizando', ultimaConCuotas: hace(25), viejas: true }),
+      base({ sport: 'ufc', estado: 'sin_clave' }),
+      base({ sport: 'basketball', estado: 'al_dia', ultimaConCuotas: hace(30) }), // «al día» de la caché sin red
+    ]),
+    ['football', 'nfl', 'basketball'],
+  );
+});

@@ -1,6 +1,7 @@
 // Partidos: el explorador canónico (rediseño de noviembre, D1/D2). Una lista de todos los deportes,
 // con el deporte, la fecha, la competición, la búsqueda, «Guardados» y el orden en la URL. Las
 // pestañas de cada deporte quedan como «Análisis» y se llega desde aquí.
+import { AvisoCuotasGlobal } from '../components/estado/AvisoCuotas';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useI18n, localeDe, type Clave } from '../i18n';
@@ -192,6 +193,7 @@ export default function Partidos() {
           <Link to={RUTA_AJUSTES + '#zona'} className="inline-flex min-h-6 items-center underline underline-offset-2 hover:text-(--ink-body)">{t('partidos.cambiarZona')}</Link>
         </p>
       </header>
+      <AvisoCuotasGlobal />
 
       <section aria-label={t('partidos.filtros')} className="mb-4 space-y-3">
         {/* Fecha */}

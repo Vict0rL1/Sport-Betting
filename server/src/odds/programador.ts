@@ -7,8 +7,8 @@
 // Lo que el código hacía, comprobado:
 //
 //   · `npm run odds` pide como MANUAL, que se salta el freno de ritmo mensual. El ciclo de fondo no:
-//     cuando lo gastado en el mes va por delante de la línea, el fondo deja de preguntar. Frenado
-//     no pregunta nunca, así que tampoco se entera de que el plan se renovó (ver oddsQuota.ts).
+//     cuando lo gastado en el mes va por delante de la línea, el fondo deja de preguntar, y solo lo
+//     manual traía las cuotas.
 //   · el ciclo era UN setTimeout que se volvía a armar al final de la pasada. Lo que lanzara fuera
 //     de sus try (leer el cupo, contar filas) lo dejaba sin armar para siempre, y un fallo temporal
 //     (sin red al despertar el equipo) esperaba el intervalo entero, doce horas con el
@@ -32,7 +32,7 @@
 //      deprisa.
 //   4. UNA PETICIÓN POR DEPORTE A LA VEZ, compartida por el ciclo, el botón ↻ de cada pestaña y las
 //      pestañas que vuelven a la vez.
-//   5. El estado vive en la base (meta), no en memoria: un servidor que launchd relanza cada 30 s no
+//   5. El estado vive en la base (en el libro mayor), no en memoria: un servidor que launchd relanza cada 30 s no
 //      gasta un ciclo por relanzamiento, y la frescura sale de lo que la ingesta guarda, así que lo
 //      que trae `npm run odds` desde otro proceso también cuenta.
 //

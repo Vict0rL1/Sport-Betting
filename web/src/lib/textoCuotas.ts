@@ -35,11 +35,18 @@ export function alDiaDeVerdad(d: CuotasDeporte, ahora = Date.now()): CuotasDepor
  * error, y también «actualizando» mientras lo que se ve es viejo (ui-tester, 6-dic).
  */
 export function cuotasConProblemas(ds: CuotasDeporte[]): boolean {
-  return ds.some((x) => {
-    const d = alDiaDeVerdad(x);
-    if (d.estado === 'sin_datos' || d.estado === 'sin_clave') return false;
-    return d.estado === 'viejas' || d.estado === 'error' || d.estado === 'frenado' || d.viejas;
-  });
+  return deportesConProblemas(ds).length > 0;
+}
+
+/** Los deportes con cuotas que no se pueden dar por actuales (para avisar fuera de sus pestañas). */
+export function deportesConProblemas(ds: CuotasDeporte[]): string[] {
+  return ds
+    .filter((x) => {
+      const d = alDiaDeVerdad(x);
+      if (d.estado === 'sin_datos' || d.estado === 'sin_clave') return false;
+      return d.estado === 'viejas' || d.estado === 'error' || d.estado === 'frenado' || d.viejas;
+    })
+    .map((d) => d.sport);
 }
 
 /**

@@ -7,10 +7,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { STATUS } from '../../lib/theme';
 import { StatusMark } from '../icons';
-import { useI18n, localeDe } from '../../i18n';
+import { useI18n, localeDe, type Clave } from '../../i18n';
 import { formatearInstante } from '../../lib/zona';
 import { alRenovarCuotas, suscribirEstado, type CuotasDeporte } from '../../lib/estadoCuotas';
-import { alDiaDeVerdad, textoCuotas } from '../../lib/textoCuotas';
+import { alDiaDeVerdad, deportesConProblemas, textoCuotas } from '../../lib/textoCuotas';
 
 export { haceTexto } from '../../lib/textoCuotas';
 
@@ -50,6 +50,24 @@ export function AvisoCuotas({ sport, onRenovadas }: { sport: string; onRenovadas
         <StatusMark estado={nivel} color={color} size={13} />
       )}
       {texto}
+    </p>
+  );
+}
+
+/**
+ * Fuera de las pestañas de deporte (Destacados, Mi selección, Partidos) también se ven precios: si los de
+ * algún deporte no son actuales, se dice aquí, con sus nombres (advisor, 6-dic). Sin problemas, nada.
+ */
+export function AvisoCuotasGlobal() {
+  const { t } = useI18n();
+  const [sports, setSports] = useState<string[]>([]);
+  useEffect(() => suscribirEstado((e) => setSports(deportesConProblemas(e.cuotasDeportes ?? []))), []);
+  if (sports.length === 0) return null;
+  const nombres = sports.map((s) => t(`deporte.${s}` as Clave)).join(', ');
+  return (
+    <p role="status" data-testid="aviso-cuotas-global" className="mb-3 text-[13px] leading-snug text-(--ink-soft)">
+      <StatusMark estado="aviso" color={STATUS.warning} size={13} />
+      {t('cuotas.global', { deportes: nombres })}
     </p>
   );
 }

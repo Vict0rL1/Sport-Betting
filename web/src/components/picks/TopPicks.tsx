@@ -9,6 +9,7 @@
 //     «mejor apuesta», y un 85 % pagado a 1,10 pierde dinero.
 
 
+import { AvisoCuotasGlobal } from '../estado/AvisoCuotas';
 import { useEffect, useMemo, useState } from 'react';
 import { SPORT_THEMES, type SportId } from '../../lib/theme';
 import { DeporteIcono, StarIcon } from '../icons';
@@ -165,6 +166,9 @@ export default function TopPicks() {
           </p>
         </div>
       </header>
+
+      {/* Cuotas viejas o sin renovar de algún deporte: también aquí, donde se ven sus precios (6-dic). */}
+      <AvisoCuotasGlobal />
 
       {/* Controles: a la vista desde 1024 px; debajo, en una hoja (Fase 5.8). */}
       <div className="mb-4 hidden lg:block">{controles}</div>

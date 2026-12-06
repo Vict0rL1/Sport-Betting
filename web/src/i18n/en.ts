@@ -464,6 +464,7 @@ export const en: Partial<Record<Clave, string>> = {
   'cuotas.ultimasViejas': " The ones you see are from {hace}: stale, not current.",
   'cuotas.sinClave': "No The Odds API key: what you see is a demo, not real odds.",
   'cuotas.sinConsultar': "Odds not checked yet.",
+  'cuotas.global': "Stale or unrenewed odds in {deportes}: they are not current. Do not bet with them before pressing «Refresh» in their tab.",
   'cuotas.causa.sin_red': "no connection",
   'cuotas.causa.error_proveedor': "the provider is not responding",
   'cuotas.causa.limite_ritmo': "too many requests in a row",
