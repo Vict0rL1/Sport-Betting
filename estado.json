@@ -2,11 +2,14 @@
  "alertas_activas": {},
  "ultima_ejecucion": {
   "estado": "ok",
-  "fin": "2026-12-07T05:02:53Z",
-  "inicio": "2026-12-07T05:02:38Z"
+  "fin": "2026-12-07T05:17:33Z",
+  "inicio": "2026-12-07T05:17:17Z"
  },
  "ultimo_resumen_fecha": "2026-12-06",
  "versiones_vistas": {
+  "football": [
+   "football-731255f82476"
+  ],
   "nfl": [
    "nfl-95469693cbb8"
   ],
