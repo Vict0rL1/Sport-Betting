@@ -19,5 +19,6 @@
   "horas_resultado_pendiente": 48,
   "horas_datos_viejos": 36,
   "bootstrap": 2000,
-  "semilla": 20261207
+  "semilla": 20261207,
+  "horizonte_pagina_horas": 168
 }

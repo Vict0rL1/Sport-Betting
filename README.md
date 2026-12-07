@@ -54,6 +54,17 @@ cat salida/resumen.json
   resultados, y `POST /api/basketball/predict`) y las ligas de fútbol con calendario publicado (sin
   hora de inicio). Béisbol, tenis, UFC, NCAA y WNBA no tienen eventos próximos accesibles sin ESPN, MLB
   o The Odds API en vivo; el reporte lo dice en «Deportes sin cobertura».
+- Calendario de fútbol: `agente/calendario_futbol.json`, con día y hora exactos de ESPN para 7 días
+  (ligas con modelo y Champions/Europa/Conference, que la app no modela). Esta máquina no llega a ESPN:
+  se lee en el navegador integrado con `agente/espn_calendario.js` y se guarda con `agente/calendario.py`,
+  que solo lo acepta si el SHA-256 del texto copiado coincide con el del navegador. Los nombres de ESPN
+  se traducen a ids de la app (solo equipos de esta temporada; alias revisados a mano en `consultar.py`).
+  Sin calendario vigente, el fútbol sale con la fecha nominal de openfootball (la jornada entera en un
+  día): se muestra como previa con «fecha aproximada» y nunca se registra, porque el partido real
+  puede jugarse antes y la predicción quedaría guardada después del evento.
+- Ventanas: se REGISTRA lo que empieza en las próximas 36 h (antes del inicio, append-only, evaluado);
+  la página muestra además PREVIAS hasta 7 días (cálculo de esa corrida, marcado «Previa», no se
+  guarda ni se evalúa).
 - La página «Panorama deportivo» (`salida/partidos.html`, plantilla `agente/pagina.html`) se vuelve a
   publicar en cada corrida. Agrupa por fecha y competición, filtra por deporte, fecha y estado, y en
   cada ficha muestra solo lo que el modelo guardó antes del encuentro:

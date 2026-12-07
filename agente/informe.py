@@ -418,8 +418,14 @@ def main() -> int:
         problema(f"consulta:{e.get('ruta')}", f"La app no respondió a {e.get('ruta')}: cobertura parcial en esta corrida.")
 
     limite = ahora + dt.timedelta(hours=cfg["ventana_captura_horas"])
+    # La página mira más lejos que la captura: lo que cae entre las 36 h y los 7 días es una PREVIA
+    # (cálculo de esta corrida, no se guarda en el registro; la oficial se guarda dentro de las 36 h).
+    limite_pag = ahora + dt.timedelta(hours=max(cfg["ventana_captura_horas"], cfg.get("horizonte_pagina_horas", 168)))
     margen = dt.timedelta(minutes=cfg["margen_minutos_antes_inicio"])
     nuevas: list[dict] = []
+    previas: list[dict] = []
+    claves_previas: set = set()
+    sin_modelo: list[dict] = []  # partidos reales de competiciones que la app no modela
     descartes = {"despues_del_inicio": 0, "demo": 0, "ya_registradas": 0}
     sin_datos: list[dict] = []  # eventos del período sin predicción, con el motivo
 
@@ -435,6 +441,15 @@ def main() -> int:
         nuevas.append(fila)
         ya.add(fila["id"])
 
+    def colocar(fila: dict, oficial: bool):
+        """Dentro de la ventana de captura → registro; más allá → previa (solo para la página)."""
+        if oficial:
+            agregar(fila)
+        elif fila["id"] not in claves_previas:
+            fila["tipo"] = "previa"
+            previas.append(fila)
+            claves_previas.add(fila["id"])
+
     # --- 2. Captura NHL y NFL: lo que la app registró en su libro mayor antes del inicio.
     proximos = {d: {} for d in ("nhl", "nfl")}
     for d in ("nhl", "nfl"):
@@ -448,17 +463,18 @@ def main() -> int:
             break
         for r in ledger.execute(f"SELECT * FROM {TABLA_LOG[d]} ORDER BY commence_time, match_key").fetchall():
             ini, pred = parse_t(r["commence_time"]), parse_t(r["predicted_at"])
-            if not ini or not pred or not (ahora + margen < ini <= limite):
+            if not ini or not pred or not (ahora + margen < ini <= limite_pag):
                 continue
+            oficial = ini <= limite
             if pred >= ini:
-                descartes["despues_del_inicio"] += 1
+                descartes["despues_del_inicio"] += oficial
                 continue
             it = proximos[d].get(r["match_key"], {})
             if "demo" in str((it.get("game") or {}).get("source", "")).lower():
-                descartes["demo"] += 1
+                descartes["demo"] += oficial
                 continue
-            if r["match_key"] in ya:
-                descartes["ya_registradas"] += 1
+            if r["match_key"] in ya or r["match_key"] in claves_previas:
+                descartes["ya_registradas"] += oficial and r["match_key"] in ya
                 continue
             cols = r.keys()
             p_l = r["shown_home"] if "shown_home" in cols and r["shown_home"] is not None else r["prob_home"]
@@ -487,7 +503,7 @@ def main() -> int:
                           "factores": factores_de(pr, "puntos"),
                           "qb_local": (qb.get("home") or {}).get("name"), "qb_visitante": (qb.get("away") or {}).get("name"),
                           "qb_supuestos": bool((qb.get("home") or {}).get("assumed") or (qb.get("away") or {}).get("assumed"))}
-            agregar({
+            colocar({
                 "id": r["match_key"], "deporte": d, "competicion_id": d, "competicion": LIGAS[d],
                 "evento": f"{r['away_name']} @ {r['home_name']}", "local": r["home_name"], "visitante": r["away_name"],
                 "id_local": r["home_id"], "id_visitante": r["away_id"],
@@ -502,7 +518,7 @@ def main() -> int:
                 "version_calibracion": r["calibration_version"], "version_datos": r["data_version"], "commit_app": r["git_commit"],
                 "fuente_prediccion": f"registro de la app ({TABLA_LOG[d]})", "fuente_calendario": CALENDARIO[d],
                 "calendario_actualizado": (it.get("game") or {}).get("updated_at"),
-            })
+            }, oficial)
         # Partidos del período sin predicción guardada.
         for k, it in proximos[d].items():
             ini = parse_t((it.get("game") or {}).get("commence_time"))
@@ -511,24 +527,46 @@ def main() -> int:
                 sin_datos.append({"deporte": d, "evento": f"{g.get('away_name')} @ {g.get('home_name')}", "inicio": ini,
                                   "motivo": "la app no registró su predicción antes del inicio"})
 
-    # --- 3. Captura de fútbol: cálculo de la app sobre el calendario publicado.
+    # --- 3. Fútbol: calendario investigado (ESPN, día y hora exactos) + cálculo de la app.
+    # Solo se registra lo que tiene hora exacta y empieza dentro de la ventana de captura. Con la fecha
+    # nominal de openfootball (la jornada entera en un mismo día) nunca se registra: el partido real
+    # puede jugarse uno o dos días antes y la predicción quedaría guardada después del evento.
     v_fut = versiones.get("futbol") or {}
+    hora_calendario: dict = {}  # clave → inicio exacto, para mostrar la hora de filas antiguas guardadas sin ella
     if "football" in deportes and not fallo_paso and not demo_global:
         for it in api.get("futbol_predicciones") or []:
-            liga = it["liga"]
-            clave = f"football|{liga}|{it['fecha']}|{it['visitante']}|{it['local']}"
-            if clave in ya:
-                descartes["ya_registradas"] += 1
+            ini = parse_t(it.get("inicio")) if it.get("inicio") else None
+            if it.get("sin_modelo"):
+                sin_modelo.append({"id": f"football|{it.get('liga_espn')}|{it.get('id_espn')}", "deporte": "football",
+                                   "competicion": it["sin_modelo"], "local": it.get("local_nombre"),
+                                   "visitante": it.get("visitante_nombre"), "inicio_utc": iso(ini),
+                                   "fuente_calendario": it.get("fuente_calendario"),
+                                   "calendario_actualizado": it.get("calendario_actualizado")})
+                continue
+            liga = it.get("liga")
+            fecha = ini.date().isoformat() if ini else it.get("fecha")
+            clave = f"football|{liga}|{fecha}|{it.get('visitante')}|{it.get('local')}"
+            if ini:
+                hora_calendario[clave] = iso(ini)
+            oficial = bool(ini) and not it.get("aprox") and ini <= limite
+            if clave in ya or clave in claves_previas:
+                descartes["ya_registradas"] += oficial and clave in ya
                 continue
             pr = it.get("prediccion")
+            nombre_ev = f"{it.get('visitante_nombre') or it.get('visitante')} @ {it.get('local_nombre') or it.get('local')} ({LIGAS.get(liga, liga)})"
             if not pr:
-                sin_datos.append({"deporte": "football", "evento": f"{it['visitante']} @ {it['local']} ({LIGAS.get(liga, liga)})",
-                                  "inicio": parse_t(it["fecha"]), "motivo": it.get("omitido", "sin predicción")})
+                if ini and ini <= limite:
+                    sin_datos.append({"deporte": "football", "evento": nombre_ev, "inicio": ini or parse_t(it.get("fecha")),
+                                      "motivo": it.get("omitido", "sin predicción")})
                 continue
             fin = pr.get("final") or pr.get("model") or {}
             if fin.get("home") is None:
-                sin_datos.append({"deporte": "football", "evento": f"{it['visitante']} @ {it['local']}", "inicio": parse_t(it["fecha"]),
+                sin_datos.append({"deporte": "football", "evento": nombre_ev, "inicio": ini or parse_t(it.get("fecha")),
                                   "motivo": "la app no devolvió probabilidades"})
+                continue
+            pred_t = parse_t(it.get("pedida_utc"))
+            if ini and (not pred_t or pred_t >= ini):
+                descartes["despues_del_inicio"] += oficial
                 continue
             tm = pr.get("teams") or {}
             ctx = {lado: {k: (tm.get(lado) or {}).get(k) for k in ("elo", "eloRank", "record", "last5")
@@ -536,15 +574,18 @@ def main() -> int:
             go = pr.get("goals") or {}
             h2h = pr.get("h2h") or {}
             ctx["h2h"] = {k: h2h.get(k) for k in ("total", "homeWins", "draws", "awayWins")} if h2h else None
-            falt = ["Hora de inicio: la fuente solo trae la fecha"]
+            falt = []
+            if it.get("aprox"):
+                falt.append("Día y hora exactos: la fuente solo trae la fecha nominal de la jornada")
             if liga != "epl":
                 falt.append("Alineaciones y bajas: sin datos de plantilla en esta liga")
-            agregar({
+            colocar({
                 "id": clave, "deporte": "football", "competicion_id": liga, "competicion": LIGAS.get(liga, liga),
                 "evento": f"{(tm.get('away') or {}).get('name', it['visitante'])} @ {(tm.get('home') or {}).get('name', it['local'])}",
                 "local": (tm.get("home") or {}).get("name", it["local"]), "visitante": (tm.get("away") or {}).get("name", it["visitante"]),
-                "id_local": it["local"], "id_visitante": it["visitante"],
-                "inicio_utc": None, "fecha_local": it["fecha"], "hora_conocida": False,
+                "id_local": it["local"], "id_visitante": it["visitante"], "id_espn": it.get("id_espn"),
+                "inicio_utc": iso(ini), "fecha_local": None if ini else it.get("fecha"), "hora_conocida": bool(ini),
+                "fecha_aproximada": bool(it.get("aprox")),
                 "predicha_utc": it.get("pedida_utc"), "guardada_utc": iso(ahora),
                 "resultados_posibles": ["local", "empate", "visitante"],
                 "p_local": r6(fin.get("home")), "p_empate": r6(fin.get("draw")), "p_visitante": r6(fin.get("away")),
@@ -559,37 +600,42 @@ def main() -> int:
                 "version_calibracion": v_fut.get("calibration_version"), "version_datos": v_fut.get("data_version"),
                 "commit_app": v_fut.get("git_commit"),
                 "fuente_prediccion": "cálculo de la app: POST /api/football/predict (la app no lo registra por sí misma)",
-                "fuente_calendario": CALENDARIO["football"], "calendario_actualizado": it.get("calendario_actualizado"),
-            })
+                "fuente_calendario": it.get("fuente_calendario") or CALENDARIO["football"],
+                "calendario_actualizado": it.get("calendario_actualizado"),
+            }, oficial)
     # --- 3b. Captura NBA: calendario hoopR + cálculo de la app (POST /api/basketball/predict).
     v_bb = versiones.get("baloncesto") or {}
     if "basketball" in deportes and not fallo_paso and not demo_global:
         for it in api.get("nba_predicciones") or []:
             ini = parse_t(it.get("inicio"))
             clave = f"basketball|nba|{(ini or ahora).date().isoformat()}|{it.get('visitante')}|{it.get('local')}"
-            if clave in ya:
-                descartes["ya_registradas"] += 1
+            oficial = bool(ini) and ini <= limite
+            if clave in ya or clave in claves_previas:
+                descartes["ya_registradas"] += oficial and clave in ya
                 continue
             pr = it.get("prediccion")
             md = (pr or {}).get("model") or {}
             if not pr or md.get("probHome") is None:
+                if ini and ini > limite:
+                    continue
                 sin_datos.append({"deporte": "basketball", "evento": f"{it.get('visitante_nombre')} @ {it.get('local_nombre')}",
                                   "inicio": ini, "motivo": it.get("omitido", "la app no devolvió probabilidades")})
                 continue
             pred_t = parse_t(it.get("pedida_utc"))
             if not ini or not pred_t or pred_t >= ini:
-                descartes["despues_del_inicio"] += 1
+                descartes["despues_del_inicio"] += oficial
                 continue
             pj = pr.get("projection") or {}
             tm = pr.get("teams") or {}
             ctx = {lado: {k: (tm.get(lado) or {}).get(k) for k in ("elo", "eloRank", "record", "last5", "lastDate")
                           if (tm.get(lado) or {}).get(k) is not None} for lado in ("home", "away")}
             rg = (pr.get("reliability") or {}).get("range") or {}
-            agregar({
+            colocar({
                 "id": clave, "deporte": "basketball", "competicion_id": "nba", "competicion": "NBA",
                 "evento": f"{it.get('visitante_nombre')} @ {it.get('local_nombre')}",
                 "local": it.get("local_nombre"), "visitante": it.get("visitante_nombre"),
                 "id_local": it.get("local"), "id_visitante": it.get("visitante"), "id_espn": it.get("id_espn"),
+                "abr_local": it.get("abr_local"), "abr_visitante": it.get("abr_visitante"),
                 "inicio_utc": iso(ini), "hora_conocida": True, "predicha_utc": iso(pred_t), "guardada_utc": iso(ahora),
                 "resultados_posibles": ["local", "visitante"],
                 "p_local": r6(md["probHome"]), "p_visitante": r6(md.get("probAway", 1 - md["probHome"])), "p_empate": None,
@@ -608,7 +654,7 @@ def main() -> int:
                 "commit_app": v_bb.get("git_commit"),
                 "fuente_prediccion": "cálculo de la app: POST /api/basketball/predict (la app no lo registra por sí misma)",
                 "fuente_calendario": CALENDARIO["basketball"], "calendario_actualizado": None,
-            })
+            }, oficial)
     anexar_jsonl(p_pred, nuevas)
     predicciones += nuevas
 
@@ -1132,20 +1178,25 @@ def main() -> int:
     md = "\n".join(L) + "\n"
 
     # --- 9b. Página «Panorama deportivo»: próximos, en curso y finalizados (salida/partidos.html).
-    # Todo sale del registro (lo guardado antes del evento) y de los resultados reales; nada se recalcula.
+    # Hasta 36 h: lo guardado en el registro antes del evento, con sus resultados reales. De 36 h a 7 días:
+    # previas (cálculo de esta corrida, marcadas como tales). Más los partidos de competiciones sin modelo.
     desde_pag = ahora - dt.timedelta(hours=36)
     DURACION = {"nhl": 3, "nfl": 3.5, "basketball": 3, "football": 2}
     datos_hasta = {"nhl": base_meta.get("nhl:updatedAt"), "nfl": base_meta.get("naf:updatedAt"),
                    "basketball": base_meta.get("bb_history_through_nba")}
     partidos = []
-    for f in predicciones:
+    for f in predicciones + previas:
         ini = inicio_de(f)
+        hora_externa = None
+        if not f.get("hora_conocida", True) and hora_calendario.get(f["id"]):
+            hora_externa = hora_calendario[f["id"]]  # fila antigua sin hora: se muestra la del calendario investigado
+            ini = parse_t(hora_externa)
         if ini is None:
             continue
-        con_hora = f.get("hora_conocida", True)
-        if con_hora and not (desde_pag <= ini <= limite):
+        con_hora = f.get("hora_conocida", True) or bool(hora_externa)
+        if con_hora and not (desde_pag <= ini <= limite_pag):
             continue
-        if not con_hora and not ((desde_pag.date() <= ini.date() <= limite.date())):
+        if not con_hora and not ((desde_pag.date() <= ini.date() <= limite_pag.date())):
             continue
         ex = f.get("extras") or {}
         dep = f["deporte"]
@@ -1187,20 +1238,23 @@ def main() -> int:
         avisos = []
         if not ex:
             avisos.append("Guardado con el formato anterior: la proyección de marcador no se guardó con esta predicción.")
-        if not con_hora:
+        if f.get("fecha_aproximada"):
+            avisos.append("Fecha nominal de la jornada: el día y la hora reales pueden variar, por eso no se registra.")
+        elif not con_hora:
             avisos.append("Hora por confirmar: el calendario publicado solo trae la fecha.")
-        if f.get("tipo") != "real":
+        if f.get("tipo") not in ("real", "previa"):
             avisos.append("Dato no real (demo o simulado).")
         dh = datos_hasta.get(dep) if dep != "football" else base_meta.get(f"fb_history_through_{f.get('competicion_id')}")
         dh_t = parse_t(dh) if dh else None
         if dh_t and (ahora - dh_t).days >= 4:
             avisos.append(f"La base de la app solo tiene resultados de esta competición hasta el {fecha_larga(dh_t.date())}: su forma más reciente puede faltar.")
         partidos.append({
-            "id": f["id"], "registro": f["n"], "deporte": dep, "competicion": f.get("competicion") or LIGAS.get(dep, dep),
+            "id": f["id"], "registro": f.get("n"), "registrada": f.get("tipo") == "real", "deporte": dep, "competicion": f.get("competicion") or LIGAS.get(dep, dep),
             "local": f.get("local") or f["evento"].split(" @ ")[-1], "visitante": f.get("visitante") or f["evento"].split(" @ ")[0],
-            "abr_local": f.get("id_local") if dep in ("nhl", "nfl") else None,
-            "abr_visitante": f.get("id_visitante") if dep in ("nhl", "nfl") else None,
-            "inicio": f.get("inicio_utc"), "fecha": f.get("fecha_local") or (f.get("inicio_utc") or "")[:10], "hora_conocida": con_hora,
+            "abr_local": f.get("id_local") if dep in ("nhl", "nfl") else f.get("abr_local"),
+            "abr_visitante": f.get("id_visitante") if dep in ("nhl", "nfl") else f.get("abr_visitante"),
+            "inicio": hora_externa or f.get("inicio_utc"), "fecha": f.get("fecha_local") or (f.get("inicio_utc") or "")[:10],
+            "hora_conocida": con_hora,
             "estado": estado_ev, "real": real,
             "p": [f.get("p_local"), f.get("p_empate"), pv],
             "intervalo": intervalo_mas_probable(f.get("intervalo"), [f.get("p_local"), f.get("p_empate"), pv]),
@@ -1215,16 +1269,33 @@ def main() -> int:
             "detalle": {"fuente_prediccion": f.get("fuente_prediccion") or "registro de la app",
                         "fuente_calendario": f.get("fuente_calendario") or CALENDARIO.get(dep),
                         "calendario_actualizado": f.get("calendario_actualizado"),
-                        "guardada": f.get("guardada_utc"), "version_modelo": f.get("version_modelo"),
+                        "hora_externa": bool(hora_externa),
+                        "guardada": f.get("guardada_utc") if f.get("tipo") == "real" else None,
+                        "calculada": f.get("predicha_utc"), "version_modelo": f.get("version_modelo"),
                         "version_datos": f.get("version_datos"), "commit": f.get("commit_app"),
                         "factores": ex.get("factores"), "faltantes": f.get("faltantes"),
                         "fiabilidad": f.get("fiabilidad"), "qb": ([ex.get("qb_visitante"), ex.get("qb_local"), ex.get("qb_supuestos")]
                                                                 if dep == "nfl" and ex else None)},
         })
+    for m in sin_modelo:
+        ini = parse_t(m["inicio_utc"])
+        if not ini or not (desde_pag <= ini <= limite_pag):
+            continue
+        partidos.append({
+            "id": m["id"], "registro": None, "registrada": False, "sin_modelo": True, "deporte": "football",
+            "competicion": m["competicion"], "local": m["local"], "visitante": m["visitante"],
+            "abr_local": None, "abr_visitante": None, "inicio": m["inicio_utc"], "fecha": m["inicio_utc"][:10],
+            "hora_conocida": True, "estado": "proximo" if ini > ahora else "en_curso", "real": None,
+            "p": [None, None, None], "intervalo": None, "media": None, "total": None, "margen_local": None,
+            "sigma_total": None, "sigma_margen": None, "marcador_probable": None, "p60": None,
+            "reglas": None, "avisos": [],
+            "detalle": {"fuente_calendario": m.get("fuente_calendario"), "calendario_actualizado": m.get("calendario_actualizado")},
+        })
     plantilla = os.path.join(raiz, "agente", "pagina.html")
     p_pag = None
     if os.path.exists(plantilla):
-        datos = {"generado": iso(ahora), "desde": iso(desde_pag), "hasta": iso(limite), "zona": cfg.get("zona_horaria"),
+        datos = {"generado": iso(ahora), "desde": iso(desde_pag), "hasta": iso(limite_pag), "captura_hasta": iso(limite),
+                 "zona": cfg.get("zona_horaria"),
                  "base": iso(parse_t(base_meta.get("updated_at"))) if base_meta.get("updated_at") else None,
                  "partidos": partidos}
         # JSON dentro de <script type="application/json">: «</» se escapa para que no cierre la etiqueta.

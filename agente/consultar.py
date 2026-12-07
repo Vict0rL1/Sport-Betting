@@ -4,11 +4,14 @@
 Solo habla con el servidor local: ninguna petición sale a internet desde aquí, y el servidor corre
 sin ODDS_API_KEY, así que tampoco gasta cupo de The Odds API. Guarda cada respuesta en --salida.
 
-Fútbol: la app solo lista partidos próximos cuando hay cuotas. Sin ellas, el calendario viene de
-la base publicada (tabla remaining_fixtures, fuente openfootball, solo con FECHA) y para cada
-partido se usa el cálculo de la propia app: POST /api/football/predict. Solo partidos cuyo día
-aún no ha empezado (00:00 UTC del día del partido, con 2 h de margen), para que la predicción
-quede guardada antes del evento.
+Fútbol: la app solo lista partidos próximos cuando hay cuotas. Sin ellas, el calendario sale de
+agente/calendario_futbol.json: partidos con día y hora exactos leídos del calendario de ESPN (desde
+el navegador, porque esta máquina no llega a ESPN) y copiados con verificación SHA-256. Cada nombre
+se traduce al id de equipo de la app (solo equipos con partidos esta temporada) y se pide el cálculo
+de la propia app: POST /api/football/predict. Competiciones sin modelo en la app (Champions, Europa
+y Conference League) se listan sin cálculo. Más allá de lo que cubre ese calendario se usa el de la
+base publicada (openfootball), que solo trae la fecha nominal de la jornada: esos partidos quedan
+marcados como fecha aproximada y nunca se registran como predicción oficial.
 """
 from __future__ import annotations
 
@@ -20,9 +23,57 @@ import json
 import os
 import sqlite3
 import urllib.error
+import unicodedata
 import urllib.request
 
 UTC = dt.timezone.utc
+# Liga de ESPN → liga de la app. Las que no están aquí no tienen modelo en la app.
+LIGA_ESPN = {"eng.1": "epl", "eng.2": "championship", "esp.1": "laliga", "esp.2": "laliga2", "ger.1": "bundesliga",
+             "ger.2": "bundesliga2", "ita.1": "seriea", "ita.2": "serieb", "fra.1": "ligue1", "fra.2": "ligue2",
+             "ned.1": "eredivisie", "por.1": "primeira", "usa.1": "mls", "mex.1": "ligamx", "bra.1": "brasileirao",
+             "arg.1": "argentina"}
+SIN_MODELO = {"uefa.champions": "Champions League", "uefa.europa": "Europa League", "uefa.europa.conf": "Conference League"}
+# Nombres de ESPN que no coinciden con los de la app (revisados a mano contra la tabla fb_teams).
+ALIAS = {("bundesliga", "FC Cologne"): "1-koln", ("bundesliga2", "Energie Cottbus"): "cottbus",
+         ("bundesliga2", "Hertha Berlin"): "hertha", ("bundesliga2", "TSV Eintracht Braunschweig"): "eintracht-braunschweig",
+         ("eredivisie", "Ajax Amsterdam"): "ajax", ("laliga", "Deportivo"): "deportivo-la-coruna",
+         ("laliga", "Rayo Vallecano"): "rayo-vallecano-de-madrid", ("laliga", "Racing Santander"): "real-racing-club-de-santander", ("laliga2", "RC Celta Fortuna"): "celta-b",
+         ("laliga2", "Real Sociedad II"): "real-sociedad-b", ("ligue2", "Stade Laval"): "stade-lavallois",
+         ("primeira", "C.D. Nacional"): "nacional", ("primeira", "Sporting CP"): "sporting-clube-de-portugal",
+         ("seriea", "Internazionale"): "internazionale-milano", ("serieb", "Hellas Verona"): "verona"}
+RUIDO = {"fc", "cf", "afc", "sc", "ac", "as", "ssc", "us", "cd", "ud", "rc", "rcd", "sv", "vfl", "vfb", "tsg", "fk", "sk",
+         "the", "club", "de", "calcio", "1", "04", "1846", "07", "05", "93", "96", "98", "aj", "ogc", "rb", "fco", "sd",
+         "ca", "cp", "balompie", "aveyron", "foot"}
+
+
+def normal(nombre: str) -> str:
+    t = unicodedata.normalize("NFKD", nombre).encode("ascii", "ignore").decode().lower()
+    t = "".join(c if c.isalnum() else " " for c in t)
+    return " ".join(w for w in t.split() if w not in RUIDO)
+
+
+def indice_equipos(h: sqlite3.Connection) -> dict:
+    """Por liga: nombre normalizado → id, solo con equipos que jugaron en la temporada en curso de esa liga."""
+    activos = {}
+    for liga, temporada in h.execute("SELECT league, MAX(season) FROM fb_matches GROUP BY league"):
+        activos[liga] = {x for fila in h.execute("SELECT home_id, away_id FROM fb_matches WHERE league = ? AND season = ?",
+                                                (liga, temporada)) for x in fila}
+    idx: dict = {}
+    for tid, liga, nombre in h.execute("SELECT id, league, name FROM fb_teams"):
+        if tid in activos.get(liga, ()):
+            for k in {normal(nombre), normal(tid.replace("-", " "))}:
+                if k:
+                    idx.setdefault(liga, {})[k] = tid
+    for liga, alias, tid in h.execute("SELECT league, alias, team_id FROM fb_team_aliases"):
+        k = normal(alias)
+        if k and tid in activos.get(liga, ()):
+            idx.setdefault(liga, {}).setdefault(k, tid)
+    return {"idx": idx, "activos": activos}
+
+
+def id_equipo(eq: dict, liga: str, nombre: str):
+    tid = ALIAS.get((liga, nombre)) or eq["idx"].get(liga, {}).get(normal(nombre))
+    return tid if tid in eq["activos"].get(liga, ()) else None
 HOOPR = "https://raw.githubusercontent.com/sportsdataverse/hoopR-nba-data/main/nba/schedules/nba_schedule_master.csv"
 
 
@@ -40,6 +91,8 @@ def main() -> int:
     ap.add_argument("--historia", required=True)
     ap.add_argument("--salida", required=True)
     ap.add_argument("--horas", type=float, default=36)
+    ap.add_argument("--horas-pagina", type=float, default=168)
+    ap.add_argument("--calendario", default="")
     a = ap.parse_args()
     base = f"http://127.0.0.1:{a.puerto}"
     os.makedirs(a.salida, exist_ok=True)
@@ -70,31 +123,73 @@ def main() -> int:
     ]:
         guardar(nombre, ruta)
 
-    # Fútbol: calendario de la base publicada + cálculo de la app, partido por partido.
+    # Fútbol: calendario investigado (ESPN, hora exacta) + cálculo de la app, partido por partido.
     h = sqlite3.connect(f"file:{a.historia}?mode=ro", uri=True)
-    limite = ahora + dt.timedelta(hours=a.horas)
+    limite = ahora + dt.timedelta(hours=max(a.horas, a.horas_pagina))
+    margen_previo = dt.timedelta(hours=2)
+    eq = indice_equipos(h)
+    futbol = []
+
+    def predecir_futbol(item: dict):
+        try:
+            item["prediccion"] = pedir(base, "/api/football/predict", {"league": item["liga"], "home": item["local"],
+                                                                      "away": item["visitante"], "neutral": item["neutral"]})
+            item["pedida_utc"] = dt.datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        except urllib.error.HTTPError as e:
+            item["omitido"] = f"la app no pudo calcularlo (HTTP {e.code})"
+        except (urllib.error.URLError, TimeoutError, OSError) as e:
+            item["omitido"] = f"sin respuesta de la app: {str(e)[:120]}"
+
+    cal = None
+    if a.calendario and os.path.exists(a.calendario):
+        try:
+            with open(a.calendario, encoding="utf-8") as f:
+                cal = json.load(f)
+        except (OSError, json.JSONDecodeError) as e:
+            errores.append({"ruta": "calendario de fútbol", "error": str(e)[:200]})
+    cubierto_hasta = None
+    if cal:
+        cubierto_hasta = dt.datetime.fromisoformat(cal["hasta"].replace("Z", "+00:00"))
+        fuente = f"{cal.get('fuente', 'ESPN')}, consultado el {cal.get('consultado_utc', '?')}"
+        for p in cal.get("partidos", []):
+            ini = dt.datetime.fromisoformat(p["inicio_utc"].replace("Z", "+00:00"))
+            if not (ahora + margen_previo < ini <= limite):
+                continue
+            item = {"origen": "calendario", "id_espn": p["id_espn"], "liga_espn": p["liga_espn"],
+                    "inicio": ini.strftime("%Y-%m-%dT%H:%M:%SZ"), "fecha": ini.strftime("%Y-%m-%d"),
+                    "local_nombre": p["local"], "visitante_nombre": p["visitante"], "neutral": bool(p.get("neutral")),
+                    "fuente_calendario": fuente, "calendario_actualizado": cal.get("consultado_utc")}
+            liga = LIGA_ESPN.get(p["liga_espn"])
+            if not liga:
+                item["sin_modelo"] = SIN_MODELO.get(p["liga_espn"], p["liga_espn"])
+                futbol.append(item)
+                continue
+            item["liga"] = liga
+            item["local"], item["visitante"] = id_equipo(eq, liga, p["local"]), id_equipo(eq, liga, p["visitante"])
+            if not item["local"] or not item["visitante"]:
+                nombres = [n for n, t in ((p["local"], item["local"]), (p["visitante"], item["visitante"])) if not t]
+                item["omitido"] = "equipo que la app no reconoce: " + ", ".join(nombres)
+            else:
+                predecir_futbol(item)
+            futbol.append(item)
+    # Más allá del calendario investigado: el de la base publicada, con fecha nominal de jornada (aproximada).
     filas = h.execute(
         "SELECT league, season, fixture_date, home_id, away_id, neutral, source, updated_at FROM remaining_fixtures "
         "WHERE sport = 'football' AND fixture_date BETWEEN ? AND ? ORDER BY fixture_date, league, home_id",
         (ahora.strftime("%Y%m%d"), limite.strftime("%Y%m%d")),
     ).fetchall()
-    futbol = []
     for liga, temporada, fecha, local, visitante, neutral, fuente, actualizado in filas:
         dia = dt.datetime.strptime(fecha, "%Y%m%d").replace(tzinfo=UTC)
-        item = {"liga": liga, "temporada": temporada, "fecha": f"{fecha[:4]}-{fecha[4:6]}-{fecha[6:]}", "local": local,
-                "visitante": visitante, "neutral": bool(neutral), "fuente_calendario": fuente,
+        if cubierto_hasta and dia < cubierto_hasta + dt.timedelta(days=3):
+            continue  # el calendario investigado manda en su período (y la jornada nominal puede caer unos días después)
+        item = {"origen": "openfootball", "aprox": True, "liga": liga, "temporada": temporada,
+                "fecha": f"{fecha[:4]}-{fecha[4:6]}-{fecha[6:]}", "local": local, "visitante": visitante,
+                "neutral": bool(neutral), "fuente_calendario": f"{fuente} (fecha nominal de la jornada)",
                 "calendario_actualizado": actualizado}
-        if ahora + dt.timedelta(hours=2) >= dia:
-            item["omitido"] = "su día ya empezó: no se puede garantizar que la predicción sea anterior al partido"
+        if ahora + margen_previo >= dia:
+            item["omitido"] = "su fecha nominal ya llegó"
         else:
-            try:
-                item["prediccion"] = pedir(base, "/api/football/predict",
-                                           {"league": liga, "home": local, "away": visitante, "neutral": bool(neutral)})
-                item["pedida_utc"] = dt.datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-            except urllib.error.HTTPError as e:
-                item["omitido"] = f"la app no pudo calcularlo (HTTP {e.code})"
-            except (urllib.error.URLError, TimeoutError, OSError) as e:
-                item["omitido"] = f"sin respuesta de la app: {str(e)[:120]}"
+            predecir_futbol(item)
         futbol.append(item)
     with open(os.path.join(a.salida, "futbol_predicciones.json"), "w", encoding="utf-8") as f:
         json.dump(futbol, f, ensure_ascii=False)
@@ -117,6 +212,7 @@ def main() -> int:
             item = {"id_espn": fila["id"], "inicio": ini.strftime("%Y-%m-%dT%H:%M:%SZ"),
                     "local": equipos.get(fila["home_abbreviation"]), "visitante": equipos.get(fila["away_abbreviation"]),
                     "local_nombre": fila["home_display_name"], "visitante_nombre": fila["away_display_name"],
+                    "abr_local": fila.get("home_abbreviation"), "abr_visitante": fila.get("away_abbreviation"),
                     "neutral": fila.get("neutral_site") == "true", "fuente_calendario": "hoopR (copia del calendario de ESPN en GitHub)"}
             if not item["local"] or not item["visitante"]:
                 item["omitido"] = "equipo que la app no reconoce"
@@ -136,7 +232,8 @@ def main() -> int:
         json.dump(nba, f, ensure_ascii=False)
     with open(os.path.join(a.salida, "errores_consulta.json"), "w", encoding="utf-8") as f:
         json.dump(errores, f, ensure_ascii=False)
-    print(f"consultas listas: fútbol {len(futbol)} y NBA {len(nba)} partidos en la ventana; errores {len(errores)}")
+    print(f"consultas listas: fútbol {len(futbol)} ({sum(1 for x in futbol if x.get('prediccion'))} con cálculo) y NBA "
+          f"{len(nba)} partidos en {a.horas_pagina:.0f} h; errores {len(errores)}")
     return 0
 
 

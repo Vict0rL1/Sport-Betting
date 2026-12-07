@@ -86,7 +86,8 @@ if [ -z "$FALLO_PASO" ]; then
     registrar_fallo "arrancar_servidor" "$(tail -c 400 "$TRAB/servidor.log")"
   else
     if ! python3 "$AQUI/consultar.py" --puerto "$PUERTO" --historia "$TRAB/data/history.db" --salida "$TRAB/api" \
-         --horas "$(cfg ventana_captura_horas)" 2>"$TRAB/consulta.err"; then
+         --horas "$(cfg ventana_captura_horas)" --horas-pagina "$(cfg horizonte_pagina_horas)" \
+         --calendario "$AQUI/calendario_futbol.json" 2>"$TRAB/consulta.err"; then
       registrar_fallo "consultar_app" "$(tail -c 300 "$TRAB/consulta.err")"
     fi
   fi
@@ -109,7 +110,7 @@ fi
 if [ -z "${SIN_PUSH:-}" ]; then
   echo "[4/4] Guardando en la rama agente-calidad…"
   cd "$RAIZ"
-  git add registro reportes estado.json >/dev/null 2>&1
+  git add registro reportes estado.json agente/calendario_futbol.json >/dev/null 2>&1
   if ! git diff --cached --quiet; then
     git -c user.name="Agente de calidad" -c user.email="agente-calidad@users.noreply.github.com" \
       commit -q -m "Corrida $INICIO" || true

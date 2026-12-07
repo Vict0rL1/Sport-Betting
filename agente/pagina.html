@@ -54,6 +54,7 @@ main{padding-bottom:40px}
 .comp{margin-top:16px}
 .comp>h3{font-size:13px;font-weight:600;color:var(--mute);margin-bottom:10px;display:flex;flex-wrap:wrap;gap:4px 10px}
 .comp>h3 span{font-weight:500;color:var(--faint)}
+.comp>.note{margin:-4px 0 10px;font-size:12.5px;color:#f1c79c}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px 12px;break-inside:avoid}
 .ctx{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;font-size:12.5px;color:var(--mute)}
@@ -61,6 +62,11 @@ main{padding-bottom:40px}
 .st{flex:none;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:6px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
 .st.fin{color:var(--ink);border-color:#3a4c69}
 .st.live{color:var(--acc);border-color:var(--acc)}
+.tags{display:flex;gap:6px;flex:none}
+.st.pre{border-style:dashed;color:var(--faint)}
+.card.min{padding:12px 16px}
+.card.min .match{margin:10px 0 2px}
+.nomodel{font-size:12.5px;color:var(--mute);text-align:center;max-width:150px;line-height:1.35}
 .match{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;margin:12px 0 10px}
 .team{display:flex;align-items:center;gap:10px}
 .team.a{flex-direction:row-reverse;text-align:right}
@@ -101,7 +107,7 @@ footer p{margin:0;padding-top:16px;border-top:1px solid var(--line)}
 @media print{body{background:#fff;color:#111}.card{background:#fff;border-color:#bbb}.filters{display:none}:root{--ink:#111;--mute:#444;--faint:#555;--line:#ccc;--card2:#eee;--home:#333;--draw:#999;--away:#666}}
 </style>
 <main class="wrap" id="lista"></main>
-<footer class="wrap"><p>Las cifras son estimaciones del modelo de Sports Predictor, guardadas antes de cada encuentro, junto a resultados reales cuando ya existen. No son garantías ni recomendaciones de apuesta: un resultado con mayor probabilidad puede no ocurrir.</p></footer>
+<footer class="wrap"><p>Las cifras son estimaciones del modelo de Sports Predictor. Las de las próximas 36 h se guardan antes de cada encuentro; las marcadas «Previa» son el cálculo de esta actualización y aún no se guardan. Las competiciones que la app no modela salen sin proyección. Los resultados reales se muestran cuando existen. No son garantías ni recomendaciones de apuesta: un resultado con mayor probabilidad puede no ocurrir.</p></footer>
 
 <script id="datos" type="application/json">/*DATOS*/</script>
 <script>
@@ -141,7 +147,19 @@ footer p{margin:0;padding-top:16px;border-top:1px solid var(--line)}
                                 && (f.est === 'todos' || grupoEst(m.estado) === f.est);
   const marcadorTxt = md => md.unidad === 'puntos' ? `${Math.round(md.local)} – ${Math.round(md.visitante)}` : `${nf(md.local, 1)} – ${nf(md.visitante, 1)}`;
 
+  function tarjetaSinModelo(m) {
+    return `<article class="card min" aria-label="${esc(m.local + ' contra ' + m.visitante)}">
+      <div class="ctx"><span class="when">${esc(m.competicion)} · ${esc(fDc.format(new Date(m.inicio)))} · ${esc(fH.format(new Date(m.inicio)))}</span><span class="st">${esc(EST[m.estado] || m.estado)}</span></div>
+      <div class="match">
+        <div class="team"><span class="ini" aria-hidden="true">${esc(iniciales(m.local))}</span><span class="nm">${esc(m.local)}<span class="role">Local</span></span></div>
+        <div class="sc"><div class="nomodel">Sin proyección: la app no tiene modelo para esta competición</div></div>
+        <div class="team a"><span class="ini" aria-hidden="true">${esc(iniciales(m.visitante))}</span><span class="nm">${esc(m.visitante)}<span class="role">Visitante</span></span></div>
+      </div>
+    </article>`;
+  }
+
   function tarjeta(m) {
+    if (m.sin_modelo) return tarjetaSinModelo(m);
     const labs = ['Local', 'Empate', 'Visitante'], cls = ['h', 'd', 'a'];
     const vals = m.p.map((p, i) => ({p, i})).filter(x => x.p != null);
     const orden = [...vals].sort((a, b) => b.p - a.p);
@@ -193,7 +211,8 @@ footer p{margin:0;padding-top:16px;border-top:1px solid var(--line)}
     }
     if (m.intervalo && ganador) items.push(['Incertidumbre de ese ' + pc(ganador.p), `${pc(m.intervalo.bajo)}–${pc(m.intervalo.alto)}<small>rango calculado por la app</small>`]);
     const stats = items.length ? `<dl class="stats">${items.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('')}</dl>` : '';
-    const warn = m.avisos.length ? `<ul class="warn">${m.avisos.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : '';
+    const propios = m.avisos.filter(a => !(m._comunes || []).includes(a));
+    const warn = propios.length ? `<ul class="warn">${propios.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : '';
     const d = m.detalle || {};
     const fila = (k, v) => v == null || v === '' ? '' : `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`;
     const fact = d.factores && d.factores.length
@@ -209,13 +228,15 @@ footer p{margin:0;padding-top:16px;border-top:1px solid var(--line)}
       ${fila('Información faltante', falta)}
       ${fila('Fuente de la predicción', d.fuente_prediccion)}
       ${fila('Calendario', (d.fuente_calendario || '') + (d.calendario_actualizado ? ', actualizado ' + fmtT(d.calendario_actualizado) : ''))}
+      ${d.hora_externa ? fila('Hora', 'del calendario de ESPN; esta predicción se guardó cuando solo se conocía la fecha') : ''}
       ${fila('Guardada', d.guardada ? fmtT(d.guardada) + ', antes del encuentro' : null)}
+      ${!m.registrada ? fila('Calculada', d.calculada ? fmtT(d.calculada) : null) : ''}
       ${fila('Versión', [d.version_modelo, d.version_datos && 'datos ' + d.version_datos, d.commit && 'commit ' + d.commit].filter(Boolean).join(' · '))}
-      ${fila('Registro', 'línea n.º ' + m.registro)}
+      ${fila('Registro', m.registrada ? 'línea n.º ' + m.registro : 'Previa: todavía no se guarda. La predicción oficial se registra en las 36 h previas al partido y puede cambiar si entran resultados nuevos.')}
     </dl></details>`;
     const fecha = m.hora_conocida && m.inicio ? fDc.format(new Date(m.inicio)) : dayShort(m.fecha);
     return `<article class="card" aria-label="${esc(m.local + ' contra ' + m.visitante)}">
-      <div class="ctx"><span class="when">${esc(m.competicion)} · ${esc(fecha)} · ${esc(hora)}</span><span class="st ${stc}">${esc(EST[m.estado] || m.estado)}</span></div>
+      <div class="ctx"><span class="when">${esc(m.competicion)} · ${esc(fecha)} · ${esc(hora)}</span><span class="tags">${m.registrada ? '' : '<span class="st pre" title="Cálculo de esta corrida; aún no registrado">Previa</span>'}<span class="st ${stc}">${esc(EST[m.estado] || m.estado)}</span></span></div>
       <div class="match">
         <div class="team"><span class="ini" aria-hidden="true">${esc(iniciales(m.local, m.abr_local))}</span><span class="nm">${esc(m.local)}<span class="role">Local</span></span></div>
         <div class="sc">${centro}</div>
@@ -235,7 +256,10 @@ footer p{margin:0;padding-top:16px;border-top:1px solid var(--line)}
       const comps = Object.keys(dias[k]).sort((a, b) => a.localeCompare(b, 'es'));
       return `<section class="day"><h2>${esc(dayName(k))}</h2>${comps.map(c => {
         const g = dias[k][c].sort((a, b) => (a.inicio || '').localeCompare(b.inicio || '') || a.local.localeCompare(b.local, 'es'));
-        return `<div class="comp"><h3>${esc(g[0].competicion)} <span>${esc(DEP[g[0].deporte] || '')} · ${g.length} ${g.length === 1 ? 'encuentro' : 'encuentros'}</span></h3><div class="grid">${g.map(tarjeta).join('')}</div></div>`;
+        const comunes = g.length > 1 ? (g[0].avisos || []).filter(a => g.every(x => (x.avisos || []).includes(a))) : [];
+        for (const x of g) x._comunes = comunes;
+        const nota = comunes.length ? comunes.map(a => `<p class="note">! ${esc(a)}</p>`).join('') : '';
+        return `<div class="comp"><h3>${esc(g[0].competicion)} <span>${esc(DEP[g[0].deporte] || '')} · ${g.length} ${g.length === 1 ? 'encuentro' : 'encuentros'}</span></h3>${nota}<div class="grid">${g.map(tarjeta).join('')}</div></div>`;
       }).join('')}</section>`;
     }).join('');
     document.getElementById('lista').innerHTML = out || '<p class="empty">No hay encuentros con estos filtros.</p>';
@@ -270,6 +294,7 @@ footer p{margin:0;padding-top:16px;border-top:1px solid var(--line)}
   const g = new Date(D.generado);
   document.getElementById('meta').innerHTML =
     `<span>Período <b>${esc(fmtT(D.desde))} – ${esc(fmtT(D.hasta))}</b></span>` +
+    (D.captura_hasta ? `<span>Registradas hasta <b>${esc(fmtT(D.captura_hasta))}</b>; después, previas</span>` : '') +
     `<span>Zona <b>hora de Vancouver</b></span>` +
     `<span>Actualizado <b>${esc(fmtT(D.generado))}</b></span>` +
     (D.base ? `<span>Datos base <b>${esc(fmtT(D.base))}</b></span>` : '');
