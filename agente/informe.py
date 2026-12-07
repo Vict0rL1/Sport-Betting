@@ -1206,6 +1206,39 @@ def main() -> int:
             ini_c = parse_t(it.get("inicio")) if it.get("inicio") else None
             fecha_c = ini_c.date().isoformat() if ini_c else it.get("fecha")
             estado_fuente[f"football|{it['liga']}|{fecha_c}|{it.get('visitante')}|{it.get('local')}"] = it["estado_espn"]
+    # Historial: se confirma que está incompleto solo si hay partidos de la temporada en curso que, según el
+    # calendario de la app, ya debían jugarse después del último resultado y no tienen resultado (se descartan
+    # los que el calendario de ESPN todavía da como futuros). Sin calendario de la temporada, no se confirma.
+    hoy_loc = ahora.astimezone(ZoneInfo(cfg.get("zona_horaria", "America/Vancouver"))).date()
+    futuros_cal = {(it.get("liga"), it.get("local"), it.get("visitante")) for it in api.get("futbol_predicciones") or []
+                   if it.get("inicio") and it.get("liga")}
+    faltan_liga: dict = {}
+    if h is not None:
+        try:
+            for liga, temp in h.execute("SELECT league, MAX(season) FROM fb_matches GROUP BY league").fetchall():
+                ht = base_meta.get(f"fb_history_through_{liga}")
+                # Con calendario de ESPN para la liga, la jornada nominal de hoy también cuenta: lo que aún no se jugó
+                # figura ahí como futuro y se descarta. Sin él, solo cuentan fechas anteriores a hoy.
+                op = "<=" if any(x[0] == liga for x in futuros_cal) else "<"
+                filas_rf = h.execute("SELECT league, home_id, away_id FROM remaining_fixtures WHERE sport = 'football' AND league = ? "
+                                     f"AND season = ? AND fixture_date > ? AND fixture_date {op} ?",
+                                     (liga, temp, ht or "0", hoy_loc.strftime("%Y%m%d"))).fetchall()
+                hay_cal = h.execute("SELECT 1 FROM remaining_fixtures WHERE sport = 'football' AND league = ? AND season = ? LIMIT 1",
+                                    (liga, temp)).fetchone()
+                faltan_liga[liga] = (sum(1 for r in filas_rf if (r[0], r[1], r[2]) not in futuros_cal) if hay_cal else None)
+        except sqlite3.Error:
+            pass
+
+    def historial(dep: str, liga: str | None, dh_t):
+        if not dh_t:
+            return {"hasta": None, "faltan": None, "estado": "desconocido"}
+        dias = (ahora - dh_t).days
+        if dep == "football":
+            n = faltan_liga.get(liga)
+            estado_h = "incompleto" if n else ("al_dia" if n == 0 or dias < 4 else "sin_confirmar")
+            return {"hasta": dh_t.date().isoformat(), "faltan": n, "estado": estado_h}
+        return {"hasta": dh_t.date().isoformat(), "faltan": None, "estado": "al_dia" if dias < 4 else "sin_confirmar"}
+
     ESTADO_FUENTE = {"STATUS_POSTPONED": "aplazado", "STATUS_CANCELED": "cancelado", "STATUS_SUSPENDED": "suspendido",
                      "STATUS_ABANDONED": "suspendido", "STATUS_DELAYED": "retrasado"}
     partidos = []
@@ -1272,10 +1305,6 @@ def main() -> int:
             avisos.append("Dato no real (demo o simulado).")
         dh = datos_hasta.get(dep) if dep != "football" else base_meta.get(f"fb_history_through_{f.get('competicion_id')}")
         dh_t = parse_t(dh) if dh else None
-        if dh_t and (ahora - dh_t).days >= 4:
-            avisos.append(f"La base de la app solo tiene resultados de esta competición hasta el {fecha_larga(dh_t.date())}. "
-                          "Faltan los partidos jugados desde entonces: el Elo y la forma reciente de los equipos no los incluyen, "
-                          "así que la predicción puede no reflejar su estado actual.")
         partidos.append({
             "id": f["id"], "registro": f.get("n"), "registrada": f.get("tipo") == "real", "deporte": dep, "competicion": f.get("competicion") or LIGAS.get(dep, dep),
             "local": f.get("local") or f["evento"].split(" @ ")[-1], "visitante": f.get("visitante") or f["evento"].split(" @ ")[0],
@@ -1284,6 +1313,7 @@ def main() -> int:
             "inicio": hora_externa or f.get("inicio_utc"), "fecha": f.get("fecha_local") or (f.get("inicio_utc") or "")[:10],
             "hora_conocida": con_hora,
             "estado": estado_ev, "real": real, "datos_hasta": dh_t.date().isoformat() if dh_t else None,
+            "historial": historial(dep, f.get("competicion_id"), dh_t),
             "p": [f.get("p_local"), f.get("p_empate"), pv],
             "intervalo": intervalo_mas_probable(f.get("intervalo"), [f.get("p_local"), f.get("p_empate"), pv]),
             "media": None if ml is None or mv is None else {"local": ml, "visitante": mv, "unidad": unidad,

@@ -25,17 +25,21 @@ button,select,input{font:inherit;color:inherit}
 .wrap{max-width:1160px;margin:0 auto;padding-inline:24px}
 @media(max-width:600px){.wrap{padding-inline:16px}}
 [hidden]{display:none!important}
+html{scroll-padding-top:var(--navh,48px)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
 </head>
 <body>
 <style>
 /* Cabecera (se desplaza con la página) */
-.top{padding-block:24px 16px}
+.top{padding-block:16px 8px}
 .top h1{font-size:18px;font-weight:600}
 .meta{margin-top:4px;color:var(--mute);font-size:12px;display:flex;flex-wrap:wrap;gap:4px 12px}
 .meta span:not(:last-child)::after{content:"·";margin-left:12px;color:var(--faint)}
-.info{margin-top:8px;font-size:12px;color:var(--mute)}
+.sub{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px;margin-top:4px}
+.sub .meta{margin-top:0}
+.info[open]{flex-basis:100%}
+.info{font-size:12px;color:var(--mute)}
 .info summary{cursor:pointer;color:var(--faint);width:max-content;list-style:none}
 .info summary::-webkit-details-marker{display:none}
 .info summary::before{content:"▸ "}
@@ -45,7 +49,7 @@ button,select,input{font:inherit;color:inherit}
 @media(max-width:600px){.info dl{grid-template-columns:1fr}.info dd{margin-bottom:4px}}
 /* Barra fija y compacta: deporte + fecha rápida */
 .nav{position:sticky;top:0;z-index:3;background:var(--bg);border-block:1px solid var(--line)}
-.nav .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;padding-block:6px}
+.nav .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;padding-block:4px}
 .seg{display:flex;flex-wrap:wrap;gap:4px}
 .seg button{height:30px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--mute);cursor:pointer;font-size:13px;font-weight:500;white-space:nowrap}
 .seg button:hover{background:var(--s1);color:var(--ink)}
@@ -54,10 +58,10 @@ button,select,input{font:inherit;color:inherit}
 .sm{display:none}
 @media(max-width:600px){.seg button{height:28px;padding:0 8px;font-size:12.5px}.nav .wrap{gap:2px 8px;justify-content:flex-start}.lg{display:none}.sm{display:inline}}
 /* Filtros: rejilla alineada */
-.filters{padding-block:16px 8px}
-.fgrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.4fr) auto;gap:12px;align-items:end}
-.fgrid+.fgrid{margin-top:12px}
-.fld{display:grid;gap:4px;font-size:12px;color:var(--faint)}
+.filters{padding-block:8px 0}
+.fgrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.4fr) auto;gap:8px 12px;align-items:end}
+.fgrid+.fgrid{margin-top:8px}
+.fld{display:grid;gap:2px;font-size:12px;color:var(--faint)}
 .fld input,.fld select,.btn{height:32px;background:var(--s1);border:1px solid var(--line);border-radius:6px;padding:0 10px;font-size:13px;color:var(--ink);width:100%}
 .fld input::placeholder{color:var(--faint)}
 .fld .fixed{height:32px;display:flex;align-items:center;font-size:13px;color:var(--mute)}
@@ -65,23 +69,24 @@ button,select,input{font:inherit;color:inherit}
 .btn:hover{background:var(--s2)}
 .btn .n{margin-left:6px}
 #more.fgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr) auto}
-@media(max-width:760px){.fgrid,#more.fgrid{grid-template-columns:1fr 1fr}.fgrid .q{grid-column:1/-1}}
-@media(max-width:420px){.fgrid,#more.fgrid{grid-template-columns:1fr}}
-.resrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:16px;font-size:12px;color:var(--mute)}
+@media(max-width:760px){.fgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}.fgrid .q{grid-column:1/3}#more-t{grid-column:3;grid-row:1}.fgrid .fcomp{grid-column:2/4}#more.fgrid{grid-template-columns:1fr 1fr}}
+@media(max-width:420px){#more.fgrid{grid-template-columns:1fr}}
+.resrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:8px;font-size:12px;color:var(--mute)}
 .resrow #res b{color:var(--ink);font-weight:600}
 .chips{display:flex;flex-wrap:wrap;gap:4px}
+.chips:empty{display:none}
 .chip{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 4px 0 8px;border:1px solid var(--line);border-radius:12px;background:var(--s1);color:var(--ink);font-size:12px;cursor:pointer}
 .chip span{color:var(--faint);font-size:14px;line-height:1;padding:0 4px}
 .chip:hover span{color:var(--ink)}
 .linkbtn{border:0;background:none;color:var(--mute);text-decoration:underline;text-underline-offset:2px;cursor:pointer;font-size:12px;padding:4px}
 .orden{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--faint)}
-.orden select{height:28px;background:var(--s1);border:1px solid var(--line);border-radius:6px;padding:0 8px;font-size:13px;color:var(--ink)}
-@media(max-width:600px){.orden{margin-left:0}}
+.orden select{height:28px;min-width:150px;background:var(--s1);border:1px solid var(--line);border-radius:6px;padding:0 8px;font-size:13px;color:var(--ink)}
+@media(max-width:600px){.resrow{gap:8px}.orden .ol{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.orden select{min-width:0}}
 </style>
 <header class="wrap top">
   <h1>Panorama deportivo</h1>
-  <p class="meta" id="meta"></p>
-  <details class="info"><summary>Información de los datos</summary><dl id="info-dl"></dl></details>
+  <div class="sub"><p class="meta" id="meta"></p>
+  <details class="info"><summary>Información de los datos</summary><dl id="info-dl"></dl></details></div>
 </header>
 <nav class="nav" aria-label="Deporte y fecha">
   <div class="wrap">
@@ -92,30 +97,31 @@ button,select,input{font:inherit;color:inherit}
 <section class="wrap filters" aria-label="Filtros">
   <div class="fgrid">
     <label class="fld q">Buscar<input type="search" id="q" placeholder="Equipo o competición" autocomplete="off"></label>
-    <label class="fld">Fecha<select id="f-dia"></select></label>
-    <label class="fld">Competición<select id="f-comp"></select></label>
+    <label class="fld dia">Fecha<select id="f-dia"></select></label>
+    <label class="fld fcomp">Competición<select id="f-comp"></select></label>
     <button type="button" class="btn" id="more-t" aria-expanded="false" aria-controls="more">Más filtros<span class="n" id="more-n"></span></button>
   </div>
   <div class="fgrid" id="more" hidden>
-    <label class="fld">Equilibrio del pronóstico<select id="f-cls"></select></label>
+    <label class="fld">Separación entre los dos resultados más probables<select id="f-cls"></select></label>
     <div class="fld" id="f-est-box"></div>
   </div>
   <div class="resrow">
     <span id="res" aria-live="polite"></span>
     <div class="chips" id="chips"></div>
     <button type="button" class="linkbtn" id="clear" hidden>Limpiar filtros</button>
-    <label class="orden">Orden<select id="f-orden"><option value="hora">Por hora</option><option value="prob">Por probabilidad</option></select></label>
+    <label class="orden"><span class="ol">Orden</span><select id="f-orden"><option value="hora">Por hora</option><option value="prob">Por probabilidad</option></select></label>
   </div>
 </section>
 
 <style>
 main{padding-block:0 32px}
-.day{margin-top:24px}
-.dhead{display:flex;align-items:baseline;gap:8px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.day{margin-top:16px}
+.day:first-child,.onote+.day{margin-top:8px}
+.dhead{display:flex;align-items:baseline;gap:8px;padding-bottom:6px;border-bottom:1px solid var(--line)}
 .dt{display:flex;align-items:center;gap:8px;border:0;background:none;padding:0;cursor:pointer;font-size:16px;font-weight:600;color:var(--ink)}
 .chev{display:inline-block;width:12px;color:var(--faint);font-size:12px;transition:transform .15s}
 [aria-expanded=false]>.chev{transform:rotate(-90deg)}
-.comp{margin-top:16px}
+.comp{margin-top:12px}
 .ghead{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-bottom:8px}
 .gt{display:flex;align-items:center;gap:8px;border:0;background:none;padding:2px 0;cursor:pointer;font-size:12px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:var(--mute)}
 .gt .n{text-transform:none;letter-spacing:0}
@@ -125,7 +131,7 @@ main{padding-block:0 32px}
 .more-btn:hover{background:var(--s1);color:var(--ink)}
 .days-more{display:block;margin:24px auto 0;height:32px;padding:0 16px;font-size:13px}
 .empty{padding:32px 0;color:var(--mute)}
-.onote{font-size:12px;color:var(--faint);margin-top:12px}
+.onote{font-size:12px;color:var(--faint);margin-top:8px}
 /* Avisos: amarillo apagado, distinto del naranja */
 .aviso{font-size:12px;color:var(--mute)}
 .aviso summary{cursor:pointer;list-style:none;width:max-content;max-width:100%;display:flex;align-items:center;gap:6px}
@@ -135,6 +141,7 @@ main{padding-block:0 32px}
 .aviso[open] summary .d{display:none}
 .aviso p{margin:4px 0 0 20px;max-width:680px}
 .ghead .aviso[open]{flex-basis:100%}
+.aviso.neutro summary::before{content:"i";border-color:var(--faint);color:var(--faint);font-style:italic}
 /* Ficha */
 .card{background:var(--s1);border-radius:8px;padding:12px 16px}
 .c-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;font-size:12px;color:var(--faint);min-height:20px}
@@ -157,16 +164,15 @@ main{padding-block:0 32px}
 .bar{display:flex;height:4px;border-radius:2px;overflow:hidden;gap:2px}
 .bar i{height:100%}
 .bar .h{background:var(--home)}.bar .d{background:var(--draw)}.bar .a{background:var(--away)}
-.bar .top{background:var(--acc)}
 .pl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px;font-size:12px;color:var(--mute)}
 .pl.dos{grid-template-columns:1fr 1fr}
 .pl span:nth-child(2){text-align:center}.pl span:last-child{text-align:right}.pl.dos span:last-child{text-align:right}
 .pl b{font-weight:600;color:var(--ink)}
 .pl .t{color:var(--ink)}
 .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acc);margin-right:6px;vertical-align:1px}
-.c-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 0;padding-top:8px;border-top:1px solid var(--line)}
-.c-stats div{min-width:0}
-.c-stats dt{font-size:11px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-stats{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px 12px;margin:10px 0 0;padding-top:8px;border-top:1px solid var(--line)}
+.c-stats div{min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:2px}
+.c-stats dt{font-size:11px;color:var(--faint);line-height:1.25}
 .c-stats dd{margin:0;font-size:13px;font-weight:500;color:var(--ink);white-space:nowrap}
 .c-stats dd small{font-weight:400;color:var(--faint);font-size:11px;margin-left:4px}
 .c-stats dd.nd{color:var(--faint);font-weight:400}
@@ -182,7 +188,7 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
   .c-main{grid-template-columns:minmax(0,1fr) 104px minmax(0,1fr);gap:8px}
   .tm,.tm.a{flex-direction:column;text-align:center;gap:4px}
   .nm{font-size:13px}.proj .v{font-size:19px}
-  .c-stats{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:8px}
+  .c-stats.n4{grid-template-columns:repeat(2,minmax(0,1fr))}
   .det dl{grid-template-columns:1fr}.det dt{margin-top:4px}
 }
 @media print{
@@ -258,7 +264,7 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
   const ESTF = {proximo: 'Próximos', empezado: 'Empezados sin resultado', finalizado: 'Finalizados', otros: 'Aplazados o cancelados'};
 
   // --- Equilibrio del pronóstico: diferencia (pp) entre los dos resultados más probables ---
-  const CLS = {amplia: 'Diferencia amplia', media: 'Diferencia media', pequena: 'Diferencia pequeña', sin: 'Sin probabilidades'};
+  const CLS = {amplia: '30 puntos o más', media: 'De 10 a 29 puntos', pequena: 'Menos de 10 puntos', sin: 'Sin probabilidades'};
   const topes = m => m.p.filter(x => x != null).sort((a, b) => b - a);
   const brecha = m => { const v = topes(m); return v.length < 2 ? null : (v[0] - v[1]) * 100; };
   function clase(m) {
@@ -315,12 +321,10 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
 
   function cabecera(m) {
     const e = estadoVista(m);
-    const cls = clase(m), g = brecha(m);
-    const tagCls = cls !== 'sin' ? `<span title="${esc(nf(g, 0) + ' puntos entre los dos resultados más probables')}">${esc(CLS[cls])}</span>` : '';
     const stc = e === 'finalizado' ? 'st-fin' : e === 'en_curso' ? 'st-live' : '';
     return `<div class="c-head"><span class="c-time">${esc(m.hora_conocida && m.inicio ? hora(m.inicio) : 'Hora por confirmar')}</span>
       <span class="c-comp">${vista === 'prob' ? esc(m.competicion) : ''}</span>
-      <span class="c-tags">${tagCls}${!m.registrada && !m.sin_modelo ? '<span class="tag" title="Cálculo de esta actualización; aún no registrado">Previa</span>' : ''}<span class="${stc}">${esc(EST[e] || e)}</span></span></div>`;
+      <span class="c-tags">${!m.registrada && !m.sin_modelo ? '<span class="tag" title="Cálculo de esta actualización; aún no registrado">Previa</span>' : ''}<span class="${stc}">${esc(EST[e] || e)}</span></span></div>`;
   }
 
   function equipos(m, centro) {
@@ -340,18 +344,20 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
     const top = parejo ? null : orden[0];
     const nombreRes = i => i === 0 ? `${m.local} (local)` : i === 2 ? `${m.visitante} (visitante)` : 'Empate';
     const prob = vals.length
-      ? `<div class="bar" role="img" aria-label="${esc(vals.map(x => labs[x.i] + ' ' + pc(x.p) + (top && x === top ? ', el más probable' : '')).join('; '))}">${vals.map(x => `<i class="${cls[x.i]}${top && x === top ? ' top' : ''}" style="width:${(x.p * 100).toFixed(1)}%"></i>`).join('')}</div>
+      ? `<div class="bar" role="img" aria-label="${esc(vals.map(x => labs[x.i] + ' ' + pc(x.p) + (top && x === top ? ', el más probable' : '')).join('; '))}">${vals.map(x => `<i class="${cls[x.i]}" style="width:${(x.p * 100).toFixed(1)}%"></i>`).join('')}</div>
          <div class="pl${vals.length === 2 ? ' dos' : ''}" aria-hidden="true">${vals.map(x => `<span class="${top && x === top ? 't' : ''}">${top && x === top ? '<i class="dot"></i>' : ''}${labs[x.i]} <b>${pc(x.p)}</b></span>`).join('')}</div>`
       : '<div class="pl"><span>Probabilidades no disponibles</span></div>';
-    // Cuatro cifras en posiciones fijas; «—» cuando el modelo no la calcula.
-    const celda = (k, v, extra) => `<div><dt>${k}</dt>${v == null ? '<dd class="nd">—<span class="sr"> no calculado</span></dd>' : `<dd>${v}${extra ? `<small>${extra}</small>` : ''}</dd>`}</div>`;
+    // Cifras del resumen: siempre en este orden y solo las que el modelo calculó (sin columnas vacías).
+    const u = m.media ? m.media.unidad : (m.deporte === 'nfl' || m.deporte === 'basketball' ? 'puntos' : 'goles');
     const mp = m.marcador_probable;
-    const stats = `<dl class="c-stats">
-      ${celda('Total esperado', m.total != null ? nf(m.total, 1) : null, m.deporte === 'nhl' && m.total != null ? 'acta' : '')}
-      ${celda('Diferencia local', m.margen_local != null ? sg(m.margen_local) + nf(Math.abs(m.margen_local), 1) : null)}
-      ${celda('Marcador más probable', mp ? `${mp.local}–${mp.visitante} · ${pc(mp.prob)}` : null, mp && mp.a_60_min ? '60 min' : '')}
-      ${celda('Margen de prob.', m.intervalo && top ? `${pc(m.intervalo.bajo)}–${pc(m.intervalo.alto)}` : null)}
-    </dl>`;
+    const celdas = [
+      m.total != null && ['Total esperado', `${nf(m.total, 1)} ${u}`, m.deporte === 'nhl' ? 'acta' : ''],
+      m.margen_local != null && ['Diferencia (local)', `${sg(m.margen_local)}${nf(Math.abs(m.margen_local), 1)} ${u}`],
+      mp && ['Marcador exacto más probable', `${mp.local}–${mp.visitante} · ${pc(mp.prob)}`, mp.a_60_min ? '60 min' : ''],
+      m.intervalo && top && ['Rango de la probabilidad', `${pc(m.intervalo.bajo)}–${pc(m.intervalo.alto)}`],
+    ].filter(Boolean);
+    const stats = celdas.length ? `<dl class="c-stats n${celdas.length}" style="--n:${celdas.length}">${celdas.map(([k, v, x]) =>
+      `<div><dt>${k}</dt><dd>${v}${x ? `<small>${x}</small>` : ''}</dd></div>`).join('')}</dl>` : '';
     const propios = m.avisos.filter(a => !(m._comunes || []).includes(a));
     // Análisis y fuentes
     const d = m.detalle || {};
@@ -366,8 +372,11 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
     const exactas = vals.map(x => `${labs[x.i].toLowerCase()} ${nf(x.p * 100, 1)} %`).join(' · ');
     const sumaRed = vals.reduce((s, x) => s + Math.round(x.p * 100), 0);
     const g = brecha(m);
-    const equil = g == null ? null : `${CLS[clase(m)]}: ${nf(g, 0)} puntos entre el primer y el segundo resultado (amplia: 30 o más; media: de 10 a 29; pequeña: menos de 10). Mide cuánto se separan las probabilidades del modelo; no es su nivel de confianza ni una ventaja frente a las cuotas.`;
-    const u = m.media ? m.media.unidad : (m.deporte === 'nfl' || m.deporte === 'basketball' ? 'puntos' : 'goles');
+    const equil = g == null ? null : `${nf(g, 0)} puntos porcentuales: ${labs[orden[0].i].toLowerCase()} ${pc(orden[0].p)} frente a ${labs[orden[1].i].toLowerCase()} ${pc(orden[1].p)}. El filtro «Separación» la agrupa en 30 o más, de 10 a 29 y menos de 10. No es la confianza del modelo, ni una diferencia de ${u}, ni una ventaja frente a las cuotas.`;
+    const rangoTxt = m.intervalo && top
+      ? `Rango que calcula la app para la probabilidad del resultado más probable (±1 desviación): ${pc(m.intervalo.bajo)}–${pc(m.intervalo.alto)}.`
+      : (m.deporte === 'football' ? 'La app no calcula un rango para la probabilidad en fútbol.' : (top ? 'No guardado con esta predicción.' : null));
+    const sinCifras = !celdas.length ? 'Esta predicción no guardó medias, totales ni marcador (formato anterior del registro); solo las probabilidades.' : null;
     const inc = [];
     if (m.total != null && m.sigma_total) inc.push(`total ±1σ ${nf(m.total - m.sigma_total, 0)}–${nf(m.total + m.sigma_total, 0)} ${u}`);
     if (m.margen_local != null && m.sigma_margen) inc.push(`diferencia ±1σ ${nf(m.margen_local - m.sigma_margen, 0)} a ${nf(m.margen_local + m.sigma_margen, 0)}`);
@@ -387,8 +396,9 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
       <div class="det" id="${did}"${abierto ? '' : ' hidden'}><dl>
       ${fila('Lectura', lectura)}
       ${fila('Probabilidades exactas', vals.length ? exactas + (sumaRed !== 100 ? ` (redondeadas suman ${sumaRed} %)` : '') : null)}
-      ${fila('Equilibrio del pronóstico', equil)}
-      ${fila('Cómo leer las cifras', lecturaCifras)}
+      ${fila('Separación entre los dos más probables', equil)}
+      ${fila('Cómo leer las cifras', lecturaCifras || sinCifras)}
+      ${fila('Rango de la probabilidad', rangoTxt)}
       ${fila('Incertidumbre', (inc.length ? inc.join('; ') + '. ' : '') + 'Son estimaciones: cualquier otro resultado sigue siendo posible.')}
       ${m.media ? fila('Medias exactas', `local ${nf(m.media.local, 2)} · visitante ${nf(m.media.visitante, 2)} ${m.media.unidad}${m.media.a_60_min ? ' (a 60 min)' : ''}`) : ''}
       ${m.p60 ? fila('A 60 minutos', `local ${pc(m.p60[0])} · empate ${pc(m.p60[1])} · visitante ${pc(m.p60[2])}`) : ''}
@@ -396,7 +406,7 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
       ${d.qb ? fila('Quarterbacks', `${d.qb[0] || 'DESCONOCIDO'} (visitante) · ${d.qb[1] || 'DESCONOCIDO'} (local)${d.qb[2] ? ' · supuestos, no confirmados' : ''}`) : ''}
       ${fila('Factores del modelo', fact)}
       ${fila('Información faltante', falta)}
-      ${fila('Datos deportivos hasta', m.datos_hasta ? diaLargo(m.datos_hasta) : 'DESCONOCIDO')}
+      ${fila('Historial de la competición', historialTxt(m))}
       ${fila('Fuente de la predicción', d.fuente_prediccion)}
       ${fila('Calendario', calTxt(d))}
       ${d.hora_externa ? fila('Hora', 'del calendario de ESPN; esta predicción se guardó cuando solo se conocía la fecha') : ''}
@@ -431,15 +441,37 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
         for (const x of g) x._comunes = comunes;
         for (const a of comunes) avisosDia.push([g[0].competicion, a]);
       }
+      for (const g of comps) {
+        const m = g.find(x => !x.sin_modelo);
+        if (m && m.historial && m.historial.estado === 'incompleto') avisosDia.push([g[0].competicion, historialTxt(m)]);
+      }
       if (vista !== 'prob') return {k, comps, avisosDia};
       return {k, comps: [comps.flat().sort((a, b) => pMax(b) - pMax(a) || porHora(a, b))], avisosDia, plano: true};
     });
   }
 
-  function datosHastaGrupo(g) {
-    const ds = [...new Set(g.map(x => x.datos_hasta).filter(Boolean))].sort();
-    if (!ds.length) return g.some(x => !x.sin_modelo) ? 'Datos deportivos hasta: DESCONOCIDO' : '';
-    return 'Datos hasta el ' + diaMes(ds[0]) + (ds.length > 1 ? '–' + diaMes(ds[ds.length - 1]) : '');
+  // Historial: «incompleto» solo cuando está confirmado (hay partidos que ya debían jugarse sin resultado).
+  function historialTxt(m) {
+    const hi = m.historial;
+    if (!hi || !hi.hasta) return m.datos_hasta ? `último resultado en la base: ${diaLargo(m.datos_hasta)}` : 'DESCONOCIDO';
+    const f = diaLargo(hi.hasta);
+    if (hi.estado === 'incompleto')
+      return `Último resultado en la base de la app: ${f}. Faltan ${plural(hi.faltan, 'partido', 'partidos')} de esta competición que, según el calendario de la app, ya debían jugarse (o se aplazaron). El Elo y la forma reciente de los equipos no los incluyen, así que la estimación puede no reflejar su estado actual.`;
+    if (hi.estado === 'sin_confirmar')
+      return `Último resultado en la base de la app: ${f}. No hay un calendario de esta temporada para comprobar si hubo partidos después, así que no se puede confirmar que falten resultados.`;
+    return `Último resultado en la base de la app: ${f}.`;
+  }
+  function historialGrupo(g) {
+    const m = g.find(x => !x.sin_modelo);
+    if (!m) return '';
+    const hi = m.historial || {};
+    const hasta = hi.hasta || m.datos_hasta;
+    if (!hasta) return '<span class="gnote">Historial: DESCONOCIDO</span>';
+    if (hi.estado === 'incompleto')
+      return `<details class="aviso"><summary>Historial incompleto · hasta el ${esc(diaMes(hasta))}<span class="d">Detalles</span></summary><p>${esc(historialTxt(m))}</p></details>`;
+    if (hi.estado === 'sin_confirmar')
+      return `<details class="aviso neutro"><summary>Historial hasta el ${esc(diaMes(hasta))}<span class="d">Detalles</span></summary><p>${esc(historialTxt(m))}</p></details>`;
+    return `<span class="gnote">Historial hasta el ${esc(diaMes(hasta))}</span>`;
   }
 
   function pintar() {
@@ -463,7 +495,7 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
         const sub = plano ? plural(g.length, 'encuentro', 'encuentros') : `${esc(DEP[g[0].deporte] || '')} · ${g.length}`;
         const notas = plano ? resumenAvisos
           : (sinModelo ? '<span class="gnote">La app no tiene modelo para esta competición: sin estimaciones.</span>'
-                       : `<span class="gnote">${esc(datosHastaGrupo(g))}</span>` + (g[0]._comunes || []).map(avisoHtml).join(''));
+                       : historialGrupo(g) + (g[0]._comunes || []).map(avisoHtml).join(''));
         return `<div class="comp"><div class="ghead"><h3><button type="button" class="gt" aria-expanded="${!pleg}" aria-controls="${gid}"><span class="chev" aria-hidden="true">▾</span>${titulo}<span class="n">${sub}</span></button></h3>${notas}</div>
           <div id="${gid}"${pleg ? ' hidden' : ''}><div class="grid">${mostrar.map(tarjeta).join('')}</div>
           ${resto > 0 ? `<button type="button" class="more-btn" data-mas="${gid}">Mostrar ${resto} más</button>` : ''}</div></div>`;
@@ -493,9 +525,9 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
     const act = [];
     if (filt.q) act.push(['q', `Búsqueda: «${filt.q}»`]);
     if (filt.dep !== 'todos') act.push(['dep', DEP[filt.dep]]);
-    if (filt.dia !== 'todos') act.push(['dia', filt.dia === HOY ? `Hoy, ${diaCorto(filt.dia)}` : filt.dia === MANANA ? `Mañana, ${diaCorto(filt.dia)}` : diaCorto(filt.dia)]);
+    if (filt.dia !== 'todos') act.push(['dia', filt.dia === HOY ? `Hoy · ${diaMes(filt.dia)}` : filt.dia === MANANA ? `Mañana · ${diaMes(filt.dia)}` : diaCorto(filt.dia)]);
     if (filt.comp !== 'todas') act.push(['comp', filt.comp]);
-    if (filt.cls !== 'todas') act.push(['cls', CLS[filt.cls]]);
+    if (filt.cls !== 'todas') act.push(['cls', 'Separación: ' + CLS[filt.cls].toLowerCase()]);
     if (filt.est !== 'todos') act.push(['est', ESTF[filt.est]]);
     document.getElementById('chips').innerHTML = act.map(([k, t]) =>
       `<button type="button" class="chip" data-quitar="${k}" aria-label="Quitar filtro ${esc(t)}">${esc(t)}<span aria-hidden="true">×</span></button>`).join('');
@@ -546,17 +578,17 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
     elRap.innerHTML = [[HOY, 'Hoy'], [MANANA, 'Mañana'], ['todos', 'Todas las fechas']].map(([v, t]) =>
       `<button type="button" data-v="${v}" aria-pressed="${filt.dia === v}"${v === 'todos' ? ' aria-label="Todas las fechas"' : ''}>${v === 'todos' ? '<span class="lg">Todas las fechas</span><span class="sm" aria-hidden="true">Todas</span>' : t}</button>`).join('');
     const opDias = [...new Set([...diasK, ...(filt.dia !== 'todos' ? [filt.dia] : [])])].sort();
-    elDia.innerHTML = '<option value="todos">Todas las fechas</option>' + opDias.map(k =>
-      `<option value="${k}"${filt.dia === k ? ' selected' : ''}>${esc(diaCorto(k) + (k === HOY ? ' (hoy)' : k === MANANA ? ' (mañana)' : ''))} · ${cuenta('dia', k)}</option>`).join('');
+    elDia.innerHTML = '<option value="todos">Todas</option>' + opDias.map(k =>
+      `<option value="${k}"${filt.dia === k ? ' selected' : ''}>${esc(k === HOY ? 'Hoy · ' + diaMes(k) : k === MANANA ? 'Mañana · ' + diaMes(k) : diaCorto(k))}</option>`).join('');
     elDia.value = filt.dia;
-    elComp.innerHTML = '<option value="todas">Todas las competiciones</option>' + comps.filter(([c, d]) => filt.dep === 'todos' || d === filt.dep).map(([c]) =>
-      `<option value="${esc(c)}"${filt.comp === c ? ' selected' : ''}>${esc(c)} · ${cuenta('comp', c)}</option>`).join('');
-    elCls.innerHTML = '<option value="todas">Todos</option>' + Object.entries(CLS).map(([v, t]) =>
-      `<option value="${v}"${filt.cls === v ? ' selected' : ''}>${esc(t)} · ${cuenta('cls', v)}</option>`).join('');
+    elComp.innerHTML = '<option value="todas">Todas</option>' + comps.filter(([c, d]) => filt.dep === 'todos' || d === filt.dep).map(([c]) =>
+      `<option value="${esc(c)}"${filt.comp === c ? ' selected' : ''}>${esc(c)}</option>`).join('');
+    elCls.innerHTML = '<option value="todas">Todas</option>' + Object.entries(CLS).map(([v, t]) =>
+      `<option value="${v}"${filt.cls === v ? ' selected' : ''}>${esc(t)}</option>`).join('');
     const ests = ['proximo', 'empezado', 'finalizado', 'otros'].filter(e => D.partidos.some(m => grupoEst(estadoVista(m)) === e));
     if (ests.length > 1) {
       boxEst.innerHTML = 'Estado<select id="f-est"><option value="todos">Todos</option>' + ests.map(e =>
-        `<option value="${e}"${filt.est === e ? ' selected' : ''}>${esc(ESTF[e])} · ${cuenta('est', e)}</option>`).join('') + '</select>';
+        `<option value="${e}"${filt.est === e ? ' selected' : ''}>${esc(ESTF[e])}</option>`).join('') + '</select>';
     } else {
       boxEst.innerHTML = `Estado<span class="fixed">${ests.length ? 'Todos ' + ESTF[ests[0]].toLowerCase() : '—'}</span>`;
     }
@@ -594,18 +626,21 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
   const nSin = D.partidos.filter(m => m.sin_modelo).length, nPre = D.partidos.filter(m => !m.registrada && !m.sin_modelo).length;
   $('info-dl').innerHTML = [
     ['Reporte generado', `${fechaHora(D.generado)}. Es la fecha del documento, no la de los datos.`],
-    ['Datos deportivos disponibles hasta', porComp.length ? `último resultado en la base de la app por competición: ${porComp.join(' · ')}.` : 'DESCONOCIDO en estos datos.'],
+    ['Datos deportivos disponibles hasta', porComp.length ? `último resultado en la base de la app por competición: ${porComp.join(' · ')}. «Historial incompleto» solo aparece cuando el calendario de la app confirma partidos ya jugados sin resultado.` : 'DESCONOCIDO en estos datos.'],
     D.base && ['Base publicada', `${fechaHora(D.base)}`],
     D.captura_hasta && ['Registradas', `partidos que empiezan antes del ${fechaHora(D.captura_hasta)}: la predicción se guarda antes del inicio y luego se evalúa`],
     nPre && ['Previas', `${plural(nPre, 'partido', 'partidos')} más allá de las 36 h: cálculo de esta actualización, todavía sin guardar`],
     nSin && ['Sin estimación', `${plural(nSin, 'partido', 'partidos')} de competiciones que la app no modela`],
     ['Estados', 'la página compara la hora de inicio con tu reloj; no hay datos en vivo. Aplazados y cancelados solo aparecen si el calendario de ESPN lo indicaba al consultarse.'],
     ['Cifras', 'medias y probabilidades del modelo de la app; no se recalculan aquí. Los porcentajes se muestran redondeados; los exactos están en «Ver análisis y fuentes».'],
-    ['Equilibrio del pronóstico', 'diferencia entre los dos resultados más probables: amplia (30 puntos o más), media (10 a 29) o pequeña (menos de 10). Describe la forma del pronóstico; no es la confianza del modelo ni una ventaja frente a las cuotas.'],
+    ['Separación (en «Más filtros»)', 'puntos porcentuales entre los dos resultados más probables de cada partido: 30 o más, de 10 a 29, o menos de 10. No es la confianza del modelo, ni una diferencia de goles o puntos, ni una ventaja frente a las cuotas.'],
   ].filter(Boolean).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
 
   window.addEventListener('beforeprint', () => { imprimir = true; pintar(); });
   window.addEventListener('afterprint', () => { imprimir = false; pintar(); });
+  const ajustarNav = () => document.documentElement.style.setProperty('--navh', (document.querySelector('.nav').offsetHeight + 8) + 'px');
+  window.addEventListener('resize', ajustarNav);
+  ajustarNav();
   controles();
   pintar();
 }
