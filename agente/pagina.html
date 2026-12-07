@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Partidos y modelo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE: tablero de jornada, sobrio y legible de un vistazo.
+   IDEA: la pizarra de partidos de un estadio: hora a la izquierda, equipos y una barra de probabilidad.
+   PICTURE: la lista misma; cada partido es una fila con su barra local / empate / visitante.
+   COLOUR and TYPE: banda cielo #4fb3e8, tinta #10223a, naranja #ff7a1a para el resultado más probable; Outfit + Inter.
+   LAYOUT: banda superior con título y filtros; debajo, bloques por competición; una columna en móvil. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e8f1fa);--mute:light-dark(#5b6b80,#9fb2c8);
+--sky:light-dark(#4fb3e8,#16466b);--line:light-dark(#e3eaf2,#1d3350);--card:light-dark(#f6f9fc,#10223a);--acc:#ff7a1a;--draw:light-dark(#b9c6d4,#3b5674);--away:light-dark(#10223a,#9fc9ec)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;margin:0;text-wrap:balance}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--sky);color:light-dark(#10223a,#e8f1fa);padding:clamp(22px,4vw,44px) max(5vw,16px) 20px}
+.top .in{max-width:1000px;margin:0 auto}
+.top h1{font-size:clamp(30px,5vw,46px);line-height:1.05;font-weight:700}
+.top p{margin:8px 0 0;font-size:15px;max-width:62ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chips button{font:600 15px/1 Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+.chips button[aria-pressed=true]{background:light-dark(#10223a,#e8f1fa);color:light-dark(#ffffff,#0b1726);border-color:transparent}
+.chips button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.chips .n{font-weight:500;opacity:.75;margin-left:6px}
+</style>
+<header class="top"><div class="in">
+  <h1>Partidos y lo que dice el modelo</h1>
+  <p id="sub">Cargando…</p>
+  <div class="chips" id="chips" role="group" aria-label="Filtrar por deporte"></div>
+</div></header>
+
+<style>
+main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 40px}
+.comp{margin-top:28px}
+.comp h2{font-size:22px;font-weight:600;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding-bottom:8px;border-bottom:2px solid var(--ink)}
+.comp h2 small{font:500 14px Inter,sans-serif;color:var(--mute)}
+.m{display:grid;grid-template-columns:128px minmax(0,1fr);gap:4px 18px;padding:14px 0;border-bottom:1px solid var(--line)}
+.t{font:600 17px/1.2 Outfit,sans-serif;white-space:nowrap}
+.t span{display:block;font:500 13px Inter,sans-serif;color:var(--mute)}
+.teams{display:flex;justify-content:space-between;gap:12px;font-weight:600}
+.teams div:last-child{text-align:right}
+.teams .w{color:var(--acc)}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:8px 0 6px;background:var(--line)}
+.bar i{display:block;height:100%}
+.bar .h{background:var(--ink)}.bar .d{background:var(--draw)}.bar .a{background:var(--away);opacity:.55}
+.bar .top1{background:var(--acc)!important;opacity:1}
+.nums{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.nums b{color:var(--ink);font-weight:600}
+.nums .mid{text-align:center}
+.xs{grid-column:2;font-size:13px;color:var(--mute)}
+.empty{padding:40px 0;color:var(--mute)}
+footer{max-width:1000px;margin:0 auto;padding:0 max(5vw,16px) 36px;font-size:13px;color:var(--mute)}
+@media(max-width:600px){.m{grid-template-columns:1fr}.t{display:flex;gap:8px;align-items:baseline}.t span{display:inline}.xs{grid-column:1}}
+</style>
+<main id="lista"></main>
+<footer id="pie">Probabilidades calculadas por el modelo de Sports Predictor y guardadas antes de cada partido. Son estimaciones, no garantías.</footer>
+
+<script id="datos" type="application/json">/*DATOS*/</script>
+<script>
+{
+  const D = JSON.parse(document.getElementById('datos').textContent);
+  const ZONA = D.zona || 'America/Vancouver';
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const pct = p => p == null ? '—' : Math.round(p * 100) + ' %';
+  const n1 = x => x == null ? null : x.toLocaleString('es', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+  const DEP = {nhl: 'Hockey', nfl: 'Fútbol americano', football: 'Fútbol'};
+  const fHora = new Intl.DateTimeFormat('es', {timeZone: ZONA, hour: '2-digit', minute: '2-digit', hour12: false});
+  const fDia = new Intl.DateTimeFormat('es', {timeZone: ZONA, weekday: 'short', day: 'numeric', month: 'short'});
+  const fDiaUTC = new Intl.DateTimeFormat('es', {timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short'});
+  let filtro = 'todos';
+
+  function hora(m) {
+    if (m.hora_conocida && m.inicio) { const d = new Date(m.inicio); return {h: fHora.format(d), d: fDia.format(d)}; }
+    return {h: 'Por confirmar', d: fDiaUTC.format(new Date(m.fecha + 'T12:00:00Z'))};
+  }
+
+  function fila(m) {
+    const ps = [m.p_local, m.p_empate, m.p_visitante];
+    const max = Math.max(...ps.filter(p => p != null));
+    const cls = ['h', 'd', 'a'];
+    const seg = ps.map((p, i) => p == null ? '' : `<i class="${cls[i]}${p === max ? ' top1' : ''}" style="width:${(p * 100).toFixed(1)}%"></i>`).join('');
+    const hr = hora(m);
+    const marcador = m.esperado_local != null
+      ? `${esc(m.unidad === 'puntos' ? 'Puntos' : 'Goles')} esperados: ${esc(n1(m.esperado_local))} – ${esc(n1(m.esperado_visitante))}`
+      : 'Marcador esperado: no disponible';
+    const extra = m.p60 ? ` · A 60 min: local ${pct(m.p60[0])}, empate ${pct(m.p60[1])}, visitante ${pct(m.p60[2])}` : '';
+    return `<div class="m">
+      <div class="t">${esc(hr.h)}<span>${esc(hr.d)}</span></div>
+      <div>
+        <div class="teams"><div class="${m.p_local === max ? 'w' : ''}">${esc(m.local)}</div><div class="${m.p_visitante === max ? 'w' : ''}">${esc(m.visitante)}</div></div>
+        <div class="bar" role="img" aria-label="${esc(`Local ${pct(m.p_local)}${m.p_empate != null ? ', empate ' + pct(m.p_empate) : ''}, visitante ${pct(m.p_visitante)}`)}">${seg}</div>
+        <div class="nums"><span>Local <b>${pct(m.p_local)}</b></span>${m.p_empate != null ? `<span class="mid">Empate <b>${pct(m.p_empate)}</b></span>` : ''}<span>Visitante <b>${pct(m.p_visitante)}</b></span></div>
+      </div>
+      <div class="xs">${marcador}${esc(extra)}</div>
+    </div>`;
+  }
+
+  function pintar() {
+    const ms = D.partidos.filter(m => filtro === 'todos' || m.deporte === filtro);
+    const grupos = {};
+    for (const m of ms) (grupos[m.deporte + '|' + m.competicion] ??= []).push(m);
+    const claves = Object.keys(grupos).sort((a, b) => a.localeCompare(b, 'es'));
+    document.getElementById('lista').innerHTML = claves.length ? claves.map(k => {
+      const g = grupos[k].sort((a, b) => (a.inicio || a.fecha).localeCompare(b.inicio || b.fecha) || a.local.localeCompare(b.local, 'es'));
+      return `<section class="comp"><h2>${esc(g[0].competicion)} <small>${esc(DEP[g[0].deporte] || '')} · ${g.length} ${g.length === 1 ? 'partido' : 'partidos'}</small></h2>${g.map(fila).join('')}</section>`;
+    }).join('') : '<p class="empty">No hay partidos con predicción en este período.</p>';
+  }
+
+  const cuenta = d => D.partidos.filter(m => d === 'todos' || m.deporte === d).length;
+  const deps = ['todos', ...['football', 'nhl', 'nfl'].filter(d => cuenta(d))];
+  const chips = document.getElementById('chips');
+  chips.innerHTML = deps.map(d => `<button type="button" data-d="${d}" aria-pressed="${d === filtro}">${d === 'todos' ? 'Todos' : esc(DEP[d])}<span class="n">${cuenta(d)}</span></button>`).join('');
+  chips.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    filtro = b.dataset.d;
+    for (const x of chips.querySelectorAll('button')) x.setAttribute('aria-pressed', String(x.dataset.d === filtro));
+    pintar();
+  });
+
+  const gen = new Date(D.generado);
+  document.getElementById('sub').textContent =
+    `${D.partidos.length} partidos entre ${fDia.format(new Date(D.desde))} y ${fDia.format(new Date(D.hasta))} (hora de Vancouver). ` +
+    `En naranja, el resultado que el modelo ve más probable. Actualizado ${fDia.format(gen)}, ${fHora.format(gen)}.`;
+  pintar();
+}
+</script>
+</body>
+</html>

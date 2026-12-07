@@ -992,6 +992,37 @@ def main() -> int:
       "Cada fila de las tablas de eventos lleva su número de línea («Reg.»).")
     md = "\n".join(L) + "\n"
 
+    # --- 9b. Página simple: competición, partido y probabilidades del modelo (salida/partidos.html).
+    partidos = []
+    for f in en_periodo:
+        ex = f.get("extras") or {}
+        pv = f.get("p_visitante")
+        if pv is None and f.get("p_local") is not None and f["deporte"] in ("nhl", "nfl"):
+            pv = 1 - f["p_local"]
+        if f["deporte"] == "nfl":
+            el, ev, unidad = ex.get("puntos_local"), ex.get("puntos_visitante"), "puntos"
+        else:
+            el, ev, unidad = ex.get("goles_local"), ex.get("goles_visitante"), "goles"
+        p60 = ([ex.get("p60_local"), ex.get("p60_empate"), ex.get("p60_visitante")]
+               if ex.get("p60_local") is not None else None)
+        partidos.append({"deporte": f["deporte"], "competicion": f.get("competicion") or LIGAS.get(f["deporte"], f["deporte"]),
+                         "local": f.get("local") or f["evento"].split(" @ ")[-1], "visitante": f.get("visitante") or f["evento"].split(" @ ")[0],
+                         "inicio": f.get("inicio_utc"), "fecha": f.get("fecha_local") or (f.get("inicio_utc") or "")[:10],
+                         "hora_conocida": f.get("hora_conocida", True),
+                         "p_local": f.get("p_local"), "p_empate": f.get("p_empate"), "p_visitante": pv,
+                         "esperado_local": el, "esperado_visitante": ev, "unidad": unidad, "p60": p60, "registro": f["n"]})
+    plantilla = os.path.join(raiz, "agente", "pagina.html")
+    p_pag = None
+    if os.path.exists(plantilla):
+        datos = {"generado": iso(ahora), "desde": iso(ahora), "hasta": iso(limite), "zona": cfg.get("zona_horaria"), "partidos": partidos}
+        # JSON dentro de <script type="application/json">: «</» se escapa para que no cierre la etiqueta.
+        js = json.dumps(datos, ensure_ascii=False).replace("</", "<\\/")
+        p_pag = os.path.join(raiz, "salida", "partidos.html")
+        with open(plantilla, encoding="utf-8") as f:
+            html = f.read().replace("/*DATOS*/", js)
+        with open(p_pag, "w", encoding="utf-8") as f:
+            f.write(html)
+
     # --- 10. Qué notificar y qué archivo escribir (sin duplicados)
     ya_enviado = estado.get("ultimo_resumen_fecha") == hoy.isoformat()
     enviar_resumen = not ya_enviado and not fallo_paso
@@ -1013,9 +1044,9 @@ def main() -> int:
         lineas.append("⚠️ " + alertas_nuevas[0] + (f" (y {plural(len(alertas_nuevas) - 1, 'aviso más', 'avisos más')})" if len(alertas_nuevas) > 1 else ""))
     if enviar_resumen:
         ev_txt = ", ".join(f"{CORTO[d]} {evaluacion[d]['n']}" for d in deportes)
-        lineas.append(f"Sports Predictor · {fecha_larga(hoy)}: {len(en_periodo)} eventos con predicción en las próximas "
-                      f"{cfg['ventana_captura_horas']} h ({', '.join(f'{CORTO[d]} {cuenta[d]}' for d in deportes)}); "
-                      f"casos evaluados: {ev_txt}. Reporte completo en el documento.")
+        lineas.append(f"Sports Predictor · {fecha_larga(hoy)}: {plural(len(en_periodo), 'partido', 'partidos')} con predicción en las próximas "
+                      f"{cfg['ventana_captura_horas']} h ({', '.join(f'{CORTO[d]} {cuenta[d]}' for d in deportes if cuenta[d])}). "
+                      "Míralos en «Partidos y modelo».")
         estado["ultimo_resumen_fecha"] = hoy.isoformat()
     if not lineas:
         lineas.append("Sin avisos nuevos.")
@@ -1029,6 +1060,7 @@ def main() -> int:
     resumen = {"fecha": hoy.isoformat(), "enviar_resumen": enviar_resumen, "actualizar_documento": enviar_resumen or bool(alertas_nuevas),
                "alertas_nuevas": alertas_nuevas, "notificacion": "\n".join(lineas),
                "reporte": os.path.relpath(p_rep, raiz) if p_rep else None,
+               "pagina": os.path.relpath(p_pag, raiz) if p_pag else None, "partidos_en_pagina": len(partidos),
                "fila_historial": {"fecha": hoy.isoformat(), "nuevas": len(ultimas24),
                                   "evaluados": " · ".join(f"{CORTO[d]} {evaluacion[d]['n']}" for d in deportes),
                                   "avisos": "; ".join(alertas_nuevas) if alertas_nuevas else "ninguno",
