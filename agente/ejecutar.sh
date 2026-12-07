@@ -3,6 +3,7 @@
 #
 #   bash agente/ejecutar.sh            # corrida normal (la usa la tarea programada)
 #   SIN_PUSH=1 bash agente/ejecutar.sh # igual, sin subir nada a GitHub (pruebas)
+#   AGENTE_SIN_REGISTRO=1 SIN_PUSH=1 bash agente/ejecutar.sh # además, sin añadir nada al registro (lo que tocaría guardar sale como previa)
 #
 # Qué hace, en orden:
 #   1. Baja la app (rama de config.json) y la base publicada (data-latest), y comprueba su SHA-256.
@@ -31,7 +32,14 @@ registrar_fallo() { # paso, detalle
   if [ -z "$FALLO_PASO" ]; then FALLO_PASO="$1"; FALLO_DETALLE="$2"; fi
   echo "FALLO en '$1': $2" >&2
 }
-parar_servidor() { if [ -n "$SERVIDOR_PID" ]; then kill "$SERVIDOR_PID" 2>/dev/null; wait "$SERVIDOR_PID" 2>/dev/null; SERVIDOR_PID=""; fi; }
+# El servidor corre en su propio grupo de procesos (setsid): al parar se mata el grupo entero (npx, tsx, node y esbuild).
+# Antes solo se mataba el primero y el servidor seguía vivo, escribiendo en la copia de trabajo de la base.
+parar_servidor() {
+  if [ -n "$SERVIDOR_PID" ]; then
+    kill -- "-$SERVIDOR_PID" 2>/dev/null || kill "$SERVIDOR_PID" 2>/dev/null
+    wait "$SERVIDOR_PID" 2>/dev/null; SERVIDOR_PID=""
+  fi
+}
 trap parar_servidor EXIT
 
 REPO=$(cfg repo); RAMA=$(cfg rama_app); RELEASE=$(cfg release_datos)
@@ -60,6 +68,15 @@ if [ -z "$FALLO_PASO" ]; then
   fi
 fi
 
+# 1c. Cómo fue el flujo «Datos» de la app en GitHub (una sola consulta a la API pública, sin clave).
+#     Sirve para distinguir en la página un retraso o un fallo de la actualización. Si no responde, se sigue sin él.
+if [ -z "$FALLO_PASO" ]; then
+  RUTA_REPO=${REPO#https://github.com/}
+  curl -fsS -m 20 -H "Accept: application/vnd.github+json" \
+    "https://api.github.com/repos/$RUTA_REPO/actions/workflows/data.yml/runs?per_page=10" \
+    -o "$TRAB/github_datos.json" 2>/dev/null || rm -f "$TRAB/github_datos.json"
+fi
+
 # 2. El servidor de la app, aislado: entorno vacío salvo lo imprescindible.
 if [ -z "$FALLO_PASO" ]; then
   echo "[2/4] Instalando dependencias…"
@@ -70,8 +87,12 @@ fi
 if [ -z "$FALLO_PASO" ]; then
   echo "[2/4] Arrancando el servidor (sin cuotas, sin demo, sin notificaciones)…"
   PUERTO=$(( 7400 + RANDOM % 500 ))
-  (cd "$TRAB/app/server" && exec env -i PATH="$PATH" HOME="$HOME" \
+  # RESULTS_REFRESH_HOURS=0: la app no ingiere resultados por su cuenta durante la corrida (su primera pasada es a los
+  # 5 minutos). Así todo se calcula con la base publicada que se verificó arriba, y la fecha de los datos es la suya.
+  SETSID=$(command -v setsid || true)
+  (cd "$TRAB/app/server" && exec ${SETSID:+"$SETSID"} env -i PATH="$PATH" HOME="$HOME" \
       DATA_DIR="$TRAB/data" DB_LAYOUT=split DEMO_FIXTURES=off APP_AUTH=off ODDS_API_KEY= \
+      RESULTS_REFRESH_HOURS=0 BACKUP_HOURS=0 \
       HOST=127.0.0.1 PORT="$PUERTO" LOG_LEVEL=warn NODE_ENV=development \
       NODE_OPTIONS="--experimental-sqlite --disable-warning=ExperimentalWarning" \
       npx tsx src/index.ts >"$TRAB/servidor.log" 2>&1) &

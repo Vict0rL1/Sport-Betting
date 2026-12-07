@@ -6,15 +6,20 @@ apuestas, no calcula importes y no toca ninguna cuenta de apuestas.**
 
 ## Qué hace cada corrida (`agente/ejecutar.sh`)
 
-1. Baja la app (rama `main`) y la base publicada `data-latest`, y comprueba su SHA-256.
+1. Baja la app (rama `main`) y la base publicada `data-latest`, y comprueba su SHA-256. Consulta una
+   vez la API pública de GitHub para saber cómo fue el flujo «Datos» de la app (última ejecución,
+   última correcta, fallidas): la página lo usa para distinguir un retraso de un fallo.
 2. Arranca el servidor de la app solo en la máquina de la corrida, **sin `ODDS_API_KEY`** (0
-   peticiones a The Odds API), sin datos demo y sin canales de notificación (`agente/consultar.py`
+   peticiones a The Odds API), sin ingesta propia de resultados (`RESULTS_REFRESH_HOURS=0`: todo se
+   calcula con la base publicada que se verificó) y en su propio grupo de procesos, que se mata entero
+   al terminar; sin datos demo y sin canales de notificación (`agente/consultar.py`
    solo habla con ese servidor local). NHL y NFL: la app calcula y registra sus predicciones como
    siempre. Fútbol: el calendario publicado (openfootball, solo fecha) y el cálculo de la propia app,
    `POST /api/football/predict`, partido por partido, antes de que empiece el día del partido.
 3. `agente/informe.py` guarda en `registro/predicciones.jsonl` las predicciones de las próximas
    36 h que la app registró **antes del inicio**, con fecha, versión del modelo, de la
-   configuración, de la calibración y de los datos, y el commit de la app. Cada línea lleva la
+   configuración, de la calibración y de los datos, la hora en que la app actualizó los datos de ese
+   deporte (`datos_actualizados_utc`, desde el 7 dic) y el commit de la app. Cada línea lleva la
    huella SHA-256 de la anterior: si alguien cambia o borra una línea vieja, el siguiente reporte
    lo avisa.
 4. Anota los resultados reales en `registro/resultados.jsonl`, evalúa por deporte y tipo de
@@ -45,8 +50,24 @@ Cada corrida, buena o fallida, deja una línea en `registro/ejecuciones.jsonl`.
 
 ```bash
 SIN_PUSH=1 bash agente/ejecutar.sh   # no sube nada
+AGENTE_SIN_REGISTRO=1 SIN_PUSH=1 bash agente/ejecutar.sh   # tampoco añade nada al registro: lo que tocaría guardar sale como previa
 cat salida/resumen.json
 ```
+
+## Página: estado, procedencia y avisos
+
+- **Estado del encuentro** solo si una fuente lo confirma: «Finalizado» con resultado en la base de la
+  app; aplazado, cancelado… según ESPN. Antes de la hora, «Programado»; después, sin confirmación,
+  «Estado por confirmar». La **disponibilidad del resultado** va aparte, con la fecha de los datos.
+- **Procedencia** de cada predicción: guardada antes del inicio (registro), previa calculada en el
+  reporte y no guardada, o posterior al inicio (no se presenta como pronóstico). Nunca se reconstruye
+  una predicción después del partido.
+- **Avisos** con causa: «Historial incompleto» (la actualización de la app no trajo partidos ya
+  jugados; la causa en la fuente queda pendiente de investigación), «Actualización pendiente»
+  (jugados después de la última actualización), «Proyección no guardada» (filas del primer formato
+  del registro), «Fuente no disponible» (sin modelo) y «Actualización de datos fallida» (flujo de
+  GitHub). Cada uno dice a quién afecta, qué falta, la última actualización, la consecuencia y cómo
+  regenerar la página (no hay botón: es un archivo estático).
 
 ## Límites conocidos
 

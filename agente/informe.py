@@ -427,6 +427,29 @@ def main() -> int:
     api = {os.path.basename(n)[:-5]: leer_json(n, None) for n in glob.glob(os.path.join(trab, "api", "*.json"))}
     versiones = api.get("api_versions") or {}
     sha_base = open(os.path.join(trab, "sha256")).read().strip() if os.path.exists(os.path.join(trab, "sha256")) else None
+    # Cuándo actualizó la app los datos de cada deporte (meta de la base publicada): se guarda con cada predicción nueva.
+    CLAVE_ACT = {"nhl": "nhl:updatedAt", "nfl": "naf:updatedAt", "basketball": "bb_updated_at", "football": "fb_updated_at"}
+    meta_act: dict = {}
+    if h is not None:
+        try:
+            meta_act = {r[0]: r[1] for r in h.execute("SELECT key, value FROM meta WHERE key IN (?, ?, ?, ?, 'updated_at')",
+                                                     tuple(CLAVE_ACT.values())).fetchall()}
+        except sqlite3.Error:
+            pass
+    # Estado del flujo «Datos» de la app en GitHub (lo baja ejecutar.sh con una sola consulta a la API pública).
+    flujo_datos = None
+    corridas_gh = (leer_json(os.path.join(trab, "github_datos.json"), None) or {}).get("workflow_runs") or []
+    if corridas_gh:
+        def _c(r):
+            return {"inicio": r.get("run_started_at") or r.get("created_at"), "fin": r.get("updated_at"),
+                    "estado": r.get("status"), "conclusion": r.get("conclusion"), "evento": r.get("event")}
+        exitos = [r for r in corridas_gh if r.get("conclusion") == "success"]
+        i_ok = corridas_gh.index(exitos[0]) if exitos else len(corridas_gh)
+        flujo_datos = {"ultima": _c(corridas_gh[0]), "ultima_correcta": _c(exitos[0]) if exitos else None,
+                       "fallidas_despues": sum(1 for r in corridas_gh[:i_ok] if r.get("conclusion") not in (None, "success")),
+                       "consultado": iso(ahora)}
+    # Modo de prueba o de publicación manual: calcula todo pero no añade nada al registro (lo que tocaría guardar sale como previa).
+    sin_registro = os.environ.get("AGENTE_SIN_REGISTRO") == "1"
     meta = api.get("api_meta") or {}
     demo_global = bool(meta.get("demoFixtures"))
     if demo_global:
@@ -451,6 +474,7 @@ def main() -> int:
         nonlocal ultimo_hash
         fila["n"] = len(predicciones) + len(nuevas) + 1
         fila["tipo"] = "real"
+        fila["datos_actualizados_utc"] = meta_act.get(CLAVE_ACT.get(fila.get("deporte"), ""))
         fila["base_sha256"] = sha_base
         fila["rama_app"] = cfg["rama_app"]
         fila["hash_previo"] = ultimo_hash
@@ -461,7 +485,7 @@ def main() -> int:
 
     def colocar(fila: dict, oficial: bool):
         """Dentro de la ventana de captura → registro; más allá → previa (solo para la página)."""
-        if oficial:
+        if oficial and not sin_registro:
             agregar(fila)
         elif fila["id"] not in claves_previas:
             fila["tipo"] = "previa"
@@ -1230,6 +1254,11 @@ def main() -> int:
     hoy_loc = ahora.astimezone(ZoneInfo(cfg.get("zona_horaria", "America/Vancouver"))).date()
     futuros_cal = {(it.get("liga"), it.get("local"), it.get("visitante")) for it in api.get("futbol_predicciones") or []
                    if it.get("inicio") and it.get("liga")}
+    # Tampoco cuentan como «ya jugados» los que, según la hora guardada, aún no pueden haber terminado.
+    for f_ in predicciones + nuevas + previas:
+        t_ = parse_t(f_.get("inicio_utc")) if f_.get("deporte") == "football" and f_.get("hora_conocida", True) else None
+        if t_ and t_ + dt.timedelta(hours=DURACION["football"]) > ahora:
+            futuros_cal.add((f_.get("competicion_id"), f_.get("id_local"), f_.get("id_visitante")))
     faltan_liga: dict = {}
     if h is not None:
         try:
@@ -1276,16 +1305,19 @@ def main() -> int:
         if dep == "football":
             fechas = faltan_liga.get(liga)
             if fechas is None:
-                return {**base, "faltan": None, "estado": "sin_confirmar"}
+                return {**base, "faltan": None, "estado": "sin_confirmar", "motivo": "sin_calendario"}
             if not fechas:
                 return {**base, "faltan": 0, "estado": "al_dia"}
             antes = [f_ for f_ in fechas if act_t and f_ < act_t.strftime("%Y%m%d")]
-            return {**base, "faltan": len(fechas), "estado": "incompleto" if antes or not act_t else "pendiente"}
+            return {**base, "faltan": len(fechas), "fechas": sorted({f"{f_[:4]}-{f_[4:6]}-{f_[6:]}" for f_ in fechas}),
+                    "estado": "incompleto" if antes or not act_t else "pendiente"}
         jug = jugados_sin.get(dep)
         if not jug:
-            return {**base, "faltan": None, "estado": "sin_confirmar"}
+            return {**base, "faltan": None, "estado": "sin_confirmar",
+                    "motivo": "calendario_parcial" if dep in jugados_sin else "sin_calendario"}
         antes = [t for t in jug if act_t and t + dt.timedelta(hours=DURACION[dep]) <= act_t]
-        return {**base, "faltan": len(jug), "estado": "incompleto" if antes or not act_t else "pendiente"}
+        return {**base, "faltan": len(jug), "fechas": sorted({iso(t) for t in jug}),
+                "estado": "incompleto" if antes or not act_t else "pendiente"}
 
     ESTADO_FUENTE = {"STATUS_POSTPONED": "aplazado", "STATUS_CANCELED": "cancelado", "STATUS_SUSPENDED": "suspendido",
                      "STATUS_ABANDONED": "suspendido", "STATUS_DELAYED": "retrasado"}
@@ -1317,16 +1349,14 @@ def main() -> int:
             elif res.get("marcador_visitante_local"):
                 v, l = res["marcador_visitante_local"].split("-")
                 real = {"local": int(l), "visitante": int(v)}
+        # Estado del encuentro: «finalizado» solo con resultado en la base de la app; aplazado, cancelado… solo si el
+        # calendario de ESPN lo dice; si no, «programado» (la página pasa a «Estado por confirmar» cuando llega la hora).
         if real:
             estado_ev = "finalizado"
         elif ESTADO_FUENTE.get(estado_fuente.get(f["id"], "")):
             estado_ev = ESTADO_FUENTE[estado_fuente[f["id"]]]
-        elif con_hora and ini <= ahora:
-            estado_ev = "en_curso" if ahora - ini < dt.timedelta(hours=DURACION.get(dep, 3)) else "pendiente"
-        elif not con_hora and ini.date() <= ahora.date():
-            estado_ev = "por_confirmar"
         else:
-            estado_ev = "proximo"
+            estado_ev = "programado"
         # Proyección: medias del modelo. Puntos → se muestran redondeadas (etiquetadas); goles → con decimales.
         if dep in ("nfl", "basketball"):
             ml, mv, unidad = ex.get("puntos_local"), ex.get("puntos_visitante"), "puntos"
@@ -1373,6 +1403,14 @@ def main() -> int:
             iv_pag["metodo"] = METODO_BANDA.get(dep)
         dh = datos_hasta.get(dep) if dep != "football" else base_meta.get(f"fb_history_through_{f.get('competicion_id')}")
         dh_t = parse_t(dh) if dh else None
+        calc_t = parse_t(f.get("predicha_utc"))
+        if guardada:
+            procedencia = "guardada_antes" if calc_t and calc_t < ini else "guardada_posterior"
+        else:
+            procedencia = "previa" if calc_t and calc_t < ini else "posterior"
+        fuente_pred = f.get("fuente_prediccion") or (
+            "libro de predicciones de la app (" + ("copiado al registro del agente al guardarla)" if guardada
+                                                   else "se crea en cada corrida y no se conserva)"))
         partidos.append({
             "id": f["id"], "registro": f.get("n"), "registrada": f.get("tipo") == "real", "deporte": dep, "competicion": f.get("competicion") or LIGAS.get(dep, dep),
             "local": f.get("local") or f["evento"].split(" @ ")[-1], "visitante": f.get("visitante") or f["evento"].split(" @ ")[0],
@@ -1380,7 +1418,10 @@ def main() -> int:
             "abr_visitante": f.get("id_visitante") if dep in ("nhl", "nfl") else f.get("abr_visitante"),
             "inicio": hora_externa or f.get("inicio_utc"), "fecha": f.get("fecha_local") or (f.get("inicio_utc") or "")[:10],
             "hora_conocida": con_hora,
-            "estado": estado_ev, "real": real, "datos_hasta": dh_t.date().isoformat() if dh_t else None,
+            "estado": estado_ev, "estado_consultado": f.get("calendario_actualizado") if estado_ev in ESTADO_FUENTE.values() else None,
+            "real": real, "datos_hasta": dh_t.date().isoformat() if dh_t else None,
+            "resultado": {"disponible": bool(real), "consultado": act_dep.get(dep)},
+            "procedencia": procedencia,
             "historial": historial(dep, f.get("competicion_id"), dh_t),
             "p": [f.get("p_local"), f.get("p_empate"), pv],
             "intervalo": iv_pag, "ausencias": aus,
@@ -1392,7 +1433,8 @@ def main() -> int:
                                    "a_60_min": dep == "nhl"} if sc and sc.get("prob") is not None else None),
             "p60": ([ex.get("p60_local"), ex.get("p60_empate"), ex.get("p60_visitante")] if ex.get("p60_local") is not None else None),
             "reglas": reglas, "avisos": avisos,
-            "detalle": {"fuente_prediccion": f.get("fuente_prediccion") or "registro de la app",
+            "detalle": {"fuente_prediccion": fuente_pred,
+                        "datos_actualizados": f.get("datos_actualizados_utc") or (None if guardada else act_dep.get(dep)),
                         "fuente_calendario": f.get("fuente_calendario") or CALENDARIO.get(dep),
                         "calendario_actualizado": f.get("calendario_actualizado"),
                         "hora_externa": bool(hora_externa),
@@ -1411,8 +1453,10 @@ def main() -> int:
             "id": m["id"], "registro": None, "registrada": False, "sin_modelo": True, "deporte": "football",
             "competicion": m["competicion"], "local": m["local"], "visitante": m["visitante"],
             "abr_local": None, "abr_visitante": None, "inicio": m["inicio_utc"], "fecha": m["inicio_utc"][:10],
-            "hora_conocida": True, "real": None, "datos_hasta": None,
-            "estado": ESTADO_FUENTE.get(m.get("estado_espn") or "") or ("proximo" if ini > ahora else "en_curso"),
+            "hora_conocida": True, "real": None, "datos_hasta": None, "procedencia": "sin_modelo",
+            "estado": ESTADO_FUENTE.get(m.get("estado_espn") or "") or "programado",
+            "estado_consultado": m.get("calendario_actualizado") if ESTADO_FUENTE.get(m.get("estado_espn") or "") else None,
+            "resultado": {"disponible": False, "consultado": None},
             "p": [None, None, None], "intervalo": None, "media": None, "total": None, "margen_local": None,
             "ausencias": {"probabilidades": "La app no tiene modelo para esta competición.",
                           "proyeccion": "La app no tiene modelo para esta competición."},
@@ -1426,6 +1470,9 @@ def main() -> int:
         datos = {"generado": iso(ahora), "desde": iso(desde_pag), "hasta": iso(limite_pag), "captura_hasta": iso(limite),
                  "zona": cfg.get("zona_horaria"),
                  "base": iso(parse_t(base_meta.get("updated_at"))) if base_meta.get("updated_at") else None,
+                 "datos_app": {"por_deporte": {d: act_dep.get(d) for d in ("football", "nhl", "nfl", "basketball")},
+                               "flujo": flujo_datos, "sin_registro": sin_registro,
+                               "repo": cfg.get("repo"), "flujo_url": (cfg.get("repo") or "") + "/actions/workflows/data.yml"},
                  "partidos": partidos}
         # JSON dentro de <script type="application/json">: «</» se escapa para que no cierre la etiqueta.
         js = json.dumps(datos, ensure_ascii=False).replace("</", "<\\/")
