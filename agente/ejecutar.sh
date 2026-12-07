@@ -85,12 +85,10 @@ if [ -z "$FALLO_PASO" ]; then
   if [ -z "$LISTO" ]; then
     registrar_fallo "arrancar_servidor" "$(tail -c 400 "$TRAB/servidor.log")"
   else
-    for ruta in api/meta api/nhl/meta api/nfl/meta api/nhl/games/upcoming api/nfl/games/upcoming; do
-      f="$TRAB/api/$(echo "$ruta" | tr '/' '_').json"
-      if ! curl -fs -m 120 "http://127.0.0.1:$PUERTO/$ruta" -o "$f"; then
-        registrar_fallo "consultar_app" "GET /$ruta no respondió"
-      fi
-    done
+    if ! python3 "$AQUI/consultar.py" --puerto "$PUERTO" --historia "$TRAB/data/history.db" --salida "$TRAB/api" \
+         --horas "$(cfg ventana_captura_horas)" 2>"$TRAB/consulta.err"; then
+      registrar_fallo "consultar_app" "$(tail -c 300 "$TRAB/consulta.err")"
+    fi
   fi
   parar_servidor
 fi

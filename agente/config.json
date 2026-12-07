@@ -3,7 +3,11 @@
   "rama_app": "main",
   "release_datos": "https://github.com/Vict0rL1/Sport-Betting/releases/download/data-latest",
   "zona_horaria": "America/Vancouver",
-  "deportes_captura": ["nhl", "nfl"],
+  "deportes_captura": [
+    "nhl",
+    "nfl",
+    "football"
+  ],
   "ventana_captura_horas": 36,
   "margen_minutos_antes_inicio": 5,
   "n_minimo": 30,

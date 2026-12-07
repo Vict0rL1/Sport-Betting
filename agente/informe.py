@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
-"""Agente de calidad de Sports Predictor: registro, evaluación y reporte.
+"""Agente de calidad de Sports Predictor: registro, evaluación y reporte por deporte.
 
 Solo lectura sobre la app. No hace NINGUNA petición de red: lee lo que ejecutar.sh dejó en --trab
 (la base publicada, el libro mayor que escribió el servidor y las respuestas de su API).
 
 Escribe, solo añadiendo:
-  registro/predicciones.jsonl  una línea por predicción, guardada ANTES del inicio, encadenada por
+  registro/predicciones.jsonl  una línea por predicción, guardada ANTES del evento, encadenada por
                                SHA-256 (cambiar o borrar una línea vieja rompe la cadena y se avisa)
-  registro/resultados.jsonl    el resultado real de cada partido, cuando llega
+  registro/resultados.jsonl    el resultado real de cada evento, cuando llega
   registro/ejecuciones.jsonl   una línea por corrida: ok o el paso que falló
 y además reportes/AAAA-MM-DD.md (+ .json), estado.json y salida/resumen.json (para el aviso).
 
-No recomienda apuestas, no calcula importes ni lista partidos con sus probabilidades.
+Toda cifra del reporte sale de la app (su registro o su API), de la base publicada o de una fórmula
+de este archivo. Lo que no existe se escribe «estimación no disponible» o «DESCONOCIDO».
+No recomienda apuestas, no calcula importes, no muestra cuotas ni «valor».
 """
 from __future__ import annotations
 
@@ -28,9 +30,18 @@ import sys
 from zoneinfo import ZoneInfo
 
 UTC = dt.timezone.utc
-NOMBRE = {"nhl": "NHL", "nfl": "NFL"}
+NOMBRE = {"nhl": "Hockey (NHL)", "nfl": "Fútbol americano (NFL)", "football": "Fútbol"}
+CORTO = {"nhl": "NHL", "nfl": "NFL", "football": "Fútbol"}
 TABLA_LOG = {"nhl": "nhl_prediction_log", "nfl": "naf_prediction_log"}
+CALENDARIO = {"nhl": "sportsdataverse (copia de la API de la NHL)", "nfl": "nflverse",
+              "football": "openfootball (solo fecha, sin hora)"}
+LIGAS = {"epl": "Premier League", "championship": "Championship", "laliga": "LaLiga", "laliga2": "LaLiga 2",
+         "bundesliga": "Bundesliga", "bundesliga2": "2. Bundesliga", "seriea": "Serie A", "serieb": "Serie B",
+         "ligue1": "Ligue 1", "ligue2": "Ligue 2", "eredivisie": "Eredivisie", "primeira": "Primeira Liga",
+         "mls": "MLS", "ligamx": "Liga MX", "brasileirao": "Brasileirão", "argentina": "Liga Argentina",
+         "nhl": "NHL", "nfl": "NFL"}
 MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"]
+DIAS = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"]
 
 
 # ---------------------------------------------------------------------------- utilidades
@@ -39,14 +50,14 @@ def ahora_utc() -> dt.datetime:
     return dt.datetime.fromisoformat(fijo.replace("Z", "+00:00")) if fijo else dt.datetime.now(UTC)
 
 
-def iso(t: dt.datetime) -> str:
-    return t.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+def iso(t: dt.datetime | None) -> str | None:
+    return None if t is None else t.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def parse_t(s: str | None) -> dt.datetime | None:
+def parse_t(s) -> dt.datetime | None:
     if not s:
         return None
-    s = s.strip()
+    s = str(s).strip()
     if len(s) == 8 and s.isdigit():
         return dt.datetime(int(s[:4]), int(s[4:6]), int(s[6:]), tzinfo=UTC)
     if len(s) == 10:
@@ -58,6 +69,11 @@ def fecha_larga(d: dt.date) -> str:
     return f"{d.day} {MESES[d.month - 1]} {d.year}"
 
 
+def hora_local(t: dt.datetime, zona) -> str:
+    l = t.astimezone(zona)
+    return f"{DIAS[l.weekday()]} {l.day} {MESES[l.month - 1]} {l.strftime('%H:%M')}"
+
+
 def leer_jsonl(ruta: str) -> list[dict]:
     if not os.path.exists(ruta):
         return []
@@ -66,11 +82,10 @@ def leer_jsonl(ruta: str) -> list[dict]:
 
 
 def anexar_jsonl(ruta: str, filas: list[dict]) -> None:
-    if not filas:
-        return
-    with open(ruta, "a", encoding="utf-8") as f:
-        for r in filas:
-            f.write(json.dumps(r, ensure_ascii=False, sort_keys=True) + "\n")
+    if filas:
+        with open(ruta, "a", encoding="utf-8") as f:
+            for r in filas:
+                f.write(json.dumps(r, ensure_ascii=False, sort_keys=True) + "\n")
 
 
 def leer_json(ruta: str, defecto):
@@ -87,113 +102,114 @@ def huella(previo: str, fila: dict) -> str:
     return hashlib.sha256(texto.encode("utf-8")).hexdigest()
 
 
-def pct(x: float | None, dec: int = 1) -> str:
+def pct(x, dec: int = 0) -> str:
     return "—" if x is None else f"{100 * x:.{dec}f} %".replace(".", ",")
 
 
-def num(x: float | None, dec: int = 3) -> str:
+def num(x, dec: int = 3) -> str:
     return "—" if x is None else f"{x:.{dec}f}".replace(".", ",")
 
 
+def r6(x):
+    return None if x is None else round(float(x), 6)
+
+
+def plural(k: int, uno: str, varios: str) -> str:
+    return f"{k} {uno if k == 1 else varios}"
+
+
 # ---------------------------------------------------------------------------- métricas
-def brier(p: float, y: int) -> float:
-    return (p - y) ** 2
-
-
-def logloss(p: float, y: int) -> float:
-    p = min(max(p, 1e-6), 1 - 1e-6)
-    return -(y * math.log(p) + (1 - y) * math.log(1 - p))
-
-
-def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float] | None:
+def wilson(k: int, n: int, z: float = 1.96):
     if n == 0:
         return None
     ph = k / n
     den = 1 + z * z / n
-    centro = (ph + z * z / (2 * n)) / den
-    mitad = z * math.sqrt(ph * (1 - ph) / n + z * z / (4 * n * n)) / den
-    return max(0.0, centro - mitad), min(1.0, centro + mitad)
+    c = (ph + z * z / (2 * n)) / den
+    m = z * math.sqrt(ph * (1 - ph) / n + z * z / (4 * n * n)) / den
+    return max(0.0, c - m), min(1.0, c + m)
 
 
-def bootstrap_media(valores: list[float], veces: int, rng: random.Random) -> tuple[float, float] | None:
-    n = len(valores)
+def bootstrap_media(v: list[float], veces: int, rng: random.Random):
+    n = len(v)
     if n < 2:
         return None
-    medias = sorted(sum(valores[rng.randrange(n)] for _ in range(n)) / n for _ in range(veces))
+    medias = sorted(sum(v[rng.randrange(n)] for _ in range(n)) / n for _ in range(veces))
     return medias[int(0.025 * veces)], medias[int(0.975 * veces) - 1]
 
 
 def bootstrap_dif_grupos(a: list[float], b: list[float], veces: int, rng: random.Random):
     if len(a) < 2 or len(b) < 2:
         return None
-    difs = []
+    d = []
     for _ in range(veces):
-        ma = sum(a[rng.randrange(len(a))] for _ in range(len(a))) / len(a)
-        mb = sum(b[rng.randrange(len(b))] for _ in range(len(b))) / len(b)
-        difs.append(ma - mb)
-    difs.sort()
-    return difs[int(0.025 * veces)], difs[int(0.975 * veces) - 1]
+        d.append(sum(a[rng.randrange(len(a))] for _ in range(len(a))) / len(a)
+                 - sum(b[rng.randrange(len(b))] for _ in range(len(b))) / len(b))
+    d.sort()
+    return d[int(0.025 * veces)], d[int(0.975 * veces) - 1]
 
 
-def evaluar(casos: list[dict], base_local: float, veces: int, rng: random.Random) -> dict:
-    """casos: {p (prob. del local), y (1 si ganó el local), pm (prob. de mercado o None)}."""
+def evaluar_prob(casos: list[dict], veces: int, rng: random.Random) -> dict:
+    """casos: {p: lista de probabilidades por resultado, ref: lista de la referencia, y: índice real, pm?: mercado}.
+    Brier como en la app: suma sobre resultados ÷ 2 (0 perfecto; reparto uniforme = 0,25 con 2 resultados, 0,333 con 3)."""
     n = len(casos)
     if n == 0:
         return {"n": 0}
-    aciertos = sum(1 for c in casos if (c["p"] >= 0.5) == (c["y"] == 1))
-    b_mod = [brier(c["p"], c["y"]) for c in casos]
-    b_base = [brier(base_local, c["y"]) for c in casos]
-    l_mod = [logloss(c["p"], c["y"]) for c in casos]
-    l_base = [logloss(base_local, c["y"]) for c in casos]
-    dif = [m - b for m, b in zip(b_mod, b_base)]
-    # Calibración: probabilidad del favorito del modelo contra cuántas veces ganó.
-    tramos = [(0.50, 0.55), (0.55, 0.60), (0.60, 0.65), (0.65, 0.70), (0.70, 1.01)]
+
+    def br(p, y):  # escala de la app: suma sobre resultados ÷ 2 (con dos resultados = Brier clásico)
+        return sum((pk - (1 if k == y else 0)) ** 2 for k, pk in enumerate(p)) / 2
+
+    def ll(p, y):
+        return -math.log(min(max(p[y], 1e-6), 1))
+
+    b_mod = [br(c["p"], c["y"]) for c in casos]
+    b_ref = [br(c["ref"], c["y"]) for c in casos]
+    dif = [m - r for m, r in zip(b_mod, b_ref)]
+    aciertos = sum(1 for c in casos if max(range(len(c["p"])), key=lambda k: c["p"][k]) == c["y"])
+    tramos = [(0.0, 0.45), (0.45, 0.55), (0.55, 0.65), (0.65, 0.75), (0.75, 1.01)]
     cal, ece = [], 0.0
     for lo, hi in tramos:
-        grupo = [c for c in casos if lo <= max(c["p"], 1 - c["p"]) < hi]
-        if not grupo:
+        g = [c for c in casos if lo <= max(c["p"]) < hi]
+        if not g:
             continue
-        pm = sum(max(c["p"], 1 - c["p"]) for c in grupo) / len(grupo)
-        obs = sum(1 for c in grupo if (c["p"] >= 0.5) == (c["y"] == 1)) / len(grupo)
-        ece += len(grupo) / n * abs(pm - obs)
-        cal.append({"tramo": f"{int(lo*100)}–{min(int(hi*100), 100)} %", "n": len(grupo), "prob_media": pm, "acierto": obs})
-    con_mercado = [c for c in casos if c.get("pm") is not None]
+        pm = sum(max(c["p"]) for c in g) / len(g)
+        obs = sum(1 for c in g if max(range(len(c["p"])), key=lambda k: c["p"][k]) == c["y"]) / len(g)
+        ece += len(g) / n * abs(pm - obs)
+        cal.append({"tramo": f"{int(lo * 100)}–{min(int(hi * 100), 100)} %", "n": len(g), "prob_media": pm, "acierto": obs})
+    cm = [c for c in casos if c.get("pm")]
     mercado = None
-    if con_mercado:
-        mercado = {
-            "n": len(con_mercado),
-            "brier_modelo": sum(brier(c["p"], c["y"]) for c in con_mercado) / len(con_mercado),
-            "brier_mercado": sum(brier(c["pm"], c["y"]) for c in con_mercado) / len(con_mercado),
-        }
-    return {
-        "n": n,
-        "aciertos": aciertos,
-        "acierto": aciertos / n,
-        "acierto_ic95": wilson(aciertos, n),
-        "acierto_esperado": sum(max(c["p"], 1 - c["p"]) for c in casos) / n,
-        "brier": sum(b_mod) / n,
-        "brier_ic95": bootstrap_media(b_mod, veces, rng),
-        "brier_referencia": sum(b_base) / n,
-        "logloss": sum(l_mod) / n,
-        "logloss_referencia": sum(l_base) / n,
-        "dif_brier": sum(dif) / n,
-        "dif_brier_ic95": bootstrap_media(dif, veces, rng),
-        "ece": ece,
-        "calibracion": cal,
-        "mercado": mercado,
-    }
+    if cm:
+        mercado = {"n": len(cm), "brier_modelo": sum(br(c["p"], c["y"]) for c in cm) / len(cm),
+                   "brier_mercado": sum(br(c["pm"], c["y"]) for c in cm) / len(cm)}
+    return {"n": n, "aciertos": aciertos, "acierto": aciertos / n, "acierto_ic95": wilson(aciertos, n),
+            "acierto_esperado": sum(max(c["p"]) for c in casos) / n,
+            "brier": sum(b_mod) / n, "brier_ic95": bootstrap_media(b_mod, veces, rng), "brier_referencia": sum(b_ref) / n,
+            "logloss": sum(ll(c["p"], c["y"]) for c in casos) / n, "logloss_referencia": sum(ll(c["ref"], c["y"]) for c in casos) / n,
+            "dif_brier": sum(dif) / n, "dif_brier_ic95": bootstrap_media(dif, veces, rng), "ece": ece, "calibracion": cal,
+            "mercado": mercado}
+
+
+def evaluar_num(casos: list[tuple[float, float, float]], veces: int, rng: random.Random) -> dict:
+    """casos: (estimado, real, referencia). MAE = error absoluto medio; sesgo = media de (estimado − real)."""
+    n = len(casos)
+    if n == 0:
+        return {"n": 0}
+    e_mod = [abs(e - r) for e, r, _ in casos]
+    e_ref = [abs(f - r) for _, r, f in casos]
+    return {"n": n, "mae": sum(e_mod) / n, "mae_referencia": sum(e_ref) / n,
+            "sesgo": sum(e - r for e, r, _ in casos) / n,
+            "dif_mae_ic95": bootstrap_media([m - f for m, f in zip(e_mod, e_ref)], veces, rng)}
 
 
 def etiqueta_n(n: int, cfg: dict) -> str:
     if n < cfg["n_minimo"]:
         return f"muy pocos casos (menos de {cfg['n_minimo']}): no permite conclusiones"
     if n < cfg["n_orientativo"]:
-        return f"orientativo (menos de {cfg['n_orientativo']} casos): el margen de error es amplio"
+        return f"orientativo (menos de {cfg['n_orientativo']}): margen de error amplio"
     return "muestra suficiente para una lectura estable"
 
 
 # ---------------------------------------------------------------------------- datos
-def abrir_ro(ruta: str) -> sqlite3.Connection | None:
+def abrir_ro(ruta: str):
     if not os.path.exists(ruta):
         return None
     c = sqlite3.connect(f"file:{ruta}?mode=ro", uri=True)
@@ -201,44 +217,75 @@ def abrir_ro(ruta: str) -> sqlite3.Connection | None:
     return c
 
 
-def tasa_local(h: sqlite3.Connection, deporte: str, temporada_actual: int) -> tuple[float, int, str]:
-    """Referencia sencilla: proporción de victorias locales en las 3 temporadas anteriores."""
-    desde = temporada_actual - 3
-    if deporte == "nhl":
-        sql = ("SELECT AVG(home_goals > away_goals), COUNT(*) FROM nhl_games WHERE home_goals IS NOT NULL "
-               "AND home_goals != away_goals AND CAST(game_type AS TEXT) = '2' AND season >= ? AND season < ?")
-    else:
-        sql = ("SELECT AVG(home_points > away_points), COUNT(*) FROM naf_games WHERE home_points IS NOT NULL "
-               "AND home_points != away_points AND playoff = 0 AND season >= ? AND season < ?")
-    tasa, n = h.execute(sql, (desde, temporada_actual)).fetchone()
-    return float(tasa or 0.5), int(n or 0), f"temporadas {desde}–{temporada_actual - 1}"
+def referencias(h: sqlite3.Connection, hoy: dt.date) -> dict:
+    """Referencias sencillas, de las 3 temporadas anteriores a la actual (no miran el período evaluado)."""
+    ref = {}
+    t_nhl = hoy.year if hoy.month >= 9 else hoy.year - 1
+    t_nfl = hoy.year if hoy.month >= 8 else hoy.year - 1
+    r = h.execute("SELECT AVG(home_goals > away_goals), AVG(home_goals + away_goals), COUNT(*) FROM nhl_games "
+                  "WHERE home_goals IS NOT NULL AND home_goals != away_goals AND CAST(game_type AS TEXT) = '2' "
+                  "AND season >= ? AND season < ?", (t_nhl - 3, t_nhl)).fetchone()
+    ref["nhl"] = {"local": r[0] or 0.5, "total": r[1], "n": r[2], "periodo": f"temporadas {t_nhl - 3}–{t_nhl - 1}"}
+    r = h.execute("SELECT AVG(home_points > away_points), AVG(home_points - away_points), AVG(home_points + away_points), COUNT(*) "
+                  "FROM naf_games WHERE home_points IS NOT NULL AND home_points != away_points AND playoff = 0 "
+                  "AND season >= ? AND season < ?", (t_nfl - 3, t_nfl)).fetchone()
+    ref["nfl"] = {"local": r[0] or 0.5, "margen": r[1], "total": r[2], "n": r[3], "periodo": f"temporadas {t_nfl - 3}–{t_nfl - 1}"}
+    ref["football"] = {}
+    for liga, maxt in h.execute("SELECT league, MAX(season) FROM fb_matches WHERE home_goals IS NOT NULL GROUP BY league"):
+        r = h.execute("SELECT AVG(result = 'H'), AVG(result = 'D'), AVG(result = 'A'), AVG(home_goals + away_goals), COUNT(*) "
+                      "FROM fb_matches WHERE league = ? AND home_goals IS NOT NULL AND season >= ? AND season < ?",
+                      (liga, maxt - 3, maxt)).fetchone()
+        if r[4]:
+            ref["football"][liga] = {"hda": [r[0], r[1], r[2]], "total": r[3], "n": r[4],
+                                     "periodo": f"temporadas {maxt - 3}–{maxt - 1}"}
+    return ref
 
 
-def resultado(h: sqlite3.Connection, fila: dict):
-    """Devuelve (gana_local 1/0, marcador, id_partido) o None si aún no hay resultado. Empate → (None, …)."""
-    partes = fila["id"].split("|")
-    if fila["deporte"] == "nhl":
+def resultado(h: sqlite3.Connection, f: dict):
+    """(índice del resultado real, marcador «visitante-local», id del partido, cifras reales) o None si no hay."""
+    partes = f["id"].split("|")
+    if f["deporte"] == "nhl":
         dia = dt.date.fromisoformat(partes[1])
-        r = h.execute(
-            "SELECT id, home_goals, away_goals FROM nhl_games WHERE home_id = ? AND away_id = ? "
-            "AND game_date BETWEEN ? AND ? AND home_goals IS NOT NULL ORDER BY game_date LIMIT 1",
-            (fila["id_local"], fila["id_visitante"], str(dia - dt.timedelta(days=1)), str(dia + dt.timedelta(days=1))),
-        ).fetchone()
-        if not r:
-            return None
-        gl, gv = r["home_goals"], r["away_goals"]
+        r = h.execute("SELECT id, home_goals g_l, away_goals g_v FROM nhl_games WHERE home_id = ? AND away_id = ? "
+                      "AND game_date BETWEEN ? AND ? AND home_goals IS NOT NULL ORDER BY game_date LIMIT 1",
+                      (f["id_local"], f["id_visitante"], str(dia - dt.timedelta(days=1)), str(dia + dt.timedelta(days=1)))).fetchone()
+    elif f["deporte"] == "nfl":
+        r = h.execute("SELECT id, home_points g_l, away_points g_v FROM naf_games WHERE season = ? AND week = ? AND home_id = ? "
+                      "AND away_id = ? AND home_points IS NOT NULL LIMIT 1",
+                      (int(partes[1]), int(partes[2]), f["id_local"], f["id_visitante"])).fetchone()
     else:
-        temporada, semana = int(partes[1]), int(partes[2])
-        r = h.execute(
-            "SELECT id, home_points, away_points FROM naf_games WHERE season = ? AND week = ? AND home_id = ? "
-            "AND away_id = ? AND home_points IS NOT NULL LIMIT 1",
-            (temporada, semana, fila["id_local"], fila["id_visitante"]),
-        ).fetchone()
-        if not r:
-            return None
-        gl, gv = r["home_points"], r["away_points"]
-    gana = None if gl == gv else (1 if gl > gv else 0)
-    return gana, f"{gv}-{gl}", str(r["id"])
+        dia = dt.date.fromisoformat(f["fecha_local"])
+        r = h.execute("SELECT id, home_goals g_l, away_goals g_v FROM fb_matches WHERE league = ? AND home_id = ? AND away_id = ? "
+                      "AND match_date BETWEEN ? AND ? AND home_goals IS NOT NULL LIMIT 1",
+                      (f["competicion_id"], f["id_local"], f["id_visitante"],
+                       (dia - dt.timedelta(days=1)).strftime("%Y%m%d"), (dia + dt.timedelta(days=1)).strftime("%Y%m%d"))).fetchone()
+    if not r:
+        return None
+    gl, gv = r["g_l"], r["g_v"]
+    if f["deporte"] == "football":
+        y = 0 if gl > gv else (1 if gl == gv else 2)   # local, empate, visitante
+    else:
+        y = None if gl == gv else (0 if gl > gv else 1)  # local, visitante (empate NFL: no se puntúa)
+    return y, f"{gv}-{gl}", str(r["id"]), {"local": gl, "visitante": gv}
+
+
+def faltantes_de(item: dict) -> list[str]:
+    out = []
+    for it in ((item.get("confianza") or {}).get("calidadDatos") or {}).get("items", []):
+        if it.get("estado") in ("desconocido", "aviso", "falta"):
+            t = it.get("texto", "")
+            if t.lower().startswith("cuotas"):
+                continue  # este agente no usa cuotas
+            out.append(t.split(":")[0].split("(")[0].strip())
+    return out
+
+
+def intervalo_de(item: dict):
+    inc = (item.get("confianza") or {}).get("incertidumbre") or {}
+    rango = inc.get("rango") or {}
+    if rango.get("bajo") is None or rango.get("alto") is None:
+        return None
+    return {"bajo": r6(rango["bajo"]), "alto": r6(rango["alto"]), "sentido": "±1σ de la probabilidad del favorito (cálculo de la app)"}
 
 
 # ---------------------------------------------------------------------------- principal
@@ -258,29 +305,26 @@ def main() -> int:
     hoy = ahora.astimezone(zona).date()
     rng = random.Random(cfg.get("semilla", 1))
     veces = int(cfg.get("bootstrap", 2000))
-    reg_dir = os.path.join(raiz, "registro")
-    os.makedirs(reg_dir, exist_ok=True)
-    os.makedirs(os.path.join(raiz, "reportes"), exist_ok=True)
-    os.makedirs(os.path.join(raiz, "salida"), exist_ok=True)
-
-    p_pred = os.path.join(reg_dir, "predicciones.jsonl")
-    p_res = os.path.join(reg_dir, "resultados.jsonl")
-    p_ejec = os.path.join(reg_dir, "ejecuciones.jsonl")
+    deportes = cfg["deportes_captura"]
+    for d in ("registro", "reportes", "salida"):
+        os.makedirs(os.path.join(raiz, d), exist_ok=True)
+    p_pred = os.path.join(raiz, "registro", "predicciones.jsonl")
+    p_res = os.path.join(raiz, "registro", "resultados.jsonl")
+    p_ejec = os.path.join(raiz, "registro", "ejecuciones.jsonl")
     p_estado = os.path.join(raiz, "estado.json")
     estado = leer_json(p_estado, {})
-    problemas: list[dict] = []  # {clave, texto, aviso (bool: merece notificación)}
+    problemas: list[dict] = []
 
     def problema(clave: str, texto: str, aviso: bool = True):
         problemas.append({"clave": clave, "texto": texto, "aviso": aviso})
 
     fallo_paso = a.fallo_paso.strip()
-    # Del error, la última línea útil (p. ej. «fatal: …»), en una sola línea.
     lineas_err = [l.strip() for l in a.fallo_detalle.splitlines() if l.strip()]
     fallo_detalle = " ".join((lineas_err[-1] if lineas_err else "").split())
     if fallo_paso:
         problema(f"fallo:{fallo_paso}", f"La corrida falló en el paso «{fallo_paso}»: {fallo_detalle[:200]}")
 
-    # --- 1. Integridad del registro existente
+    # --- 1. Integridad del registro
     predicciones = leer_jsonl(p_pred)
     previo, rotas = "", []
     for f in predicciones:
@@ -295,227 +339,352 @@ def main() -> int:
 
     h = abrir_ro(os.path.join(trab, "data", "history.db"))
     ledger = abrir_ro(os.path.join(trab, "data", "ledger.db"))
-    api = {}
-    for nombre in glob.glob(os.path.join(trab, "api", "*.json")):
-        api[os.path.basename(nombre)[:-5]] = leer_json(nombre, None)
+    api = {os.path.basename(n)[:-5]: leer_json(n, None) for n in glob.glob(os.path.join(trab, "api", "*.json"))}
+    versiones = api.get("api_versions") or {}
     sha_base = open(os.path.join(trab, "sha256")).read().strip() if os.path.exists(os.path.join(trab, "sha256")) else None
-
-    # --- 2. Captura: predicciones que la app registró antes del inicio, dentro de la ventana
-    nuevas: list[dict] = []
-    descartes = {"despues_del_inicio": 0, "fuera_de_ventana": 0, "demo": 0, "ya_registradas": 0}
-    faltan_en_ventana = {d: 0 for d in cfg["deportes_captura"]}
-    en_ventana = {d: 0 for d in cfg["deportes_captura"]}
-    limite = ahora + dt.timedelta(hours=cfg["ventana_captura_horas"])
-    margen = dt.timedelta(minutes=cfg["margen_minutos_antes_inicio"])
-    fuentes_juego = {}
-    calidad_faltante: dict[str, dict[str, int]] = {d: {} for d in cfg["deportes_captura"]}
-    for d in cfg["deportes_captura"]:
-        lista = api.get(f"api_{d}_games_upcoming") or []
-        for it in lista:
-            g = it.get("game", {})
-            clave = (it.get("confianza") or {}).get("matchKey")
-            if clave:
-                fuentes_juego[(d, clave)] = g.get("source")
-            ini = parse_t(g.get("commence_time"))
-            if ini and ahora + margen < ini <= limite:
-                for item in ((it.get("confianza") or {}).get("calidadDatos") or {}).get("items", []):
-                    if item.get("estado") in ("desconocido", "aviso", "falta"):
-                        t = item.get("texto", "").split(":")[0].split("(")[0].strip()
-                        calidad_faltante[d][t] = calidad_faltante[d].get(t, 0) + 1
-
     meta = api.get("api_meta") or {}
     demo_global = bool(meta.get("demoFixtures"))
-    if ledger is not None and not fallo_paso:
-        for d in cfg["deportes_captura"]:
-            filas = ledger.execute(f"SELECT * FROM {TABLA_LOG[d]} ORDER BY commence_time, match_key").fetchall()
-            for r in filas:
-                ini, pred = parse_t(r["commence_time"]), parse_t(r["predicted_at"])
-                clave = f"{r['match_key']}"
-                if not ini or not pred:
-                    continue
-                if ahora + margen < ini <= limite:
-                    en_ventana[d] += 1
-                if pred >= ini:
-                    descartes["despues_del_inicio"] += 1
-                    continue
-                if not (ahora + margen < ini <= limite):
-                    descartes["fuera_de_ventana"] += 1
-                    continue
-                fuente = fuentes_juego.get((d, clave))
-                if demo_global or (fuente and "demo" in str(fuente).lower()):
-                    descartes["demo"] += 1
-                    continue
-                if clave in ya:
-                    descartes["ya_registradas"] += 1
-                    continue
-                cols = r.keys()
-                mostrada = r["shown_home"] if "shown_home" in cols and r["shown_home"] is not None else r["prob_home"]
-                fila = {
-                    "n": len(predicciones) + len(nuevas) + 1,
-                    "id": clave,
-                    "deporte": d,
-                    "tipo": "real",
-                    "evento": f"{r['away_name']} @ {r['home_name']}",
-                    "id_local": r["home_id"],
-                    "id_visitante": r["away_id"],
-                    "inicio_utc": iso(ini),
-                    "predicha_utc": iso(pred),
-                    "guardada_utc": iso(ahora),
-                    "p_local": round(float(mostrada), 6),
-                    "p_local_cruda": round(float(r["prob_home"]), 6),
-                    "p_mercado_local": None if r["market_prob_home"] is None else round(float(r["market_prob_home"]), 6),
-                    "fuente_mercado": ("líneas publicadas de nflverse (no The Odds API)"
-                                       if d == "nfl" and r["market_prob_home"] is not None else None),
-                    "fiabilidad": r["reliability"],
-                    "version_modelo": r["model_version"],
-                    "version_config": r["model_config_version"],
-                    "version_calibracion": r["calibration_version"],
-                    "version_datos": r["data_version"],
-                    "commit_app": r["git_commit"],
-                    "rama_app": cfg["rama_app"],
-                    "base_sha256": sha_base,
-                }
-                fila["hash_previo"] = ultimo_hash
-                fila["hash"] = huella(ultimo_hash, fila)
-                ultimo_hash = fila["hash"]
-                nuevas.append(fila)
-                ya.add(clave)
-        for d in cfg["deportes_captura"]:
-            faltan_en_ventana[d] = sum(
-                1 for it in (api.get(f"api_{d}_games_upcoming") or [])
-                if (lambda ini: ini and ahora + margen < ini <= limite)(parse_t(it.get("game", {}).get("commence_time")))
-                and (it.get("confianza") or {}).get("matchKey") not in ya
-            )
-            if faltan_en_ventana[d]:
-                problema(f"sin_captura:{d}",
-                         f"{NOMBRE[d]}: {faltan_en_ventana[d]} {'partido' if faltan_en_ventana[d] == 1 else 'partidos'} de las próximas {cfg['ventana_captura_horas']} h "
-                         "no tienen predicción guardada.")
+    if demo_global:
+        problema("demo:activo", "La app respondió con datos demo activados: no se guardó ninguna predicción.")
+    errores_consulta = api.get("errores_consulta") or []
+    for e in errores_consulta:
+        problema(f"consulta:{e.get('ruta')}", f"La app no respondió a {e.get('ruta')}: cobertura parcial en esta corrida.")
+
+    limite = ahora + dt.timedelta(hours=cfg["ventana_captura_horas"])
+    margen = dt.timedelta(minutes=cfg["margen_minutos_antes_inicio"])
+    nuevas: list[dict] = []
+    descartes = {"despues_del_inicio": 0, "demo": 0, "ya_registradas": 0}
+    sin_datos: list[dict] = []  # eventos del período sin predicción, con el motivo
+
+    def agregar(fila: dict):
+        nonlocal ultimo_hash
+        fila["n"] = len(predicciones) + len(nuevas) + 1
+        fila["tipo"] = "real"
+        fila["base_sha256"] = sha_base
+        fila["rama_app"] = cfg["rama_app"]
+        fila["hash_previo"] = ultimo_hash
+        fila["hash"] = huella(ultimo_hash, fila)
+        ultimo_hash = fila["hash"]
+        nuevas.append(fila)
+        ya.add(fila["id"])
+
+    # --- 2. Captura NHL y NFL: lo que la app registró en su libro mayor antes del inicio.
+    proximos = {d: {} for d in ("nhl", "nfl")}
+    for d in ("nhl", "nfl"):
+        for it in api.get(f"api_{d}_games_upcoming") or []:
+            k = (it.get("confianza") or {}).get("matchKey")
+            if k:
+                proximos[d][k] = it
+    puede_capturar = ledger is not None and not fallo_paso and not demo_global
+    for d in [x for x in ("nhl", "nfl") if x in deportes]:
+        if not puede_capturar:
+            break
+        for r in ledger.execute(f"SELECT * FROM {TABLA_LOG[d]} ORDER BY commence_time, match_key").fetchall():
+            ini, pred = parse_t(r["commence_time"]), parse_t(r["predicted_at"])
+            if not ini or not pred or not (ahora + margen < ini <= limite):
+                continue
+            if pred >= ini:
+                descartes["despues_del_inicio"] += 1
+                continue
+            it = proximos[d].get(r["match_key"], {})
+            if "demo" in str((it.get("game") or {}).get("source", "")).lower():
+                descartes["demo"] += 1
+                continue
+            if r["match_key"] in ya:
+                descartes["ya_registradas"] += 1
+                continue
+            cols = r.keys()
+            p_l = r["shown_home"] if "shown_home" in cols and r["shown_home"] is not None else r["prob_home"]
+            pr = it.get("prediction") or {}
+            tm = it.get("teams") or pr.get("teams") or {}
+            ctx = {}
+            for lado in ("home", "away"):
+                t = tm.get(lado) or {}
+                ctx[lado] = {k: t.get(k) for k in ("elo", "eloRank", "goalsFor", "goalsAgainst", "pf", "pa", "lastDate", "record") if t.get(k) is not None}
+            extras = {}
+            if d == "nhl":
+                reg = pr.get("regulation") or {}
+                extras = {"goles_local": r6(r["expected_home_goals"]), "goles_visitante": r6(r["expected_away_goals"]),
+                          "goles_total": r6((r["expected_home_goals"] or 0) + (r["expected_away_goals"] or 0))
+                          if r["expected_home_goals"] is not None else None,
+                          "p60_local": r6(reg.get("home")), "p60_empate": r6(reg.get("draw", r["prob_draw60"])),
+                          "p60_visitante": r6(reg.get("away"))}
+            else:
+                pts = pr.get("points") or {}
+                qb = pr.get("quarterbacks") or {}
+                extras = {"puntos_local": r6(pts.get("home")), "puntos_visitante": r6(pts.get("away")),
+                          "margen_local": r6(r["expected_margin"]), "total": r6(r["expected_total"]),
+                          "qb_local": (qb.get("home") or {}).get("name"), "qb_visitante": (qb.get("away") or {}).get("name"),
+                          "qb_supuestos": bool((qb.get("home") or {}).get("assumed") or (qb.get("away") or {}).get("assumed"))}
+            agregar({
+                "id": r["match_key"], "deporte": d, "competicion_id": d, "competicion": LIGAS[d],
+                "evento": f"{r['away_name']} @ {r['home_name']}", "local": r["home_name"], "visitante": r["away_name"],
+                "id_local": r["home_id"], "id_visitante": r["away_id"],
+                "inicio_utc": iso(ini), "hora_conocida": True, "predicha_utc": iso(pred), "guardada_utc": iso(ahora),
+                "resultados_posibles": ["local", "visitante"],
+                "p_local": r6(p_l), "p_visitante": r6(1 - p_l), "p_empate": None, "p_local_cruda": r6(r["prob_home"]),
+                "p_mercado_local": r6(r["market_prob_home"]),
+                "fuente_mercado": "líneas publicadas de nflverse (no The Odds API)" if d == "nfl" and r["market_prob_home"] is not None else None,
+                "extras": extras, "contexto": ctx, "faltantes": faltantes_de(it), "intervalo": intervalo_de(it),
+                "fiabilidad": r["reliability"],
+                "version_modelo": r["model_version"], "version_config": r["model_config_version"],
+                "version_calibracion": r["calibration_version"], "version_datos": r["data_version"], "commit_app": r["git_commit"],
+                "fuente_prediccion": f"registro de la app ({TABLA_LOG[d]})", "fuente_calendario": CALENDARIO[d],
+                "calendario_actualizado": (it.get("game") or {}).get("updated_at"),
+            })
+        # Partidos del período sin predicción guardada.
+        for k, it in proximos[d].items():
+            ini = parse_t((it.get("game") or {}).get("commence_time"))
+            if ini and ahora + margen < ini <= limite and k not in ya:
+                g = it.get("game") or {}
+                sin_datos.append({"deporte": d, "evento": f"{g.get('away_name')} @ {g.get('home_name')}", "inicio": ini,
+                                  "motivo": "la app no registró su predicción antes del inicio"})
+
+    # --- 3. Captura de fútbol: cálculo de la app sobre el calendario publicado.
+    v_fut = versiones.get("futbol") or {}
+    if "football" in deportes and not fallo_paso and not demo_global:
+        for it in api.get("futbol_predicciones") or []:
+            liga = it["liga"]
+            clave = f"football|{liga}|{it['fecha']}|{it['visitante']}|{it['local']}"
+            if clave in ya:
+                descartes["ya_registradas"] += 1
+                continue
+            pr = it.get("prediccion")
+            if not pr:
+                sin_datos.append({"deporte": "football", "evento": f"{it['visitante']} @ {it['local']} ({LIGAS.get(liga, liga)})",
+                                  "inicio": parse_t(it["fecha"]), "motivo": it.get("omitido", "sin predicción")})
+                continue
+            fin = pr.get("final") or pr.get("model") or {}
+            if fin.get("home") is None:
+                sin_datos.append({"deporte": "football", "evento": f"{it['visitante']} @ {it['local']}", "inicio": parse_t(it["fecha"]),
+                                  "motivo": "la app no devolvió probabilidades"})
+                continue
+            tm = pr.get("teams") or {}
+            ctx = {lado: {k: (tm.get(lado) or {}).get(k) for k in ("elo", "eloRank", "record", "last5")
+                          if (tm.get(lado) or {}).get(k) is not None} for lado in ("home", "away")}
+            go = pr.get("goals") or {}
+            h2h = pr.get("h2h") or {}
+            ctx["h2h"] = {k: h2h.get(k) for k in ("total", "homeWins", "draws", "awayWins")} if h2h else None
+            falt = ["Hora de inicio: la fuente solo trae la fecha"]
+            if liga != "epl":
+                falt.append("Alineaciones y bajas: sin datos de plantilla en esta liga")
+            agregar({
+                "id": clave, "deporte": "football", "competicion_id": liga, "competicion": LIGAS.get(liga, liga),
+                "evento": f"{(tm.get('away') or {}).get('name', it['visitante'])} @ {(tm.get('home') or {}).get('name', it['local'])}",
+                "local": (tm.get("home") or {}).get("name", it["local"]), "visitante": (tm.get("away") or {}).get("name", it["visitante"]),
+                "id_local": it["local"], "id_visitante": it["visitante"],
+                "inicio_utc": None, "fecha_local": it["fecha"], "hora_conocida": False,
+                "predicha_utc": it.get("pedida_utc"), "guardada_utc": iso(ahora),
+                "resultados_posibles": ["local", "empate", "visitante"],
+                "p_local": r6(fin.get("home")), "p_empate": r6(fin.get("draw")), "p_visitante": r6(fin.get("away")),
+                "p_cruda": {k: r6(v) for k, v in (pr.get("model") or {}).items()},
+                "p_mercado_local": None, "fuente_mercado": None,
+                "extras": {"goles_local": r6(go.get("expectedHome")), "goles_visitante": r6(go.get("expectedAway")),
+                           "goles_total": r6(go.get("expectedTotal"))},
+                "contexto": ctx, "faltantes": falt, "intervalo": None,
+                "fiabilidad": (pr.get("reliability") or {}).get("level"),
+                "version_modelo": v_fut.get("model_version"), "version_config": v_fut.get("model_config_version"),
+                "version_calibracion": v_fut.get("calibration_version"), "version_datos": v_fut.get("data_version"),
+                "commit_app": v_fut.get("git_commit"),
+                "fuente_prediccion": "cálculo de la app: POST /api/football/predict (la app no lo registra por sí misma)",
+                "fuente_calendario": CALENDARIO["football"], "calendario_actualizado": it.get("calendario_actualizado"),
+            })
     anexar_jsonl(p_pred, nuevas)
     predicciones += nuevas
 
-    # --- 3. Resultados reales
+    # --- 4. Resultados reales, aplazados y pendientes
     resultados = {r["id"]: r for r in leer_jsonl(p_res)}
-    nuevos_res = []
-    pendientes_viejos = {d: 0 for d in cfg["deportes_captura"]}
+    nuevos_res, sin_resultado = [], []
+
+    def inicio_de(f):
+        return parse_t(f.get("inicio_utc")) or parse_t(f.get("fecha_local"))
+
+    en_calendario = set()
     if h is not None:
+        for r in h.execute("SELECT league, fixture_date, home_id, away_id FROM remaining_fixtures WHERE sport = 'football'"):
+            en_calendario.add(f"football|{r[0]}|{r[1][:4]}-{r[1][4:6]}-{r[1][6:]}|{r[3]}|{r[2]}")
         for f in predicciones:
             if f["id"] in resultados:
                 continue
-            ini = parse_t(f["inicio_utc"])
+            ini = inicio_de(f)
+            if ini is None:
+                continue
             if ini > ahora:
+                fuera = ((f["deporte"] in ("nhl", "nfl") and proximos[f["deporte"]] and f["id"] not in proximos[f["deporte"]])
+                         or (f["deporte"] == "football" and en_calendario and f["id"] not in en_calendario))
+                if fuera:
+                    sin_resultado.append({"f": f, "estado": "ya no figura en el calendario (posible aplazamiento o cambio de fecha)"})
                 continue
             res = resultado(h, f)
             if res is None:
-                if ahora - ini > dt.timedelta(hours=cfg["horas_resultado_pendiente"]):
-                    pendientes_viejos[f["deporte"]] += 1
+                fin_ventana = ini + dt.timedelta(days=1 if not f.get("hora_conocida", True) else 0)
+                if ahora - fin_ventana > dt.timedelta(hours=cfg["horas_resultado_pendiente"]):
+                    sin_resultado.append({"f": f, "estado": f"sin resultado más de {cfg['horas_resultado_pendiente']} h después "
+                                                           "(aplazado, cancelado o fuente atrasada)"})
                 continue
-            gana, marcador, id_partido = res
-            nuevos_res.append({"id": f["id"], "deporte": f["deporte"], "gana_local": gana, "marcador_visitante_local": marcador,
-                               "id_partido": id_partido, "fuente": "base publicada data-latest", "base_sha256": sha_base,
-                               "anotado_utc": iso(ahora)})
+            y, marcador, id_p, cifras = res
+            nuevos_res.append({"id": f["id"], "deporte": f["deporte"], "resultado": y, "gana_local": None if y is None else int(y == 0),
+                               "marcador_visitante_local": marcador, "cifras": cifras, "id_partido": id_p,
+                               "fuente": "base publicada data-latest", "base_sha256": sha_base, "anotado_utc": iso(ahora)})
     anexar_jsonl(p_res, nuevos_res)
     for r in nuevos_res:
         resultados[r["id"]] = r
-    for d, k in pendientes_viejos.items():
-        if k:
-            problema(f"pendientes:{d}", f"{NOMBRE[d]}: {k} {'partido jugado' if k == 1 else 'partidos jugados'} hace más de "
-                     f"{cfg['horas_resultado_pendiente']} h sin resultado en la base.")
+    viejos = {}
+    for s in sin_resultado:
+        if s["estado"].startswith("sin resultado"):
+            viejos[s["f"]["deporte"]] = viejos.get(s["f"]["deporte"], 0) + 1
+    for d, k in viejos.items():
+        problema(f"pendientes:{d}", f"{CORTO[d]}: {plural(k, 'evento', 'eventos')} sin resultado más de "
+                 f"{cfg['horas_resultado_pendiente']} h después de su fecha. Se excluyen de la evaluación.")
+    por_dep_sin = {}
+    for s in sin_datos:
+        por_dep_sin[s["deporte"]] = por_dep_sin.get(s["deporte"], 0) + 1
+    for d, k in por_dep_sin.items():
+        problema(f"sin_captura:{d}", f"{CORTO[d]}: {plural(k, 'evento', 'eventos')} del período sin predicción guardada.")
 
-    # --- 4. Estado de los datos
-    datos = []
+    # --- 5. Estado de los datos
+    estado_datos, base_meta = [], {}
     if h is not None:
-        m = {r["key"]: r["value"] for r in h.execute("SELECT key, value FROM meta")}
-        construida = parse_t(m.get("updated_at"))
+        base_meta = {r["key"]: r["value"] for r in h.execute("SELECT key, value FROM meta")}
+        construida = parse_t(base_meta.get("updated_at"))
         edad = (ahora - construida).total_seconds() / 3600 if construida else None
-        datos.append(("Base publicada (data-latest)", f"construida {iso(construida) if construida else 'DESCONOCIDO'}"
-                      + (f", hace {edad:.0f} h" if edad is not None else "")
-                      + (", SHA-256 verificado" if sha_base else "")))
+        estado_datos.append(("Base publicada (data-latest)", iso(construida) or "DESCONOCIDO",
+                             (f"hace {edad:.0f} h" if edad is not None else "") + (", SHA-256 verificado" if sha_base else "")))
         if edad is None or edad > cfg["horas_datos_viejos"]:
             problema("datos_viejos:base", f"La base publicada tiene {'?' if edad is None else f'{edad:.0f}'} h "
-                     f"(límite {cfg['horas_datos_viejos']} h): el trabajo nocturno de GitHub puede haber fallado.")
-        ult_nhl = h.execute("SELECT MAX(game_date) FROM nhl_games WHERE home_goals IS NOT NULL").fetchone()[0]
-        ult_nfl = h.execute("SELECT MAX(game_date) FROM naf_games WHERE home_points IS NOT NULL").fetchone()[0]
-        prox_nhl = h.execute("SELECT COUNT(*), MIN(commence_time) FROM nhl_upcoming WHERE commence_time > ?", (iso(ahora),)).fetchone()
-        prox_nfl = h.execute("SELECT COUNT(*), MIN(commence_time) FROM naf_upcoming WHERE commence_time > ?", (iso(ahora),)).fetchone()
-        datos.append(("NHL", f"resultados hasta {ult_nhl}; {prox_nhl[0]} partidos en calendario (fuente: sportsdataverse)"))
-        datos.append(("NFL", f"resultados hasta {ult_nfl[:4]}-{ult_nfl[4:6]}-{ult_nfl[6:]}; {prox_nfl[0]} partidos en calendario (fuente: nflverse)"
-                      if ult_nfl else "sin resultados"))
-    elif not fallo_paso:  # si ya falló un paso, esto es consecuencia y no un aviso aparte
-        problema("datos:sin_base", "No se pudo abrir la base publicada.")
-    datos.append(("Cuotas", "No se consulta The Odds API: 0 peticiones en esta corrida. "
-                  "Sin cuotas, solo la NFL tiene referencia de mercado (líneas de nflverse)."))
-    datos.append(("Datos demo", "No se usan (DEMO_FIXTURES=off)." + (f" Descartadas {descartes['demo']} filas demo." if descartes["demo"] else "")))
-    if demo_global:
-        problema("demo:activo", "La app respondió con datos demo activados: no se guardó ninguna predicción.")
+                     f"(límite {cfg['horas_datos_viejos']} h). Sus datos no se presentan como actuales.")
+        q = lambda s, *p: h.execute(s, p).fetchone()
+        estado_datos.append(("NHL: resultados y calendario", base_meta.get("nhl:updatedAt", "DESCONOCIDO"),
+                             f"resultados hasta {q('SELECT MAX(game_date) FROM nhl_games WHERE home_goals IS NOT NULL')[0]}; "
+                             f"{q('SELECT COUNT(*) FROM nhl_upcoming WHERE commence_time > ?', iso(ahora))[0]} partidos en calendario"))
+        u = q("SELECT MAX(game_date) FROM naf_games WHERE home_points IS NOT NULL")[0] or ""
+        estado_datos.append(("NFL: resultados y calendario", base_meta.get("naf:updatedAt", "DESCONOCIDO"),
+                             f"resultados hasta {u[:4]}-{u[4:6]}-{u[6:]}; "
+                             f"{q('SELECT COUNT(*) FROM naf_upcoming WHERE commence_time > ?', iso(ahora))[0]} partidos en calendario"))
+        ligas_txt = ", ".join(f"{LIGAS.get(k[len('fb_history_through_'):], k)} {v[6:]}/{v[4:6]}" for k, v in sorted(base_meta.items())
+                              if k.startswith("fb_history_through_") and v and v >= (ahora - dt.timedelta(days=60)).strftime("%Y%m%d"))
+        estado_datos.append(("Fútbol: resultados", base_meta.get("fb_updated_at", "DESCONOCIDO"),
+                             f"último resultado por liga: {ligas_txt}" if ligas_txt else "DESCONOCIDO"))
+    else:
+        if not fallo_paso:
+            problema("datos:sin_base", "No se pudo abrir la base publicada.")
+    estado_datos.append(("Cuotas (The Odds API)", "—", "no se consultan: 0 peticiones; no se muestran cuotas ni «valor»"))
+    estado_datos.append(("Datos demo", "—", "desactivados (DEMO_FIXTURES=off)" + (f"; descartadas {descartes['demo']} filas" if descartes["demo"] else "")))
 
-    # --- 5. Evaluación
-    def casos_de(filtro) -> list[dict]:
-        out = []
+    # --- 6. Deportes sin cobertura (con su motivo, a partir de los datos)
+    excluidos = []
+    bm = base_meta
+    n_api = lambda k: len(api.get(k) or [])
+    excluidos.append(("Baloncesto (NBA, WNBA, NCAA)",
+                      f"La app toma los próximos partidos de ESPN o de The Odds API en vivo, que este agente no consulta. "
+                      f"La base publicada solo trae resultados (NBA hasta {bm.get('bb_history_through_nba', '?')}). "
+                      f"Próximos partidos en la API: {n_api('api_basketball_games_upcoming')}.",
+                      "Calendario de ESPN accesible desde la corrida, o la app en marcha con su registro."))
+    excluidos.append(("Béisbol (MLB)",
+                      f"Temporada baja: no hay partidos hasta finales de marzo. Además, la base publicada solo llega al "
+                      f"{bm.get('bsb_history_through_mlb', '?')} (le falta la temporada 2026).",
+                      "Resultados de la MLB Stats API de 2026 en la base publicada."))
+    excluidos.append(("Tenis (ATP, WTA)",
+                      f"Los próximos partidos solo llegan con The Odds API. El histórico ATP está congelado desde "
+                      f"{bm.get('history_through', '?')} porque su fuente dejó de actualizarse.",
+                      "Cuotas (que este agente no usa) y una fuente de histórico viva."))
+    excluidos.append(("MMA / UFC",
+                      f"Las carteleras próximas solo llegan con The Odds API; último evento en la base: "
+                      f"{(api.get('api_ufc_meta') or {}).get('historyThrough', '?')}. No hay un modelo validado de método ni de duración.",
+                      "Cuotas (que este agente no usa)."))
+    estado_datos.append(("Baloncesto / béisbol / tenis / UFC", "—", "sin eventos próximos accesibles: ver «Deportes sin cobertura»"))
+
+    # --- 7. Evaluación (solo real: predicciones guardadas antes del evento y con resultado)
+    ref = referencias(h, hoy) if h is not None else {}
+    excluidos_eval = {s["f"]["id"] for s in sin_resultado}
+    evaluacion, numericas, cambios = {}, {}, []
+    corte = ahora - dt.timedelta(days=cfg["ventana_reciente_dias"])
+    for d in deportes:
+        casos, nums = [], {}
         for f in predicciones:
             r = resultados.get(f["id"])
-            if not r or r["gana_local"] is None or not filtro(f):
+            if f["deporte"] != d or not r or f["id"] in excluidos_eval:
                 continue
-            out.append({"p": f["p_local"], "y": r["gana_local"], "pm": f.get("p_mercado_local"),
-                        "inicio": parse_t(f["inicio_utc"]), "version": f["version_modelo"]})
-        return out
-
-    temporada = {"nhl": hoy.year if hoy.month >= 9 else hoy.year - 1, "nfl": hoy.year if hoy.month >= 8 else hoy.year - 1}
-    evaluacion, referencias, cambios = {}, {}, []
-    corte = ahora - dt.timedelta(days=cfg["ventana_reciente_dias"])
-    for d in cfg["deportes_captura"]:
-        if h is not None:
-            referencias[d] = tasa_local(h, d, temporada[d])
-        base = referencias.get(d, (0.5, 0, "sin datos"))[0]
-        casos = casos_de(lambda f, d=d: f["deporte"] == d)
-        evaluacion[d] = evaluar(casos, base, veces, rng)
-        # Cambios: últimos N días contra lo anterior, solo con muestra suficiente y diferencia fuera del azar.
-        rec = [brier(c["p"], c["y"]) for c in casos if c["inicio"] >= corte]
-        ant = [brier(c["p"], c["y"]) for c in casos if c["inicio"] < corte]
+            y = r.get("resultado")
+            if y is None and "resultado" not in r and r.get("gana_local") is not None:  # filas del formato anterior
+                y = 0 if r["gana_local"] == 1 else 1
+            if y is None:  # empate en la NFL: no se puntúa
+                continue
+            if d == "football":
+                rf = (ref.get("football") or {}).get(f["competicion_id"])
+                if not rf:
+                    continue
+                p = [f["p_local"], f["p_empate"], f["p_visitante"]]
+                casos.append({"p": p, "ref": rf["hda"], "y": y, "inicio": inicio_de(f), "version": f.get("version_modelo")})
+            else:
+                base = (ref.get(d) or {}).get("local", 0.5)
+                pm = f.get("p_mercado_local")
+                casos.append({"p": [f["p_local"], 1 - f["p_local"]], "ref": [base, 1 - base], "y": y,
+                              "pm": [pm, 1 - pm] if pm is not None else None, "inicio": inicio_de(f), "version": f.get("version_modelo")})
+            ex, ci = f.get("extras") or {}, r.get("cifras")
+            if ci:
+                tot = ci["local"] + ci["visitante"]
+                if d == "nhl" and ex.get("goles_total") is not None and (ref.get("nhl") or {}).get("total"):
+                    nums.setdefault("Goles totales", []).append((ex["goles_total"], tot, ref["nhl"]["total"]))
+                if d == "nfl" and ex.get("total") is not None and (ref.get("nfl") or {}).get("total"):
+                    nums.setdefault("Puntos totales", []).append((ex["total"], tot, ref["nfl"]["total"]))
+                    nums.setdefault("Diferencia de puntos (local)", []).append(
+                        (ex["margen_local"], ci["local"] - ci["visitante"], ref["nfl"]["margen"]))
+                if d == "football" and ex.get("goles_total") is not None:
+                    rf = (ref.get("football") or {}).get(f["competicion_id"])
+                    if rf and rf.get("total"):
+                        nums.setdefault("Goles totales", []).append((ex["goles_total"], tot, rf["total"]))
+        evaluacion[d] = evaluar_prob(casos, veces, rng)
+        evaluacion[d]["periodo"] = (min(c["inicio"] for c in casos).date().isoformat() + " a " +
+                                    max(c["inicio"] for c in casos).date().isoformat()) if casos else None
+        numericas[d] = {k: evaluar_num(v, veces, rng) for k, v in nums.items()}
+        b = lambda c: sum((pk - (1 if k == c["y"] else 0)) ** 2 for k, pk in enumerate(c["p"])) / 2
+        rec = [b(c) for c in casos if c["inicio"] >= corte]
+        ant = [b(c) for c in casos if c["inicio"] < corte]
         if len(rec) >= cfg["cambio_n_min_reciente"] and len(ant) >= cfg["cambio_n_min_previo"]:
             ic = bootstrap_dif_grupos(rec, ant, veces, rng)
             if ic and (ic[0] > 0 or ic[1] < 0):
                 sentido = "peor" if ic[0] > 0 else "mejor"
-                texto = (f"{NOMBRE[d]}: en los últimos {cfg['ventana_reciente_dias']} días el Brier es {sentido} que antes "
-                         f"({num(sum(rec)/len(rec))} contra {num(sum(ant)/len(ant))}; IC 95 % de la diferencia "
-                         f"{num(ic[0])} a {num(ic[1])}, {len(rec)} y {len(ant)} casos).")
+                texto = (f"{CORTO[d]}: en los últimos {cfg['ventana_reciente_dias']} días el Brier es {sentido} que antes "
+                         f"({num(sum(rec) / len(rec))} contra {num(sum(ant) / len(ant))}; IC 95 % de la diferencia "
+                         f"{num(ic[0])} a {num(ic[1])}; {len(rec)} y {len(ant)} casos).")
                 cambios.append(texto)
                 problema(f"rendimiento:{d}:{sentido}", texto, aviso=(sentido == "peor"))
             else:
-                cambios.append(f"{NOMBRE[d]}: sin cambio distinguible del azar entre los últimos "
-                               f"{cfg['ventana_reciente_dias']} días y lo anterior.")
+                cambios.append(f"{CORTO[d]}: sin cambio distinguible del azar entre los últimos {cfg['ventana_reciente_dias']} días y lo anterior.")
         else:
-            cambios.append(f"{NOMBRE[d]}: todavía no hay casos suficientes para comparar periodos "
-                           f"({len(rec)} recientes y {len(ant)} anteriores; hacen falta {cfg['cambio_n_min_reciente']} y "
-                           f"{cfg['cambio_n_min_previo']}).")
-        # Versiones del modelo
+            cambios.append(f"{CORTO[d]}: aún no hay casos para comparar periodos ({len(rec)} recientes y {len(ant)} anteriores; "
+                           f"hacen falta {cfg['cambio_n_min_reciente']} y {cfg['cambio_n_min_previo']}).")
         vistas = estado.get("versiones_vistas", {}).get(d, [])
         actuales = sorted({f["version_modelo"] for f in predicciones if f["deporte"] == d and f.get("version_modelo")})
         for v in actuales:
-            if v not in vistas and vistas:
-                cambios.append(f"{NOMBRE[d]}: nueva versión del modelo «{v}». Sus predicciones se evalúan aparte de las anteriores.")
+            if vistas and v not in vistas:
+                cambios.append(f"{CORTO[d]}: nueva versión del modelo «{v}». Sus predicciones se evalúan junto a las anteriores; "
+                               "si cambia el rendimiento, conviene separarlas.")
         estado.setdefault("versiones_vistas", {})[d] = actuales
 
-    # Referencia simulada (backtest de la app): nunca se mezcla con lo real.
-    simulado = {}
-    for d, archivo in (("nhl", "nhl"), ("nfl", "nfl")):
-        wf = leer_json(os.path.join(trab, "app", "experiments", "walkforward", f"{archivo}.json"), None)
-        if wf and "global" in wf:
-            g = wf["global"]
-            base = (g.get("baselines") or {}).get("Gana el local") or {}
-            simulado[d] = {"generado": wf.get("generado", "")[:10], "version": wf.get("model_version"),
-                           "n": g["modelo"]["n"], "brier": g["modelo"]["brier"], "acierto": g["modelo"]["accuracy"],
-                           "ece": g["modelo"]["ece"], "brier_local": base.get("brier")}
-            ev = evaluacion.get(d, {})
-            if ev.get("n", 0) >= cfg["n_orientativo"] and ev.get("brier_ic95") and ev["brier_ic95"][0] > g["modelo"]["brier"] + 0.005:
-                texto = (f"{NOMBRE[d]}: el Brier real ({num(ev['brier'])}, IC 95 % desde {num(ev['brier_ic95'][0])}) es peor "
-                         f"que el del backtest ({num(g['modelo']['brier'])}). Conviene revisar datos o calibración.")
-                cambios.append(texto)
-                problema(f"backtest:{d}", texto)
+    # Backtest de la app (SIMULADO): todos los deportes que lo tengan, nunca mezclado con lo real.
+    simulado = []
+    nombres_bt = {"nhl": "Hockey (NHL)", "nfl": "Fútbol americano (NFL)", "football": "Fútbol", "basketball": "Baloncesto",
+                  "baseball": "Béisbol", "tennis": "Tenis", "ufc": "MMA / UFC"}
+    for clave_bt, nombre_bt in nombres_bt.items():
+        wf = leer_json(os.path.join(trab, "app", "experiments", "walkforward", f"{clave_bt}.json"), None)
+        if not wf or "global" not in wf:
+            continue
+        g = wf["global"]
+        base = (g.get("baselines") or {}).get("Gana el local") or {}
+        per = wf.get("periodos") or []
+        desde = min((p.get("desde") for p in per if p.get("desde")), default=None)
+        hasta = max((p.get("hasta") for p in per if p.get("hasta")), default=None)
+        fmt = lambda s: None if not s else (s if "-" in s else f"{s[:4]}-{s[4:6]}-{s[6:]}")
+        simulado.append({"deporte": nombre_bt, "generado": (wf.get("generado") or "")[:10], "version": wf.get("model_version"),
+                         "periodo": f"{fmt(desde)} a {fmt(hasta)}" if desde else "DESCONOCIDO", "n": g["modelo"]["n"],
+                         "acierto": g["modelo"]["accuracy"], "brier": g["modelo"]["brier"], "brier_local": base.get("brier"),
+                         "brier_uniforme": g["modelo"].get("brierUniforme"), "ece": g["modelo"]["ece"]})
 
-    # --- 6. Avisos: solo los NUEVOS se notifican; los que siguen activos no se repiten.
+    # --- 8. Avisos: solo los NUEVOS se notifican
     activos_antes = estado.get("alertas_activas", {})
-    activos = {}
-    alertas_nuevas = []
+    activos, alertas_nuevas = {}, []
     for p in problemas:
         activos[p["clave"]] = activos_antes.get(p["clave"], {"desde": iso(ahora)}) | {"texto": p["texto"]}
         if p["aviso"] and p["clave"] not in activos_antes:
@@ -523,143 +692,309 @@ def main() -> int:
     resueltos = [v["texto"] for k, v in activos_antes.items() if k not in activos]
     estado["alertas_activas"] = activos
 
-    # --- 7. Reporte
-    total_reg = len(predicciones)
-    con_res = sum(1 for f in predicciones if f["id"] in resultados)
-    empates = sum(1 for f in predicciones if f["id"] in resultados and resultados[f["id"]]["gana_local"] is None)
-    sin_res = total_reg - con_res
-    primera = min((parse_t(f["guardada_utc"]) for f in predicciones), default=None)
-    L = []
-    L.append(f"# Sports Predictor — reporte de calidad del {fecha_larga(hoy)}")
-    L.append("")
-    L.append(f"Generado {ahora.astimezone(zona).strftime('%Y-%m-%d %H:%M')} (hora de Vancouver) por el agente de calidad. "
-             "Solo describe y evalúa: no recomienda apuestas ni importes, y ninguna probabilidad es una garantía.")
-    L.append("")
-    if alertas_nuevas or resueltos:
-        L.append("## Avisos")
-        L.append("")
-        for t in alertas_nuevas:
-            L.append(f"- Nuevo: {t}")
-        for t in resueltos:
-            L.append(f"- Resuelto: {t}")
-        L.append("")
-    L.append("## 1. Eventos cubiertos")
-    L.append("")
+    # --- 9. Reporte
     hace24 = ahora - dt.timedelta(hours=24)
     ultimas24 = [f for f in predicciones if parse_t(f["guardada_utc"]) > hace24]
-    por_dep_nuevas = {d: sum(1 for f in ultimas24 if f["deporte"] == d) for d in cfg["deportes_captura"]}
-    L.append(f"En las últimas 24 h se guardaron {len(ultimas24)} predicciones nuevas, todas antes del inicio de su partido: "
-             + ", ".join(f"{NOMBRE[d]} {k}" for d, k in por_dep_nuevas.items()) + ".")
-    L.append(f"El registro tiene {total_reg} predicciones desde {primera.astimezone(zona).date() if primera else hoy}: "
-             f"{con_res} con resultado real ({empates} empates, que no se puntúan) y {sin_res} pendientes de jugarse o de resultado.")
-    L.append("")
-    L.append("| Deporte | Guardadas en 24 h | En el registro | Con resultado | Ventana de captura |")
-    L.append("| --- | --- | --- | --- | --- |")
-    for d in cfg["deportes_captura"]:
-        en_reg = sum(1 for f in predicciones if f["deporte"] == d)
-        res_d = sum(1 for f in predicciones if f["deporte"] == d and f["id"] in resultados)
-        L.append(f"| {NOMBRE[d]} | {por_dep_nuevas[d]} | {en_reg} | {res_d} | próximas {cfg['ventana_captura_horas']} h |")
-    L.append("")
-    L.append("Solo se cubren NHL y NFL: sus calendarios vienen en la base publicada. Baloncesto, béisbol, fútbol, tenis y UFC "
-             "necesitan ESPN, MLB o The Odds API en vivo, que este agente no usa.")
-    L.append("")
-    L.append("## 2. Estado de los datos")
-    L.append("")
-    L.append("| Fuente | Estado |")
-    L.append("| --- | --- |")
-    for k, v in datos:
-        L.append(f"| {k} | {v} |")
-    L.append("")
-    faltas = []
-    for d, items in calidad_faltante.items():
-        for t, k in sorted(items.items(), key=lambda x: -x[1])[:3]:
-            faltas.append(f"{NOMBRE[d]}: «{t}» en {k} {'partido' if k == 1 else 'partidos'}")
-    if faltas:
-        L.append("Información que falta en los partidos de la ventana (la app lo marca como DESCONOCIDO, no lo inventa): "
-                 + "; ".join(faltas) + ".")
-        L.append("")
-    errores = [p["texto"] for p in problemas if p["clave"].split(":")[0] in ("fallo", "datos_viejos", "datos", "pendientes", "sin_captura", "integridad", "demo")]
-    L.append("Errores: " + ("; ".join(errores) if errores else "ninguno en esta corrida") + ".")
-    L.append(f"Descartadas por la regla «antes del inicio»: {descartes['despues_del_inicio']}. "
-             f"Ya registradas en corridas anteriores (no se duplican): {descartes['ya_registradas']}.")
-    L.append("")
-    L.append("## 3. Evaluación contra resultados reales")
-    L.append("")
-    L.append("Referencia sencilla: dar siempre al local su frecuencia histórica de victoria en las tres temporadas anteriores. "
-             "Brier y log loss: cuanto más bajos, mejor. Diferencia de Brier negativa = el modelo mejora la referencia.")
-    L.append("")
-    L.append("| Deporte | Casos | Acierto (IC 95 %) | Acierto esperado | Brier modelo | Brier referencia | Diferencia (IC 95 %) | Log loss modelo / ref. | ECE |")
-    L.append("| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
-    for d in cfg["deportes_captura"]:
-        ev = evaluacion[d]
-        if ev["n"] == 0:
-            L.append(f"| {NOMBRE[d]} | 0 | — | — | — | — | — | — | — |")
+    en_periodo = []
+    for f in predicciones:
+        ini = inicio_de(f)
+        if f.get("hora_conocida", True):
+            if ini and ahora < ini <= limite:
+                en_periodo.append(f)
+        elif ini and ahora.date() < ini.date() <= limite.date():
+            en_periodo.append(f)
+    L = []
+    w = L.append
+    w(f"# Sports Predictor — reporte del {fecha_larga(hoy)}")
+    w("")
+    w("Informe de análisis deportivo generado por el agente de calidad. Las probabilidades son estimaciones del modelo de la app, "
+      "no hechos ni garantías; este informe no recomienda apuestas, mercados ni importes.")
+    w("")
+    w("## 1. Resumen general")
+    w("")
+    cuenta = {d: sum(1 for f in en_periodo if f["deporte"] == d) for d in deportes}
+    w("| Dato | Valor |")
+    w("| --- | --- |")
+    w(f"| Generado | {ahora.astimezone(zona).strftime('%Y-%m-%d %H:%M')} |")
+    w(f"| Zona horaria | {cfg.get('zona_horaria')} (todas las horas del informe) |")
+    w(f"| Período cubierto | {hora_local(ahora, zona)} a {hora_local(limite, zona)} ({cfg['ventana_captura_horas']} h) |")
+    w(f"| Deportes con eventos y modelo | " + ", ".join(f"{NOMBRE[d]}: {plural(cuenta[d], 'evento', 'eventos')}" for d in deportes) + " |")
+    w("| Deportes sin cobertura | Baloncesto, béisbol, tenis, MMA/UFC (motivos en la sección 2) |")
+    w(f"| Eventos sin datos suficientes | {len(sin_datos)} |")
+    w(f"| Datos | base publicada {iso(parse_t(base_meta.get('updated_at'))) or 'DESCONOCIDO'}; detalle en la sección 4 |")
+    w(f"| Registro | {len(predicciones)} predicciones guardadas antes del evento; {plural(len(ultimas24), 'nueva', 'nuevas')} en 24 h |")
+    w("")
+    if alertas_nuevas or resueltos:
+        w("**Avisos**")
+        w("")
+        for t in alertas_nuevas:
+            w(f"- Nuevo: {t}")
+        for t in resueltos:
+            w(f"- Resuelto: {t}")
+        w("")
+
+    w("## 2. Eventos por deporte")
+    w("")
+    w("En cada tabla, los datos recientes son hechos de la base publicada; las columnas «Modelo» son estimaciones guardadas antes "
+      "del evento. «Falta» lista lo que la app marca como DESCONOCIDO. «Reg.» es la línea del registro y su hora de guardado.")
+    w("")
+
+    def reg_txt(f):
+        return f"n.º {f['n']} · {hora_local(parse_t(f['guardada_utc']), zona)}"
+
+    def ctx_actual(f):
+        it = (proximos.get(f["deporte"]) or {}).get(f["id"]) if f["deporte"] in ("nhl", "nfl") else None
+        if not it:
+            return None
+        tm = it.get("teams") or (it.get("prediction") or {}).get("teams") or {}
+        return {lado: {k: (tm.get(lado) or {}).get(k) for k in ("eloRank", "goalsFor", "goalsAgainst", "pf", "pa", "lastDate")
+                       if (tm.get(lado) or {}).get(k) is not None} for lado in ("home", "away")}
+
+    def ctx_txt(f, claves):
+        c = f.get("contexto")
+        nota = ""
+        if not c:
+            c, nota = ctx_actual(f) or {}, " (hechos de esta corrida)"
+        partes = []
+        for lado in ("away", "home"):
+            t = c.get(lado) or {}
+            trozos = []
+            if t.get("eloRank"):
+                trozos.append(f"puesto Elo {t['eloRank']}")
+            for k, etq in claves:
+                if t.get(k) is not None:
+                    v = t[k]
+                    if isinstance(v, dict):
+                        v = "-".join(str(v.get(x, "?")) for x in ("wins", "draws", "losses") if x in v)
+                    elif isinstance(v, list):
+                        v = "".join(v[:5])
+                    elif isinstance(v, float):
+                        v = num(v, 1)
+                    trozos.append(f"{etq} {v}")
+            partes.append(" ".join(trozos) if trozos else "—")
+        return (" / ".join(partes) + nota) if any(p != "—" for p in partes) else "DESCONOCIDO"
+
+    def falta_txt(f):
+        fl = f.get("faltantes")
+        if fl is None:
+            it = (proximos.get(f["deporte"]) or {}).get(f["id"]) if f["deporte"] in ("nhl", "nfl") else None
+            return ("; ".join(dict.fromkeys(faltantes_de(it))) + " (según esta corrida)") if it else "DESCONOCIDO"
+        return "; ".join(dict.fromkeys(fl)) or "nada marcado"
+
+    def prob_txt(f, etiquetas):
+        pv = f.get("p_visitante")
+        if pv is None and f.get("p_local") is not None and f["deporte"] in ("nhl", "nfl"):
+            pv = 1 - f["p_local"]
+        ps = [f.get("p_local"), f.get("p_empate"), pv]
+        out = " · ".join(f"{e} {pct(p)}" for e, p in zip(etiquetas, ps) if p is not None)
+        iv = f.get("intervalo")
+        if iv:
+            out += f" (favorito {pct(iv['bajo'])}–{pct(iv['alto'])}, ±1σ)"
+        return out
+
+    for d in deportes:
+        w(f"### {NOMBRE[d]}")
+        w("")
+        evs = sorted([f for f in en_periodo if f["deporte"] == d],
+                     key=lambda f: (f.get("competicion", ""), inicio_de(f) or ahora, f["evento"]))
+        act = sorted({f.get("calendario_actualizado") for f in evs if f.get("calendario_actualizado")})
+        w(f"Calendario: {CALENDARIO[d]}" + (f", actualizado {act[-1]}" if act else "") +
+          ". Predicción: " + ("registro de la app" if d != "football" else "cálculo de la app (POST /api/football/predict)") +
+          f", versión {(evs[0].get('version_modelo') if evs else None) or (versiones.get({'nhl': 'nhl', 'nfl': 'nfl', 'football': 'futbol'}[d]) or {}).get('model_version', 'DESCONOCIDO')}.")
+        w("")
+        if not evs:
+            w("Sin eventos con predicción en el período.")
+            w("")
             continue
-        ic = ev["acierto_ic95"]
-        icd = ev["dif_brier_ic95"]
-        L.append(f"| {NOMBRE[d]} | {ev['n']} | {pct(ev['acierto'])} ({pct(ic[0],0)}–{pct(ic[1],0)}) | {pct(ev['acierto_esperado'])} | "
-                 f"{num(ev['brier'])} | {num(ev['brier_referencia'])} | {num(ev['dif_brier'])} "
-                 f"({num(icd[0]) if icd else '—'} a {num(icd[1]) if icd else '—'}) | {num(ev['logloss'])} / {num(ev['logloss_referencia'])} | {num(ev['ece'])} |")
-    L.append("")
-    for d in cfg["deportes_captura"]:
-        ref = referencias.get(d)
-        if ref:
-            L.append(f"- {NOMBRE[d]}: la referencia usa {pct(ref[0])} de victorias locales ({ref[1]} partidos, {ref[2]}).")
+        NG = "no guardada con esta predicción"
+        if d == "nhl":
+            w("| Hora | Partido | Modelo: gana (con prórroga y tanda) | Modelo: 60 min (L · E · V) | Modelo: goles esperados (V–L, total) | Datos recientes (V / L) | Falta | Reg. |")
+            w("| --- | --- | --- | --- | --- | --- | --- | --- |")
+            for f in evs:
+                ex = f.get("extras") or {}
+                p60 = (" · ".join(pct(ex.get(k)) for k in ("p60_local", "p60_empate", "p60_visitante"))
+                       if ex.get("p60_local") is not None else (f"empate {pct(ex.get('p60_empate'))}" if ex.get("p60_empate") is not None else NG))
+                gol = (f"{num(ex.get('goles_visitante'), 1)}–{num(ex.get('goles_local'), 1)} ({num(ex.get('goles_total'), 1)})"
+                       if ex.get("goles_local") is not None else (NG if not ex else "estimación no disponible"))
+                w(f"| {hora_local(inicio_de(f), zona)} | {f['evento']} | {prob_txt(f, ['L', 'E', 'V'])} | {p60} | {gol} | "
+                  f"{ctx_txt(f, [('goalsFor', 'GF'), ('goalsAgainst', 'GC'), ('lastDate', 'últ.')])} | {falta_txt(f)} | {reg_txt(f)} |")
+        elif d == "nfl":
+            w("| Hora | Partido | Modelo: gana | Modelo: puntos esperados (V–L) | Modelo: diferencia y total | QB (V / L) | Datos recientes (V / L) | Falta | Reg. |")
+            w("| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+            for f in evs:
+                ex = f.get("extras") or {}
+                pts = (f"{num(ex.get('puntos_visitante'), 1)}–{num(ex.get('puntos_local'), 1)}"
+                       if ex.get("puntos_local") is not None else (NG if not ex else "estimación no disponible"))
+                dif = (f"local {'+' if (ex.get('margen_local') or 0) >= 0 else ''}{num(ex.get('margen_local'), 1)}; total {num(ex.get('total'), 1)}"
+                       if ex.get("margen_local") is not None else (NG if not ex else "estimación no disponible"))
+                qb = (f"{ex.get('qb_visitante') or 'DESCONOCIDO'} / {ex.get('qb_local') or 'DESCONOCIDO'}"
+                      + (" (supuestos)" if ex.get("qb_supuestos") else "")) if ex else "no guardado con esta predicción"
+                w(f"| {hora_local(inicio_de(f), zona)} | {f['evento']} | {prob_txt(f, ['L', 'E', 'V'])} | {pts} | {dif} | {qb} | "
+                  f"{ctx_txt(f, [('pf', 'PF'), ('pa', 'PC')])} | {falta_txt(f)} | {reg_txt(f)} |")
+        else:
+            w("| Fecha (hora DESCONOCIDA) | Competición | Partido | Modelo: 1 · X · 2 | Modelo: goles esperados (V–L, total) | Datos recientes (V / L) | Cara a cara (L · E · V) | Falta | Reg. |")
+            w("| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+            for f in evs:
+                ex = f.get("extras") or {}
+                gol = (f"{num(ex.get('goles_visitante'), 2)}–{num(ex.get('goles_local'), 2)} ({num(ex.get('goles_total'), 2)})"
+                       if ex.get("goles_local") is not None else "estimación no disponible")
+                hh = (f.get("contexto") or {}).get("h2h")
+                h2h_txt = (f"{hh['homeWins']} · {hh['draws']} · {hh['awayWins']} en {hh['total']}" if hh and hh.get("total") else "sin datos")
+                w(f"| {f['fecha_local']} | {f['competicion']} | {f['evento']} | {prob_txt(f, ['1', 'X', '2'])} | {gol} | "
+                  f"{ctx_txt(f, [('last5', 'últ. 5')])} | {h2h_txt} | {falta_txt(f)} | {reg_txt(f)} |")
+        w("")
+        if d == "nhl":
+            w("«Gana» incluye prórroga y tanda; «60 min» es el tiempo reglamentario, donde el empate es posible. "
+              "El rango ±1σ es el que calcula la app para el favorito (ruido de los ratings y error histórico de calibración).")
+        elif d == "nfl":
+            w("Diferencia: puntos de ventaja esperados del local (negativo = gana el visitante). Los QB marcados «supuestos» "
+              "no están confirmados; un cambio de QB puede mover mucho la estimación.")
+        else:
+            w("1 = local, X = empate, 2 = visitante. «Últ. 5»: los cinco últimos resultados en la base (W victoria, D empate, L derrota). "
+              "«Cara a cara»: partidos entre ambos en la base. Fuera de la Premier League la app no conoce bajas ni alineaciones. "
+              "No hay intervalo calculado para fútbol: «estimación no disponible».")
+        w("")
+
+    w("### Eventos sin datos suficientes")
+    w("")
+    if sin_datos:
+        w("| Deporte | Evento | Fecha | Motivo |")
+        w("| --- | --- | --- | --- |")
+        for s in sorted(sin_datos, key=lambda s: (s["deporte"], s["inicio"] or ahora)):
+            fch = hora_local(s["inicio"], zona) if s["inicio"] and s["deporte"] != "football" else (s["inicio"].date().isoformat() if s["inicio"] else "DESCONOCIDO")
+            w(f"| {CORTO[s['deporte']]} | {s['evento']} | {fch} | {s['motivo']} |")
+    else:
+        w("Ninguno en el período: todos los eventos del calendario tienen predicción guardada.")
+    w("")
+    if sin_resultado:
+        w("Eventos registrados sin resultado (no se evalúan hasta que lo tengan):")
+        w("")
+        for s in sin_resultado:
+            w(f"- {CORTO[s['f']['deporte']]} · {s['f']['evento']} ({s['f'].get('inicio_utc') or s['f'].get('fecha_local')}): {s['estado']}.")
+        w("")
+    w("### Deportes sin cobertura")
+    w("")
+    w("| Deporte | Por qué no hay eventos | Qué haría falta |")
+    w("| --- | --- | --- |")
+    for nombre_d, motivo, falta in excluidos:
+        w(f"| {nombre_d} | {motivo} | {falta} |")
+    w("")
+
+    w("## 3. Evaluación histórica")
+    w("")
+    w("### Predicciones reales (guardadas antes del evento)")
+    w("")
+    w("Brier: error cuadrático de las probabilidades, en la misma escala que el backtest de la app (0 es perfecto; dar a todos "
+      "los resultados la misma probabilidad da 0,250 con dos resultados y 0,333 con tres). Fútbol tiene tres resultados y los "
+      "demás dos: sus cifras no se comparan entre sí. Diferencia negativa = el modelo mejora la referencia sencilla.")
+    w("")
+    w("| Deporte | Tipo de predicción | Casos | Período | Acierto (IC 95 %) | Acierto esperado | Brier modelo / referencia | Diferencia (IC 95 %) | Log loss modelo / ref. | ECE |")
+    w("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+    tipos = {"nhl": "ganador (con prórroga)", "nfl": "ganador", "football": "1X2"}
+    for d in deportes:
         ev = evaluacion[d]
+        if not ev["n"]:
+            w(f"| {CORTO[d]} | {tipos[d]} | 0 | — | — | — | — | — | — | — |")
+            continue
+        ic, icd = ev["acierto_ic95"], ev["dif_brier_ic95"]
+        w(f"| {CORTO[d]} | {tipos[d]} | {ev['n']} | {ev['periodo']} | {pct(ev['acierto'], 1)} ({pct(ic[0])}–{pct(ic[1])}) | "
+          f"{pct(ev['acierto_esperado'], 1)} | {num(ev['brier'])} / {num(ev['brier_referencia'])} | {num(ev['dif_brier'])} "
+          f"({num(icd[0]) if icd else '—'} a {num(icd[1]) if icd else '—'}) | {num(ev['logloss'])} / {num(ev['logloss_referencia'])} | {num(ev['ece'])} |")
+    w("")
+    filas_num = [(d, k, v) for d in deportes for k, v in numericas[d].items() if v["n"]]
+    if filas_num:
+        w("| Deporte | Estimación numérica | Casos | Error medio (MAE) modelo / referencia | Diferencia (IC 95 %) | Sesgo medio |")
+        w("| --- | --- | --- | --- | --- | --- |")
+        for d, k, v in filas_num:
+            ic = v["dif_mae_ic95"]
+            w(f"| {CORTO[d]} | {k} | {v['n']} | {num(v['mae'], 2)} / {num(v['mae_referencia'], 2)} | "
+              f"{num(v['mae'] - v['mae_referencia'], 2)} ({num(ic[0], 2) if ic else '—'} a {num(ic[1], 2) if ic else '—'}) | {num(v['sesgo'], 2)} |")
+        w("")
+    else:
+        w("Estimaciones numéricas (goles, puntos, diferencia): aún sin casos con resultado.")
+        w("")
+    for d in deportes:
+        ev = evaluacion[d]
+        if d == "football":
+            w("- Fútbol, referencia: frecuencia de local, empate y visitante de cada liga en sus tres temporadas anteriores.")
+        elif ref.get(d):
+            extra = f"; total medio {num(ref[d].get('total'), 2)}" if ref[d].get("total") else ""
+            extra += f"; diferencia media del local {num(ref[d].get('margen'), 2)}" if ref[d].get("margen") is not None else ""
+            w(f"- {CORTO[d]}, referencia: el local gana el {pct(ref[d]['local'], 1)} ({ref[d]['n']} partidos, {ref[d]['periodo']}{extra}).")
         if ev["n"]:
-            L.append(f"- {NOMBRE[d]}: {etiqueta_n(ev['n'], cfg)}.")
+            w(f"- {CORTO[d]}: {etiqueta_n(ev['n'], cfg)}.")
+            if ev.get("calibracion"):
+                w(f"- {CORTO[d]}, calibración (prob. del favorito → cuántas veces acertó): "
+                  + "; ".join(f"{c['tramo']}: {pct(c['prob_media'])} → {pct(c['acierto'])} (n={c['n']})" for c in ev["calibracion"]) + ".")
             if ev.get("mercado"):
                 mk = ev["mercado"]
-                L.append(f"- {NOMBRE[d]}, contra el mercado (líneas de nflverse, {mk["n"]} {"caso" if mk["n"] == 1 else "casos"}): Brier modelo {num(mk['brier_modelo'])}, "
-                         f"mercado {num(mk['brier_mercado'])}.")
-            if ev["calibracion"]:
-                L.append(f"- {NOMBRE[d]}, calibración (prob. del favorito → cuántas veces ganó): "
-                         + "; ".join(f"{c['tramo']}: {pct(c['prob_media'],0)} → {pct(c['acierto'],0)} (n={c['n']})" for c in ev["calibracion"]) + ".")
-    if all(evaluacion[d]["n"] == 0 for d in cfg["deportes_captura"]):
-        L.append("")
-        L.append("Todavía no hay predicciones guardadas antes del partido que ya tengan resultado: la evaluación real empieza "
-                 "cuando se jueguen los partidos registrados. No se usan predicciones reconstruidas después del partido.")
-    L.append("")
-    L.append("### Referencia simulada (backtest de la app; no es rendimiento real)")
-    L.append("")
+                w(f"- {CORTO[d]}, frente a la línea publicada de nflverse ({plural(mk['n'], 'caso', 'casos')}): Brier modelo "
+                  f"{num(mk['brier_modelo'])}, línea {num(mk['brier_mercado'])}.")
+    if "nhl" in deportes:
+        w("- NHL, tiempo reglamentario (60 min): estimación guardada pero no evaluable, porque la fuente de resultados no indica si el partido se decidió en prórroga.")
+    if all(evaluacion[d]["n"] == 0 for d in deportes):
+        w("")
+        w("Todavía no hay predicciones guardadas antes del evento que ya tengan resultado. La evaluación real empieza cuando se "
+          "jueguen los eventos registrados; no se usan predicciones reconstruidas después.")
+    w("")
+    w("### Referencia simulada (backtest de la app; no es rendimiento real)")
+    w("")
     if simulado:
-        L.append("| Deporte | Backtest del | Versión | Casos | Acierto | Brier modelo | Brier «gana el local» | ECE |")
-        L.append("| --- | --- | --- | --- | --- | --- | --- | --- |")
-        for d, s in simulado.items():
-            L.append(f"| {NOMBRE[d]} | {s['generado']} | {s['version']} | {s['n']} | {pct(s['acierto'])} | {num(s['brier'])} | "
-                     f"{num(s['brier_local'])} | {num(s['ece'])} |")
-        L.append("")
-        L.append("El backtest reconstruye predicciones fuera de muestra con datos pasados. Sirve para saber qué esperar, "
-                 "no para medir lo que el modelo dijo de verdad antes de cada partido.")
+        w("| Deporte | Período del backtest | Calculado | Versión | Casos | Acierto | Brier modelo | Brier «gana el local» | Brier «al azar» | ECE |")
+        w("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+        for s in simulado:
+            w(f"| {s['deporte']} | {s['periodo']} | {s['generado']} | {s['version']} | {s['n']} | {pct(s['acierto'], 1)} | {num(s['brier'])} | "
+              f"{num(s['brier_local']) if s['brier_local'] is not None else 'no aplica'} | {num(s['brier_uniforme'])} | {num(s['ece'])} |")
+        w("")
+        w("El backtest reconstruye predicciones fuera de muestra con datos pasados: dice qué esperar, no lo que el modelo dijo antes de "
+          "cada partido. Cada deporte tiene su propia escala: no se comparan entre sí.")
     else:
-        L.append("No disponible en esta corrida.")
-    L.append("")
-    L.append("## 4. Incertidumbre y limitaciones")
-    L.append("")
-    L.append("- Con menos de " + str(cfg["n_minimo"]) + " casos por deporte los números son ruido; hasta " + str(cfg["n_orientativo"])
-             + " el intervalo de confianza sigue siendo amplio. Los IC son del 95 % (Wilson para el acierto, bootstrap para el Brier).")
-    L.append("- Las rachas no se usan para concluir nada: un cambio solo se señala si la diferencia entre periodos queda fuera del azar con muestra suficiente.")
-    L.append("- Cobertura parcial: solo NHL y NFL, y solo partidos que caen en la ventana de una corrida. Un día sin corrida deja esos partidos sin predicción; no se rellenan después.")
-    L.append("- Sin cuotas de The Odds API no hay comparación con el mercado en la NHL; en la NFL se usa la línea publicada de nflverse, no el cierre de una casa concreta.")
-    L.append("- El acierto del favorito no basta: un 60 % puede ser malo si el modelo decía 70 %. Por eso se miden Brier, log loss y calibración.")
-    L.append("")
-    L.append("## 5. Cambios y posibles problemas")
-    L.append("")
+        w("No disponible en esta corrida.")
+    w("")
+
+    w("## 4. Estado de los datos y faltantes")
+    w("")
+    w("| Fuente | Actualizada (UTC) | Estado |")
+    w("| --- | --- | --- |")
+    for k, t, v in estado_datos:
+        w(f"| {k} | {t} | {v} |")
+    w("")
+    errores = [p["texto"] for p in problemas]
+    w("Errores y cobertura parcial: " + ("; ".join(errores) if errores else "ninguno en esta corrida") + ".")
+    w(f"Descartadas por la regla «antes del inicio»: {descartes['despues_del_inicio']}. Ya registradas antes (no se duplican): {descartes['ya_registradas']}.")
+    w("")
+
+    w("## 5. Incertidumbre y limitaciones")
+    w("")
+    w(f"- Con menos de {cfg['n_minimo']} casos por deporte los números son ruido; hasta {cfg['n_orientativo']} el intervalo sigue siendo amplio. IC del 95 %: Wilson para el acierto, bootstrap para Brier y MAE.")
+    w("- Acertar al favorito no es rentabilidad, y una probabilidad alta no es certeza: un 70 % falla 3 de cada 10 veces si está bien calibrado.")
+    w("- Las rachas no se usan: un cambio solo se señala si la diferencia entre periodos queda fuera del azar con muestra suficiente.")
+    w("- Sin cuotas no hay comparación con el mercado salvo la línea publicada de nflverse en la NFL.")
+    w("- Cobertura: NHL, NFL y las ligas de fútbol con calendario publicado (sin hora). Un evento fuera de la ventana de una corrida queda sin predicción; no se rellena después.")
+    w("")
+    w("## 6. Cambios y posibles problemas")
+    w("")
     for t in cambios:
-        L.append(f"- {t}")
-    if not cambios:
-        L.append("- Nada que señalar.")
-    L.append("")
-    L.append("---")
-    L.append(f"Registro verificable: rama `agente-calidad` del repositorio, carpeta `registro/` "
-             f"(cadena SHA-256 {'íntegra' if not rotas else 'ROTA'}, última huella {ultimo_hash[:12] or '—'}).")
+        w(f"- {t}")
+    w("")
+    w("## Fuentes y cálculos")
+    w("")
+    w("| Cifra | De dónde sale |")
+    w("| --- | --- |")
+    w(f"| Probabilidades, goles, puntos, QB y rango ±1σ de NHL y NFL | Registro de predicciones de la app y su API en la misma corrida; rama {cfg['rama_app']}, commit {(versiones.get('nhl') or {}).get('git_commit', 'DESCONOCIDO')} |")
+    w(f"| Probabilidades y goles esperados de fútbol | POST /api/football/predict de la app, versión {v_fut.get('model_version', 'DESCONOCIDO')} |")
+    w(f"| Datos recientes, resultados y calendarios | Base publicada data-latest (SHA-256 {sha_base[:12] if sha_base else 'DESCONOCIDO'}), fuentes por deporte en la sección 4 |")
+    w("| Acierto, Brier, log loss, ECE, MAE, IC | agente/informe.py sobre registro/predicciones.jsonl y registro/resultados.jsonl |")
+    w("| Referencias sencillas | Frecuencias y medias de las tres temporadas anteriores, de la base publicada |")
+    w("| Backtest | experiments/walkforward/<deporte>.json de la app (simulado) |")
+    w("")
+    w(f"Registro verificable: rama `agente-calidad`, carpeta `registro/` (cadena SHA-256 {'íntegra' if not rotas else 'ROTA'}, última huella {ultimo_hash[:12] or '—'}). "
+      "Cada fila de las tablas de eventos lleva su número de línea («Reg.»).")
     md = "\n".join(L) + "\n"
 
-    # --- 8. Qué notificar (sin duplicados: un resumen por día; avisos solo si son nuevos)
+    # --- 10. Qué notificar y qué archivo escribir (sin duplicados)
     ya_enviado = estado.get("ultimo_resumen_fecha") == hoy.isoformat()
-    enviar_resumen = not ya_enviado and not fallo_paso  # un fallo no cuenta como el resumen del día
-
-    # Archivo: el resumen del día no se pisa; un aviso nuevo va en su propio archivo; si no hay nada nuevo, no se escribe.
+    enviar_resumen = not ya_enviado and not fallo_paso
     if enviar_resumen:
         p_rep = os.path.join(raiz, "reportes", f"{hoy.isoformat()}.md")
     elif alertas_nuevas:
@@ -670,15 +1005,16 @@ def main() -> int:
         with open(p_rep, "w", encoding="utf-8") as f:
             f.write(md)
         with open(p_rep[:-3] + ".json", "w", encoding="utf-8") as f:
-            json.dump({"fecha": hoy.isoformat(), "generado_utc": iso(ahora), "evaluacion": evaluacion, "simulado": simulado,
-                       "nuevas": len(nuevas), "registro": total_reg, "con_resultado": con_res, "descartes": descartes,
-                       "problemas": problemas}, f, ensure_ascii=False, indent=1, default=str)
+            json.dump({"fecha": hoy.isoformat(), "generado_utc": iso(ahora), "evaluacion": evaluacion, "numericas": numericas,
+                       "simulado": simulado, "nuevas": len(nuevas), "registro": len(predicciones), "en_periodo": len(en_periodo),
+                       "sin_datos": len(sin_datos), "descartes": descartes, "problemas": problemas}, f, ensure_ascii=False, indent=1, default=str)
     lineas = []
     if alertas_nuevas:
-        lineas.append("⚠️ " + alertas_nuevas[0] + (f" (y {len(alertas_nuevas) - 1} aviso más)" if len(alertas_nuevas) > 1 else ""))
+        lineas.append("⚠️ " + alertas_nuevas[0] + (f" (y {plural(len(alertas_nuevas) - 1, 'aviso más', 'avisos más')})" if len(alertas_nuevas) > 1 else ""))
     if enviar_resumen:
-        ev_txt = ", ".join(f"{NOMBRE[d]} {evaluacion[d]['n']}" for d in cfg["deportes_captura"])
-        lineas.append(f"Sports Predictor · {fecha_larga(hoy)}: {len(ultimas24)} predicciones guardadas antes del partido en 24 h; "
+        ev_txt = ", ".join(f"{CORTO[d]} {evaluacion[d]['n']}" for d in deportes)
+        lineas.append(f"Sports Predictor · {fecha_larga(hoy)}: {len(en_periodo)} eventos con predicción en las próximas "
+                      f"{cfg['ventana_captura_horas']} h ({', '.join(f'{CORTO[d]} {cuenta[d]}' for d in deportes)}); "
                       f"casos evaluados: {ev_txt}. Reporte completo en el documento.")
         estado["ultimo_resumen_fecha"] = hoy.isoformat()
     if not lineas:
@@ -690,13 +1026,11 @@ def main() -> int:
                            "paso": fallo_paso or None, "detalle": fallo_detalle[:300] or None,
                            "predicciones_nuevas": len(nuevas), "resultados_nuevos": len(nuevos_res),
                            "avisos_nuevos": len(alertas_nuevas), "resumen_enviado": enviar_resumen}])
-    resumen = {"fecha": hoy.isoformat(), "enviar_resumen": enviar_resumen,
-               "actualizar_documento": enviar_resumen or bool(alertas_nuevas),
+    resumen = {"fecha": hoy.isoformat(), "enviar_resumen": enviar_resumen, "actualizar_documento": enviar_resumen or bool(alertas_nuevas),
                "alertas_nuevas": alertas_nuevas, "notificacion": "\n".join(lineas),
                "reporte": os.path.relpath(p_rep, raiz) if p_rep else None,
-               # La fila que la tarea añade a la pestaña «Historial» del documento, ya calculada.
                "fila_historial": {"fecha": hoy.isoformat(), "nuevas": len(ultimas24),
-                                  "evaluados": " · ".join(f"{NOMBRE[d]} {evaluacion[d]['n']}" for d in cfg["deportes_captura"]),
+                                  "evaluados": " · ".join(f"{CORTO[d]} {evaluacion[d]['n']}" for d in deportes),
                                   "avisos": "; ".join(alertas_nuevas) if alertas_nuevas else "ninguno",
                                   "tipo": "resumen" if enviar_resumen else "aviso"}}
     with open(os.path.join(raiz, "salida", "resumen.json"), "w", encoding="utf-8") as f:

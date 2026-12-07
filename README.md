@@ -8,16 +8,19 @@ apuestas, no calcula importes y no toca ninguna cuenta de apuestas.**
 
 1. Baja la app (rama `main`) y la base publicada `data-latest`, y comprueba su SHA-256.
 2. Arranca el servidor de la app solo en la máquina de la corrida, **sin `ODDS_API_KEY`** (0
-   peticiones a The Odds API), sin datos demo y sin canales de notificación. Le pide los próximos
-   partidos de NHL y NFL; la app calcula y registra sus predicciones como siempre.
+   peticiones a The Odds API), sin datos demo y sin canales de notificación (`agente/consultar.py`
+   solo habla con ese servidor local). NHL y NFL: la app calcula y registra sus predicciones como
+   siempre. Fútbol: el calendario publicado (openfootball, solo fecha) y el cálculo de la propia app,
+   `POST /api/football/predict`, partido por partido, antes de que empiece el día del partido.
 3. `agente/informe.py` guarda en `registro/predicciones.jsonl` las predicciones de las próximas
    36 h que la app registró **antes del inicio**, con fecha, versión del modelo, de la
    configuración, de la calibración y de los datos, y el commit de la app. Cada línea lleva la
    huella SHA-256 de la anterior: si alguien cambia o borra una línea vieja, el siguiente reporte
    lo avisa.
-4. Anota los resultados reales en `registro/resultados.jsonl`, evalúa (acierto, Brier, log loss y
-   calibración contra «el local gana con su frecuencia histórica») y escribe
-   `reportes/AAAA-MM-DD.md`.
+4. Anota los resultados reales en `registro/resultados.jsonl`, evalúa por deporte y tipo de
+   predicción (acierto, Brier en la escala del backtest de la app, log loss, calibración y error
+   medio de goles, puntos y diferencias, contra referencias sencillas de las tres temporadas
+   anteriores) y escribe `reportes/AAAA-MM-DD.md`, con una tabla de eventos por deporte.
 5. Sube los cambios a esta rama. Solo añade; nunca usa `--force`.
 
 Cada corrida, buena o fallida, deja una línea en `registro/ejecuciones.jsonl`.
@@ -47,5 +50,8 @@ cat salida/resumen.json
 
 ## Límites conocidos
 
-- Solo NHL y NFL: el resto de deportes necesita ESPN, MLB o The Odds API en vivo.
+- Cubre NHL, NFL y las ligas de fútbol con calendario publicado (sin hora de inicio). Baloncesto,
+  béisbol, tenis y UFC no tienen eventos próximos accesibles sin ESPN, MLB o The Odds API en vivo;
+  el reporte lo dice en «Deportes sin cobertura» y solo muestra su backtest, marcado como simulado.
+- NHL a 60 minutos: se guarda, pero no se evalúa (la fuente no dice si hubo prórroga).
 - Si no hay corrida en un día, esos partidos quedan sin predicción; no se rellenan después.
