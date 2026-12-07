@@ -79,7 +79,17 @@ cat salida/resumen.json
   - «Proyección no disponible» cuando la fila no guardó medias (filas con el formato anterior);
   - resultado final, cuando existe, separado de la proyección;
   - clasificación por lo claro que lo ve el modelo (diferencia entre los dos resultados más probables:
-    ≥ 30 pp favorito claro, 10–29 ventaja moderada, < 10 parejo), filtro por competición y orden por
-    hora o por probabilidad. Es descriptivo: no compara con cuotas ni recomienda apuestas.
+    ≥ 30 pp favorito claro, 10–29 ventaja moderada, < 10 parejo) y filtro por competición. Es
+    descriptivo: no compara con cuotas ni recomienda apuestas;
+  - tres órdenes: «Por competición y hora» (agrupa cada fecha por competición), «Por hora» (orden
+    cronológico de cada fecha con todas las competiciones mezcladas y la competición en cada ficha) y
+    «Por probabilidad»;
+  - vista «Detallada» (fichas) o «Compacta» (una fila por encuentro con hora, equipos, estimación
+    etiquetada, probabilidades y estado; en móvil pasa a bloques). Mismos datos y filtros en las dos;
+  - carga por páginas (40 fichas o 80 filas) sobre la lista completa ya ordenada: «Mostrar más» añade
+    los siguientes sin repetir ni saltar ninguno, y el resumen distingue total, coincidencias y
+    cargados. Plegar un día o una competición no cambia los totales;
+  - «Ver análisis y fuentes» en cuatro apartados: datos utilizados y fecha, estimaciones disponibles,
+    limitaciones, y fuente y versión del modelo. Solo muestra lo que existe en los datos.
 - NHL a 60 minutos: se guarda, pero no se evalúa (la fuente no dice si hubo prórroga).
 - Si no hay corrida en un día, esos partidos quedan sin predicción; no se rellenan después.
