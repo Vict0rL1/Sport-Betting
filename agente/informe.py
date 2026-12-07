@@ -815,13 +815,21 @@ def main() -> int:
     # --- 7. Evaluación (solo real: predicciones guardadas antes del evento y con resultado)
     ref = referencias(h, hoy) if h is not None else {}
     excluidos_eval = {s["f"]["id"] for s in sin_resultado}
+    # Solo cuenta como pronóstico previo lo calculado Y guardado antes del inicio (hora exacta guardada o, en filas antiguas
+    # sin hora, la del calendario investigado; si no hay ninguna, el inicio del día). La captura ya lo exige; esto lo
+    # comprueba otra vez para que nada calculado después del inicio entre en la evaluación.
+    def previa_al_inicio(f) -> bool:
+        ini = parse_t(f.get("inicio_utc")) or parse_t(hora_calendario.get(f["id"])) or parse_t(f.get("fecha_local"))
+        pred, guard = parse_t(f.get("predicha_utc")), parse_t(f.get("guardada_utc"))
+        return bool(ini and pred and guard and pred < ini and guard < ini)
+    descartes["evaluacion_posterior"] = sum(1 for f in predicciones if f["id"] in resultados and not previa_al_inicio(f))
     evaluacion, numericas, cambios = {}, {}, []
     corte = ahora - dt.timedelta(days=cfg["ventana_reciente_dias"])
     for d in deportes:
         casos, nums = [], {}
         for f in predicciones:
             r = resultados.get(f["id"])
-            if f["deporte"] != d or not r or f["id"] in excluidos_eval:
+            if f["deporte"] != d or not r or f["id"] in excluidos_eval or not previa_al_inicio(f):
                 continue
             y = r.get("resultado")
             if y is None and "resultado" not in r and r.get("gana_local") is not None:  # filas del formato anterior
@@ -1301,7 +1309,9 @@ def main() -> int:
             return {"hasta": None, "faltan": None, "estado": "desconocido", "actualizado": None}
         act = act_dep.get(dep)
         act_t = parse_t(act) if act else None
-        base = {"hasta": dh_t.date().isoformat(), "actualizado": act}
+        # La app actualiza sus datos una vez al día; más de `horas_datos_viejos` sin actualizar ya no es lo esperado.
+        atrasada = bool(act_t and ahora - act_t > dt.timedelta(hours=cfg["horas_datos_viejos"]))
+        base = {"hasta": dh_t.date().isoformat(), "actualizado": act, "atrasada": atrasada}
         if dep == "football":
             fechas = faltan_liga.get(liga)
             if fechas is None:
@@ -1466,7 +1476,9 @@ def main() -> int:
         })
     plantilla = os.path.join(raiz, "agente", "pagina.html")
     p_pag = None
-    if os.path.exists(plantilla):
+    # Si la corrida falló, no se genera página: sigue publicada la instantánea anterior, que dice cuándo se generó y con
+    # qué datos. Publicar una página a medias la sustituiría por algo incompleto que parece normal.
+    if os.path.exists(plantilla) and not fallo_paso:
         datos = {"generado": iso(ahora), "desde": iso(desde_pag), "hasta": iso(limite_pag), "captura_hasta": iso(limite),
                  "zona": cfg.get("zona_horaria"),
                  "base": iso(parse_t(base_meta.get("updated_at"))) if base_meta.get("updated_at") else None,
@@ -1507,6 +1519,12 @@ def main() -> int:
                       f"{cfg['ventana_captura_horas']} h ({', '.join(f'{CORTO[d]} {cuenta[d]}' for d in deportes if cuenta[d])}). "
                       "Míralos en «Panorama deportivo».")
         estado["ultimo_resumen_fecha"] = hoy.isoformat()
+    if p_pag:
+        estado["ultima_pagina"] = {"generado": iso(ahora), "base": iso(parse_t(base_meta.get("updated_at"))) if base_meta.get("updated_at") else None}
+    elif fallo_paso:
+        up = estado.get("ultima_pagina") or {}
+        lineas.append("La página no se actualizó: sigue la instantánea del " +
+                      (hora_local(parse_t(up["generado"]), zona) if up.get("generado") else "reporte anterior") + ".")
     if not lineas:
         lineas.append("Sin avisos nuevos.")
     estado["ultima_ejecucion"] = {"inicio": a.inicio, "fin": iso(ahora_utc()), "estado": "error" if fallo_paso else "ok"}

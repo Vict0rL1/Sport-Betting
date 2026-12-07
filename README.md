@@ -62,6 +62,8 @@ cat salida/resumen.json
 - **Procedencia** de cada predicción: guardada antes del inicio (registro), previa calculada en el
   reporte y no guardada, o posterior al inicio (no se presenta como pronóstico). Nunca se reconstruye
   una predicción después del partido.
+- **Fallo de una corrida:** no se genera página nueva; sigue publicada la instantánea anterior y la
+  notificación lo dice. La evaluación solo usa predicciones calculadas y guardadas antes del inicio.
 - **Avisos** con causa: «Historial incompleto» (la actualización de la app no trajo partidos ya
   jugados; la causa en la fuente queda pendiente de investigación), «Actualización pendiente»
   (jugados después de la última actualización), «Proyección no guardada» (filas del primer formato

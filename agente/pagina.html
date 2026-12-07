@@ -35,6 +35,7 @@ html{scroll-padding-top:var(--navh,48px)}
 .top{padding-block:16px 8px}
 .top h1{font-size:18px;font-weight:600}
 .meta{margin-top:4px;color:var(--mute);font-size:12px;display:flex;flex-wrap:wrap;gap:4px 12px}
+.meta .meta-av{color:var(--warn)}
 .meta span:not(:last-child)::after{content:"·";margin-left:12px;color:var(--faint)}
 .sub{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px;margin-top:4px}
 .sub .meta{margin-top:0}
@@ -58,7 +59,7 @@ html{scroll-padding-top:var(--navh,48px)}
 .sm{display:none}
 @media(max-width:600px){.seg button{height:28px;padding:0 8px;font-size:12.5px}.nav .wrap{gap:2px 8px;justify-content:flex-start}.lg{display:none}.sm{display:inline}}
 /* Filtros: rejilla alineada */
-.filters{padding-block:8px 0}
+.filters{padding-block:6px 0}
 .fgrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.4fr) auto;gap:8px 12px;align-items:end}
 .fgrid+.fgrid{margin-top:8px}
 .fld{display:grid;gap:2px;font-size:12px;color:var(--faint)}
@@ -71,7 +72,7 @@ html{scroll-padding-top:var(--navh,48px)}
 #more.fgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr) auto}
 @media(max-width:760px){.fgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}.fgrid .q{grid-column:1/3}#more-t{grid-column:3;grid-row:1}.fgrid .fcomp{grid-column:2/4}#more.fgrid{grid-template-columns:1fr 1fr}}
 @media(max-width:420px){#more.fgrid{grid-template-columns:1fr}}
-.resrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:8px;font-size:12px;color:var(--mute)}
+.resrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:6px;font-size:12px;color:var(--mute)}
 .resrow #res b{color:var(--ink);font-weight:600}
 .chips{display:flex;flex-wrap:wrap;gap:4px}
 .chips:empty{display:none}
@@ -79,6 +80,8 @@ html{scroll-padding-top:var(--navh,48px)}
 .chip span{color:var(--faint);font-size:14px;line-height:1;padding:0 4px}
 .chip:hover span{color:var(--ink)}
 .linkbtn{border:0;background:none;color:var(--mute);text-decoration:underline;text-underline-offset:2px;cursor:pointer;font-size:12px;padding:4px}
+.linkbtn.fuerte{color:var(--ink)}
+.more-row p{flex-basis:100%;text-align:center;margin:0 0 2px;font-size:12px;color:var(--faint)}
 .ctl{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .seg.mini button{height:28px;font-size:12px;padding:0 10px;border:1px solid var(--line)}
 .seg.mini{gap:0}.seg.mini button:first-child{border-radius:6px 0 0 6px}.seg.mini button:last-child{border-radius:0 6px 6px 0;border-left:0}
@@ -140,13 +143,13 @@ html{scroll-padding-top:var(--navh,48px)}
 <style>
 main{padding-block:0 32px}
 .day{margin-top:16px}
-.day:first-child,.onote+.day{margin-top:8px}
+.day:first-child,.onote+.day{margin-top:4px}
 .dhead{display:flex;align-items:baseline;gap:8px;padding-bottom:6px;border-bottom:1px solid var(--line)}
 .dt{display:flex;align-items:center;gap:8px;border:0;background:none;padding:0;cursor:pointer;font-size:16px;font-weight:600;color:var(--ink)}
 .chev{display:inline-block;width:12px;color:var(--faint);font-size:12px;transition:transform .15s}
 [aria-expanded=false]>.chev{transform:rotate(-90deg)}
 .comp{margin-top:12px}
-.ghead{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-bottom:8px}
+.ghead{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-bottom:6px}
 .gt{display:flex;align-items:center;gap:8px;border:0;background:none;padding:2px 0;cursor:pointer;font-size:12px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:var(--mute)}
 .gt .n{text-transform:none;letter-spacing:0}
 .gnote{font-size:12px;color:var(--faint)}
@@ -217,7 +220,7 @@ main{padding-block:0 32px}
 .qh:hover,.qh[aria-expanded="true"]{color:var(--ink);border-color:var(--mute)}
 .c-help{margin:6px 0 0;font-size:12px;color:var(--mute);line-height:1.45}.c-help b{color:var(--ink);font-weight:600}
 .st-pc{color:var(--mute)}.st-res{display:block;font-size:11px;color:var(--faint)}
-.c-res{margin:2px 0 0;font-size:11px;color:var(--faint);text-align:right}
+.c-tags .st-res{display:inline;font-size:12px}.c-tags .st-res::before{content:'· '}
 .tag-w{border-color:var(--warn);color:var(--warn)}
 .more-row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
 .more-row .more-btn{margin:0;height:32px;padding:0 14px;font-size:13px}
@@ -252,6 +255,7 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
   .c-main{grid-template-columns:minmax(0,1fr) 104px minmax(0,1fr);gap:8px}
   .tm,.tm.a{flex-direction:column;text-align:center;gap:4px}
   .nm{font-size:13px}.proj .v{font-size:19px}
+  .c-tags{white-space:normal;flex-wrap:wrap;justify-content:flex-end;row-gap:2px}
   .c-stats.n3,.c-stats.n4{grid-template-columns:repeat(2,minmax(0,1fr))}.c-stats.n3>div:last-child{grid-column:1/-1}
 
   .det dl{grid-template-columns:1fr}.det dt{margin-top:4px}
@@ -459,7 +463,7 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
   function problemas(m) {
     const out = [], hi = m.historial || {};
     if (!m.sin_modelo && hi.estado === 'incompleto') out.push({t: 'incompleto', txt: `Historial incompleto: faltan ${plural(hi.faltan, 'resultado', 'resultados')} ya jugados`});
-    if (!m.sin_modelo && hi.estado === 'pendiente') out.push({t: 'pendiente', txt: `Actualización pendiente: ${plural(hi.faltan, 'partido jugado', 'partidos jugados')} después de la última actualización`});
+    if (!m.sin_modelo && hi.estado === 'pendiente' && hi.atrasada) out.push({t: 'atrasada', txt: `Actualización atrasada: ${plural(hi.faltan, 'partido jugado', 'partidos jugados')} sin resultado y datos de más de 36 h`});
     for (const a of m.avisos || []) out.push({t: /^Guardado con el formato anterior/.test(a) ? 'guardado' : 'otro', txt: avisoCorto(a), largo: a});
     return out;
   }
@@ -477,17 +481,15 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
     const e = estadoVista(m), pr = PROC[m.procedencia] || null;
     const stc = e === 'finalizado' ? 'st-fin' : e === 'por_confirmar' ? 'st-pc' : '';
     const rt = resultadoTxt(m);
-    const res = compacto && e === 'por_confirmar' && !m.sin_modelo ? `<span class="st-res" title="${esc(rt || '')}">sin resultado</span>` : '';
+    const res = e === 'por_confirmar' && !m.sin_modelo ? `<span class="st-res" title="${esc(rt || '')}">sin resultado</span>` : '';
     return `${flag(m)}${pr ? `<span class="tag${m.procedencia.startsWith('posterior') || m.procedencia === 'guardada_posterior' ? ' tag-w' : ''}" title="${esc(pr[1])}">${pr[0]}</span>` : ''}<span class="${stc}">${esc(EST[e] || e)}</span>${res}`;
   };
   const horaTxt = m => m.hora_conocida && m.inicio ? hora(m.inicio) : 'Hora por confirmar';
 
   function cabecera(m) {
-    const pc_ = estadoVista(m) === 'por_confirmar' && !m.sin_modelo;
-    const c = m.resultado && m.resultado.consultado;
     return `<div class="c-head"><span class="c-time">${esc(horaTxt(m))}</span>
       <span class="c-comp">${orden !== 'comp' ? esc(m.competicion) : ''}</span>
-      <span class="c-tags">${estadoHtml(m)}</span></div>${pc_ ? `<p class="c-res" title="${esc(resultadoTxt(m) || '')}">Resultado no disponible${c ? ` · datos de la app del ${esc(fechaHora(c))}` : ''}</p>` : ''}`;
+      <span class="c-tags">${estadoHtml(m)}</span></div>`;
   }
 
   function equipos(m, centro) {
@@ -668,9 +670,12 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
     const hasta = hi.hasta || m.datos_hasta;
     if (!hasta) return '<span class="gnote">Historial: DESCONOCIDO</span>';
     const det = (cls, s, cuerpo) => `<details class="aviso${cls}"><summary><span class="st">${esc(s)} <span class="d">Detalles</span></span></summary><div class="av-list">${cuerpo}</div></details>`;
-    if (hi.estado === 'incompleto' || hi.estado === 'pendiente')
-      return det('', hi.estado === 'incompleto' ? `Historial incompleto · faltan ${hi.faltan} resultados` : `Actualización pendiente · ${plural(hi.faltan, 'partido jugado', 'partidos jugados')} sin resultado`,
-                 bloqueAviso(hi.estado, [m.competicion], g) + comoActualizar());
+    if (hi.estado === 'incompleto')
+      return det('', `Historial incompleto · faltan ${hi.faltan} resultados`, bloqueAviso('incompleto', [m.competicion], g) + comoActualizar());
+    if (hi.estado === 'pendiente')
+      return hi.atrasada
+        ? det('', `Actualización atrasada · ${plural(hi.faltan, 'partido jugado', 'partidos jugados')} sin resultado`, bloqueAviso('atrasada', [m.competicion], g) + comoActualizar())
+        : det(' neutro', `Actualización pendiente (esperado) · ${plural(hi.faltan, 'partido jugado', 'partidos jugados')} sin resultado`, bloqueAviso('pendiente', [m.competicion], g) + comoActualizar());
     return det(' neutro', `Historial hasta el ${diaMes(hasta)}`, `<p>${esc(historialTxt(m))}</p>`);
   }
 
@@ -696,7 +701,7 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
     const deps = [...new Set(ms.filter(x => !x.sin_modelo && comps.includes(x.competicion)).map(x => x.deporte))];
     const dl = filas => `<dl class="av-dl">${filas.filter(f => f[1]).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl>`;
     const porComp = c => ms.find(x => x.competicion === c && !x.sin_modelo);
-    if (tipo === 'incompleto' || tipo === 'pendiente') {
+    if (tipo === 'incompleto' || tipo === 'pendiente' || tipo === 'atrasada') {
       const afect = comps.map(c => {
         const hi = (porComp(c) || {}).historial || {};
         const fs = (hi.fechas || []).map(f => f.length > 10 ? diaMes(f.slice(0, 10)) : diaMes(f));
@@ -704,6 +709,9 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
       });
       const fuentes = deps.map(d => FUENTE_RES[d]).filter(Boolean).join(', ');
       return dl([
+        ['Tipo', tipo === 'incompleto' ? 'Limitación de la fuente o de la ingesta: la actualización de la app funcionó pero no trajo estos resultados.'
+          : tipo === 'atrasada' ? 'Fallo o retraso de la actualización de la app: lleva más de 36 h sin actualizar estos datos.'
+          : 'Estado esperado: la app actualiza sus datos una vez al día.'],
         ['Qué falta', tipo === 'incompleto'
           ? 'Resultados de partidos que el calendario de la app daba por jugados antes de su última actualización de datos (o que se aplazaron).'
           : 'Resultados de partidos que se jugaron después de la última actualización de datos de la app.'],
@@ -711,6 +719,7 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
         ['Última actualización', esc(deps.map(actDep).join(' · ')) + '<br>' + esc(flujoTxt())],
         ['Causa', esc(tipo === 'incompleto'
           ? `La actualización se hizo después de esos partidos y no trajo sus resultados. La app los toma de ${fuentes || 'su fuente'}; el agente no puede consultar esa fuente, así que no distingue si aún no los publicó o si la ingesta falló: causa pendiente de investigación.`
+          : tipo === 'atrasada' ? 'La última actualización de datos de la app es de hace más de 36 h. Revisa el flujo «Datos» en GitHub.'
           : 'Los partidos terminaron después de la última actualización de la app, así que todavía no podían estar. Llegarán con la próxima actualización si la fuente los publica.')],
         ['Consecuencia', 'Las estimaciones de estas competiciones se calcularon sin esos resultados: el Elo y la forma reciente de los equipos afectados no los incluyen. Las predicciones ya guardadas no cambian; las previas se recalculan en la próxima corrida.'],
       ]);
@@ -718,6 +727,7 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
     if (tipo === 'guardado') {
       const ev = ms.filter(x => (x.avisos || []).some(a => /^Guardado con el formato anterior/.test(a)));
       return dl([
+        ['Tipo', 'Error del agente ya corregido: las predicciones nuevas guardan estas cifras. Estas filas no se pueden completar.'],
         ['Afectados', `<ul>${ev.map(x => `<li>${esc(x.local)} – ${esc(x.visitante)} (${esc(x.competicion)}, ${diaMes(x.fecha)}): guardada el ${x.detalle && x.detalle.guardada ? fechaHora(x.detalle.guardada) : 'DESCONOCIDO'}, registro n.º ${x.registro}</li>`).join('')}</ul>`],
         ['Qué falta', 'Goles o puntos esperados por equipo, total, marcador exacto y banda de incertidumbre. Las probabilidades sí están guardadas.'],
         ['Causa', 'Se guardaron con la primera versión del registro del agente, que solo conservaba las probabilidades. La app no conserva sus cálculos entre corridas, así que esas cifras no se pueden recuperar sin recalcularlas después del partido, y eso no se hace.'],
@@ -725,11 +735,12 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
       ]);
     }
     if (tipo === 'fuente') return dl([
+      ['Tipo', 'Estado esperado: la app no tiene modelo para estas competiciones.'],
       ['Afectados', `<ul>${comps.map(c => `<li>${esc(c)}: ${plural(ms.filter(x => x.competicion === c).length, 'encuentro', 'encuentros')}</li>`).join('')}</ul>`],
       ['Qué falta', 'Toda estimación: la app no tiene modelo para estas competiciones. Solo se muestran el calendario y la hora (ESPN).'],
       ['Consecuencia', 'No hay probabilidades ni proyecciones. No es un fallo de actualización.'],
     ]);
-    if (tipo === 'fallo') return dl([['Qué pasó', esc(flujoTxt())],
+    if (tipo === 'fallo') return dl([['Tipo', 'Fallo de la actualización de datos de la app.'], ['Qué pasó', esc(flujoTxt())],
       ['Consecuencia', 'Los datos de la app pueden ser más viejos de lo esperado; revisa la fecha de actualización de cada deporte.']]);
     return '';
   }
@@ -737,14 +748,14 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
   function resumenAvisos(ms) {
     const porComp = new Map();
     for (const m of ms) { const k = m.competicion; if (!porComp.has(k)) porComp.set(k, []); porComp.get(k).push(m); }
-    const tipos = {fallo: [], incompleto: [], pendiente: [], guardado: [], fuente: [], otro: [], sin_confirmar: []};
+    const tipos = {fallo: [], incompleto: [], atrasada: [], pendiente: [], guardado: [], fuente: [], otro: [], sin_confirmar: []};
     const f = A().flujo;
     if (f && f.ultima && f.ultima.conclusion && f.ultima.conclusion !== 'success') tipos.fallo.push('datos');
     for (const [c, lista] of porComp) {
       const m = lista.find(x => !x.sin_modelo), hi = (m && m.historial) || {};
       if (!m) { tipos.fuente.push(c); continue; }
       if (hi.estado === 'incompleto') tipos.incompleto.push(c);
-      if (hi.estado === 'pendiente') tipos.pendiente.push(c);
+      if (hi.estado === 'pendiente') (hi.atrasada ? tipos.atrasada : tipos.pendiente).push(c);
       if (hi.estado === 'sin_confirmar') tipos.sin_confirmar.push(`${c}: último resultado el ${diaMes(hi.hasta)}; ${hi.motivo === 'calendario_parcial' ? 'su calendario puede no conservar los partidos ya pasados' : 'la app no tiene calendario de esta competición'}`);
       const nG = lista.filter(x => (x.avisos || []).some(a => /^Guardado con el formato anterior/.test(a))).length;
       if (nG) tipos.guardado.push(...Array(nG).fill(c));
@@ -752,21 +763,23 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
       for (const x of lista) for (const a of x.avisos || []) if (!/^Guardado con el formato anterior/.test(a)) otros.set(a, (otros.get(a) || 0) + 1);
       for (const [a, n] of otros) tipos.otro.push(`${c}: ${avisoCorto(a).toLowerCase()} en ${plural(n, 'encuentro', 'encuentros')}`);
     }
-    const NOM = {fallo: 'Actualización de datos fallida', incompleto: 'Historial incompleto', pendiente: 'Actualización pendiente',
-                 guardado: 'Proyección no guardada', fuente: 'Fuente no disponible', otro: 'Otros avisos',
-                 sin_confirmar: 'Historial sin confirmar'};
+    const NOM = {fallo: 'Actualización de datos fallida', incompleto: 'Historial incompleto', atrasada: 'Actualización atrasada',
+                 pendiente: 'Actualización pendiente', guardado: 'Proyección no guardada', fuente: 'Sin modelo en la app',
+                 otro: 'Otros avisos', sin_confirmar: 'Historial sin confirmar'};
+    const PROBLEMA = ['fallo', 'incompleto', 'atrasada', 'guardado', 'otro'], INFO = ['pendiente', 'fuente'];
     const unicos = l => [...new Set(l)];
-    const visibles = ['fallo', 'incompleto', 'pendiente', 'guardado', 'fuente', 'otro'].filter(k => tipos[k].length);
+    const visibles = [...PROBLEMA, ...INFO].filter(k => tipos[k].length);
     if (!visibles.length && !tipos.sin_confirmar.length) return '';
-    const cuanto = k => k === 'fallo' ? '' : k === 'guardado' ? ` en ${plural(tipos[k].length, 'encuentro', 'encuentros')}`
-      : k === 'otro' ? ` (${tipos[k].length})` : ` en ${plural(unicos(tipos[k]).length, 'competición', 'competiciones')}`;
-    const resumen = visibles.map(k => NOM[k].toLowerCase() + cuanto(k)).join(' · ') || 'sin avisos';
+    const cuanto = k => k === 'fallo' ? '' : k === 'guardado' ? `: ${plural(tipos[k].length, 'encuentro', 'encuentros')}`
+      : k === 'otro' ? `: ${tipos[k].length}` : `: ${plural(unicos(tipos[k]).length, 'competición', 'competiciones')}`;
+    const hayProblema = visibles.some(k => PROBLEMA.includes(k));
+    const resumen = visibles.map(k => NOM[k] + cuanto(k) + (k === 'pendiente' ? ' (esperado)' : '')).join(' · ') || 'Historial sin confirmar en algunas competiciones';
     const cuerpo = visibles.map(k => `<h5>${esc(NOM[k])}</h5>` + (k === 'otro'
       ? `<ul>${tipos.otro.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`
       : bloqueAviso(k, unicos(tipos[k]), ms))).join('') +
       (tipos.sin_confirmar.length ? `<h5>${NOM.sin_confirmar}</h5><p class="gnote">No hay forma de comprobar con el calendario de la app si faltan resultados; la antigüedad del último resultado no basta para saberlo.</p><ul>${tipos.sin_confirmar.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '') +
-      (visibles.some(k => ['fallo', 'incompleto', 'pendiente'].includes(k)) ? comoActualizar() : '');
-    return `<div class="ghead"><details class="aviso${visibles.length ? '' : ' neutro'}"><summary><span class="st">Avisos de datos: ${esc(resumen)} <span class="d">Detalles</span></span></summary><div class="av-list">${cuerpo}</div></details></div>`;
+      (visibles.some(k => ['fallo', 'incompleto', 'atrasada', 'pendiente'].includes(k)) ? comoActualizar() : '');
+    return `<div class="ghead"><details class="aviso${hayProblema ? '' : ' neutro'}"><summary><span class="st">${esc(resumen)} <span class="d">Detalles</span></span></summary><div class="av-list">${cuerpo}</div></details></div>`;
   }
 
   function pintar() {
@@ -827,17 +840,19 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
     }).join('');
     const resto = plano.length - n;
     if (resto > 0) {
-      html += `<div class="more-row"><p>Se muestran ${n} de ${plural(plano.length, 'coincidencia', 'coincidencias')}.</p>
+      html += `<div class="more-row"><p>Se muestran ${n} de ${plano.length} · quedan ${resto}</p>
         <button type="button" class="more-btn" data-mas="pagina">Mostrar ${Math.min(PAGINA[modo], resto)} más</button>
-        <button type="button" class="more-btn" data-mas="todos">Mostrar todos (${resto} restantes)</button></div>`;
+        <button type="button" class="linkbtn" data-mas="todos">Mostrar todos</button></div>`;
     }
     if (orden === 'prob' && html) html = '<p class="onote">Ordenado por el porcentaje del resultado más probable. Deportes y modelos distintos no son comparables: no indica fiabilidad.</p>' + html;
     const vacio = filt.q ? `No hay encuentros que coincidan con «${esc(filt.q)}» con estos filtros.` : 'No hay encuentros con estos filtros.';
     document.getElementById('lista').innerHTML = html || `<p class="empty">${vacio}</p>`;
     const total = D.partidos.length;
-    document.getElementById('res').innerHTML =
-      (plano.length === total ? `<b>${total}</b> encuentros` : `<b>${plano.length}</b> de ${total} encuentros coinciden`) +
-      (n < plano.length ? ` · se muestran ${n} <button type="button" class="linkbtn" data-mas="todos">Mostrar los ${plano.length}</button>` : '');
+    // Conteo breve: cargados de coincidencias (y el total si hay filtros), cuántos quedan y cómo cargar el resto.
+    const base_ = plano.length === total ? `${total} encuentros` : `${plano.length} coincidencias (${total} en total)`;
+    document.getElementById('res').innerHTML = n < plano.length
+      ? `<b>${n}</b> de ${base_} · quedan ${plano.length - n} <button type="button" class="linkbtn fuerte" data-mas="pagina">Mostrar ${Math.min(PAGINA[modo], plano.length - n)} más</button><button type="button" class="linkbtn" data-mas="todos">Todos</button>`
+      : (plano.length === total ? `<b>${total}</b> encuentros` : `<b>${plano.length}</b> de ${total} encuentros coinciden`);
     chips();
   }
 
@@ -886,8 +901,13 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
     if (sig && enfocar) { sig.tabIndex = -1; sig.focus(); }
   }
   // Desde el conteo de arriba: carga todo y deja el foco donde estaba (el primer encuentro de la lista no cambia).
+  // Desde el conteo de arriba: los nuevos se añaden al final y la vista no salta; el foco vuelve al mismo control
+  // (o al conteo, si ya no quedan más).
   document.getElementById('res').addEventListener('click', e => {
-    if (e.target.closest('[data-mas]')) { cargarMas('todos', false); document.getElementById('res').focus(); }
+    const b = e.target.closest('[data-mas]');
+    if (!b) return;
+    cargarMas(b.dataset.mas, false);
+    (document.querySelector(`#res [data-mas="${b.dataset.mas}"]`) || document.getElementById('res')).focus();
   });
 
   // --- Controles ---
@@ -951,20 +971,21 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
   const zonaTxt = Z === 'America/Vancouver' ? 'Hora de Vancouver' : Z;
   const rango = diasK.length ? (diasK.length === 1 ? diaCorto(diasK[0]) : `del ${diaCorto(diasK[0])} al ${diaCorto(diasK[diasK.length - 1])}`) : '—';
   $('meta').innerHTML = `<span>Encuentros ${esc(rango)}</span><span>${esc(zonaTxt)}</span><span>Reporte generado ${esc(fechaHora(D.generado))}</span>` +
-    ((D.datos_app || {}).sin_registro ? '<span title="Generado a mano: las predicciones que tocaría guardar aparecen como previas hasta la próxima corrida programada">Publicación manual, sin registrar</span>' : '');
+    ((D.datos_app || {}).sin_registro ? '<span class="meta-av">Copia manual: las predicciones de las próximas 36 h aún no están guardadas (se guardan en la próxima corrida programada)</span>' : '');
   const porComp = comps.map(([c]) => {
     const ds = [...new Set(D.partidos.filter(m => m.competicion === c).map(m => m.datos_hasta).filter(Boolean))].sort();
     return ds.length ? `${c} ${diaMes(ds[0])}` : null;
   }).filter(Boolean);
   const nSin = D.partidos.filter(m => m.sin_modelo).length, nPre = D.partidos.filter(m => !m.registrada && !m.sin_modelo).length;
   $('info-dl').innerHTML = [
-    ['Reporte generado', `${fechaHora(D.generado)}. Es la fecha del documento, no la de los datos.`],
+    ['Instantánea', `esta página es una foto fija generada el ${fechaHora(D.generado)}; no se actualiza sola ni consulta nada al abrirla. Se regenera en cada corrida programada del agente.`],
+    ['Datos de la app', Object.entries((D.datos_app || {}).por_deporte || {}).filter(([, t]) => t).map(([d, t]) => `${DEP_TXT[d] || d}: actualizados el ${fechaHora(t)}`).join(' · ') || 'DESCONOCIDO'],
+    ['Registro de predicciones', 'cada predicción se guarda una sola vez, antes del inicio, en un registro que no se reescribe; solo esas se evalúan. «Previa» = calculada para esta página y todavía sin guardar.'],
     ['Datos deportivos disponibles hasta', porComp.length ? `último resultado en la base de la app por competición: ${porComp.join(' · ')}. «Historial incompleto» (la actualización no trajo resultados ya jugados) y «Actualización pendiente» (partidos jugados después de la última actualización) solo aparecen cuando el calendario de la app lo confirma.` : 'DESCONOCIDO en estos datos.'],
-    D.base && ['Base publicada', `${fechaHora(D.base)}`],
     D.captura_hasta && ['Registradas', `partidos que empiezan antes del ${fechaHora(D.captura_hasta)}: la predicción se guarda antes del inicio y luego se evalúa`],
     nPre && ['Previas', `${plural(nPre, 'partido', 'partidos')} más allá de las 36 h: cálculo de esta actualización, todavía sin guardar`],
     nSin && ['Sin estimación', `${plural(nSin, 'partido', 'partidos')} de competiciones que la app no modela`],
-    ['Estados', 'la página compara la hora de inicio con tu reloj; no hay datos en vivo. Aplazados y cancelados solo aparecen si el calendario de ESPN lo indicaba al consultarse.'],
+    ['Estados', '«Finalizado» solo con resultado en la base de la app; aplazados y cancelados, solo si el calendario de ESPN lo indicaba. Pasada la hora sin confirmación: «Estado por confirmar». No hay datos en vivo.'],
     ['Cifras', 'medias y probabilidades del modelo de la app; no se recalculan aquí. Los porcentajes se muestran redondeados; los exactos están en «Ver análisis y fuentes».'],
     ['Separación (en «Más filtros»)', 'puntos porcentuales entre los dos resultados más probables de cada partido: 30 o más, de 10 a 29, o menos de 10. No es la confianza del modelo, ni una diferencia de goles o puntos, ni una ventaja frente a las cuotas.'],
   ].filter(Boolean).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
