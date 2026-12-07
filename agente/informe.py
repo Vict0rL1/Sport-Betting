@@ -25,6 +25,7 @@ import json
 import math
 import os
 import random
+import re
 import sqlite3
 import sys
 from zoneinfo import ZoneInfo
@@ -447,7 +448,21 @@ def main() -> int:
         i_ok = corridas_gh.index(exitos[0]) if exitos else len(corridas_gh)
         flujo_datos = {"ultima": _c(corridas_gh[0]), "ultima_correcta": _c(exitos[0]) if exitos else None,
                        "fallidas_despues": sum(1 for r in corridas_gh[:i_ok] if r.get("conclusion") not in (None, "success")),
-                       "consultado": iso(ahora)}
+                       "recientes": [_c(r) for r in corridas_gh[:5]], "consultado": iso(ahora)}
+    # Programación real del flujo «Datos», leída del propio workflow de la app (rama clonada en esta corrida).
+    # Solo se usa si es una hora fija diaria («M H * * *»); GitHub puede arrancarlo más tarde.
+    programa = None
+    try:
+        with open(os.path.join(trab, "app", ".github", "workflows", "data.yml"), encoding="utf-8") as f_:
+            m_ = re.search(r"cron:\s*['\"](\d{1,2}) (\d{1,2}) \* \* \*['\"]", f_.read())
+        if m_:
+            programa = {"cron": f"{m_.group(1)} {m_.group(2)} * * *", "hora_utc": f"{int(m_.group(2)):02d}:{int(m_.group(1)):02d}"}
+            prox = ahora.replace(hour=int(m_.group(2)), minute=int(m_.group(1)), second=0, microsecond=0)
+            programa["proxima_utc"] = iso(prox if prox > ahora else prox + dt.timedelta(days=1))
+    except (OSError, ValueError):
+        programa = None
+    if flujo_datos is not None or programa:
+        flujo_datos = {**(flujo_datos or {}), "programa": programa}
     # Modo de prueba o de publicación manual: calcula todo pero no añade nada al registro (lo que tocaría guardar sale como previa).
     sin_registro = os.environ.get("AGENTE_SIN_REGISTRO") == "1"
     meta = api.get("api_meta") or {}

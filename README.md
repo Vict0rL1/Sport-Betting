@@ -62,6 +62,12 @@ cat salida/resumen.json
 - **Procedencia** de cada predicción: guardada antes del inicio (registro), previa calculada en el
   reporte y no guardada, o posterior al inicio (no se presenta como pronóstico). Nunca se reconstruye
   una predicción después del partido.
+- **Uso:** «Ir al próximo horario» en el día de hoy (hora de Vancouver, sin ocultar nada); un «!» en cada
+  encuentro afectado por un aviso, que se abre con clic, toque o teclado; enlaces desde «Detalles» hasta
+  los encuentros afectados aunque no estén cargados; búsqueda sin tildes ni mayúsculas, también por la
+  abreviatura de la app; «Mostrar 40 más» al final de la lista. Vista, deporte y orden se recuerdan en el
+  navegador (no la fecha). «Resultados por llegar» es información (con la programación real del flujo
+  «Datos»); «Actualización atrasada» (más de 36 h) es advertencia.
 - **Fallo de una corrida:** no se genera página nueva; sigue publicada la instantánea anterior y la
   notificación lo dice. La evaluación solo usa predicciones calculadas y guardadas antes del inicio.
 - **Avisos** con causa: «Historial incompleto» (la actualización de la app no trajo partidos ya
