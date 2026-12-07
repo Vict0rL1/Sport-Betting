@@ -1,0 +1,18 @@
+{
+  "repo": "https://github.com/Vict0rL1/Sport-Betting",
+  "rama_app": "main",
+  "release_datos": "https://github.com/Vict0rL1/Sport-Betting/releases/download/data-latest",
+  "zona_horaria": "America/Vancouver",
+  "deportes_captura": ["nhl", "nfl"],
+  "ventana_captura_horas": 36,
+  "margen_minutos_antes_inicio": 5,
+  "n_minimo": 30,
+  "n_orientativo": 200,
+  "ventana_reciente_dias": 14,
+  "cambio_n_min_reciente": 50,
+  "cambio_n_min_previo": 100,
+  "horas_resultado_pendiente": 48,
+  "horas_datos_viejos": 36,
+  "bootstrap": 2000,
+  "semilla": 20261207
+}

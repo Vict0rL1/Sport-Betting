@@ -1,0 +1,42 @@
+{
+ "fecha": "2026-12-06",
+ "generado_utc": "2026-12-07T04:59:21Z",
+ "evaluacion": {
+  "nhl": {
+   "n": 0
+  },
+  "nfl": {
+   "n": 0
+  }
+ },
+ "simulado": {
+  "nhl": {
+   "generado": "2026-10-08",
+   "version": "nhl-46a885f71679",
+   "n": 20214,
+   "brier": 0.240171,
+   "acierto": 0.578312,
+   "ece": 0.014518,
+   "brier_local": 0.248231
+  },
+  "nfl": {
+   "generado": "2026-10-05",
+   "version": "nfl-01c4731bbc1a",
+   "n": 3781,
+   "brier": 0.219436,
+   "acierto": 0.643216,
+   "ece": 0.004589,
+   "brier_local": 0.246247
+  }
+ },
+ "nuevas": 5,
+ "registro": 5,
+ "con_resultado": 0,
+ "descartes": {
+  "despues_del_inicio": 0,
+  "fuera_de_ventana": 75,
+  "demo": 0,
+  "ya_registradas": 0
+ },
+ "problemas": []
+}
