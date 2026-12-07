@@ -68,6 +68,10 @@ cat salida/resumen.json
   abreviatura de la app; «Mostrar 40 más» al final de la lista. Vista, deporte y orden se recuerdan en el
   navegador (no la fecha). «Resultados por llegar» es información (con la programación real del flujo
   «Datos»); «Actualización atrasada» (más de 36 h) es advertencia.
+- **Resultado corregido por la fuente:** se añade una línea de corrección en `registro/resultados.jsonl`
+  (la original no se toca), se avisa una vez y la evaluación usa la última. La ficha muestra «Resultado
+  final» aparte de la «Proyección previa» guardada, con su fecha; sin predicción previa verificable, no se
+  evalúa.
 - **Fallo de una corrida:** no se genera página nueva; sigue publicada la instantánea anterior y la
   notificación lo dice. La evaluación solo usa predicciones calculadas y guardadas antes del inicio.
 - **Avisos** con causa: «Historial incompleto» (la actualización de la app no trajo partidos ya

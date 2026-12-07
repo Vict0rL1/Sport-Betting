@@ -730,6 +730,20 @@ def main() -> int:
             en_calendario.add(f"football|{r[0]}|{r[1][:4]}-{r[1][4:6]}-{r[1][6:]}|{r[3]}|{r[2]}")
         for f in predicciones:
             if f["id"] in resultados:
+                # Resultado ya anotado: si la fuente lo corrige, se añade una línea de corrección (nunca se reescribe la
+                # original) y la evaluación usa la última. Si la fuente deja de tenerlo, se conserva el anotado.
+                previo = resultados[f["id"]]
+                res = resultado(h, f)
+                if res and previo.get("cifras") and res[3] != previo["cifras"]:
+                    y, marcador, id_p, cifras = res
+                    nuevos_res.append({"id": f["id"], "deporte": f["deporte"], "resultado": y,
+                                       "gana_local": None if y is None else int(y == 0), "marcador_visitante_local": marcador,
+                                       "cifras": cifras, "id_partido": id_p, "fuente": "base publicada data-latest",
+                                       "base_sha256": sha_base, "anotado_utc": iso(ahora), "tipo": "correccion",
+                                       "cifras_anteriores": previo["cifras"], "anotado_anterior_utc": previo.get("anotado_utc")})
+                    problema(f"resultado_corregido:{f['id']}",
+                             f"La fuente corrigió el resultado de {f.get('evento', f['id'])}: "
+                             f"{previo['cifras']['local']}-{previo['cifras']['visitante']} → {cifras['local']}-{cifras['visitante']} (local-visitante).")
                 continue
             ini = inicio_de(f)
             if ini is None:
@@ -1370,7 +1384,9 @@ def main() -> int:
         if res:
             ci = res.get("cifras")
             if ci:
-                real = {"local": ci["local"], "visitante": ci["visitante"]}
+                real = {"local": ci["local"], "visitante": ci["visitante"], "anotado": res.get("anotado_utc")}
+                if res.get("tipo") == "correccion":
+                    real["corregido"] = {"antes": res.get("cifras_anteriores"), "anotado_antes": res.get("anotado_anterior_utc")}
             elif res.get("marcador_visitante_local"):
                 v, l = res["marcador_visitante_local"].split("-")
                 real = {"local": int(l), "visitante": int(v)}

@@ -342,7 +342,8 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
   // Disponibilidad del resultado (independiente del estado): solo tiene sentido pasada la hora programada.
   function resultadoTxt(m) {
     const c = m.resultado && m.resultado.consultado ? fechaHora(m.resultado.consultado) : null;
-    if (m.real) return `Resultado en la base de la app${c ? ` (datos actualizados el ${c})` : ''}.`;
+    if (m.real) return `Resultado en la base de la app${m.real.anotado ? `, anotado el ${fechaHora(m.real.anotado)}` : ''}` +
+      (m.real.corregido && m.real.corregido.antes ? `; la fuente lo corrigió (antes ${m.real.corregido.antes.local}–${m.real.corregido.antes.visitante}, anotado el ${m.real.corregido.anotado_antes ? fechaHora(m.real.corregido.anotado_antes) : 'DESCONOCIDO'}); se evalúa el último` : '') + '.';
     if (estadoVista(m) !== 'por_confirmar') return null;
     if (m.sin_modelo) return 'Resultado: la app no tiene datos de esta competición.';
     return `Resultado no disponible en la base de la app${c ? `; sus datos se actualizaron por última vez el ${c}` : ''}.`;
@@ -451,15 +452,18 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
     ? [`${Math.round(med.local)} – ${Math.round(med.visitante)}`, 'Puntos esperados (redondeados)']
     : [`${nf(med.local, 1)} – ${nf(med.visitante, 1)}`, med.a_60_min ? 'Goles esperados a 60 min' : 'Goles esperados'];
   function estimacionCorta(m, x) {
-    if (m.real) return `<b>${m.real.local} – ${m.real.visitante}</b><span>Resultado final</span>`;
+    if (m.real) return `<b>${m.real.local} – ${m.real.visitante}</b><span>Resultado final${m.real.corregido ? ' (corregido)' : ''}${m.procedencia === 'guardada_antes' && m.media ? ` · previa ${esc(medias(m.media)[0].replace(/ /g, ''))}` : ''}</span>`;
     if (!m.media) return `<span>${esc(faltaProy(m, x))}</span>`;
     const [v, l] = medias(m.media);
     return `<b>${v}</b><span>${l}</span>`;
   }
   function proyeccion(m, x) {
     if (m.real) {
-      const esp = m.media ? medias(m.media)[0].replace(/ /g, '') : 'no disponible';
-      return `<span class="l">Resultado final</span><span class="v">${m.real.local} – ${m.real.visitante}</span><span class="l">Estimación ${esc(esp)}</span>`;
+      const previa = m.procedencia === 'guardada_antes';
+      const esp = !previa ? 'sin proyección previa verificable' : m.media ? medias(m.media)[0].replace(/ /g, '') + ' ' + m.media.unidad : 'no guardada';
+      const cuando = previa && m.detalle && m.detalle.guardada ? ` · guardada el ${fechaHora(m.detalle.guardada)}` : '';
+      const corr = m.real.corregido && m.real.corregido.antes ? `<span class="l">Corregido por la fuente; antes ${m.real.corregido.antes.local} – ${m.real.corregido.antes.visitante}</span>` : '';
+      return `<span class="l">Resultado final</span><span class="v">${m.real.local} – ${m.real.visitante}</span>${corr}<span class="l">Proyección previa: ${esc(esp)}${esc(cuando)}</span>`;
     }
     if (!m.media) return `<span class="na">${esc(faltaProy(m, x))}</span>`;
     const [v, l] = medias(m.media);
@@ -571,7 +575,9 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
     else if (x.top) lectura = `Resultado con mayor probabilidad según el modelo: ${x.nombreRes(x.top.i)}, ${pc(x.top.p)}.`;
     if (m.real && x.vals.length) {
       const y = m.real.local > m.real.visitante ? 0 : (m.real.local === m.real.visitante ? 1 : 2);
-      lectura += ` Resultado real: ${x.nombreRes(y)}${x.top ? (y === x.top.i ? ', coincide con el más probable.' : ', no coincide con el más probable.') : '.'}`;
+      lectura += m.procedencia === 'guardada_antes'
+        ? ` Resultado real: ${x.nombreRes(y)}${x.top ? (y === x.top.i ? ', coincide con el más probable.' : ', no coincide con el más probable.') : '.'}`
+        : ' No hay una predicción guardada antes del inicio: este partido no se evalúa.';
     }
     const sumaRed = x.vals.reduce((s, v) => s + Math.round(v.p * 100), 0);
     const g = brecha(m);
@@ -595,7 +601,6 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
     return `<button type="button" class="det-t" aria-expanded="${abierto}" aria-controls="${did}"${modo === 'compacta' ? ` aria-label="Ver análisis y fuentes: ${esc(m.local)} contra ${esc(m.visitante)}"` : ''}><span class="chev" aria-hidden="true">▾</span>${modo === 'compacta' ? '' : 'Ver análisis y fuentes'}</button>
       <div class="det" id="${did}"${abierto ? '' : ' hidden'}>
       ${seccion('Datos utilizados y fecha', [
-        fila('Historial en la base actual', historialTxt(m)),
         fila('Calendario', calTxt(d)),
         d.hora_externa ? fila('Hora', 'del calendario de ESPN; esta predicción se guardó cuando solo se conocía la fecha') : '',
         d.qb ? fila('Quarterbacks', `${d.qb[0] || 'DESCONOCIDO'} (visitante) · ${d.qb[1] || 'DESCONOCIDO'} (local)${d.qb[2] ? ' · supuestos, no confirmados' : ''}`) : '',
@@ -622,8 +627,8 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
         fila('Redondeo y medias', redondeo),
         ...ausFilas(aus, x).map(([qué, causa]) => fila('No disponible', `${qué}. ${causa}`)),
         fila('Banda de incertidumbre', m.intervalo && x.ord.length ? m.intervalo.metodo : null),
-        ...(m.avisos || []).filter(a => !(Object.keys(aus).length && /^Guardado con el formato anterior/.test(a))).map(a => fila(avisoCorto(a), a)),
-        hi.estado === 'incompleto' || hi.estado === 'pendiente' ? fila('Historial', 'Faltan resultados recientes de esta competición: ver «Historial en la base actual».') : '',
+        problemas(m).length ? fila('Avisos de datos', problemas(m).map(p => p.titulo).join(' · ') + ': el problema y su consecuencia están en el «!» de este encuentro.') : '',
+        hi.estado === 'pendiente' && !hi.atrasada ? fila('Resultados por llegar', `${plural(hi.faltan, 'partido', 'partidos')} de esta competición terminaron después de la última actualización de la app; esta estimación no los incluye.`) : '',
         fila('Reglas del cálculo', m.reglas),
         fila('Información faltante', falta || (d.faltantes ? null : 'No guardada con esta predicción')),
         fila('Factores', fact ? null : 'No guardados con esta predicción'),
@@ -1057,18 +1062,21 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
     return ds.length ? `${c} ${diaMes(ds[0])}` : null;
   }).filter(Boolean);
   const nSin = D.partidos.filter(m => m.sin_modelo).length, nPre = D.partidos.filter(m => !m.registrada && !m.sin_modelo).length;
+  // «Información de los datos»: período, fuentes y convenciones generales. Los avisos concretos van en «Detalles» y lo
+  // de cada encuentro en «Ver análisis y fuentes».
+  const espn = D.partidos.filter(m => m.deporte === 'football' && m.detalle && /ESPN/.test(m.detalle.fuente_calendario || ''))
+                 .map(m => m.detalle.calendario_actualizado).filter(Boolean).sort().pop();
+  const fuentesApp = Object.entries((D.datos_app || {}).por_deporte || {}).filter(([, t]) => t).map(([d, t]) => `${DEP_TXT[d] || d} ${fechaHora(t)}`).join(' · ');
   $('info-dl').innerHTML = [
-    ['Instantánea', `esta página es una foto fija generada el ${fechaHora(D.generado)}; no se actualiza sola ni consulta nada al abrirla. Se regenera en cada corrida programada del agente.`],
-    ['Datos de la app', Object.entries((D.datos_app || {}).por_deporte || {}).filter(([, t]) => t).map(([d, t]) => `${DEP_TXT[d] || d}: actualizados el ${fechaHora(t)}`).join(' · ') || 'DESCONOCIDO'],
-    ['Preferencias', 'la vista, el deporte y el orden se recuerdan en este navegador si lo permite; no se sincronizan entre dispositivos. La fecha no se guarda: «Hoy» siempre es el día actual en Vancouver.'],
-    ['Registro de predicciones', 'cada predicción se guarda una sola vez, antes del inicio, en un registro que no se reescribe; solo esas se evalúan. «Previa» = calculada para esta página y todavía sin guardar.'],
-    ['Datos deportivos disponibles hasta', porComp.length ? `último resultado en la base de la app por competición: ${porComp.join(' · ')}. «Historial incompleto» (la actualización no trajo resultados ya jugados) y «Actualización pendiente» (partidos jugados después de la última actualización) solo aparecen cuando el calendario de la app lo confirma.` : 'DESCONOCIDO en estos datos.'],
-    D.captura_hasta && ['Registradas', `partidos que empiezan antes del ${fechaHora(D.captura_hasta)}: la predicción se guarda antes del inicio y luego se evalúa`],
-    nPre && ['Previas', `${plural(nPre, 'partido', 'partidos')} más allá de las 36 h: cálculo de esta actualización, todavía sin guardar`],
-    nSin && ['Sin estimación', `${plural(nSin, 'partido', 'partidos')} de competiciones que la app no modela`],
+    ['Período', `encuentros ${rango} (${zonaTxt.replace('Hora', 'hora')}). Las predicciones se guardan para los que empiezan antes del ${D.captura_hasta ? fechaHora(D.captura_hasta) : 'DESCONOCIDO'}; ${plural(nPre, 'partido posterior se muestra', 'partidos posteriores se muestran')} como previa: cálculo de este reporte, todavía sin guardar.${nSin ? ` ${plural(nSin, 'partido es', 'partidos son')} de competiciones que la app no modela.` : ''}`],
+    ['Instantánea', `foto fija generada el ${fechaHora(D.generado)}: no se actualiza sola ni consulta nada al abrirla. Esa hora no es la de los datos.`],
+    ['Fuentes', `predicciones y resultados: base publicada por la app, actualizada por deporte (${fuentesApp || 'DESCONOCIDO'}). Calendario y horas de fútbol: ESPN${espn ? `, consultado el ${fechaHora(espn)}` : ''}. NHL, NFL y NBA: calendarios de la app. El modelo es el de la app; este reporte no recalcula nada.`],
+    ['Último resultado por competición', porComp.length ? porComp.join(' · ') : 'DESCONOCIDO en estos datos.'],
+    ['Registro', 'cada predicción se guarda una sola vez, antes del inicio, en un registro que no se reescribe; solo esas se evalúan. Un resultado corregido por la fuente se añade como corrección.'],
     ['Estados', '«Finalizado» solo con resultado en la base de la app; aplazados y cancelados, solo si el calendario de ESPN lo indicaba. Pasada la hora sin confirmación: «Estado por confirmar». No hay datos en vivo.'],
-    ['Cifras', 'medias y probabilidades del modelo de la app; no se recalculan aquí. Los porcentajes se muestran redondeados; los exactos están en «Ver análisis y fuentes».'],
+    ['Cifras', 'porcentajes redondeados en las fichas; los exactos, en «Ver análisis y fuentes».'],
     ['Separación (en «Más filtros»)', 'puntos porcentuales entre los dos resultados más probables de cada partido: 30 o más, de 10 a 29, o menos de 10. No es la confianza del modelo, ni una diferencia de goles o puntos, ni una ventaja frente a las cuotas.'],
+    ['Preferencias', 'la vista, el deporte y el orden se recuerdan en este navegador si lo permite; no se sincronizan entre dispositivos. La fecha no se guarda.'],
   ].filter(Boolean).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
 
   window.addEventListener('beforeprint', () => { imprimir = true; pintar(); });
