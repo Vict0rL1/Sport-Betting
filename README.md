@@ -24,7 +24,7 @@ Cada corrida, buena o fallida, deja una línea en `registro/ejecuciones.jsonl`.
 
 ## Avisos sin duplicados
 
-- Un resumen por día (hora de Vancouver): `estado.json` guarda la fecha del último enviado.
+- Un resumen por día (hora de Vancouver): `estado.json` guarda la fecha del último enviado. Una corrida sin nada nuevo no escribe reporte ni notifica; un aviso nuevo va en su propio archivo (`AAAA-MM-DD-aviso-HHMM.md`).
 - Un aviso solo se notifica la primera vez que aparece. Si sigue activo no se repite; cuando se
   resuelve, el reporte lo dice una vez.
 - Avisos posibles: fallo de un paso, base publicada vieja (más de 36 h), partidos sin

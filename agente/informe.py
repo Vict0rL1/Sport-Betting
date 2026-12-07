@@ -545,13 +545,15 @@ def main() -> int:
         L.append("")
     L.append("## 1. Eventos cubiertos")
     L.append("")
-    por_dep_nuevas = {d: sum(1 for f in nuevas if f["deporte"] == d) for d in cfg["deportes_captura"]}
-    L.append(f"Hoy se guardaron {len(nuevas)} predicciones nuevas, todas antes del inicio de su partido: "
+    hace24 = ahora - dt.timedelta(hours=24)
+    ultimas24 = [f for f in predicciones if parse_t(f["guardada_utc"]) > hace24]
+    por_dep_nuevas = {d: sum(1 for f in ultimas24 if f["deporte"] == d) for d in cfg["deportes_captura"]}
+    L.append(f"En las últimas 24 h se guardaron {len(ultimas24)} predicciones nuevas, todas antes del inicio de su partido: "
              + ", ".join(f"{NOMBRE[d]} {k}" for d, k in por_dep_nuevas.items()) + ".")
     L.append(f"El registro tiene {total_reg} predicciones desde {primera.astimezone(zona).date() if primera else hoy}: "
              f"{con_res} con resultado real ({empates} empates, que no se puntúan) y {sin_res} pendientes de jugarse o de resultado.")
     L.append("")
-    L.append("| Deporte | Guardadas hoy | En el registro | Con resultado | Ventana de captura |")
+    L.append("| Deporte | Guardadas en 24 h | En el registro | Con resultado | Ventana de captura |")
     L.append("| --- | --- | --- | --- | --- |")
     for d in cfg["deportes_captura"]:
         en_reg = sum(1 for f in predicciones if f["deporte"] == d)
@@ -653,26 +655,30 @@ def main() -> int:
              f"(cadena SHA-256 {'íntegra' if not rotas else 'ROTA'}, última huella {ultimo_hash[:12] or '—'}).")
     md = "\n".join(L) + "\n"
 
-    p_rep = os.path.join(raiz, "reportes", f"{hoy.isoformat()}.md")
-    if fallo_paso and os.path.exists(p_rep):
-        # No pisar el reporte bueno del día con el de una corrida fallida.
-        p_rep = os.path.join(raiz, "reportes", f"{hoy.isoformat()}-fallo-{ahora.astimezone(zona).strftime('%H%M')}.md")
-    with open(p_rep, "w", encoding="utf-8") as f:
-        f.write(md)
-    with open(p_rep[:-3] + ".json", "w", encoding="utf-8") as f:
-        json.dump({"fecha": hoy.isoformat(), "generado_utc": iso(ahora), "evaluacion": evaluacion, "simulado": simulado,
-                   "nuevas": len(nuevas), "registro": total_reg, "con_resultado": con_res, "descartes": descartes,
-                   "problemas": problemas}, f, ensure_ascii=False, indent=1, default=str)
-
     # --- 8. Qué notificar (sin duplicados: un resumen por día; avisos solo si son nuevos)
     ya_enviado = estado.get("ultimo_resumen_fecha") == hoy.isoformat()
-    enviar_resumen = not ya_enviado
+    enviar_resumen = not ya_enviado and not fallo_paso  # un fallo no cuenta como el resumen del día
+
+    # Archivo: el resumen del día no se pisa; un aviso nuevo va en su propio archivo; si no hay nada nuevo, no se escribe.
+    if enviar_resumen:
+        p_rep = os.path.join(raiz, "reportes", f"{hoy.isoformat()}.md")
+    elif alertas_nuevas:
+        p_rep = os.path.join(raiz, "reportes", f"{hoy.isoformat()}-aviso-{ahora.astimezone(zona).strftime('%H%M')}.md")
+    else:
+        p_rep = None
+    if p_rep:
+        with open(p_rep, "w", encoding="utf-8") as f:
+            f.write(md)
+        with open(p_rep[:-3] + ".json", "w", encoding="utf-8") as f:
+            json.dump({"fecha": hoy.isoformat(), "generado_utc": iso(ahora), "evaluacion": evaluacion, "simulado": simulado,
+                       "nuevas": len(nuevas), "registro": total_reg, "con_resultado": con_res, "descartes": descartes,
+                       "problemas": problemas}, f, ensure_ascii=False, indent=1, default=str)
     lineas = []
     if alertas_nuevas:
         lineas.append("⚠️ " + alertas_nuevas[0] + (f" (y {len(alertas_nuevas) - 1} aviso más)" if len(alertas_nuevas) > 1 else ""))
     if enviar_resumen:
         ev_txt = ", ".join(f"{NOMBRE[d]} {evaluacion[d]['n']}" for d in cfg["deportes_captura"])
-        lineas.append(f"Sports Predictor · {fecha_larga(hoy)}: {len(nuevas)} predicciones nuevas guardadas antes del partido; "
+        lineas.append(f"Sports Predictor · {fecha_larga(hoy)}: {len(ultimas24)} predicciones guardadas antes del partido en 24 h; "
                       f"casos evaluados: {ev_txt}. Reporte completo en el documento.")
         estado["ultimo_resumen_fecha"] = hoy.isoformat()
     if not lineas:
@@ -687,9 +693,9 @@ def main() -> int:
     resumen = {"fecha": hoy.isoformat(), "enviar_resumen": enviar_resumen,
                "actualizar_documento": enviar_resumen or bool(alertas_nuevas),
                "alertas_nuevas": alertas_nuevas, "notificacion": "\n".join(lineas),
-               "reporte": os.path.relpath(p_rep, raiz),
+               "reporte": os.path.relpath(p_rep, raiz) if p_rep else None,
                # La fila que la tarea añade a la pestaña «Historial» del documento, ya calculada.
-               "fila_historial": {"fecha": hoy.isoformat(), "nuevas": len(nuevas),
+               "fila_historial": {"fecha": hoy.isoformat(), "nuevas": len(ultimas24),
                                   "evaluados": " · ".join(f"{NOMBRE[d]} {evaluacion[d]['n']}" for d in cfg["deportes_captura"]),
                                   "avisos": "; ".join(alertas_nuevas) if alertas_nuevas else "ninguno",
                                   "tipo": "resumen" if enviar_resumen else "aviso"}}
