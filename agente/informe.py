@@ -687,7 +687,12 @@ def main() -> int:
     resumen = {"fecha": hoy.isoformat(), "enviar_resumen": enviar_resumen,
                "actualizar_documento": enviar_resumen or bool(alertas_nuevas),
                "alertas_nuevas": alertas_nuevas, "notificacion": "\n".join(lineas),
-               "reporte": os.path.relpath(p_rep, raiz)}
+               "reporte": os.path.relpath(p_rep, raiz),
+               # La fila que la tarea añade a la pestaña «Historial» del documento, ya calculada.
+               "fila_historial": {"fecha": hoy.isoformat(), "nuevas": len(nuevas),
+                                  "evaluados": " · ".join(f"{NOMBRE[d]} {evaluacion[d]['n']}" for d in cfg["deportes_captura"]),
+                                  "avisos": "; ".join(alertas_nuevas) if alertas_nuevas else "ninguno",
+                                  "tipo": "resumen" if enviar_resumen else "aviso"}}
     with open(os.path.join(raiz, "salida", "resumen.json"), "w", encoding="utf-8") as f:
         json.dump(resumen, f, ensure_ascii=False, indent=1)
     print(json.dumps(resumen, ensure_ascii=False, indent=1))
