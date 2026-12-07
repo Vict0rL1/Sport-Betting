@@ -65,7 +65,10 @@ button,select{font:inherit;color:inherit}
   <div class="wrap">
     <div class="tabs" id="f-dep" role="group" aria-label="Deporte"></div>
     <label class="sel">Fecha <select id="f-dia"></select></label>
+    <label class="sel">Competición <select id="f-comp"></select></label>
+    <label class="sel">Clasificación <select id="f-cls"></select></label>
     <span class="sel" id="f-est-box"></span>
+    <label class="sel">Orden <select id="f-orden"><option value="hora">Por hora</option><option value="prob">Por probabilidad</option></select></label>
     <div class="res" aria-live="polite"><span id="res"></span><button type="button" class="clear" id="clear" hidden>Limpiar filtros</button></div>
   </div>
 </div>
@@ -102,6 +105,9 @@ main{padding-block:8px 32px}
 .c-head .t{color:var(--mute)}
 .tags{display:flex;gap:8px;align-items:center;white-space:nowrap}
 .tag-pre{color:var(--faint);border:1px dashed #33425c;border-radius:4px;padding:0 4px;font-size:11px}
+.tag-cls{color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:11px}
+.c-head{flex-wrap:wrap}
+.onote{font-size:12px;color:var(--faint);margin-top:8px}
 .st-live{color:var(--acc)}
 .st-fin{color:var(--ink)}
 .c-main{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;margin:8px 0}
@@ -207,9 +213,23 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
   }
   const avisoHtml = a => `<details class="aviso"><summary>${esc(avisoCorto(a))}<span class="d">Detalles</span></summary><p>${esc(a)}</p></details>`;
 
-  const filt = {dep: 'todos', dia: 'todos', est: 'todos'};
+  // Clasificación: qué tan claro ve el modelo el partido, por la diferencia (en puntos porcentuales) entre
+  // los dos resultados más probables. Describe la predicción; no es una recomendación ni una garantía.
+  const CLS = {claro: 'Favorito claro', moderada: 'Ventaja moderada', parejo: 'Parejo', sin: 'Sin probabilidades'};
+  const topes = m => m.p.filter(x => x != null).sort((a, b) => b - a);
+  function clase(m) {
+    if (m.sin_modelo) return 'sin';
+    const v = topes(m);
+    if (v.length < 2) return 'sin';
+    const g = (v[0] - v[1]) * 100;
+    return g >= 30 ? 'claro' : (g >= 10 ? 'moderada' : 'parejo');
+  }
+  const pMax = m => { const v = topes(m); return v.length ? v[0] : -1; };
+  const filt = {dep: 'todos', dia: 'todos', est: 'todos', comp: 'todas', cls: 'todas'};
+  let vista = 'hora';
   const pasa = (m, f = filt) => (f.dep === 'todos' || m.deporte === f.dep) && (f.dia === 'todos' || dayKey(m) === f.dia)
-                                && (f.est === 'todos' || grupoEst(m.estado) === f.est);
+                                && (f.est === 'todos' || grupoEst(m.estado) === f.est)
+                                && (f.comp === 'todas' || m.competicion === f.comp) && (f.cls === 'todas' || clase(m) === f.cls);
   const plegados = new Set(), abiertos = new Set();
   const POR_GRUPO = 6;
   let diasVisibles = 2, imprimir = false;
@@ -228,7 +248,7 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
 
   function tarjetaSinModelo(m) {
     return `<article class="card min" aria-label="${esc(m.local + ' contra ' + m.visitante)}">
-      <div class="c-head"><span class="t">${esc(hora(m.inicio))}</span><span class="tags"><span>${esc(EST[m.estado] || m.estado)}</span></span></div>
+      <div class="c-head"><span class="t">${esc(hora(m.inicio))}${vista === 'prob' ? ' · ' + esc(m.competicion) : ''}</span><span class="tags"><span>${esc(EST[m.estado] || m.estado)}</span></span></div>
       <div class="c-main">
         <div class="tm"><span class="ini" aria-hidden="true">${esc(iniciales(m.local))}</span><span class="nm">${esc(m.local)}<span class="role">Local</span></span></div>
         <div class="proj"><span class="na">Sin proyección</span></div>
@@ -300,7 +320,7 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
     const cuando = m.hora_conocida && m.inicio ? hora(m.inicio) : 'Hora por confirmar';
     const stc = m.estado === 'finalizado' ? 'st-fin' : (m.estado === 'en_curso' ? 'st-live' : '');
     return `<article class="card" aria-label="${esc(m.local + ' contra ' + m.visitante)}">
-      <div class="c-head"><span class="t">${esc(cuando)}</span><span class="tags">${m.registrada ? '' : '<span class="tag-pre" title="Cálculo de esta actualización; aún no registrado">Previa</span>'}<span class="${stc}">${esc(EST[m.estado] || m.estado)}</span></span></div>
+      <div class="c-head"><span class="t">${esc(cuando)}${vista === 'prob' ? ' · ' + esc(m.competicion) : ''}</span><span class="tags">${clase(m) !== 'sin' ? `<span class="tag-cls">${CLS[clase(m)]}</span>` : ''}${m.registrada ? '' : '<span class="tag-pre" title="Cálculo de esta actualización; aún no registrado">Previa</span>'}<span class="${stc}">${esc(EST[m.estado] || m.estado)}</span></span></div>
       <div class="c-main">
         <div class="tm"><span class="ini" aria-hidden="true">${esc(iniciales(m.local, m.abr_local))}</span><span class="nm">${esc(m.local)}<span class="role">Local</span></span></div>
         <div class="proj">${proyeccion(m)}</div>
@@ -324,30 +344,44 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
       g.get(c).push(m);
     }
     const t = m => m.inicio || '';
-    return [...dias.keys()].sort().map(k => ({k, comps: [...dias.get(k).values()]
-      .map(g => g.sort((a, b) => t(a).localeCompare(t(b)) || a.local.localeCompare(b.local, 'es')))
-      .sort((a, b) => t(a[0]).localeCompare(t(b[0])) || a[0].competicion.localeCompare(b[0].competicion, 'es'))}));
+    const porHora = (a, b) => t(a).localeCompare(t(b)) || a.local.localeCompare(b.local, 'es');
+    return [...dias.keys()].sort().map(k => {
+      const comps = [...dias.get(k).values()].map(g => g.sort(porHora))
+        .sort((a, b) => t(a[0]).localeCompare(t(b[0])) || a[0].competicion.localeCompare(b[0].competicion, 'es'));
+      // Avisos comunes a cada competición (se muestran una vez, por competición o por día).
+      const avisosDia = [];
+      for (const g of comps) {
+        const comunes = (g[0].avisos || []).filter(a => g.every(x => (x.avisos || []).includes(a)));
+        for (const x of g) x._comunes = comunes;
+        for (const a of comunes) avisosDia.push([g[0].competicion, a]);
+      }
+      if (vista !== 'prob') return {k, comps, avisosDia};
+      const lista = comps.flat().sort((a, b) => pMax(b) - pMax(a) || porHora(a, b));
+      return {k, comps: [lista], avisosDia, plano: true};
+    });
   }
 
   function pintar() {
     const ms = D.partidos.filter(m => pasa(m));
     const dias = agrupar(ms);
     const visibles = imprimir || filt.dia !== 'todos' ? dias : dias.slice(0, diasVisibles);
-    let html = visibles.map(({k, comps}) => {
+    let html = visibles.map(({k, comps, avisosDia, plano}) => {
       const n = comps.reduce((s, g) => s + g.length, 0);
+      const resumenAvisos = plano && avisosDia.length
+        ? `<details class="aviso"><summary>Avisos de datos en ${plural(new Set(avisosDia.map(x => x[0])).size, 'competición', 'competiciones')}<span class="d">Detalles</span></summary>${avisosDia.map(([c, a]) => `<p><b>${esc(c)}:</b> ${esc(a)}</p>`).join('')}</details>` : '';
       return `<section class="day" aria-labelledby="d-${k}"><h2 id="d-${k}">${esc(diaLargo(k))}<span class="n">${plural(n, 'encuentro', 'encuentros')}</span></h2>${comps.map(g => {
-        const gid = `g-${k}-${g[0].competicion}-${g[0].deporte}`.replace(/[^\w-]/g, '_');
-        const comunes = (g[0].avisos || []).filter(a => g.every(x => (x.avisos || []).includes(a)));
-        for (const x of g) x._comunes = comunes;
-        const sinModelo = g.every(x => x.sin_modelo);
+        const gid = (plano ? `g-${k}-prob` : `g-${k}-${g[0].competicion}-${g[0].deporte}`).replace(/[^\w-]/g, '_');
+        const sinModelo = !plano && g.every(x => x.sin_modelo);
         const plegado = plegados.has(gid) && !imprimir;
         const todos = abiertos.has(gid) || imprimir;
-        const mostrar = todos ? g : g.slice(0, POR_GRUPO);
+        const mostrar = todos ? g : g.slice(0, plano ? POR_GRUPO * 2 : POR_GRUPO);
         const resto = g.length - mostrar.length;
+        const titulo = plano ? 'De mayor a menor probabilidad' : esc(g[0].competicion);
+        const sub = plano ? plural(g.length, 'encuentro', 'encuentros') : `${esc(DEP[g[0].deporte] || '')} · ${g.length}`;
         return `<div class="comp">
-          <div class="ghead"><h3><button type="button" class="gt" aria-expanded="${!plegado}" aria-controls="${gid}" data-g="${gid}"><span class="chev" aria-hidden="true">▾</span>${esc(g[0].competicion)}<span class="n">${esc(DEP[g[0].deporte] || '')} · ${g.length}</span></button></h3>
+          <div class="ghead"><h3><button type="button" class="gt" aria-expanded="${!plegado}" aria-controls="${gid}" data-g="${gid}"><span class="chev" aria-hidden="true">▾</span>${titulo}<span class="n">${sub}</span></button></h3>
           ${sinModelo ? '<span class="gnote">La app no tiene modelo para esta competición: partidos sin proyección.</span>' : ''}
-          ${comunes.map(avisoHtml).join('')}</div>
+          ${plano ? resumenAvisos : (g[0]._comunes || []).map(avisoHtml).join('')}</div>
           <div id="${gid}"${plegado ? ' hidden' : ''}><div class="grid">${mostrar.map(tarjeta).join('')}</div>
           ${resto > 0 ? `<button type="button" class="more-btn" data-mas="${gid}">Mostrar ${resto} más</button>` : ''}</div>
         </div>`;
@@ -359,9 +393,12 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
       html += `<button type="button" class="more-btn days-more" id="dias-mas">Mostrar ${plural(quedan, 'día más', 'días más')} (${plural(n, 'encuentro', 'encuentros')})</button>`;
     }
     document.getElementById('lista').innerHTML = html || '<p class="empty">No hay encuentros con estos filtros.</p>';
-    const activos = [filt.dep !== 'todos' && DEP[filt.dep], filt.dia !== 'todos' && diaCorto(filt.dia), filt.est !== 'todos' && ESTF[filt.est]].filter(Boolean);
+    const activos = [filt.dep !== 'todos' && DEP[filt.dep], filt.comp !== 'todas' && filt.comp, filt.dia !== 'todos' && diaCorto(filt.dia),
+                     filt.cls !== 'todas' && CLS[filt.cls], filt.est !== 'todos' && ESTF[filt.est]].filter(Boolean);
     document.getElementById('res').innerHTML = `<b>${plural(ms.length, 'encuentro', 'encuentros')}</b>${activos.length ? ' · ' + esc(activos.join(' · ')) : ''}`;
-    document.getElementById('clear').hidden = !activos.length;
+    document.getElementById('clear').hidden = !activos.length && vista === 'hora';
+    if (vista === 'prob' && html) document.getElementById('lista').insertAdjacentHTML('afterbegin',
+      '<p class="onote">Ordenado por la probabilidad del resultado más probable. Es la lectura del modelo, no una recomendación de apuesta: no compara con cuotas.</p>');
   }
 
   document.getElementById('lista').addEventListener('click', e => {
@@ -395,7 +432,16 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
   const ests = ['proximo', 'en_curso', 'finalizado'].filter(e => D.partidos.some(m => grupoEst(m.estado) === e));
   const cuenta = (clave, v) => D.partidos.filter(m => pasa(m, {...filt, [clave]: v})).length;
   const elDep = document.getElementById('f-dep'), elDia = document.getElementById('f-dia'), boxEst = document.getElementById('f-est-box');
+  const elComp = document.getElementById('f-comp'), elCls = document.getElementById('f-cls'), elOrden = document.getElementById('f-orden');
+  const comps = [...new Map(D.partidos.map(m => [m.competicion, m.deporte])).entries()]
+    .sort((a, b) => deps.indexOf(a[1]) - deps.indexOf(b[1]) || a[0].localeCompare(b[0], 'es'));
   function filtros() {
+    if (filt.comp !== 'todas' && filt.dep !== 'todos' && !comps.some(([c, d]) => c === filt.comp && d === filt.dep)) filt.comp = 'todas';
+    elComp.innerHTML = [['todas', 'Todas'], ...comps.filter(([c, d]) => filt.dep === 'todos' || d === filt.dep).map(([c]) => [c, c])].map(([v, t]) =>
+      `<option value="${esc(v)}"${filt.comp === v ? ' selected' : ''}>${esc(t)} (${cuenta('comp', v)})</option>`).join('');
+    elCls.innerHTML = [['todas', 'Todas'], ...Object.entries(CLS)].map(([v, t]) =>
+      `<option value="${v}"${filt.cls === v ? ' selected' : ''}>${esc(t)} (${cuenta('cls', v)})</option>`).join('');
+    elOrden.value = vista;
     elDep.innerHTML = [['todos', 'Todos'], ...deps.map(d => [d, DEP[d]])].map(([v, t]) =>
       `<button type="button" data-v="${v}" aria-pressed="${filt.dep === v}">${esc(t)}<span class="n">${cuenta('dep', v)}</span></button>`).join('');
     elDia.innerHTML = [['todos', 'Todas las fechas'], ...diasK.map(k => [k, diaCorto(k)])].map(([v, t]) =>
@@ -411,8 +457,12 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
   const cambiar = () => { diasVisibles = 2; abiertos.clear(); filtros(); pintar(); };
   elDep.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; filt.dep = b.dataset.v; cambiar(); elDep.querySelector(`[data-v="${b.dataset.v}"]`).focus(); });
   elDia.addEventListener('change', () => { filt.dia = elDia.value; cambiar(); });
+  elComp.addEventListener('change', () => { filt.comp = elComp.value; cambiar(); });
+  elCls.addEventListener('change', () => { filt.cls = elCls.value; cambiar(); });
+  elOrden.addEventListener('change', () => { vista = elOrden.value; cambiar(); });
   boxEst.addEventListener('change', e => { filt.est = e.target.value; cambiar(); });
-  document.getElementById('clear').addEventListener('click', () => { filt.dep = filt.dia = filt.est = 'todos'; cambiar(); elDep.querySelector('button').focus(); });
+  document.getElementById('clear').addEventListener('click', () => {
+    filt.dep = filt.dia = filt.est = 'todos'; filt.comp = filt.cls = 'todas'; vista = 'hora'; cambiar(); elDep.querySelector('button').focus(); });
 
   // Encabezado: período, zona y actualización; lo técnico va en «Información de los datos».
   const zonaTxt = Z === 'America/Vancouver' ? 'Hora de Vancouver' : Z;
@@ -426,6 +476,7 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
     nPre && ['Previas', `${plural(nPre, 'partido', 'partidos')} más allá de las 36 h: cálculo de esta actualización, todavía sin guardar`],
     nSin && ['Sin proyección', `${plural(nSin, 'partido', 'partidos')} de competiciones que la app no modela`],
     ['Cifras', 'medias y probabilidades del modelo de la app; no se recalculan aquí. El marcador más probable sale de la distribución del modelo, distinta de las medias'],
+    ['Clasificación', 'según la diferencia entre los dos resultados más probables: 30 puntos o más, favorito claro; de 10 a 29, ventaja moderada; menos de 10, parejo. Describe cómo ve el partido el modelo; no es una recomendación ni una garantía (un favorito claro también pierde)'],
   ].filter(Boolean).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
 
   window.addEventListener('beforeprint', () => { imprimir = true; pintar(); });

@@ -77,6 +77,9 @@ cat salida/resumen.json
     incertidumbre de la app para la probabilidad principal, nunca inventados;
   - sin líneas de apuesta (más/menos de, ambos marcan) ni recomendaciones;
   - «Proyección no disponible» cuando la fila no guardó medias (filas con el formato anterior);
-  - resultado final, cuando existe, separado de la proyección.
+  - resultado final, cuando existe, separado de la proyección;
+  - clasificación por lo claro que lo ve el modelo (diferencia entre los dos resultados más probables:
+    ≥ 30 pp favorito claro, 10–29 ventaja moderada, < 10 parejo), filtro por competición y orden por
+    hora o por probabilidad. Es descriptivo: no compara con cuotas ni recomienda apuestas.
 - NHL a 60 minutos: se guarda, pero no se evalúa (la fuente no dice si hubo prórroga).
 - Si no hay corrida en un día, esos partidos quedan sin predicción; no se rellenan después.
