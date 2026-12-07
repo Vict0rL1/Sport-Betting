@@ -2,12 +2,12 @@
  "alertas_activas": {},
  "ultima_ejecucion": {
   "estado": "ok",
-  "fin": "2026-12-07T21:17:01Z",
-  "inicio": "2026-12-07T21:16:45Z"
+  "fin": "2026-12-07T22:00:34Z",
+  "inicio": "2026-12-07T22:00:14Z"
  },
  "ultima_pagina": {
   "base": "2026-12-07T17:24:59Z",
-  "generado": "2026-12-07T21:17:01Z"
+  "generado": "2026-12-07T22:00:34Z"
  },
  "ultimo_resumen_fecha": "2026-12-07",
  "versiones_vistas": {
