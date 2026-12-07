@@ -325,32 +325,34 @@ def mercados_de(deporte: str, pr: dict) -> dict:
     return m
 
 
-def probables_txt(f: dict) -> list[str]:
-    """Frases cortas «lo más probable según el modelo», a partir de lo guardado en el registro."""
+def factores_de(pr: dict, unidad: str) -> list[dict]:
+    """Los factores que el propio modelo dice haber usado (reasoning.factors), con su peso a favor del local."""
     out = []
-    pv = f.get("p_visitante")
-    if pv is None and f.get("p_local") is not None and f["deporte"] in ("nhl", "nfl", "basketball"):
-        pv = 1 - f["p_local"]
-    opciones = [(f.get("p_local"), f"Gana {f.get('local') or 'el local'}"), (f.get("p_empate"), "Empate"),
-                (pv, f"Gana {f.get('visitante') or 'el visitante'}")]
-    opciones = [o for o in opciones if o[0] is not None]
-    if opciones:
-        p, t = max(opciones)
-        out.append(f"{t}{' (con prórroga)' if f['deporte'] == 'nhl' else ''} · {pct(p)}")
-    mk = (f.get("extras") or {}).get("mercados") or {}
-    sc = mk.get("marcador")
-    if sc and sc.get("prob") is not None:
-        out.append(f"Marcador más probable {sc['local']}-{sc['visitante']} (local-visitante) · {pct(sc['prob'])}")
-    t = mk.get("total")
-    if t and t.get("mas") is not None:
-        unidad = "puntos" if f["deporte"] == "basketball" else "goles"
-        linea = num(t["linea"], 1).replace(",0", "")
-        out.append(f"Más de {linea} {unidad} · {pct(t['mas'])}" if t["mas"] >= t["menos"]
-                   else f"Menos de {linea} {unidad} · {pct(t['menos'])}")
-    if mk.get("ambos_marcan") is not None:
-        a = mk["ambos_marcan"]
-        out.append(f"Ambos marcan · {pct(a)}" if a >= 0.5 else f"No marcan los dos · {pct(1 - a)}")
+    for x in ((pr or {}).get("reasoning") or {}).get("factors") or []:
+        if x.get("label") and x.get("pointsForHome") is not None:
+            out.append({"etiqueta": x["label"], "valor": r6(x["pointsForHome"]), "unidad": unidad})
     return out
+
+
+def intervalo_mas_probable(iv, ps):
+    """La app da el rango de UNA probabilidad (en la NBA, la del local; en NHL y NFL, la del favorito).
+    Se identifica cuál por la que queda dentro del rango y se expresa para el resultado más probable."""
+    if not iv or iv.get("bajo") is None or iv.get("alto") is None:
+        return None
+    pl, _, pvis = (ps + [None, None, None])[:3]
+    if pl is None or pvis is None or ps[1] is not None:
+        return None  # solo deportes de dos resultados
+    lo, hi = iv["bajo"], iv["alto"]
+    if lo <= pl <= hi:
+        medido = 0
+    elif lo <= pvis <= hi:
+        medido = 2
+    else:
+        return None  # no se sabe a qué probabilidad corresponde: mejor no mostrarlo
+    mas_prob = 0 if pl >= pvis else 2
+    if medido == mas_prob:
+        return {"bajo": lo, "alto": hi}
+    return {"bajo": r6(1 - hi), "alto": r6(1 - lo)}
 
 
 # ---------------------------------------------------------------------------- principal
@@ -469,16 +471,20 @@ def main() -> int:
             extras = {}
             if d == "nhl":
                 reg = pr.get("regulation") or {}
+                gl = pr.get("goals") or {}
                 extras = {"goles_local": r6(r["expected_home_goals"]), "goles_visitante": r6(r["expected_away_goals"]),
-                          "goles_total": r6((r["expected_home_goals"] or 0) + (r["expected_away_goals"] or 0))
-                          if r["expected_home_goals"] is not None else None,
+                          "goles_a_60_min": True,
+                          # total del acta según la app: la prórroga o la tanda suman un gol
+                          "goles_total": r6(gl.get("total")) if gl.get("total") is not None else None,
                           "p60_local": r6(reg.get("home")), "p60_empate": r6(reg.get("draw", r["prob_draw60"])),
-                          "p60_visitante": r6(reg.get("away")), "mercados": mercados_de("nhl", pr)}
+                          "p60_visitante": r6(reg.get("away")), "mercados": mercados_de("nhl", pr),
+                          "factores": factores_de(pr, "puntos Elo")}
             else:
                 pts = pr.get("points") or {}
                 qb = pr.get("quarterbacks") or {}
                 extras = {"puntos_local": r6(pts.get("home")), "puntos_visitante": r6(pts.get("away")),
                           "margen_local": r6(r["expected_margin"]), "total": r6(r["expected_total"]),
+                          "factores": factores_de(pr, "puntos"),
                           "qb_local": (qb.get("home") or {}).get("name"), "qb_visitante": (qb.get("away") or {}).get("name"),
                           "qb_supuestos": bool((qb.get("home") or {}).get("assumed") or (qb.get("away") or {}).get("assumed"))}
             agregar({
@@ -545,7 +551,8 @@ def main() -> int:
                 "p_cruda": {k: r6(v) for k, v in (pr.get("model") or {}).items()},
                 "p_mercado_local": None, "fuente_mercado": None,
                 "extras": {"goles_local": r6(go.get("expectedHome")), "goles_visitante": r6(go.get("expectedAway")),
-                           "goles_total": r6(go.get("expectedTotal")), "mercados": mercados_de("football", pr)},
+                           "goles_total": r6(go.get("expectedTotal")), "mercados": mercados_de("football", pr),
+                           "factores": factores_de(pr, "puntos Elo")},
                 "contexto": ctx, "faltantes": falt, "intervalo": None,
                 "fiabilidad": (pr.get("reliability") or {}).get("level"),
                 "version_modelo": v_fut.get("model_version"), "version_config": v_fut.get("model_config_version"),
@@ -589,9 +596,11 @@ def main() -> int:
                 "p_mercado_local": None, "fuente_mercado": None,
                 "extras": {"puntos_local": r6(pj.get("home")), "puntos_visitante": r6(pj.get("away")),
                            "total": r6(pj.get("total")), "margen_local": r6(pj.get("margin")),
-                           "mercados": mercados_de("basketball", pr)},
+                           "sigma_total": r6((pj.get("distribution") or {}).get("totalSigma")),
+                           "sigma_margen": r6((pj.get("distribution") or {}).get("marginSigma")),
+                           "mercados": mercados_de("basketball", pr), "factores": factores_de(pr, "puntos Elo")},
                 "contexto": ctx, "faltantes": ["Lesiones y descansos: la app no los conoce"],
-                "intervalo": ({"bajo": r6(rg["low"]), "alto": r6(rg["high"]), "sentido": "rango de la probabilidad del favorito (cálculo de la app)"}
+                "intervalo": ({"bajo": r6(rg["low"]), "alto": r6(rg["high"]), "sentido": "rango de la probabilidad del local (cálculo de la app)"}
                               if rg.get("low") is not None else None),
                 "fiabilidad": (pr.get("reliability") or {}).get("level"),
                 "version_modelo": v_bb.get("model_version"), "version_config": v_bb.get("model_config_version"),
@@ -948,8 +957,8 @@ def main() -> int:
                 w(f"| {hora_local(inicio_de(f), zona)} | {f['evento']} | {prob_txt(f, ['L', 'E', 'V'])} | {pts} | {dif} | {qb} | "
                   f"{ctx_txt(f, [('pf', 'PF'), ('pa', 'PC')])} | {falta_txt(f)} | {reg_txt(f)} |")
         elif d == "basketball":
-            w("| Hora | Partido | Modelo: gana | Modelo: puntos esperados (V–L) | Modelo: diferencia y total | Lo más probable (modelo) | Datos recientes (V / L) | Falta | Reg. |")
-            w("| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+            w("| Hora | Partido | Modelo: probabilidad de ganar | Modelo: puntos esperados (V–L, medias) | Modelo: diferencia y total esperados | Datos recientes (V / L) | Falta | Reg. |")
+            w("| --- | --- | --- | --- | --- | --- | --- | --- |")
             for f in evs:
                 ex = f.get("extras") or {}
                 pts = (f"{num(ex.get('puntos_visitante'), 1)}–{num(ex.get('puntos_local'), 1)}"
@@ -957,7 +966,7 @@ def main() -> int:
                 dif = (f"local {'+' if (ex.get('margen_local') or 0) >= 0 else ''}{num(ex.get('margen_local'), 1)}; total {num(ex.get('total'), 1)}"
                        if ex.get("margen_local") is not None else "estimación no disponible")
                 w(f"| {hora_local(inicio_de(f), zona)} | {f['evento']} | {prob_txt(f, ['L', 'E', 'V'])} | {pts} | {dif} | "
-                  f"{'; '.join(probables_txt(f)[1:]) or '—'} | {ctx_txt(f, [('last5', 'últ. 5')])} | {falta_txt(f)} | {reg_txt(f)} |")
+                  f"{ctx_txt(f, [('last5', 'últ. 5')])} | {falta_txt(f)} | {reg_txt(f)} |")
         else:
             w("| Fecha (hora DESCONOCIDA) | Competición | Partido | Modelo: 1 · X · 2 | Modelo: goles esperados (V–L, total) | Datos recientes (V / L) | Cara a cara (L · E · V) | Falta | Reg. |")
             w("| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
@@ -1122,30 +1131,102 @@ def main() -> int:
       "Cada fila de las tablas de eventos lleva su número de línea («Reg.»).")
     md = "\n".join(L) + "\n"
 
-    # --- 9b. Página simple: competición, partido y probabilidades del modelo (salida/partidos.html).
+    # --- 9b. Página «Panorama deportivo»: próximos, en curso y finalizados (salida/partidos.html).
+    # Todo sale del registro (lo guardado antes del evento) y de los resultados reales; nada se recalcula.
+    desde_pag = ahora - dt.timedelta(hours=36)
+    DURACION = {"nhl": 3, "nfl": 3.5, "basketball": 3, "football": 2}
+    datos_hasta = {"nhl": base_meta.get("nhl:updatedAt"), "nfl": base_meta.get("naf:updatedAt"),
+                   "basketball": base_meta.get("bb_history_through_nba")}
     partidos = []
-    for f in en_periodo:
+    for f in predicciones:
+        ini = inicio_de(f)
+        if ini is None:
+            continue
+        con_hora = f.get("hora_conocida", True)
+        if con_hora and not (desde_pag <= ini <= limite):
+            continue
+        if not con_hora and not ((desde_pag.date() <= ini.date() <= limite.date())):
+            continue
         ex = f.get("extras") or {}
+        dep = f["deporte"]
         pv = f.get("p_visitante")
-        if pv is None and f.get("p_local") is not None and f["deporte"] in ("nhl", "nfl"):
-            pv = 1 - f["p_local"]
-        if f["deporte"] in ("nfl", "basketball"):
-            el, ev, unidad = ex.get("puntos_local"), ex.get("puntos_visitante"), "puntos"
+        if pv is None and f.get("p_local") is not None and dep in ("nhl", "nfl", "basketball"):
+            pv = r6(1 - f["p_local"])
+        res = resultados.get(f["id"])
+        real = None
+        if res:
+            ci = res.get("cifras")
+            if ci:
+                real = {"local": ci["local"], "visitante": ci["visitante"]}
+            elif res.get("marcador_visitante_local"):
+                v, l = res["marcador_visitante_local"].split("-")
+                real = {"local": int(l), "visitante": int(v)}
+        if real:
+            estado_ev = "finalizado"
+        elif con_hora and ini <= ahora:
+            estado_ev = "en_curso" if ahora - ini < dt.timedelta(hours=DURACION.get(dep, 3)) else "pendiente"
+        elif not con_hora and ini.date() <= ahora.date():
+            estado_ev = "por_confirmar"
         else:
-            el, ev, unidad = ex.get("goles_local"), ex.get("goles_visitante"), "goles"
-        p60 = ([ex.get("p60_local"), ex.get("p60_empate"), ex.get("p60_visitante")]
-               if ex.get("p60_local") is not None else None)
-        partidos.append({"deporte": f["deporte"], "competicion": f.get("competicion") or LIGAS.get(f["deporte"], f["deporte"]),
-                         "local": f.get("local") or f["evento"].split(" @ ")[-1], "visitante": f.get("visitante") or f["evento"].split(" @ ")[0],
-                         "inicio": f.get("inicio_utc"), "fecha": f.get("fecha_local") or (f.get("inicio_utc") or "")[:10],
-                         "hora_conocida": f.get("hora_conocida", True),
-                         "p_local": f.get("p_local"), "p_empate": f.get("p_empate"), "p_visitante": pv,
-                         "esperado_local": el, "esperado_visitante": ev, "unidad": unidad, "p60": p60, "registro": f["n"],
-                         "probables": probables_txt(f)})
+            estado_ev = "proximo"
+        # Proyección: medias del modelo. Puntos → se muestran redondeadas (etiquetadas); goles → con decimales.
+        if dep in ("nfl", "basketball"):
+            ml, mv, unidad = ex.get("puntos_local"), ex.get("puntos_visitante"), "puntos"
+        else:
+            ml, mv, unidad = ex.get("goles_local"), ex.get("goles_visitante"), "goles"
+        total = ex.get("total") if dep in ("nfl", "basketball") else ex.get("goles_total")
+        margen = ex.get("margen_local")
+        if margen is None and ml is not None and mv is not None and dep == "football":
+            margen = ml - mv
+        mk = ex.get("mercados") or {}
+        sc = mk.get("marcador")
+        reglas = {"nhl": "Probabilidades: ganador con prórroga y tanda. Goles por equipo: media a 60 minutos; el total es el del acta (la prórroga o la tanda suman un gol).",
+                  "nfl": "Probabilidades: ganador del partido, con prórroga. El empate es muy raro y el modelo lo reparte entre ambos.",
+                  "basketball": "Probabilidades: ganador del partido. El modelo no separa la prórroga.",
+                  "football": "Partido de liga a 90 minutos: el empate es un resultado posible."}[dep]
+        avisos = []
+        if not ex:
+            avisos.append("Guardado con el formato anterior: la proyección de marcador no se guardó con esta predicción.")
+        if not con_hora:
+            avisos.append("Hora por confirmar: el calendario publicado solo trae la fecha.")
+        if f.get("tipo") != "real":
+            avisos.append("Dato no real (demo o simulado).")
+        dh = datos_hasta.get(dep) if dep != "football" else base_meta.get(f"fb_history_through_{f.get('competicion_id')}")
+        dh_t = parse_t(dh) if dh else None
+        if dh_t and (ahora - dh_t).days >= 4:
+            avisos.append(f"La base de la app solo tiene resultados de esta competición hasta el {fecha_larga(dh_t.date())}: su forma más reciente puede faltar.")
+        partidos.append({
+            "id": f["id"], "registro": f["n"], "deporte": dep, "competicion": f.get("competicion") or LIGAS.get(dep, dep),
+            "local": f.get("local") or f["evento"].split(" @ ")[-1], "visitante": f.get("visitante") or f["evento"].split(" @ ")[0],
+            "abr_local": f.get("id_local") if dep in ("nhl", "nfl") else None,
+            "abr_visitante": f.get("id_visitante") if dep in ("nhl", "nfl") else None,
+            "inicio": f.get("inicio_utc"), "fecha": f.get("fecha_local") or (f.get("inicio_utc") or "")[:10], "hora_conocida": con_hora,
+            "estado": estado_ev, "real": real,
+            "p": [f.get("p_local"), f.get("p_empate"), pv],
+            "intervalo": intervalo_mas_probable(f.get("intervalo"), [f.get("p_local"), f.get("p_empate"), pv]),
+            "media": None if ml is None or mv is None else {"local": ml, "visitante": mv, "unidad": unidad,
+                                                           "a_60_min": bool(ex.get("goles_a_60_min"))},
+            "total": total, "margen_local": margen,
+            "sigma_total": ex.get("sigma_total"), "sigma_margen": ex.get("sigma_margen"),
+            "marcador_probable": ({"local": sc["local"], "visitante": sc["visitante"], "prob": sc["prob"],
+                                   "a_60_min": dep == "nhl"} if sc and sc.get("prob") is not None else None),
+            "p60": ([ex.get("p60_local"), ex.get("p60_empate"), ex.get("p60_visitante")] if ex.get("p60_local") is not None else None),
+            "reglas": reglas, "avisos": avisos,
+            "detalle": {"fuente_prediccion": f.get("fuente_prediccion") or "registro de la app",
+                        "fuente_calendario": f.get("fuente_calendario") or CALENDARIO.get(dep),
+                        "calendario_actualizado": f.get("calendario_actualizado"),
+                        "guardada": f.get("guardada_utc"), "version_modelo": f.get("version_modelo"),
+                        "version_datos": f.get("version_datos"), "commit": f.get("commit_app"),
+                        "factores": ex.get("factores"), "faltantes": f.get("faltantes"),
+                        "fiabilidad": f.get("fiabilidad"), "qb": ([ex.get("qb_visitante"), ex.get("qb_local"), ex.get("qb_supuestos")]
+                                                                if dep == "nfl" and ex else None)},
+        })
     plantilla = os.path.join(raiz, "agente", "pagina.html")
     p_pag = None
     if os.path.exists(plantilla):
-        datos = {"generado": iso(ahora), "desde": iso(ahora), "hasta": iso(limite), "zona": cfg.get("zona_horaria"), "partidos": partidos}
+        datos = {"generado": iso(ahora), "desde": iso(desde_pag), "hasta": iso(limite), "zona": cfg.get("zona_horaria"),
+                 "base": iso(parse_t(base_meta.get("updated_at"))) if base_meta.get("updated_at") else None,
+                 "partidos": partidos}
         # JSON dentro de <script type="application/json">: «</» se escapa para que no cierre la etiqueta.
         js = json.dumps(datos, ensure_ascii=False).replace("</", "<\\/")
         p_pag = os.path.join(raiz, "salida", "partidos.html")
@@ -1177,7 +1258,7 @@ def main() -> int:
         ev_txt = ", ".join(f"{CORTO[d]} {evaluacion[d]['n']}" for d in deportes)
         lineas.append(f"Sports Predictor · {fecha_larga(hoy)}: {plural(len(en_periodo), 'partido', 'partidos')} con predicción en las próximas "
                       f"{cfg['ventana_captura_horas']} h ({', '.join(f'{CORTO[d]} {cuenta[d]}' for d in deportes if cuenta[d])}). "
-                      "Míralos en «Partidos y modelo».")
+                      "Míralos en «Panorama deportivo».")
         estado["ultimo_resumen_fecha"] = hoy.isoformat()
     if not lineas:
         lineas.append("Sin avisos nuevos.")

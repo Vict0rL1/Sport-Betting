@@ -54,8 +54,18 @@ cat salida/resumen.json
   resultados, y `POST /api/basketball/predict`) y las ligas de fútbol con calendario publicado (sin
   hora de inicio). Béisbol, tenis, UFC, NCAA y WNBA no tienen eventos próximos accesibles sin ESPN, MLB
   o The Odds API en vivo; el reporte lo dice en «Deportes sin cobertura».
-- «Lo más probable según el modelo» usa solo líneas del propio modelo (por ejemplo 2,5 goles o su
-  total proyectado de la NBA), nunca líneas de casas de apuestas, y no dice si conviene apostar.
-- La página «Partidos y modelo» (`salida/partidos.html`) se vuelve a publicar en cada corrida.
+- La página «Panorama deportivo» (`salida/partidos.html`, plantilla `agente/pagina.html`) se vuelve a
+  publicar en cada corrida. Agrupa por fecha y competición, filtra por deporte, fecha y estado, y en
+  cada ficha muestra solo lo que el modelo guardó antes del encuentro:
+  - probabilidades (con empate solo en fútbol) y «Resultado con mayor probabilidad según el modelo»;
+    si los dos primeros están a menos de 1 punto, no nombra ninguno;
+  - NBA y NFL: medias de puntos redondeadas («Estimación redondeada»), con las medias exactas en el
+    detalle; fútbol y NHL: goles esperados con un decimal (NHL a 60 minutos) y, aparte, el marcador
+    exacto más probable de la distribución del modelo con su probabilidad;
+  - total y diferencia esperados; rangos ±1σ solo en la NBA (sigma guardada por la app) y el rango de
+    incertidumbre de la app para la probabilidad principal, nunca inventados;
+  - sin líneas de apuesta (más/menos de, ambos marcan) ni recomendaciones;
+  - «Proyección no disponible» cuando la fila no guardó medias (filas con el formato anterior);
+  - resultado final, cuando existe, separado de la proyección.
 - NHL a 60 minutos: se guarda, pero no se evalúa (la fuente no dice si hubo prórroga).
 - Si no hay corrida en un día, esos partidos quedan sin predicción; no se rellenan después.
