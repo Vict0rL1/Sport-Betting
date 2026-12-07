@@ -32,7 +32,7 @@ html{scroll-padding-top:var(--navh,48px)}
 <body>
 <style>
 /* Cabecera (se desplaza con la página) */
-.top{padding-block:16px 8px}
+.top{padding-block:12px 6px}
 .top h1{font-size:18px;font-weight:600}
 .meta{margin-top:4px;color:var(--mute);font-size:12px;display:flex;flex-wrap:wrap;gap:4px 12px}
 .meta .meta-av{color:var(--warn)}
@@ -97,7 +97,9 @@ html{scroll-padding-top:var(--navh,48px)}
 .ayuda-p p{margin:0 0 6px}.ayuda-p p:last-child{margin:0}.ayuda-p b{color:var(--ink);font-weight:600}
 .sw.h{background:var(--home)}.sw.d{background:var(--draw)}.sw.a{background:var(--away)}
 .orden select{height:28px;min-width:150px;background:var(--s1);border:1px solid var(--line);border-radius:6px;padding:0 8px;font-size:13px;color:var(--ink)}
-@media(max-width:600px){.ctl{margin-left:0;width:100%;justify-content:flex-start}.ctl .legend{width:100%}.ctl .ayuda{margin-left:auto}.resrow{gap:8px}.orden .ol{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.orden select{min-width:0}}
+@media(max-width:600px){.ctl{margin-left:0;width:100%;justify-content:flex-start;flex-wrap:nowrap;gap:8px}.ctl .orden{flex:1 1 auto;min-width:0}.ctl .orden select{width:100%}.ctl .ayuda{margin-left:0}
+  .dhead{flex-wrap:wrap;row-gap:2px}.dhead .ir,.dhead .ir-no{flex-basis:100%;margin-left:0}
+  .ctl .seg{flex-wrap:nowrap;flex:none}.resrow{gap:8px}.orden .ol{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.orden select{min-width:0}}
 </style>
 <header class="wrap top">
   <h1>Panorama deportivo</h1>
@@ -126,14 +128,14 @@ html{scroll-padding-top:var(--navh,48px)}
     <div class="chips" id="chips"></div>
     <button type="button" class="linkbtn" id="clear" hidden>Limpiar filtros</button>
     <div class="ctl">
-      <span class="legend"><span><i class="dot" aria-hidden="true"></i>más probable</span><span><i class="sw h" aria-hidden="true"></i>local</span><span><i class="sw d" aria-hidden="true"></i>empate</span><span><i class="sw a" aria-hidden="true"></i>visitante</span></span>
       <div class="seg mini" id="f-vista" role="group" aria-label="Vista"><button type="button" data-v="compacta" aria-pressed="false">Compacta</button><button type="button" data-v="detallada" aria-pressed="true">Detallada</button></div>
       <label class="orden"><span class="ol">Orden</span><select id="f-orden"><option value="hora">Por hora</option><option value="comp">Por competición y hora</option><option value="prob">Por probabilidad</option></select></label>
-      <details class="ayuda"><summary aria-label="Cómo se ordena y se lee">?</summary><div class="ayuda-p">
+      <details class="ayuda"><summary aria-label="Ayuda: orden, carga, colores y avisos">?</summary><div class="ayuda-p">
         <p><b>Por hora</b>: todos los encuentros de cada fecha según su hora de inicio, con la competición en cada uno.</p>
         <p><b>Por competición y hora</b>: cada fecha agrupada por competición; las competiciones van según su primer encuentro.</p>
         <p><b>Por probabilidad</b>: dentro de cada fecha, de mayor a menor porcentaje del resultado más probable. Mezcla deportes y modelos distintos (en fútbol el empate se lleva parte de la probabilidad), así que no compara su calidad ni indica fiabilidad.</p>
         <p><b>Carga</b>: 40 fichas o 80 filas. «Mostrar 40 más», al final de la lista, añade las siguientes del mismo orden; «Mostrar todos» carga el resto. En el día de hoy, «Ir al próximo horario» lleva al primer encuentro que aún no ha empezado según su hora.</p>
+        <p class="legend"><span><i class="dot" aria-hidden="true"></i>más probable</span><span><i class="sw h" aria-hidden="true"></i>local</span><span><i class="sw d" aria-hidden="true"></i>empate</span><span><i class="sw a" aria-hidden="true"></i>visitante</span></p>
         <p><b>Colores</b>: la barra usa siempre el mismo color para local, empate y visitante. El punto marca el resultado con mayor probabilidad según el modelo; no aparece si los dos primeros están a menos de 1 punto. El círculo «!» marca un aviso de datos de ese encuentro: púlsalo para ver el problema y su consecuencia.</p>
       </div></details>
     </div>
@@ -192,16 +194,20 @@ main{padding-block:0 32px}
 .tag{border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:11px;color:var(--faint)}
 .st-live{color:var(--ink);font-weight:500}
 .st-fin{color:var(--ink)}
-.c-main{display:grid;grid-template-columns:minmax(0,1fr) 128px minmax(0,1fr);align-items:center;gap:12px;margin:8px 0}
+.c-main{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;margin:8px 0}
 .tm{display:flex;align-items:center;gap:8px}
 .tm.a{flex-direction:row-reverse;text-align:right}
 .ini{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:600;letter-spacing:.2px;background:var(--s2);color:var(--mute)}
 .nm{font-size:14px;font-weight:500;line-height:1.25;overflow-wrap:break-word}
 .role{display:block;font-size:11px;font-weight:400;color:var(--faint)}
-.proj{text-align:center}
+.nw{white-space:nowrap}.proj{text-align:center;min-width:28px}.proj .na{max-width:128px}.proj .l{max-width:176px;margin-inline:auto}
 .proj .v{display:block;font-size:21px;font-weight:600;line-height:1.15;white-space:nowrap}
 .proj .l{display:block;font-size:11px;color:var(--faint);line-height:1.3}
 .proj .na{display:block;font-size:12px;color:var(--mute);line-height:1.3}
+.proj .vs,.r-est .vs{display:block;font-size:12px;font-weight:500;letter-spacing:.5px;color:var(--faint);line-height:1.3}
+.xg{display:block;margin-top:2px;font-size:12px;font-weight:400;color:var(--mute)}
+.xg b{font-size:14px;font-weight:600;color:var(--ink)}
+.r-team .xg{font-size:11px}.r-team .xg b{font-size:13px}.r-est .vs-u{display:none}
 .bar{display:flex;height:4px;border-radius:2px;overflow:hidden;gap:2px}
 .bar i{height:100%}
 .bar .h{background:var(--home)}.bar .d{background:var(--draw)}.bar .a{background:var(--away)}
@@ -259,7 +265,8 @@ main{padding-block:0 32px}
 .card.min .c-main{margin-bottom:0}
 footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
 @media(max-width:600px){
-  .c-main{grid-template-columns:minmax(0,1fr) 104px minmax(0,1fr);gap:8px}
+  .c-main{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px}.proj .na{max-width:84px}
+  .xg{white-space:normal;font-size:11px}.xg b{font-size:13px}
   .tm,.tm.a{flex-direction:column;text-align:center;gap:4px}
   .nm{font-size:13px}.proj .v{font-size:19px}
   .c-tags{white-space:normal;flex-wrap:wrap;justify-content:flex-end;row-gap:2px}
@@ -270,6 +277,10 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
   .r-time{grid-area:time}.row .det-t{grid-area:tog}.r-team.h{grid-area:loc;text-align:left}.r-est{grid-area:est}.r-team.a{grid-area:vis;text-align:right}
   .r-prob{grid-area:prob}.r-st{grid-area:st;text-align:right}.row .det{grid-area:det}
   .r-team .role{display:block;margin:0}
+  .row:not(.fin) .r-team .role{display:inline}.row:not(.fin) .r-team .role::before{content:"\A";white-space:pre}
+  .row:not(.fin) .r-team .xg{display:inline;margin:0}.row:not(.fin) .r-team .xg::before{content:" · ";color:var(--faint)}
+  .row:not(.fin) .r-team .xl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .row:not(.fin) .r-est .vs-u{display:block;font-size:10.5px;color:var(--faint)}
 }
 @media print{
   :root{--bg:#fff;--s1:#fff;--s2:#eee;--line:#ccc;--ink:#111;--mute:#333;--faint:#555;--warn:#8a6d00;--home:#444;--draw:#999;--away:#777}
@@ -451,23 +462,29 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
   const medias = med => med.unidad === 'puntos'
     ? [`${Math.round(med.local)} – ${Math.round(med.visitante)}`, 'Puntos esperados (redondeados)']
     : [`${nf(med.local, 1)} – ${nf(med.visitante, 1)}`, med.a_60_min ? 'Goles esperados a 60 min' : 'Goles esperados'];
+  // Media de un equipo, con su unidad y la precisión que da la app (1 decimal en la ficha). No es un marcador.
+  function esperado(m, lado) {
+    if (!m.media || (m.real && m.procedencia !== 'guardada_antes')) return '';
+    const et = m.media.unidad === 'puntos' ? 'Puntos esperados' : m.media.a_60_min ? 'Goles esperados a 60 min' : 'Goles esperados';
+    return `<span class="xg"><span class="xl">${m.real ? 'Previa · ' : ''}${et}: </span><b>${nf(m.media[lado], 1)}</b></span>`;
+  }
   function estimacionCorta(m, x) {
-    if (m.real) return `<b>${m.real.local} – ${m.real.visitante}</b><span>Resultado final${m.real.corregido ? ' (corregido)' : ''}${m.procedencia === 'guardada_antes' && m.media ? ` · previa ${esc(medias(m.media)[0].replace(/ /g, ''))}` : ''}</span>`;
-    if (!m.media) return `<span>${esc(faltaProy(m, x))}</span>`;
-    const [v, l] = medias(m.media);
-    return `<b>${v}</b><span>${l}</span>`;
+    if (m.real) return `<b class="nw">${m.real.local} – ${m.real.visitante}</b><span>Resultado final${m.real.corregido ? ' (corregido)' : ''}</span>`;
+    if (!m.media) return `<span class="vs">vs</span><span>${esc(faltaProy(m, x))}</span>`;
+    // En la fila compacta del móvil la unidad va una sola vez, bajo «vs», y cada media junto a su equipo.
+    const u = m.media.unidad === 'puntos' ? 'puntos esperados' : m.media.a_60_min ? 'goles esperados a 60 min' : 'goles esperados';
+    return `<span class="vs">vs</span><span class="vs-u" aria-hidden="true">${u}</span>`;
   }
   function proyeccion(m, x) {
     if (m.real) {
       const previa = m.procedencia === 'guardada_antes';
-      const esp = !previa ? 'sin proyección previa verificable' : m.media ? medias(m.media)[0].replace(/ /g, '') + ' ' + m.media.unidad : 'no guardada';
-      const cuando = previa && m.detalle && m.detalle.guardada ? ` · guardada el ${fechaHora(m.detalle.guardada)}` : '';
-      const corr = m.real.corregido && m.real.corregido.antes ? `<span class="l">Corregido por la fuente; antes ${m.real.corregido.antes.local} – ${m.real.corregido.antes.visitante}</span>` : '';
-      return `<span class="l">Resultado final</span><span class="v">${m.real.local} – ${m.real.visitante}</span>${corr}<span class="l">Proyección previa: ${esc(esp)}${esc(cuando)}</span>`;
+      const esp = !previa ? 'Sin proyección previa verificable' : !m.media ? 'Proyección previa no guardada'
+        : m.detalle && m.detalle.guardada ? `Proyección previa guardada el ${fechaHora(m.detalle.guardada)}` : '';
+      const corr = m.real.corregido && m.real.corregido.antes ? `<span class="l">Corregido por la fuente; antes <span class="nw">${m.real.corregido.antes.local} – ${m.real.corregido.antes.visitante}</span></span>` : '';
+      return `<span class="l">Resultado final</span><span class="v nw">${m.real.local} – ${m.real.visitante}</span>${corr}${esp ? `<span class="l">${esc(esp)}</span>` : ''}`;
     }
-    if (!m.media) return `<span class="na">${esc(faltaProy(m, x))}</span>`;
-    const [v, l] = medias(m.media);
-    return `<span class="v">${v}</span><span class="l">${l}</span>`;
+    if (!m.media) return `<span class="vs">vs</span><span class="na">${esc(faltaProy(m, x))}</span>`;
+    return '<span class="vs">vs</span>';
   }
 
   // Avisos de datos de cada encuentro, con su tipo (para el indicador discreto y los resúmenes).
@@ -523,9 +540,9 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
 
   function equipos(m, centro) {
     return `<div class="c-main">
-      <div class="tm"><span class="ini" aria-hidden="true">${esc(iniciales(m.local, m.abr_local))}</span><span class="nm">${esc(m.local)}<span class="role">Local</span></span></div>
+      <div class="tm"><span class="ini" aria-hidden="true">${esc(iniciales(m.local, m.abr_local))}</span><span class="nm">${esc(m.local)}<span class="role">Local</span>${esperado(m, 'local')}</span></div>
       <div class="proj">${centro}</div>
-      <div class="tm a"><span class="ini" aria-hidden="true">${esc(iniciales(m.visitante, m.abr_visitante))}</span><span class="nm">${esc(m.visitante)}<span class="role">Visitante</span></span></div>
+      <div class="tm a"><span class="ini" aria-hidden="true">${esc(iniciales(m.visitante, m.abr_visitante))}</span><span class="nm">${esc(m.visitante)}<span class="role">Visitante</span>${esperado(m, 'visitante')}</span></div>
     </div>`;
   }
 
@@ -591,8 +608,8 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
     let redondeo = null;
     if (m.media && u === 'puntos') {
       const partes = [m.total != null && `el total (${nf(m.total, 1)})`, m.margen_local != null && `la diferencia (${sg(m.margen_local)}${nf(Math.abs(m.margen_local), 1)})`].filter(Boolean);
-      redondeo = `La ficha muestra ${Math.round(m.media.local)} – ${Math.round(m.media.visitante)}: cada media redondeada al entero.` +
-        (partes.length ? ` ${partes.join(' y ')} ${partes.length > 1 ? 'usan' : 'usa'} los valores sin redondear de la app, así que pueden no coincidir con la suma o la resta de los números de la ficha.` : '');
+      redondeo = 'Los puntos esperados son medias de muchos escenarios, no un marcador previsto; la ficha los muestra con un decimal, como los da la app.' +
+        (partes.length ? ` ${partes.join(' y ')} ${partes.length > 1 ? 'usan' : 'usa'} los valores sin redondear de la app, así que pueden diferir una décima de la suma o la resta de las medias.` : '');
     } else if (m.media) {
       redondeo = `Los goles esperados son medias de muchos escenarios, no un marcador posible; la ficha los muestra con un decimal.${mp ? ` El marcador exacto más probable es el resultado concreto con más probabilidad y aun así solo tiene un ${pc(mp.prob)}.` : ''}`;
     }
@@ -666,11 +683,11 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
   function filaCompacta(m) {
     const aria = esc(m.local + ' contra ' + m.visitante);
     const x = derivar(m);
-    return `<article class="row" id="m-${idSeguro(m.id)}" data-id="${esc(m.id)}" aria-label="${aria}">
+    return `<article class="row${m.real ? ' fin' : ''}" id="m-${idSeguro(m.id)}" data-id="${esc(m.id)}" aria-label="${aria}">
       <div class="r-time">${esc(horaTxt(m))}${orden !== 'comp' ? `<small>${esc(m.competicion)}</small>` : ''}</div>
-      <div class="r-team h">${esc(m.local)}<span class="role">Local</span></div>
+      <div class="r-team h">${esc(m.local)}<span class="role">Local</span>${esperado(m, 'local')}</div>
       <div class="r-est">${estimacionCorta(m, x)}</div>
-      <div class="r-team a">${esc(m.visitante)}<span class="role">Visitante</span></div>
+      <div class="r-team a">${esc(m.visitante)}<span class="role">Visitante</span>${esperado(m, 'visitante')}</div>
       <div class="r-prob">${m.sin_modelo ? '<span class="gnote">La app no modela esta competición</span>' : probabilidades(m, x)}</div>
       <div class="r-st">${estadoHtml(m, true)}</div>
       ${m.sin_modelo ? '<span></span>' : analisis(m, x)}${avisoPanel(m)}

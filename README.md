@@ -103,9 +103,12 @@ cat salida/resumen.json
   cada ficha muestra solo lo que el modelo guardó antes del encuentro:
   - probabilidades (con empate solo en fútbol) y «Resultado con mayor probabilidad según el modelo»;
     si los dos primeros están a menos de 1 punto, no nombra ninguno;
-  - NBA y NFL: medias de puntos redondeadas («Estimación redondeada»), con las medias exactas en el
-    detalle; fútbol y NHL: goles esperados con un decimal (NHL a 60 minutos) y, aparte, el marcador
-    exacto más probable de la distribución del modelo con su probabilidad;
+  - la media de cada equipo va bajo su nombre, con su unidad y un decimal como la da la app («Goles
+    esperados: 1,4», «Goles esperados a 60 min» en la NHL, «Puntos esperados: 113,1» en NBA y NFL), y en el
+    centro solo «vs»: dos medias no son un marcador y no se redondean para que lo parezcan. El marcador
+    exacto más probable de la distribución del modelo va aparte, con su probabilidad;
+  - con resultado confirmado, el centro muestra «Resultado final» y el marcador real (y la corrección de la
+    fuente, si la hubo); las medias guardadas antes del inicio siguen bajo cada equipo marcadas «Previa»;
   - total y diferencia esperados, calculados por la app con los valores sin redondear; rangos ±1σ solo en
     la NBA (sigma guardada por la app). La banda de incertidumbre de la app ya no sale en la ficha: va en
     el detalle con el resultado al que corresponde y cómo la calcula la app (no es un intervalo validado);
@@ -114,7 +117,6 @@ cat salida/resumen.json
     disponibles», «Marcador exacto: no disponible», «Sin datos del modelo» y «Sin estimación del modelo»
     (competición sin modelo). El detalle da la causa cuando se conoce (formato anterior del registro,
     encuentro fuera de la lista de 24 próximos partidos de la app, sin modelo); nunca se rellenan valores;
-  - resultado final, cuando existe, separado de la proyección;
   - clasificación por lo claro que lo ve el modelo (diferencia entre los dos resultados más probables:
     ≥ 30 pp favorito claro, 10–29 ventaja moderada, < 10 parejo) y filtro por competición. Es
     descriptivo: no compara con cuotas ni recomienda apuestas;
