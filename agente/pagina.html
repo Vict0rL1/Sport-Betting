@@ -8,148 +8,186 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
 <style>
 /* VOICE: herramienta de análisis sobria; describe, no recomienda.
-   IDEA: una hoja de jornada: filas compactas de partidos, fáciles de recorrer y comparar.
-   PICTURE: la ficha de cuatro bloques (hora y estado, equipos con la proyección al centro, barra fina, resumen).
-   COLOUR and TYPE: azul noche #0b1220, superficies #111a2b, texto #e8edf5; un solo acento naranja #ff8a3d. Solo Inter, cifras tabulares.
-   LAYOUT: encabezado corto, barra de filtros, grupos plegables por fecha y competición, dos columnas en escritorio, una en móvil.
-   Escala de espacios: 4, 8, 12, 16, 24, 32 px. */
-:root{color-scheme:dark;--bg:#0b1220;--s1:#111a2b;--s2:#16223a;--line:#1e2a40;--ink:#e8edf5;--mute:#a7b3c6;--faint:#8794a9;
-  --acc:#ff8a3d;--warn:#e9b98a;--home:#cdd6e4;--draw:#55657f;--away:#8697b1}
+   IDEA: hoja de jornada: fichas iguales, fáciles de recorrer y comparar.
+   PICTURE: la ficha con equipos a los lados, la estimación al centro y cuatro cifras alineadas debajo.
+   COLOUR and TYPE: azul noche #0b1220, superficies #111a2b, texto #e9eef6. El naranja #ff8a3d significa solo
+   «resultado más probable»; los avisos usan un amarillo apagado aparte. Solo Inter, cifras tabulares.
+   LAYOUT: cabecera (no fija) · barra fija de deporte y fecha rápida · rejilla de filtros · fila de resultados y orden ·
+   grupos plegables por fecha y competición. Escala de espacios: 4, 8, 12, 16, 24, 32 px. */
+:root{color-scheme:dark;--bg:#0b1220;--s1:#111a2b;--s2:#18243b;--line:#223049;--ink:#e9eef6;--mute:#b6c1d2;--faint:#97a4b9;
+  --acc:#ff8a3d;--warn:#d9c87e;--home:#cdd6e4;--draw:#5a6a84;--away:#8a9bb5}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
 h1,h2,h3,p{margin:0}
-button,select{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:4px}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid #8fb4ff;outline-offset:2px;border-radius:4px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.wrap{max-width:1160px;margin:0 auto;padding:0 24px}
-@media(max-width:600px){.wrap{padding:0 16px}}
+.wrap{max-width:1160px;margin:0 auto;padding-inline:24px}
+@media(max-width:600px){.wrap{padding-inline:16px}}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
 </head>
 <body>
 <style>
-/* Encabezado */
-.top{padding-block:24px 12px}
-.top h1{font-size:18px;font-weight:600;letter-spacing:.1px}
+/* Cabecera (se desplaza con la página) */
+.top{padding-block:24px 16px}
+.top h1{font-size:18px;font-weight:600}
 .meta{margin-top:4px;color:var(--mute);font-size:12px;display:flex;flex-wrap:wrap;gap:4px 12px}
 .meta span:not(:last-child)::after{content:"·";margin-left:12px;color:var(--faint)}
 .info{margin-top:8px;font-size:12px;color:var(--mute)}
 .info summary{cursor:pointer;color:var(--faint);width:max-content;list-style:none}
-.info summary::before{content:"▸ ";}
-.info[open] summary::before{content:"▾ ";}
-.info dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;margin:8px 0 0;max-width:760px}
-.info dt{color:var(--faint)}.info dd{margin:0;color:var(--mute)}
+.info summary::-webkit-details-marker{display:none}
+.info summary::before{content:"▸ "}
+.info[open] summary::before{content:"▾ "}
+.info dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;margin:8px 0 0;max-width:820px}
+.info dt{color:var(--faint)}.info dd{margin:0}
 @media(max-width:600px){.info dl{grid-template-columns:1fr}.info dd{margin-bottom:4px}}
-/* Filtros */
-.bar-f{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 0}
-.bar-f .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
-.tabs{display:flex;flex-wrap:wrap;gap:4px}
-.tabs button{height:28px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--mute);cursor:pointer;font-size:13px;font-weight:500;white-space:nowrap}
-.tabs button:hover{background:var(--s1);color:var(--ink)}
-.tabs button[aria-pressed=true]{background:var(--s2);color:var(--ink);box-shadow:inset 0 -2px 0 var(--acc)}
+/* Barra fija y compacta: deporte + fecha rápida */
+.nav{position:sticky;top:0;z-index:3;background:var(--bg);border-block:1px solid var(--line)}
+.nav .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;padding-block:6px}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button{height:30px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--mute);cursor:pointer;font-size:13px;font-weight:500;white-space:nowrap}
+.seg button:hover{background:var(--s1);color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--s2);color:var(--ink)}
 .n{color:var(--faint);font-weight:400;margin-left:4px;font-size:12px}
-.sel{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--faint)}
-.sel select{height:28px;background:var(--s1);border:1px solid var(--line);border-radius:6px;padding:0 8px;font-size:13px;color:var(--ink)}
-.sel .fixed{color:var(--mute);font-size:13px}
-.res{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:12px;color:var(--mute)}
-.res b{color:var(--ink);font-weight:600}
-.clear{height:28px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--ink);cursor:pointer;font-size:12px}
-.clear:hover{background:var(--s1)}
-@media(max-width:760px){.res{margin-left:0;width:100%}}
+.sm{display:none}
+@media(max-width:600px){.seg button{height:28px;padding:0 8px;font-size:12.5px}.nav .wrap{gap:2px 8px;justify-content:flex-start}.lg{display:none}.sm{display:inline}}
+/* Filtros: rejilla alineada */
+.filters{padding-block:16px 8px}
+.fgrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.4fr) auto;gap:12px;align-items:end}
+.fgrid+.fgrid{margin-top:12px}
+.fld{display:grid;gap:4px;font-size:12px;color:var(--faint)}
+.fld input,.fld select,.btn{height:32px;background:var(--s1);border:1px solid var(--line);border-radius:6px;padding:0 10px;font-size:13px;color:var(--ink);width:100%}
+.fld input::placeholder{color:var(--faint)}
+.fld .fixed{height:32px;display:flex;align-items:center;font-size:13px;color:var(--mute)}
+.btn{width:auto;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--s2)}
+.btn .n{margin-left:6px}
+#more.fgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr) auto}
+@media(max-width:760px){.fgrid,#more.fgrid{grid-template-columns:1fr 1fr}.fgrid .q{grid-column:1/-1}}
+@media(max-width:420px){.fgrid,#more.fgrid{grid-template-columns:1fr}}
+.resrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:16px;font-size:12px;color:var(--mute)}
+.resrow #res b{color:var(--ink);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 4px 0 8px;border:1px solid var(--line);border-radius:12px;background:var(--s1);color:var(--ink);font-size:12px;cursor:pointer}
+.chip span{color:var(--faint);font-size:14px;line-height:1;padding:0 4px}
+.chip:hover span{color:var(--ink)}
+.linkbtn{border:0;background:none;color:var(--mute);text-decoration:underline;text-underline-offset:2px;cursor:pointer;font-size:12px;padding:4px}
+.orden{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--faint)}
+.orden select{height:28px;background:var(--s1);border:1px solid var(--line);border-radius:6px;padding:0 8px;font-size:13px;color:var(--ink)}
+@media(max-width:600px){.orden{margin-left:0}}
 </style>
 <header class="wrap top">
   <h1>Panorama deportivo</h1>
   <p class="meta" id="meta"></p>
-  <details class="info" id="info"><summary>Información de los datos</summary><dl id="info-dl"></dl></details>
+  <details class="info"><summary>Información de los datos</summary><dl id="info-dl"></dl></details>
 </header>
-<div class="bar-f" role="search" aria-label="Filtros">
+<nav class="nav" aria-label="Deporte y fecha">
   <div class="wrap">
-    <div class="tabs" id="f-dep" role="group" aria-label="Deporte"></div>
-    <label class="sel">Fecha <select id="f-dia"></select></label>
-    <label class="sel">Competición <select id="f-comp"></select></label>
-    <label class="sel">Clasificación <select id="f-cls"></select></label>
-    <span class="sel" id="f-est-box"></span>
-    <label class="sel">Orden <select id="f-orden"><option value="hora">Por hora</option><option value="prob">Por probabilidad</option></select></label>
-    <div class="res" aria-live="polite"><span id="res"></span><button type="button" class="clear" id="clear" hidden>Limpiar filtros</button></div>
+    <div class="seg" id="f-dep" role="group" aria-label="Deporte"></div>
+    <div class="seg" id="f-rapida" role="group" aria-label="Fecha rápida"></div>
   </div>
-</div>
+</nav>
+<section class="wrap filters" aria-label="Filtros">
+  <div class="fgrid">
+    <label class="fld q">Buscar<input type="search" id="q" placeholder="Equipo o competición" autocomplete="off"></label>
+    <label class="fld">Fecha<select id="f-dia"></select></label>
+    <label class="fld">Competición<select id="f-comp"></select></label>
+    <button type="button" class="btn" id="more-t" aria-expanded="false" aria-controls="more">Más filtros<span class="n" id="more-n"></span></button>
+  </div>
+  <div class="fgrid" id="more" hidden>
+    <label class="fld">Equilibrio del pronóstico<select id="f-cls"></select></label>
+    <div class="fld" id="f-est-box"></div>
+  </div>
+  <div class="resrow">
+    <span id="res" aria-live="polite"></span>
+    <div class="chips" id="chips"></div>
+    <button type="button" class="linkbtn" id="clear" hidden>Limpiar filtros</button>
+    <label class="orden">Orden<select id="f-orden"><option value="hora">Por hora</option><option value="prob">Por probabilidad</option></select></label>
+  </div>
+</section>
 
 <style>
-main{padding-block:8px 32px}
+main{padding-block:0 32px}
 .day{margin-top:24px}
-.day>h2{font-size:15px;font-weight:600;display:flex;align-items:baseline;gap:8px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.dhead{display:flex;align-items:baseline;gap:8px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.dt{display:flex;align-items:center;gap:8px;border:0;background:none;padding:0;cursor:pointer;font-size:16px;font-weight:600;color:var(--ink)}
+.chev{display:inline-block;width:12px;color:var(--faint);font-size:12px;transition:transform .15s}
+[aria-expanded=false]>.chev{transform:rotate(-90deg)}
 .comp{margin-top:16px}
 .ghead{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-bottom:8px}
-.ghead h3{font-size:13px;font-weight:600}
-.gt{display:flex;align-items:center;gap:8px;border:0;background:none;padding:4px 0;cursor:pointer;font-size:13px;font-weight:600;color:var(--ink)}
-.gt .chev{display:inline-block;width:12px;color:var(--faint);transition:transform .15s}
-.gt[aria-expanded=false] .chev{transform:rotate(-90deg)}
-.gt .n{font-weight:400}
+.gt{display:flex;align-items:center;gap:8px;border:0;background:none;padding:2px 0;cursor:pointer;font-size:12px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:var(--mute)}
+.gt .n{text-transform:none;letter-spacing:0}
 .gnote{font-size:12px;color:var(--faint)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,480px),1fr));gap:8px}
 .more-btn{margin-top:8px;height:28px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--mute);cursor:pointer;font-size:12px}
 .more-btn:hover{background:var(--s1);color:var(--ink)}
 .days-more{display:block;margin:24px auto 0;height:32px;padding:0 16px;font-size:13px}
 .empty{padding:32px 0;color:var(--mute)}
-/* Avisos compactos */
-.aviso{font-size:12px;color:var(--warn)}
-.aviso summary{cursor:pointer;list-style:none;width:max-content;max-width:100%}
+.onote{font-size:12px;color:var(--faint);margin-top:12px}
+/* Avisos: amarillo apagado, distinto del naranja */
+.aviso{font-size:12px;color:var(--mute)}
+.aviso summary{cursor:pointer;list-style:none;width:max-content;max-width:100%;display:flex;align-items:center;gap:6px}
 .aviso summary::-webkit-details-marker{display:none}
-.aviso summary::before{content:"⚠ ";}
-.aviso summary .d{color:var(--faint);margin-left:4px;text-decoration:underline;text-underline-offset:2px}
+.aviso summary::before{content:"!";display:inline-grid;place-items:center;width:14px;height:14px;border:1px solid var(--warn);border-radius:50%;color:var(--warn);font-size:10px;font-weight:600;flex:none}
+.aviso summary .d{color:var(--faint);text-decoration:underline;text-underline-offset:2px}
 .aviso[open] summary .d{display:none}
-.aviso p{margin:4px 0 0;color:var(--mute);max-width:680px}
+.aviso p{margin:4px 0 0 20px;max-width:680px}
 .ghead .aviso[open]{flex-basis:100%}
 /* Ficha */
-.card{background:var(--s1);border-radius:8px;padding:12px 16px;break-inside:avoid}
-.c-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--faint)}
-.c-head .t{color:var(--mute)}
-.tags{display:flex;gap:8px;align-items:center;white-space:nowrap}
-.tag-pre{color:var(--faint);border:1px dashed #33425c;border-radius:4px;padding:0 4px;font-size:11px}
-.tag-cls{color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:11px}
-.c-head{flex-wrap:wrap}
-.onote{font-size:12px;color:var(--faint);margin-top:8px}
-.st-live{color:var(--acc)}
+.card{background:var(--s1);border-radius:8px;padding:12px 16px}
+.c-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;font-size:12px;color:var(--faint);min-height:20px}
+.c-time{color:var(--mute);font-weight:500}
+.c-comp{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c-tags{display:flex;gap:8px;align-items:center;white-space:nowrap}
+.tag{border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:11px;color:var(--faint)}
+.st-live{color:var(--ink);font-weight:500}
 .st-fin{color:var(--ink)}
-.c-main{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;margin:8px 0}
+.c-main{display:grid;grid-template-columns:minmax(0,1fr) 128px minmax(0,1fr);align-items:center;gap:12px;margin:8px 0}
 .tm{display:flex;align-items:center;gap:8px}
 .tm.a{flex-direction:row-reverse;text-align:right}
 .ini{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:600;letter-spacing:.2px;background:var(--s2);color:var(--mute)}
 .nm{font-size:14px;font-weight:500;line-height:1.25;overflow-wrap:break-word}
 .role{display:block;font-size:11px;font-weight:400;color:var(--faint)}
-.proj{text-align:center;min-width:96px}
-.proj .v{display:block;font-size:22px;font-weight:600;line-height:1.15;white-space:nowrap;letter-spacing:-.2px}
-.proj .l{display:block;font-size:11px;color:var(--faint);white-space:nowrap}
-.proj .na{display:block;font-size:12px;color:var(--mute);max-width:140px;line-height:1.3}
+.proj{text-align:center}
+.proj .v{display:block;font-size:21px;font-weight:600;line-height:1.15;white-space:nowrap}
+.proj .l{display:block;font-size:11px;color:var(--faint);line-height:1.3}
+.proj .na{display:block;font-size:12px;color:var(--mute);line-height:1.3}
 .bar{display:flex;height:4px;border-radius:2px;overflow:hidden;gap:2px}
 .bar i{height:100%}
 .bar .h{background:var(--home)}.bar .d{background:var(--draw)}.bar .a{background:var(--away)}
 .bar .top{background:var(--acc)}
-.pl{display:flex;justify-content:space-between;gap:8px;margin-top:4px;font-size:12px;color:var(--mute)}
-.pl span:nth-child(2):not(:last-child){text-align:center}.pl span:last-child{text-align:right}
+.pl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px;font-size:12px;color:var(--mute)}
+.pl.dos{grid-template-columns:1fr 1fr}
+.pl span:nth-child(2){text-align:center}.pl span:last-child{text-align:right}.pl.dos span:last-child{text-align:right}
 .pl b{font-weight:600;color:var(--ink)}
-.pl .t,.pl .t b{color:var(--acc)}
-.c-sum{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:12px;color:var(--faint)}
-.c-sum b{font-weight:500;color:var(--mute)}
+.pl .t{color:var(--ink)}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acc);margin-right:6px;vertical-align:1px}
+.c-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 0;padding-top:8px;border-top:1px solid var(--line)}
+.c-stats div{min-width:0}
+.c-stats dt{font-size:11px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-stats dd{margin:0;font-size:13px;font-weight:500;color:var(--ink);white-space:nowrap}
+.c-stats dd small{font-weight:400;color:var(--faint);font-size:11px;margin-left:4px}
+.c-stats dd.nd{color:var(--faint);font-weight:400}
 .c-av{display:grid;gap:4px;margin-top:8px}
-details.more{margin-top:8px}
-details.more>summary{cursor:pointer;font-size:12px;color:var(--faint);width:max-content;list-style:none}
-details.more>summary::before{content:"▸ "}
-details.more[open]>summary::before{content:"▾ "}
-details.more dl{display:grid;grid-template-columns:132px minmax(0,1fr);gap:4px 12px;margin:8px 0 0;font-size:12px}
-details.more dt{color:var(--faint)}
-details.more dd{margin:0;color:var(--mute);overflow-wrap:anywhere}
+.det-t{margin-top:8px;border:0;background:none;padding:2px 0;color:var(--faint);cursor:pointer;font-size:12px;display:flex;align-items:center;gap:6px}
+.det-t:hover{color:var(--ink)}
+.det dl{display:grid;grid-template-columns:140px minmax(0,1fr);gap:4px 12px;margin:8px 0 0;font-size:12px}
+.det dt{color:var(--faint)}
+.det dd{margin:0;color:var(--mute);overflow-wrap:anywhere}
 .card.min .c-main{margin-bottom:0}
 footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
 @media(max-width:600px){
-  .c-main{gap:8px}
+  .c-main{grid-template-columns:minmax(0,1fr) 104px minmax(0,1fr);gap:8px}
   .tm,.tm.a{flex-direction:column;text-align:center;gap:4px}
-  .nm{font-size:13px}
-  .proj{min-width:80px}.proj .v{font-size:20px}
-  details.more dl{grid-template-columns:1fr}details.more dt{margin-top:4px}
+  .nm{font-size:13px}.proj .v{font-size:19px}
+  .c-stats{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:8px}
+  .det dl{grid-template-columns:1fr}.det dt{margin-top:4px}
 }
 @media print{
-  :root{--bg:#fff;--s1:#fff;--s2:#eee;--line:#ccc;--ink:#111;--mute:#333;--faint:#555;--warn:#7a4a12;--home:#444;--draw:#999;--away:#777}
-  .bar-f,.more-btn,.days-more{display:none}.card{border:1px solid #ccc}
+  :root{--bg:#fff;--s1:#fff;--s2:#eee;--line:#ccc;--ink:#111;--mute:#333;--faint:#555;--warn:#8a6d00;--home:#444;--draw:#999;--away:#777}
+  .nav,.filters,.more-btn,.days-more,.det-t{display:none}.card{border:1px solid #ccc;break-inside:avoid}
 }
 </style>
 <main class="wrap" id="lista"></main>
@@ -164,27 +202,33 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
   const nf = (x, d) => x == null ? '—' : Number(x).toLocaleString('es', {minimumFractionDigits: d, maximumFractionDigits: d});
   const pc = p => p == null ? '—' : Math.round(p * 100) + ' %';
   const sg = x => Math.abs(x) < 0.05 ? '' : (x > 0 ? '+' : '−');
+  const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
   const DEP = {football: 'Fútbol', basketball: 'Baloncesto', nhl: 'Hockey', nfl: 'Fútbol americano'};
-  const EST = {proximo: 'Próximo', en_curso: 'En juego o sin resultado', pendiente: 'Sin resultado aún',
-               por_confirmar: 'Hora por confirmar', finalizado: 'Final'};
-  const ESTF = {proximo: 'Próximos', en_curso: 'En curso', finalizado: 'Finalizados'};
-  const grupoEst = e => e === 'finalizado' ? 'finalizado' : (e === 'proximo' ? 'proximo' : 'en_curso');
-  // Fechas breves y consistentes: «lun 7 dic», «17:00».
+  const DURACION = {nhl: 3, nfl: 3.5, basketball: 3, football: 2};
+
+  // --- Fechas (siempre en America/Vancouver) ---
   const parte = (fmt, d) => Object.fromEntries(fmt.formatToParts(d).map(p => [p.type, p.value]));
   const fLoc = new Intl.DateTimeFormat('es', {timeZone: Z, weekday: 'short', day: 'numeric', month: 'short'});
   const fUtc = new Intl.DateTimeFormat('es', {timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short'});
+  const fUtcDM = new Intl.DateTimeFormat('es', {timeZone: 'UTC', day: 'numeric', month: 'short'});
   const fLarga = new Intl.DateTimeFormat('es', {timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long'});
   const fH = new Intl.DateTimeFormat('es', {timeZone: Z, hour: '2-digit', minute: '2-digit', hour12: false});
   const fK = new Intl.DateTimeFormat('en-CA', {timeZone: Z, year: 'numeric', month: '2-digit', day: '2-digit'});
-  const corta = (fmt, d) => { const p = parte(fmt, d); return `${p.weekday.replace('.', '')} ${p.day} ${p.month.replace('.', '')}`; };
+  const limpio = s => s.replace('.', '');
+  const corta = (fmt, d) => { const p = parte(fmt, d); return `${limpio(p.weekday)} ${p.day} ${limpio(p.month)}`; };
   const fecha = t => corta(fLoc, new Date(t));
   const hora = t => fH.format(new Date(t));
   const fechaHora = t => t ? `${fecha(t)}, ${hora(t)}` : null;
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
   const dayKey = m => m.hora_conocida && m.inicio ? fK.format(new Date(m.inicio)) : m.fecha;
-  const diaCorto = k => corta(fUtc, new Date(k + 'T12:00:00Z'));
-  const diaLargo = k => cap(fLarga.format(new Date(k + 'T12:00:00Z')));
-  const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+  const kDate = k => new Date(k + 'T12:00:00Z');
+  const diaCorto = k => corta(fUtc, kDate(k));
+  const diaLargo = k => cap(fLarga.format(kDate(k)));
+  const diaMes = k => { const p = parte(fUtcDM, kDate(k)); return `${p.day} ${limpio(p.month)}`; };
+  const sumaDia = (k, n) => new Date(kDate(k).getTime() + n * 864e5).toISOString().slice(0, 10);
+  const HOY = fK.format(new Date()), MANANA = sumaDia(HOY, 1);
+
+  // --- Iniciales ---
   const STOP = new Set(['fc', 'afc', 'cf', 'sc', 'ac', 'de', 'del', 'la', 'el', 'the', 'club', 'cd', 'ud', 'sd', 'rc']);
   function iniciales(nombre, abr) {
     if (abr && /^[A-Z]{2,4}$/.test(abr)) return abr;
@@ -194,71 +238,101 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
     if (ps.length === 1) return ps[0].slice(0, 3).toUpperCase();
     return ps.slice(0, 3).map(w => w[0]).join('').toUpperCase();
   }
-  // Avisos: versión corta visible + texto completo desplegable. El texto completo es el de los datos, sin cambios.
+
+  // --- Estado al momento de mirar la página: compara la hora de inicio con el reloj; sin datos en vivo ---
+  const EST = {proximo: 'Próximo', en_curso: 'Empezado · sin datos en vivo', sin_resultado: 'Sin resultado en estos datos',
+               pendiente: 'Sin resultado en estos datos', por_confirmar: 'Hora por confirmar', finalizado: 'Final',
+               aplazado: 'Aplazado', cancelado: 'Cancelado', suspendido: 'Suspendido', retrasado: 'Retrasado'};
+  function estadoVista(m) {
+    if (m.real) return 'finalizado';
+    if (['aplazado', 'cancelado', 'suspendido', 'retrasado'].includes(m.estado)) return m.estado;
+    if (m.hora_conocida && m.inicio) {
+      const t = Date.parse(m.inicio), ahora = Date.now();
+      if (ahora < t) return 'proximo';
+      return ahora < t + (DURACION[m.deporte] || 3) * 36e5 ? 'en_curso' : 'sin_resultado';
+    }
+    return m.estado === 'proximo' && m.fecha < HOY ? 'sin_resultado' : m.estado;
+  }
+  const grupoEst = e => e === 'finalizado' ? 'finalizado' : e === 'proximo' ? 'proximo'
+                      : ['aplazado', 'cancelado', 'suspendido', 'retrasado'].includes(e) ? 'otros' : 'empezado';
+  const ESTF = {proximo: 'Próximos', empezado: 'Empezados sin resultado', finalizado: 'Finalizados', otros: 'Aplazados o cancelados'};
+
+  // --- Equilibrio del pronóstico: diferencia (pp) entre los dos resultados más probables ---
+  const CLS = {amplia: 'Diferencia amplia', media: 'Diferencia media', pequena: 'Diferencia pequeña', sin: 'Sin probabilidades'};
+  const topes = m => m.p.filter(x => x != null).sort((a, b) => b - a);
+  const brecha = m => { const v = topes(m); return v.length < 2 ? null : (v[0] - v[1]) * 100; };
+  function clase(m) {
+    if (m.sin_modelo) return 'sin';
+    const g = brecha(m);
+    return g == null ? 'sin' : g >= 30 ? 'amplia' : g >= 10 ? 'media' : 'pequena';
+  }
+  const pMax = m => { const v = topes(m); return v.length ? v[0] : -1; };
+
+  // --- Avisos: corto visible + texto completo desplegable (el texto completo es el de los datos) ---
   function avisoCorto(a) {
-    let m = a.match(/resultados de esta competición hasta el ([^:]+):/);
-    if (m) return `Datos de resultados hasta el ${m[1].replace(/ \d{4}$/, '')}`;
+    const m = a.match(/resultados de esta competición hasta el ([^.:]+)[.:]/);
+    if (m) return `Faltan resultados posteriores al ${m[1].replace(/ \d{4}$/, '')}`;
     if (/^Guardado con el formato anterior/.test(a)) return 'Sin proyección de marcador guardada';
     if (/^Fecha nominal/.test(a)) return 'Fecha aproximada';
     if (/^Hora por confirmar/.test(a)) return 'Hora por confirmar';
     if (/^Dato no real/.test(a)) return 'Dato no real';
     return a.split(/[:.]/)[0];
   }
-  // Fuente del calendario con fecha legible (las corridas antiguas la traen en formato ISO dentro del texto).
+  const avisoHtml = a => `<details class="aviso"><summary>${esc(avisoCorto(a))}<span class="d">Detalles</span></summary><p>${esc(a)}</p></details>`;
   function calTxt(d) {
-    let f = d.fuente_calendario || '';
+    const f = d.fuente_calendario || '';
     const m = f.match(/, consultado el (\d{4}-\d\d-\d\dT[\d:]+Z)/);
     if (m) return f.replace(m[0], '') + ', consultado ' + fechaHora(m[1]);
-    return f + (d.calendario_actualizado ? ', actualizado ' + fechaHora(d.calendario_actualizado) : '');
+    return f + (d.calendario_actualizado ? ', consultado ' + fechaHora(d.calendario_actualizado) : '');
   }
-  const avisoHtml = a => `<details class="aviso"><summary>${esc(avisoCorto(a))}<span class="d">Detalles</span></summary><p>${esc(a)}</p></details>`;
 
-  // Clasificación: qué tan claro ve el modelo el partido, por la diferencia (en puntos porcentuales) entre
-  // los dos resultados más probables. Describe la predicción; no es una recomendación ni una garantía.
-  const CLS = {claro: 'Favorito claro', moderada: 'Ventaja moderada', parejo: 'Parejo', sin: 'Sin probabilidades'};
-  const topes = m => m.p.filter(x => x != null).sort((a, b) => b - a);
-  function clase(m) {
-    if (m.sin_modelo) return 'sin';
-    const v = topes(m);
-    if (v.length < 2) return 'sin';
-    const g = (v[0] - v[1]) * 100;
-    return g >= 30 ? 'claro' : (g >= 10 ? 'moderada' : 'parejo');
-  }
-  const pMax = m => { const v = topes(m); return v.length ? v[0] : -1; };
-  const filt = {dep: 'todos', dia: 'todos', est: 'todos', comp: 'todas', cls: 'todas'};
-  let vista = 'hora';
-  const pasa = (m, f = filt) => (f.dep === 'todos' || m.deporte === f.dep) && (f.dia === 'todos' || dayKey(m) === f.dia)
-                                && (f.est === 'todos' || grupoEst(m.estado) === f.est)
-                                && (f.comp === 'todas' || m.competicion === f.comp) && (f.cls === 'todas' || clase(m) === f.cls);
-  const plegados = new Set(), abiertos = new Set();
+  // --- Búsqueda: sin tildes ni mayúsculas, sobre equipos y competición ---
+  const norm = s => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  for (const m of D.partidos) m._txt = norm([m.local, m.visitante, m.competicion, DEP[m.deporte]].join(' '));
+
+  // --- Estado de filtros y vista ---
+  const filt = {dep: 'todos', dia: 'todos', est: 'todos', comp: 'todas', cls: 'todas', q: ''};
+  const DEF = {...filt};
+  let vista = 'hora', diasVisibles = 2, imprimir = false;
+  const plegados = new Set(), abiertos = new Set(), detAbiertos = new Set();
   const POR_GRUPO = 6;
-  let diasVisibles = 2, imprimir = false;
+  const pasa = (m, f = filt) => (f.dep === 'todos' || m.deporte === f.dep) && (f.dia === 'todos' || dayKey(m) === f.dia)
+    && (f.est === 'todos' || grupoEst(estadoVista(m)) === f.est) && (f.comp === 'todas' || m.competicion === f.comp)
+    && (f.cls === 'todas' || clase(m) === f.cls) && (!f.q || f.q.split(/\s+/).every(t => m._txt.includes(t)));
+  const cuenta = (clave, v) => D.partidos.filter(m => pasa(m, {...filt, [clave]: v})).length;
 
   function proyeccion(m) {
     if (m.real) {
       const esp = m.media ? (m.media.unidad === 'puntos' ? `${Math.round(m.media.local)}–${Math.round(m.media.visitante)}`
                                                         : `${nf(m.media.local, 1)}–${nf(m.media.visitante, 1)}`) : 'no disponible';
-      return `<span class="l">Final</span><span class="v">${m.real.local} – ${m.real.visitante}</span><span class="l">Proyección ${esc(esp)}</span>`;
+      return `<span class="l">Resultado final</span><span class="v">${m.real.local} – ${m.real.visitante}</span><span class="l">Estimación ${esc(esp)}</span>`;
     }
-    if (!m.media) return '<span class="na">Proyección no disponible</span>';
+    if (!m.media) return '<span class="na">Estimación no disponible</span>';
     if (m.media.unidad === 'puntos')
-      return `<span class="v">${Math.round(m.media.local)} – ${Math.round(m.media.visitante)}</span><span class="l">Puntos esperados, redondeados</span>`;
+      return `<span class="v">${Math.round(m.media.local)} – ${Math.round(m.media.visitante)}</span><span class="l">Puntos esperados (redondeados)</span>`;
     return `<span class="v">${nf(m.media.local, 1)} – ${nf(m.media.visitante, 1)}</span><span class="l">${m.media.a_60_min ? 'Goles esperados a 60 min' : 'Goles esperados'}</span>`;
   }
 
-  function tarjetaSinModelo(m) {
-    return `<article class="card min" aria-label="${esc(m.local + ' contra ' + m.visitante)}">
-      <div class="c-head"><span class="t">${esc(hora(m.inicio))}${vista === 'prob' ? ' · ' + esc(m.competicion) : ''}</span><span class="tags"><span>${esc(EST[m.estado] || m.estado)}</span></span></div>
-      <div class="c-main">
-        <div class="tm"><span class="ini" aria-hidden="true">${esc(iniciales(m.local))}</span><span class="nm">${esc(m.local)}<span class="role">Local</span></span></div>
-        <div class="proj"><span class="na">Sin proyección</span></div>
-        <div class="tm a"><span class="ini" aria-hidden="true">${esc(iniciales(m.visitante))}</span><span class="nm">${esc(m.visitante)}<span class="role">Visitante</span></span></div>
-      </div>
-    </article>`;
+  function cabecera(m) {
+    const e = estadoVista(m);
+    const cls = clase(m), g = brecha(m);
+    const tagCls = cls !== 'sin' ? `<span title="${esc(nf(g, 0) + ' puntos entre los dos resultados más probables')}">${esc(CLS[cls])}</span>` : '';
+    const stc = e === 'finalizado' ? 'st-fin' : e === 'en_curso' ? 'st-live' : '';
+    return `<div class="c-head"><span class="c-time">${esc(m.hora_conocida && m.inicio ? hora(m.inicio) : 'Hora por confirmar')}</span>
+      <span class="c-comp">${vista === 'prob' ? esc(m.competicion) : ''}</span>
+      <span class="c-tags">${tagCls}${!m.registrada && !m.sin_modelo ? '<span class="tag" title="Cálculo de esta actualización; aún no registrado">Previa</span>' : ''}<span class="${stc}">${esc(EST[e] || e)}</span></span></div>`;
+  }
+
+  function equipos(m, centro) {
+    return `<div class="c-main">
+      <div class="tm"><span class="ini" aria-hidden="true">${esc(iniciales(m.local, m.abr_local))}</span><span class="nm">${esc(m.local)}<span class="role">Local</span></span></div>
+      <div class="proj">${centro}</div>
+      <div class="tm a"><span class="ini" aria-hidden="true">${esc(iniciales(m.visitante, m.abr_visitante))}</span><span class="nm">${esc(m.visitante)}<span class="role">Visitante</span></span></div>
+    </div>`;
   }
 
   function tarjeta(m) {
-    if (m.sin_modelo) return tarjetaSinModelo(m);
+    if (m.sin_modelo) return `<article class="card min" aria-label="${esc(m.local + ' contra ' + m.visitante)}">${cabecera(m)}${equipos(m, '<span class="na">Sin estimación</span>')}</article>`;
     const labs = ['Local', 'Empate', 'Visitante'], cls = ['h', 'd', 'a'];
     const vals = m.p.map((p, i) => ({p, i})).filter(x => x.p != null);
     const orden = [...vals].sort((a, b) => b.p - a.p);
@@ -267,48 +341,62 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
     const nombreRes = i => i === 0 ? `${m.local} (local)` : i === 2 ? `${m.visitante} (visitante)` : 'Empate';
     const prob = vals.length
       ? `<div class="bar" role="img" aria-label="${esc(vals.map(x => labs[x.i] + ' ' + pc(x.p) + (top && x === top ? ', el más probable' : '')).join('; '))}">${vals.map(x => `<i class="${cls[x.i]}${top && x === top ? ' top' : ''}" style="width:${(x.p * 100).toFixed(1)}%"></i>`).join('')}</div>
-         <div class="pl" aria-hidden="true">${vals.map(x => `<span class="${top && x === top ? 't' : ''}">${top && x === top ? '▲ ' : ''}${labs[x.i]} <b>${pc(x.p)}</b></span>`).join('')}</div>`
+         <div class="pl${vals.length === 2 ? ' dos' : ''}" aria-hidden="true">${vals.map(x => `<span class="${top && x === top ? 't' : ''}">${top && x === top ? '<i class="dot"></i>' : ''}${labs[x.i]} <b>${pc(x.p)}</b></span>`).join('')}</div>`
       : '<div class="pl"><span>Probabilidades no disponibles</span></div>';
-    // D. Resumen: solo lo que el modelo calculó.
-    const u = m.media ? m.media.unidad : (m.deporte === 'nfl' || m.deporte === 'basketball' ? 'puntos' : 'goles');
-    const sum = [];
-    if (m.total != null) sum.push(`Total esperado <b>${nf(m.total, 1)}</b>${m.deporte === 'nhl' ? ' (acta)' : ''}`);
-    if (m.margen_local != null) sum.push(`Diferencia local <b>${sg(m.margen_local)}${nf(Math.abs(m.margen_local), 1)}</b>`);
-    if (m.marcador_probable) sum.push(`Marcador más probable${m.marcador_probable.a_60_min ? ' (60 min)' : ''} <b>${m.marcador_probable.local}–${m.marcador_probable.visitante}</b> · ${pc(m.marcador_probable.prob)}`);
-    if (m.intervalo && top) sum.push(`Margen de la probabilidad <b>${pc(m.intervalo.bajo)}–${pc(m.intervalo.alto)}</b>`);
+    // Cuatro cifras en posiciones fijas; «—» cuando el modelo no la calcula.
+    const celda = (k, v, extra) => `<div><dt>${k}</dt>${v == null ? '<dd class="nd">—<span class="sr"> no calculado</span></dd>' : `<dd>${v}${extra ? `<small>${extra}</small>` : ''}</dd>`}</div>`;
+    const mp = m.marcador_probable;
+    const stats = `<dl class="c-stats">
+      ${celda('Total esperado', m.total != null ? nf(m.total, 1) : null, m.deporte === 'nhl' && m.total != null ? 'acta' : '')}
+      ${celda('Diferencia local', m.margen_local != null ? sg(m.margen_local) + nf(Math.abs(m.margen_local), 1) : null)}
+      ${celda('Marcador más probable', mp ? `${mp.local}–${mp.visitante} · ${pc(mp.prob)}` : null, mp && mp.a_60_min ? '60 min' : '')}
+      ${celda('Margen de prob.', m.intervalo && top ? `${pc(m.intervalo.bajo)}–${pc(m.intervalo.alto)}` : null)}
+    </dl>`;
     const propios = m.avisos.filter(a => !(m._comunes || []).includes(a));
-    // Ver análisis y fuentes
+    // Análisis y fuentes
     const d = m.detalle || {};
     const fila = (k, v) => v == null || v === '' ? '' : `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`;
     let lectura = '';
     if (parejo) lectura = `El modelo no separa a los dos primeros: ${orden.slice(0, 2).map(x => `${nombreRes(x.i)} ${pc(x.p)}`).join(' · ')}.`;
-    else if (top) {
-      const v = orden.length > 1 ? Math.round((orden[0].p - orden[1].p) * 100) : null;
-      lectura = `Resultado con mayor probabilidad según el modelo: ${nombreRes(top.i)}, ${pc(top.p)}` +
-                (v != null ? (v <= 5 ? ` (solo ${v} pp sobre el siguiente: partido muy abierto).` : ` (${v} pp sobre el siguiente).`) : '.');
-    }
+    else if (top) lectura = `Resultado con mayor probabilidad según el modelo: ${nombreRes(top.i)}, ${pc(top.p)}.`;
     if (m.real && vals.length) {
       const y = m.real.local > m.real.visitante ? 0 : (m.real.local === m.real.visitante ? 1 : 2);
       lectura += ` Resultado real: ${nombreRes(y)}${top ? (y === top.i ? ', coincide con el más probable.' : ', no coincide con el más probable.') : '.'}`;
     }
+    const exactas = vals.map(x => `${labs[x.i].toLowerCase()} ${nf(x.p * 100, 1)} %`).join(' · ');
+    const sumaRed = vals.reduce((s, x) => s + Math.round(x.p * 100), 0);
+    const g = brecha(m);
+    const equil = g == null ? null : `${CLS[clase(m)]}: ${nf(g, 0)} puntos entre el primer y el segundo resultado (amplia: 30 o más; media: de 10 a 29; pequeña: menos de 10). Mide cuánto se separan las probabilidades del modelo; no es su nivel de confianza ni una ventaja frente a las cuotas.`;
+    const u = m.media ? m.media.unidad : (m.deporte === 'nfl' || m.deporte === 'basketball' ? 'puntos' : 'goles');
     const inc = [];
     if (m.total != null && m.sigma_total) inc.push(`total ±1σ ${nf(m.total - m.sigma_total, 0)}–${nf(m.total + m.sigma_total, 0)} ${u}`);
     if (m.margen_local != null && m.sigma_margen) inc.push(`diferencia ±1σ ${nf(m.margen_local - m.sigma_margen, 0)} a ${nf(m.margen_local + m.sigma_margen, 0)}`);
     if (m.intervalo && top) inc.push(`probabilidad del más probable entre ${pc(m.intervalo.bajo)} y ${pc(m.intervalo.alto)} (cálculo de la app)`);
-    const incTxt = (inc.length ? inc.join('; ') + '. ' : '') + 'Son estimaciones: cualquier otro resultado sigue siendo posible.';
+    const lecturaCifras = m.media
+      ? (u === 'goles'
+        ? `Los goles esperados son una media de muchos escenarios, no un marcador posible.${mp ? ` El marcador exacto más probable (${mp.local}–${mp.visitante}) es el resultado individual con más probabilidad y aun así solo tiene un ${pc(mp.prob)}: muchos marcadores se reparten el resto.` : ''}`
+        : 'Los puntos esperados son medias redondeadas, no un marcador previsto.')
+      : null;
     const fact = d.factores && d.factores.length
       ? d.factores.map(f => `${f.etiqueta}: ${f.valor >= 0 ? '+' : '−'}${nf(Math.abs(f.valor), 1)} ${f.unidad} a favor del local`).join(' · ')
       : 'No guardados con esta predicción';
     const falta = d.faltantes && d.faltantes.length ? d.faltantes.join(' · ') : (d.faltantes ? 'Nada marcado' : 'No guardada con esta predicción');
-    const det = `<details class="more"${imprimir ? ' open' : ''}><summary>Ver análisis y fuentes</summary><dl>
+    const did = 'det-' + String(m.id).replace(/[^\w-]/g, '_');
+    const abierto = detAbiertos.has(did) || imprimir;
+    const det = `<button type="button" class="det-t" aria-expanded="${abierto}" aria-controls="${did}"><span class="chev" aria-hidden="true">▾</span>Ver análisis y fuentes</button>
+      <div class="det" id="${did}"${abierto ? '' : ' hidden'}><dl>
       ${fila('Lectura', lectura)}
-      ${fila('Incertidumbre', incTxt)}
+      ${fila('Probabilidades exactas', vals.length ? exactas + (sumaRed !== 100 ? ` (redondeadas suman ${sumaRed} %)` : '') : null)}
+      ${fila('Equilibrio del pronóstico', equil)}
+      ${fila('Cómo leer las cifras', lecturaCifras)}
+      ${fila('Incertidumbre', (inc.length ? inc.join('; ') + '. ' : '') + 'Son estimaciones: cualquier otro resultado sigue siendo posible.')}
       ${m.media ? fila('Medias exactas', `local ${nf(m.media.local, 2)} · visitante ${nf(m.media.visitante, 2)} ${m.media.unidad}${m.media.a_60_min ? ' (a 60 min)' : ''}`) : ''}
       ${m.p60 ? fila('A 60 minutos', `local ${pc(m.p60[0])} · empate ${pc(m.p60[1])} · visitante ${pc(m.p60[2])}`) : ''}
       ${fila('Reglas', m.reglas)}
       ${d.qb ? fila('Quarterbacks', `${d.qb[0] || 'DESCONOCIDO'} (visitante) · ${d.qb[1] || 'DESCONOCIDO'} (local)${d.qb[2] ? ' · supuestos, no confirmados' : ''}`) : ''}
       ${fila('Factores del modelo', fact)}
       ${fila('Información faltante', falta)}
+      ${fila('Datos deportivos hasta', m.datos_hasta ? diaLargo(m.datos_hasta) : 'DESCONOCIDO')}
       ${fila('Fuente de la predicción', d.fuente_prediccion)}
       ${fila('Calendario', calTxt(d))}
       ${d.hora_externa ? fila('Hora', 'del calendario de ESPN; esta predicción se guardó cuando solo se conocía la fecha') : ''}
@@ -316,20 +404,10 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
       ${!m.registrada ? fila('Calculada', d.calculada ? fechaHora(d.calculada) : null) : ''}
       ${fila('Versión', [d.version_modelo, d.version_datos && 'datos ' + d.version_datos, d.commit && 'commit ' + d.commit].filter(Boolean).join(' · '))}
       ${fila('Registro', m.registrada ? 'línea n.º ' + m.registro : 'Previa: todavía no se guarda. La predicción oficial se registra en las 36 h previas al partido y puede cambiar si entran resultados nuevos.')}
-    </dl></details>`;
-    const cuando = m.hora_conocida && m.inicio ? hora(m.inicio) : 'Hora por confirmar';
-    const stc = m.estado === 'finalizado' ? 'st-fin' : (m.estado === 'en_curso' ? 'st-live' : '');
+    </dl></div>`;
     return `<article class="card" aria-label="${esc(m.local + ' contra ' + m.visitante)}">
-      <div class="c-head"><span class="t">${esc(cuando)}${vista === 'prob' ? ' · ' + esc(m.competicion) : ''}</span><span class="tags">${clase(m) !== 'sin' ? `<span class="tag-cls">${CLS[clase(m)]}</span>` : ''}${m.registrada ? '' : '<span class="tag-pre" title="Cálculo de esta actualización; aún no registrado">Previa</span>'}<span class="${stc}">${esc(EST[m.estado] || m.estado)}</span></span></div>
-      <div class="c-main">
-        <div class="tm"><span class="ini" aria-hidden="true">${esc(iniciales(m.local, m.abr_local))}</span><span class="nm">${esc(m.local)}<span class="role">Local</span></span></div>
-        <div class="proj">${proyeccion(m)}</div>
-        <div class="tm a"><span class="ini" aria-hidden="true">${esc(iniciales(m.visitante, m.abr_visitante))}</span><span class="nm">${esc(m.visitante)}<span class="role">Visitante</span></span></div>
-      </div>
-      ${prob}
-      ${sum.length ? `<div class="c-sum">${sum.map(x => `<span>${x}</span>`).join('')}</div>` : ''}
-      ${propios.length ? `<div class="c-av">${propios.map(avisoHtml).join('')}</div>` : ''}
-      ${det}
+      ${cabecera(m)}${equipos(m, proyeccion(m))}${prob}${stats}
+      ${propios.length ? `<div class="c-av">${propios.map(avisoHtml).join('')}</div>` : ''}${det}
     </article>`;
   }
 
@@ -338,8 +416,7 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
     for (const m of ms) {
       const k = dayKey(m);
       if (!dias.has(k)) dias.set(k, new Map());
-      const c = m.competicion + '|' + m.deporte;
-      const g = dias.get(k);
+      const c = m.competicion + '|' + m.deporte, g = dias.get(k);
       if (!g.has(c)) g.set(c, []);
       g.get(c).push(m);
     }
@@ -348,7 +425,6 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
     return [...dias.keys()].sort().map(k => {
       const comps = [...dias.get(k).values()].map(g => g.sort(porHora))
         .sort((a, b) => t(a[0]).localeCompare(t(b[0])) || a[0].competicion.localeCompare(b[0].competicion, 'es'));
-      // Avisos comunes a cada competición (se muestran una vez, por competición o por día).
       const avisosDia = [];
       for (const g of comps) {
         const comunes = (g[0].avisos || []).filter(a => g.every(x => (x.avisos || []).includes(a)));
@@ -356,132 +432,181 @@ footer{padding-block:16px 32px;font-size:12px;color:var(--faint)}
         for (const a of comunes) avisosDia.push([g[0].competicion, a]);
       }
       if (vista !== 'prob') return {k, comps, avisosDia};
-      const lista = comps.flat().sort((a, b) => pMax(b) - pMax(a) || porHora(a, b));
-      return {k, comps: [lista], avisosDia, plano: true};
+      return {k, comps: [comps.flat().sort((a, b) => pMax(b) - pMax(a) || porHora(a, b))], avisosDia, plano: true};
     });
+  }
+
+  function datosHastaGrupo(g) {
+    const ds = [...new Set(g.map(x => x.datos_hasta).filter(Boolean))].sort();
+    if (!ds.length) return g.some(x => !x.sin_modelo) ? 'Datos deportivos hasta: DESCONOCIDO' : '';
+    return 'Datos hasta el ' + diaMes(ds[0]) + (ds.length > 1 ? '–' + diaMes(ds[ds.length - 1]) : '');
   }
 
   function pintar() {
     const ms = D.partidos.filter(m => pasa(m));
     const dias = agrupar(ms);
-    const visibles = imprimir || filt.dia !== 'todos' ? dias : dias.slice(0, diasVisibles);
+    const paginar = !imprimir && filt.dia === 'todos' && !filt.q && ms.length > 60;
+    const visibles = paginar ? dias.slice(0, diasVisibles) : dias;
     let html = visibles.map(({k, comps, avisosDia, plano}) => {
       const n = comps.reduce((s, g) => s + g.length, 0);
+      const did = 'd-' + k, dPleg = plegados.has(did) && !imprimir;
       const resumenAvisos = plano && avisosDia.length
         ? `<details class="aviso"><summary>Avisos de datos en ${plural(new Set(avisosDia.map(x => x[0])).size, 'competición', 'competiciones')}<span class="d">Detalles</span></summary>${avisosDia.map(([c, a]) => `<p><b>${esc(c)}:</b> ${esc(a)}</p>`).join('')}</details>` : '';
-      return `<section class="day" aria-labelledby="d-${k}"><h2 id="d-${k}">${esc(diaLargo(k))}<span class="n">${plural(n, 'encuentro', 'encuentros')}</span></h2>${comps.map(g => {
+      return `<section class="day"><div class="dhead"><h2><button type="button" class="dt" aria-expanded="${!dPleg}" aria-controls="${did}"><span class="chev" aria-hidden="true">▾</span>${esc(diaLargo(k))}</button></h2><span class="n">${plural(n, 'encuentro', 'encuentros')}</span></div>
+        <div id="${did}"${dPleg ? ' hidden' : ''}>${comps.map(g => {
         const gid = (plano ? `g-${k}-prob` : `g-${k}-${g[0].competicion}-${g[0].deporte}`).replace(/[^\w-]/g, '_');
         const sinModelo = !plano && g.every(x => x.sin_modelo);
-        const plegado = plegados.has(gid) && !imprimir;
-        const todos = abiertos.has(gid) || imprimir;
-        const mostrar = todos ? g : g.slice(0, plano ? POR_GRUPO * 2 : POR_GRUPO);
+        const pleg = plegados.has(gid) && !imprimir;
+        const mostrar = abiertos.has(gid) || imprimir ? g : g.slice(0, plano ? POR_GRUPO * 2 : POR_GRUPO);
         const resto = g.length - mostrar.length;
         const titulo = plano ? 'De mayor a menor probabilidad' : esc(g[0].competicion);
         const sub = plano ? plural(g.length, 'encuentro', 'encuentros') : `${esc(DEP[g[0].deporte] || '')} · ${g.length}`;
-        return `<div class="comp">
-          <div class="ghead"><h3><button type="button" class="gt" aria-expanded="${!plegado}" aria-controls="${gid}" data-g="${gid}"><span class="chev" aria-hidden="true">▾</span>${titulo}<span class="n">${sub}</span></button></h3>
-          ${sinModelo ? '<span class="gnote">La app no tiene modelo para esta competición: partidos sin proyección.</span>' : ''}
-          ${plano ? resumenAvisos : (g[0]._comunes || []).map(avisoHtml).join('')}</div>
-          <div id="${gid}"${plegado ? ' hidden' : ''}><div class="grid">${mostrar.map(tarjeta).join('')}</div>
-          ${resto > 0 ? `<button type="button" class="more-btn" data-mas="${gid}">Mostrar ${resto} más</button>` : ''}</div>
-        </div>`;
-      }).join('')}</section>`;
+        const notas = plano ? resumenAvisos
+          : (sinModelo ? '<span class="gnote">La app no tiene modelo para esta competición: sin estimaciones.</span>'
+                       : `<span class="gnote">${esc(datosHastaGrupo(g))}</span>` + (g[0]._comunes || []).map(avisoHtml).join(''));
+        return `<div class="comp"><div class="ghead"><h3><button type="button" class="gt" aria-expanded="${!pleg}" aria-controls="${gid}"><span class="chev" aria-hidden="true">▾</span>${titulo}<span class="n">${sub}</span></button></h3>${notas}</div>
+          <div id="${gid}"${pleg ? ' hidden' : ''}><div class="grid">${mostrar.map(tarjeta).join('')}</div>
+          ${resto > 0 ? `<button type="button" class="more-btn" data-mas="${gid}">Mostrar ${resto} más</button>` : ''}</div></div>`;
+      }).join('')}</div></section>`;
     }).join('');
     const quedan = dias.length - visibles.length;
     if (quedan > 0) {
       const n = dias.slice(visibles.length).reduce((s, d) => s + d.comps.reduce((t, g) => t + g.length, 0), 0);
       html += `<button type="button" class="more-btn days-more" id="dias-mas">Mostrar ${plural(quedan, 'día más', 'días más')} (${plural(n, 'encuentro', 'encuentros')})</button>`;
     }
-    document.getElementById('lista').innerHTML = html || '<p class="empty">No hay encuentros con estos filtros.</p>';
-    const activos = [filt.dep !== 'todos' && DEP[filt.dep], filt.comp !== 'todas' && filt.comp, filt.dia !== 'todos' && diaCorto(filt.dia),
-                     filt.cls !== 'todas' && CLS[filt.cls], filt.est !== 'todos' && ESTF[filt.est]].filter(Boolean);
-    document.getElementById('res').innerHTML = `<b>${plural(ms.length, 'encuentro', 'encuentros')}</b>${activos.length ? ' · ' + esc(activos.join(' · ')) : ''}`;
-    document.getElementById('clear').hidden = !activos.length && vista === 'hora';
-    if (vista === 'prob' && html) document.getElementById('lista').insertAdjacentHTML('afterbegin',
-      '<p class="onote">Ordenado por la probabilidad del resultado más probable. Es la lectura del modelo, no una recomendación de apuesta: no compara con cuotas.</p>');
+    if (vista === 'prob' && html) html = '<p class="onote">Ordenado por la probabilidad del resultado más probable. Es la lectura del modelo, no una recomendación de apuesta: no compara con cuotas.</p>' + html;
+    const vacio = filt.q ? `No hay encuentros que coincidan con «${esc(filt.q)}» con estos filtros.` : 'No hay encuentros con estos filtros.';
+    document.getElementById('lista').innerHTML = html || `<p class="empty">${vacio}</p>`;
+    contarMostrados(ms.length);
+    chips();
+  }
+
+  function contarMostrados(total) {
+    const vis = [...document.querySelectorAll('#lista .card')].filter(c => c.offsetParent !== null).length;
+    document.getElementById('res').innerHTML = total === vis
+      ? `<b>${plural(total, 'encuentro', 'encuentros')}</b>`
+      : `Mostrando <b>${vis}</b> de <b>${plural(total, 'encuentro', 'encuentros')}</b>`;
+  }
+
+  // Filtros activos como etiquetas que se pueden quitar.
+  function chips() {
+    const act = [];
+    if (filt.q) act.push(['q', `Búsqueda: «${filt.q}»`]);
+    if (filt.dep !== 'todos') act.push(['dep', DEP[filt.dep]]);
+    if (filt.dia !== 'todos') act.push(['dia', filt.dia === HOY ? `Hoy, ${diaCorto(filt.dia)}` : filt.dia === MANANA ? `Mañana, ${diaCorto(filt.dia)}` : diaCorto(filt.dia)]);
+    if (filt.comp !== 'todas') act.push(['comp', filt.comp]);
+    if (filt.cls !== 'todas') act.push(['cls', CLS[filt.cls]]);
+    if (filt.est !== 'todos') act.push(['est', ESTF[filt.est]]);
+    document.getElementById('chips').innerHTML = act.map(([k, t]) =>
+      `<button type="button" class="chip" data-quitar="${k}" aria-label="Quitar filtro ${esc(t)}">${esc(t)}<span aria-hidden="true">×</span></button>`).join('');
+    document.getElementById('clear').hidden = !act.length;
+    const extra = (filt.cls !== 'todas') + (filt.est !== 'todos');
+    document.getElementById('more-n').textContent = extra ? `(${extra})` : '';
   }
 
   document.getElementById('lista').addEventListener('click', e => {
-    const g = e.target.closest('.gt');
-    if (g) {
-      const id = g.dataset.g, abierto = g.getAttribute('aria-expanded') === 'true';
-      g.setAttribute('aria-expanded', String(!abierto));
+    const t = e.target.closest('.gt, .dt, .det-t');
+    if (t) {
+      const id = t.getAttribute('aria-controls'), abierto = t.getAttribute('aria-expanded') === 'true';
+      t.setAttribute('aria-expanded', String(!abierto));
       document.getElementById(id).hidden = abierto;
-      abierto ? plegados.add(id) : plegados.delete(id);
+      const set = t.classList.contains('det-t') ? detAbiertos : plegados;
+      if (t.classList.contains('det-t')) abierto ? set.delete(id) : set.add(id); else abierto ? set.add(id) : set.delete(id);
+      contarMostrados(D.partidos.filter(m => pasa(m)).length);
       return;
     }
     const b = e.target.closest('[data-mas]');
     if (b) {
       const id = b.dataset.mas, antes = document.querySelectorAll(`#${id} .card`).length;
       abiertos.add(id); pintar();
-      const siguiente = document.querySelectorAll(`#${id} .card`)[antes];
-      if (siguiente) { siguiente.tabIndex = -1; siguiente.focus(); }
+      const sig = document.querySelectorAll(`#${id} .card`)[antes];
+      if (sig) { sig.tabIndex = -1; sig.focus(); }
       return;
     }
     if (e.target.closest('#dias-mas')) {
       const antes = document.querySelectorAll('.day').length;
       diasVisibles += 2; pintar();
-      const h = document.querySelectorAll('.day > h2')[antes];
-      if (h) { h.tabIndex = -1; h.focus(); }
+      const h = document.querySelectorAll('.day .dt')[antes];
+      if (h) h.focus();
     }
   });
 
-  // Filtros: deporte (pestañas), fecha y estado (selectores). Los conteos salen del conjunto completo.
+  // --- Controles ---
   const deps = ['football', 'basketball', 'nhl', 'nfl'].filter(d => D.partidos.some(m => m.deporte === d));
   const diasK = [...new Set(D.partidos.map(dayKey))].sort();
-  const ests = ['proximo', 'en_curso', 'finalizado'].filter(e => D.partidos.some(m => grupoEst(m.estado) === e));
-  const cuenta = (clave, v) => D.partidos.filter(m => pasa(m, {...filt, [clave]: v})).length;
-  const elDep = document.getElementById('f-dep'), elDia = document.getElementById('f-dia'), boxEst = document.getElementById('f-est-box');
-  const elComp = document.getElementById('f-comp'), elCls = document.getElementById('f-cls'), elOrden = document.getElementById('f-orden');
   const comps = [...new Map(D.partidos.map(m => [m.competicion, m.deporte])).entries()]
     .sort((a, b) => deps.indexOf(a[1]) - deps.indexOf(b[1]) || a[0].localeCompare(b[0], 'es'));
-  function filtros() {
+  const $ = id => document.getElementById(id);
+  const elDep = $('f-dep'), elRap = $('f-rapida'), elDia = $('f-dia'), elComp = $('f-comp'), elCls = $('f-cls'), boxEst = $('f-est-box'), elQ = $('q');
+  // Conteos: cuántos encuentros quedarían al elegir esa opción, con los demás filtros aplicados.
+  function controles() {
     if (filt.comp !== 'todas' && filt.dep !== 'todos' && !comps.some(([c, d]) => c === filt.comp && d === filt.dep)) filt.comp = 'todas';
-    elComp.innerHTML = [['todas', 'Todas'], ...comps.filter(([c, d]) => filt.dep === 'todos' || d === filt.dep).map(([c]) => [c, c])].map(([v, t]) =>
-      `<option value="${esc(v)}"${filt.comp === v ? ' selected' : ''}>${esc(t)} (${cuenta('comp', v)})</option>`).join('');
-    elCls.innerHTML = [['todas', 'Todas'], ...Object.entries(CLS)].map(([v, t]) =>
-      `<option value="${v}"${filt.cls === v ? ' selected' : ''}>${esc(t)} (${cuenta('cls', v)})</option>`).join('');
-    elOrden.value = vista;
     elDep.innerHTML = [['todos', 'Todos'], ...deps.map(d => [d, DEP[d]])].map(([v, t]) =>
-      `<button type="button" data-v="${v}" aria-pressed="${filt.dep === v}">${esc(t)}<span class="n">${cuenta('dep', v)}</span></button>`).join('');
-    elDia.innerHTML = [['todos', 'Todas las fechas'], ...diasK.map(k => [k, diaCorto(k)])].map(([v, t]) =>
-      `<option value="${v}"${filt.dia === v ? ' selected' : ''}>${esc(t)} (${cuenta('dia', v)})</option>`).join('');
+      `<button type="button" data-v="${v}" aria-pressed="${filt.dep === v}">${esc(t)}${v === 'todos' ? '' : `<span class="n">${cuenta('dep', v)}</span>`}</button>`).join('');
+    elRap.innerHTML = [[HOY, 'Hoy'], [MANANA, 'Mañana'], ['todos', 'Todas las fechas']].map(([v, t]) =>
+      `<button type="button" data-v="${v}" aria-pressed="${filt.dia === v}"${v === 'todos' ? ' aria-label="Todas las fechas"' : ''}>${v === 'todos' ? '<span class="lg">Todas las fechas</span><span class="sm" aria-hidden="true">Todas</span>' : t}</button>`).join('');
+    const opDias = [...new Set([...diasK, ...(filt.dia !== 'todos' ? [filt.dia] : [])])].sort();
+    elDia.innerHTML = '<option value="todos">Todas las fechas</option>' + opDias.map(k =>
+      `<option value="${k}"${filt.dia === k ? ' selected' : ''}>${esc(diaCorto(k) + (k === HOY ? ' (hoy)' : k === MANANA ? ' (mañana)' : ''))} · ${cuenta('dia', k)}</option>`).join('');
+    elDia.value = filt.dia;
+    elComp.innerHTML = '<option value="todas">Todas las competiciones</option>' + comps.filter(([c, d]) => filt.dep === 'todos' || d === filt.dep).map(([c]) =>
+      `<option value="${esc(c)}"${filt.comp === c ? ' selected' : ''}>${esc(c)} · ${cuenta('comp', c)}</option>`).join('');
+    elCls.innerHTML = '<option value="todas">Todos</option>' + Object.entries(CLS).map(([v, t]) =>
+      `<option value="${v}"${filt.cls === v ? ' selected' : ''}>${esc(t)} · ${cuenta('cls', v)}</option>`).join('');
+    const ests = ['proximo', 'empezado', 'finalizado', 'otros'].filter(e => D.partidos.some(m => grupoEst(estadoVista(m)) === e));
     if (ests.length > 1) {
-      if (!boxEst.querySelector('select')) boxEst.innerHTML = '<label class="sel">Estado <select id="f-est"></select></label>';
-      boxEst.querySelector('select').innerHTML = [['todos', 'Todos'], ...ests.map(e => [e, ESTF[e]])].map(([v, t]) =>
-        `<option value="${v}"${filt.est === v ? ' selected' : ''}>${esc(t)} (${cuenta('est', v)})</option>`).join('');
+      boxEst.innerHTML = 'Estado<select id="f-est"><option value="todos">Todos</option>' + ests.map(e =>
+        `<option value="${e}"${filt.est === e ? ' selected' : ''}>${esc(ESTF[e])} · ${cuenta('est', e)}</option>`).join('') + '</select>';
     } else {
-      boxEst.innerHTML = `Estado <span class="fixed">${ests.length ? 'todos ' + ESTF[ests[0]].toLowerCase() : '—'}</span>`;
+      boxEst.innerHTML = `Estado<span class="fixed">${ests.length ? 'Todos ' + ESTF[ests[0]].toLowerCase() : '—'}</span>`;
     }
+    $('f-orden').value = vista;
   }
-  const cambiar = () => { diasVisibles = 2; abiertos.clear(); filtros(); pintar(); };
+  const cambiar = () => { diasVisibles = 2; abiertos.clear(); controles(); pintar(); };
   elDep.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; filt.dep = b.dataset.v; cambiar(); elDep.querySelector(`[data-v="${b.dataset.v}"]`).focus(); });
+  elRap.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; filt.dia = b.dataset.v; cambiar(); elRap.querySelector(`[data-v="${b.dataset.v}"]`).focus(); });
   elDia.addEventListener('change', () => { filt.dia = elDia.value; cambiar(); });
   elComp.addEventListener('change', () => { filt.comp = elComp.value; cambiar(); });
   elCls.addEventListener('change', () => { filt.cls = elCls.value; cambiar(); });
-  elOrden.addEventListener('change', () => { vista = elOrden.value; cambiar(); });
   boxEst.addEventListener('change', e => { filt.est = e.target.value; cambiar(); });
-  document.getElementById('clear').addEventListener('click', () => {
-    filt.dep = filt.dia = filt.est = 'todos'; filt.comp = filt.cls = 'todas'; vista = 'hora'; cambiar(); elDep.querySelector('button').focus(); });
+  $('f-orden').addEventListener('change', e => { vista = e.target.value; cambiar(); });
+  let espera;
+  elQ.addEventListener('input', () => { clearTimeout(espera); espera = setTimeout(() => { filt.q = norm(elQ.value.trim()); cambiar(); }, 150); });
+  $('more-t').addEventListener('click', e => {
+    const b = e.currentTarget, abierto = b.getAttribute('aria-expanded') === 'true';
+    b.setAttribute('aria-expanded', String(!abierto)); $('more').hidden = abierto;
+  });
+  $('chips').addEventListener('click', e => {
+    const c = e.target.closest('[data-quitar]'); if (!c) return;
+    const k = c.dataset.quitar; filt[k] = DEF[k]; if (k === 'q') elQ.value = '';
+    cambiar(); ($('chips').querySelector('.chip') || elQ).focus();
+  });
+  $('clear').addEventListener('click', () => { Object.assign(filt, DEF); elQ.value = ''; cambiar(); elQ.focus(); });
 
-  // Encabezado: período, zona y actualización; lo técnico va en «Información de los datos».
+  // --- Cabecera: rango real de los encuentros, zona y momento en que se generó el reporte ---
   const zonaTxt = Z === 'America/Vancouver' ? 'Hora de Vancouver' : Z;
-  document.getElementById('meta').innerHTML =
-    `<span>${esc(fecha(D.desde))} – ${esc(fecha(D.hasta))}</span><span>${esc(zonaTxt)}</span><span>Actualizado ${esc(fechaHora(D.generado))}</span>`;
+  const rango = diasK.length ? (diasK.length === 1 ? diaCorto(diasK[0]) : `del ${diaCorto(diasK[0])} al ${diaCorto(diasK[diasK.length - 1])}`) : '—';
+  $('meta').innerHTML = `<span>Encuentros ${esc(rango)}</span><span>${esc(zonaTxt)}</span><span>Reporte generado ${esc(fechaHora(D.generado))}</span>`;
+  const porComp = comps.map(([c]) => {
+    const ds = [...new Set(D.partidos.filter(m => m.competicion === c).map(m => m.datos_hasta).filter(Boolean))].sort();
+    return ds.length ? `${c} ${diaMes(ds[0])}` : null;
+  }).filter(Boolean);
   const nSin = D.partidos.filter(m => m.sin_modelo).length, nPre = D.partidos.filter(m => !m.registrada && !m.sin_modelo).length;
-  document.getElementById('info-dl').innerHTML = [
-    ['Período', `${fechaHora(D.desde)} – ${fechaHora(D.hasta)}`],
-    D.base && ['Datos base', `base publicada de la app, ${fechaHora(D.base)}`],
+  $('info-dl').innerHTML = [
+    ['Reporte generado', `${fechaHora(D.generado)}. Es la fecha del documento, no la de los datos.`],
+    ['Datos deportivos disponibles hasta', porComp.length ? `último resultado en la base de la app por competición: ${porComp.join(' · ')}.` : 'DESCONOCIDO en estos datos.'],
+    D.base && ['Base publicada', `${fechaHora(D.base)}`],
     D.captura_hasta && ['Registradas', `partidos que empiezan antes del ${fechaHora(D.captura_hasta)}: la predicción se guarda antes del inicio y luego se evalúa`],
     nPre && ['Previas', `${plural(nPre, 'partido', 'partidos')} más allá de las 36 h: cálculo de esta actualización, todavía sin guardar`],
-    nSin && ['Sin proyección', `${plural(nSin, 'partido', 'partidos')} de competiciones que la app no modela`],
-    ['Cifras', 'medias y probabilidades del modelo de la app; no se recalculan aquí. El marcador más probable sale de la distribución del modelo, distinta de las medias'],
-    ['Clasificación', 'según la diferencia entre los dos resultados más probables: 30 puntos o más, favorito claro; de 10 a 29, ventaja moderada; menos de 10, parejo. Describe cómo ve el partido el modelo; no es una recomendación ni una garantía (un favorito claro también pierde)'],
+    nSin && ['Sin estimación', `${plural(nSin, 'partido', 'partidos')} de competiciones que la app no modela`],
+    ['Estados', 'la página compara la hora de inicio con tu reloj; no hay datos en vivo. Aplazados y cancelados solo aparecen si el calendario de ESPN lo indicaba al consultarse.'],
+    ['Cifras', 'medias y probabilidades del modelo de la app; no se recalculan aquí. Los porcentajes se muestran redondeados; los exactos están en «Ver análisis y fuentes».'],
+    ['Equilibrio del pronóstico', 'diferencia entre los dos resultados más probables: amplia (30 puntos o más), media (10 a 29) o pequeña (menos de 10). Describe la forma del pronóstico; no es la confianza del modelo ni una ventaja frente a las cuotas.'],
   ].filter(Boolean).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
 
   window.addEventListener('beforeprint', () => { imprimir = true; pintar(); });
   window.addEventListener('afterprint', () => { imprimir = false; pintar(); });
-  filtros();
+  controles();
   pintar();
 }
 </script>

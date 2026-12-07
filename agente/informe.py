@@ -541,14 +541,16 @@ def main() -> int:
                                    "competicion": it["sin_modelo"], "local": it.get("local_nombre"),
                                    "visitante": it.get("visitante_nombre"), "inicio_utc": iso(ini),
                                    "fuente_calendario": it.get("fuente_calendario"),
-                                   "calendario_actualizado": it.get("calendario_actualizado")})
+                                   "calendario_actualizado": it.get("calendario_actualizado"),
+                                   "estado_espn": it.get("estado_espn")})
                 continue
             liga = it.get("liga")
             fecha = ini.date().isoformat() if ini else it.get("fecha")
             clave = f"football|{liga}|{fecha}|{it.get('visitante')}|{it.get('local')}"
             if ini:
                 hora_calendario[clave] = iso(ini)
-            oficial = bool(ini) and not it.get("aprox") and ini <= limite
+            oficial = bool(ini) and not it.get("aprox") and ini <= limite and it.get("estado_espn") not in (
+                "STATUS_POSTPONED", "STATUS_CANCELED", "STATUS_SUSPENDED", "STATUS_ABANDONED")
             if clave in ya or clave in claves_previas:
                 descartes["ya_registradas"] += oficial and clave in ya
                 continue
@@ -1191,8 +1193,21 @@ def main() -> int:
     # previas (cálculo de esta corrida, marcadas como tales). Más los partidos de competiciones sin modelo.
     desde_pag = ahora - dt.timedelta(hours=36)
     DURACION = {"nhl": 3, "nfl": 3.5, "basketball": 3, "football": 2}
-    datos_hasta = {"nhl": base_meta.get("nhl:updatedAt"), "nfl": base_meta.get("naf:updatedAt"),
-                   "basketball": base_meta.get("bb_history_through_nba")}
+    datos_hasta = {"basketball": base_meta.get("bb_history_through_nba")}
+    if h is not None:
+        try:
+            datos_hasta["nhl"] = (h.execute("SELECT MAX(game_date) FROM nhl_games WHERE home_goals IS NOT NULL").fetchone() or [None])[0]
+            datos_hasta["nfl"] = (h.execute("SELECT MAX(game_date) FROM naf_games WHERE home_points IS NOT NULL").fetchone() or [None])[0]
+        except sqlite3.Error:
+            pass  # sin esas tablas: la fecha queda DESCONOCIDA y la página lo dice
+    estado_fuente = {}  # clave → estado según el calendario investigado (aplazado, cancelado…), si lo trae
+    for it in api.get("futbol_predicciones") or []:
+        if it.get("estado_espn") and it.get("liga"):
+            ini_c = parse_t(it.get("inicio")) if it.get("inicio") else None
+            fecha_c = ini_c.date().isoformat() if ini_c else it.get("fecha")
+            estado_fuente[f"football|{it['liga']}|{fecha_c}|{it.get('visitante')}|{it.get('local')}"] = it["estado_espn"]
+    ESTADO_FUENTE = {"STATUS_POSTPONED": "aplazado", "STATUS_CANCELED": "cancelado", "STATUS_SUSPENDED": "suspendido",
+                     "STATUS_ABANDONED": "suspendido", "STATUS_DELAYED": "retrasado"}
     partidos = []
     for f in predicciones + previas:
         ini = inicio_de(f)
@@ -1223,6 +1238,8 @@ def main() -> int:
                 real = {"local": int(l), "visitante": int(v)}
         if real:
             estado_ev = "finalizado"
+        elif ESTADO_FUENTE.get(estado_fuente.get(f["id"], "")):
+            estado_ev = ESTADO_FUENTE[estado_fuente[f["id"]]]
         elif con_hora and ini <= ahora:
             estado_ev = "en_curso" if ahora - ini < dt.timedelta(hours=DURACION.get(dep, 3)) else "pendiente"
         elif not con_hora and ini.date() <= ahora.date():
@@ -1256,7 +1273,9 @@ def main() -> int:
         dh = datos_hasta.get(dep) if dep != "football" else base_meta.get(f"fb_history_through_{f.get('competicion_id')}")
         dh_t = parse_t(dh) if dh else None
         if dh_t and (ahora - dh_t).days >= 4:
-            avisos.append(f"La base de la app solo tiene resultados de esta competición hasta el {fecha_larga(dh_t.date())}: su forma más reciente puede faltar.")
+            avisos.append(f"La base de la app solo tiene resultados de esta competición hasta el {fecha_larga(dh_t.date())}. "
+                          "Faltan los partidos jugados desde entonces: el Elo y la forma reciente de los equipos no los incluyen, "
+                          "así que la predicción puede no reflejar su estado actual.")
         partidos.append({
             "id": f["id"], "registro": f.get("n"), "registrada": f.get("tipo") == "real", "deporte": dep, "competicion": f.get("competicion") or LIGAS.get(dep, dep),
             "local": f.get("local") or f["evento"].split(" @ ")[-1], "visitante": f.get("visitante") or f["evento"].split(" @ ")[0],
@@ -1264,7 +1283,7 @@ def main() -> int:
             "abr_visitante": f.get("id_visitante") if dep in ("nhl", "nfl") else f.get("abr_visitante"),
             "inicio": hora_externa or f.get("inicio_utc"), "fecha": f.get("fecha_local") or (f.get("inicio_utc") or "")[:10],
             "hora_conocida": con_hora,
-            "estado": estado_ev, "real": real,
+            "estado": estado_ev, "real": real, "datos_hasta": dh_t.date().isoformat() if dh_t else None,
             "p": [f.get("p_local"), f.get("p_empate"), pv],
             "intervalo": intervalo_mas_probable(f.get("intervalo"), [f.get("p_local"), f.get("p_empate"), pv]),
             "media": None if ml is None or mv is None else {"local": ml, "visitante": mv, "unidad": unidad,
@@ -1294,7 +1313,8 @@ def main() -> int:
             "id": m["id"], "registro": None, "registrada": False, "sin_modelo": True, "deporte": "football",
             "competicion": m["competicion"], "local": m["local"], "visitante": m["visitante"],
             "abr_local": None, "abr_visitante": None, "inicio": m["inicio_utc"], "fecha": m["inicio_utc"][:10],
-            "hora_conocida": True, "estado": "proximo" if ini > ahora else "en_curso", "real": None,
+            "hora_conocida": True, "real": None, "datos_hasta": None,
+            "estado": ESTADO_FUENTE.get(m.get("estado_espn") or "") or ("proximo" if ini > ahora else "en_curso"),
             "p": [None, None, None], "intervalo": None, "media": None, "total": None, "margen_local": None,
             "sigma_total": None, "sigma_margen": None, "marcador_probable": None, "p60": None,
             "reglas": None, "avisos": [],

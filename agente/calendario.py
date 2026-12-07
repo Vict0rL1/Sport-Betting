@@ -17,7 +17,7 @@ import os
 import re
 import sys
 
-LINEA = re.compile(r"^\d+\|[a-z0-9.]+\|\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z\|[^|]+\|[^|]+\|[N-]$")
+LINEA = re.compile(r"^\d+\|[a-z0-9.]+\|\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z\|[^|]+\|[^|]+\|[N-](\|STATUS_[A-Z_]+)?$")
 
 
 def main() -> int:
@@ -41,15 +41,18 @@ def main() -> int:
         return 1
     partidos = []
     for l in lineas:
-        i, liga, t, local, visitante, neutral = l.split("|")
-        partidos.append({"id_espn": i, "liga_espn": liga, "inicio_utc": t.replace("Z", ":00Z"), "local": local,
-                         "visitante": visitante, "neutral": neutral == "N"})
+        i, liga, t, local, visitante, neutral, *resto = l.split("|")
+        p = {"id_espn": i, "liga_espn": liga, "inicio_utc": t.replace("Z", ":00Z"), "local": local,
+             "visitante": visitante, "neutral": neutral == "N"}
+        if resto:
+            p["estado"] = resto[0]  # estado de ESPN al consultar (programado, aplazado, cancelado…)
+        partidos.append(p)
     norm = lambda s: dt.datetime.fromisoformat(s.replace("Z", "+00:00")).strftime("%Y-%m-%dT%H:%M:%SZ")
     cal = {"fuente": "calendario de ESPN (site.api.espn.com, scoreboard por liga y día)",
            "metodo": "leído en el navegador integrado con agente/espn_calendario.js y copiado aquí; el texto copiado "
                      "coincide byte a byte (SHA-256) con el del navegador",
            "consultado_utc": norm(a.consultado), "desde": norm(a.desde), "hasta": norm(a.hasta),
-           "formato_texto": "id_espn|liga_espn|inicio_utc|local|visitante|N si campo neutral",
+           "formato_texto": "id_espn|liga_espn|inicio_utc|local|visitante|N si campo neutral|estado de ESPN",
            "sha256_texto": sha, "partidos": partidos}
     tmp = a.salida + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:

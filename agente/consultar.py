@@ -158,6 +158,7 @@ def main() -> int:
             item = {"origen": "calendario", "id_espn": p["id_espn"], "liga_espn": p["liga_espn"],
                     "inicio": ini.strftime("%Y-%m-%dT%H:%M:%SZ"), "fecha": ini.strftime("%Y-%m-%d"),
                     "local_nombre": p["local"], "visitante_nombre": p["visitante"], "neutral": bool(p.get("neutral")),
+                    "estado_espn": p.get("estado"),
                     "fuente_calendario": fuente, "calendario_actualizado": cal.get("consultado_utc")}
             liga = LIGA_ESPN.get(p["liga_espn"])
             if not liga:

@@ -18,7 +18,7 @@ await Promise.all(LIGAS.flatMap(l => fechas.map(async f => {
     for (const e of d.events || []) {
       const c = e.competitions[0];
       const h = c.competitors.find(x => x.homeAway === 'home'), a = c.competitors.find(x => x.homeAway === 'away');
-      out[e.id] = [e.id, l, e.date, h.team.displayName, a.team.displayName, c.neutralSite ? 'N' : '-'].join('|');
+      out[e.id] = [e.id, l, e.date, h.team.displayName, a.team.displayName, c.neutralSite ? 'N' : '-', (e.status && e.status.type && e.status.type.name) || 'STATUS_UNKNOWN'].join('|');
     }
   } catch (x) { fallos.push(`${l} ${f}: ${x.message}`); }
 })));
