@@ -334,6 +334,24 @@ def factores_de(pr: dict, unidad: str) -> list[dict]:
     return out
 
 
+# Cómo obtiene la app la banda que acompaña a la probabilidad principal (según su propio código).
+_COBERTURA = ("No es un intervalo de confianza validado: la app indica que no equivale al 95 % y que, con supuestos "
+              "normales, cubriría alrededor del 68 %; esa cobertura no se ha comprobado con resultados.")
+METODO_BANDA = {
+    "basketball": ("Banda de la app: la probabilidad del local ± el ruido supuesto del Elo de los dos equipos (mayor con "
+                   "pocos partidos o mucho tiempo sin jugar), pasado a probabilidad con la curva Elo y con tope de 25 puntos. "
+                   "La escala del ruido está fijada a mano y el código la describe como heurística. Su cobertura no está "
+                   "definida ni comprobada con resultados."),
+    "nhl": ("Banda de la app: ±1 desviación del ruido supuesto de los ratings Elo, combinado con el error histórico de "
+            "calibración de ese tramo de probabilidad cuando el backtest tiene 300 casos o más. La constante del ruido se "
+            "fijó a juicio, no se midió (lo dice el código de la app). " + _COBERTURA),
+    "nfl": ("Banda de la app: ±1 desviación del ruido supuesto de los ratings Elo, combinado con el error histórico de "
+            "calibración de ese tramo de probabilidad cuando el backtest tiene 300 casos o más. La constante del ruido se "
+            "ajustó para que, con historial completo, la banda iguale la distancia típica del modelo a la línea de cierre "
+            "(7,3 puntos). " + _COBERTURA),
+}
+
+
 def intervalo_mas_probable(iv, ps):
     """La app da el rango de UNA probabilidad (en la NBA, la del local; en NHL y NFL, la del favorito).
     Se identifica cuál por la que queda dentro del rango y se expresa para el resultado más probable."""
@@ -1220,24 +1238,54 @@ def main() -> int:
                 # Con calendario de ESPN para la liga, la jornada nominal de hoy también cuenta: lo que aún no se jugó
                 # figura ahí como futuro y se descarta. Sin él, solo cuentan fechas anteriores a hoy.
                 op = "<=" if any(x[0] == liga for x in futuros_cal) else "<"
-                filas_rf = h.execute("SELECT league, home_id, away_id FROM remaining_fixtures WHERE sport = 'football' AND league = ? "
+                filas_rf = h.execute("SELECT league, home_id, away_id, fixture_date FROM remaining_fixtures WHERE sport = 'football' AND league = ? "
                                      f"AND season = ? AND fixture_date > ? AND fixture_date {op} ?",
                                      (liga, temp, ht or "0", hoy_loc.strftime("%Y%m%d"))).fetchall()
                 hay_cal = h.execute("SELECT 1 FROM remaining_fixtures WHERE sport = 'football' AND league = ? AND season = ? LIMIT 1",
                                     (liga, temp)).fetchone()
-                faltan_liga[liga] = (sum(1 for r in filas_rf if (r[0], r[1], r[2]) not in futuros_cal) if hay_cal else None)
+                faltan_liga[liga] = ([r[3] for r in filas_rf if (r[0], r[1], r[2]) not in futuros_cal] if hay_cal else None)
         except sqlite3.Error:
             pass
 
+    # NHL, NFL y NBA: el calendario de la app (tablas *_upcoming) conserva los partidos hasta que entra su resultado.
+    # Los que ya terminaron (inicio + duración) después del último resultado siguen sin resultado.
+    act_dep = {"nhl": base_meta.get("nhl:updatedAt"), "nfl": base_meta.get("naf:updatedAt"),
+               "basketball": base_meta.get("bb_updated_at"), "football": base_meta.get("fb_updated_at")}
+    jugados_sin: dict = {}
+    if h is not None:
+        for d_, sql in (("nhl", "SELECT commence_time FROM nhl_upcoming"),
+                        ("nfl", "SELECT commence_time FROM naf_upcoming WHERE league = 'nfl'"),
+                        ("basketball", "SELECT commence_time FROM bb_upcoming WHERE league = 'nba'")):
+            try:
+                tt = [parse_t(r[0]) for r in h.execute(sql).fetchall()]
+            except sqlite3.Error:
+                continue
+            dh_d = parse_t(datos_hasta.get(d_)) if datos_hasta.get(d_) else None
+            jugados_sin[d_] = [t for t in tt if t and t + dt.timedelta(hours=DURACION[d_]) <= ahora
+                               and (dh_d is None or t.date() > dh_d.date())]
+
     def historial(dep: str, liga: str | None, dh_t):
+        """incompleto: faltan resultados de partidos jugados ANTES de la última actualización de datos de la app
+        (la actualización no los trajo). pendiente: solo faltan partidos jugados DESPUÉS (aún no podían estar).
+        sin_confirmar: no hay calendario con el que comprobarlo; la antigüedad del último resultado no basta."""
         if not dh_t:
-            return {"hasta": None, "faltan": None, "estado": "desconocido"}
-        dias = (ahora - dh_t).days
+            return {"hasta": None, "faltan": None, "estado": "desconocido", "actualizado": None}
+        act = act_dep.get(dep)
+        act_t = parse_t(act) if act else None
+        base = {"hasta": dh_t.date().isoformat(), "actualizado": act}
         if dep == "football":
-            n = faltan_liga.get(liga)
-            estado_h = "incompleto" if n else ("al_dia" if n == 0 or dias < 4 else "sin_confirmar")
-            return {"hasta": dh_t.date().isoformat(), "faltan": n, "estado": estado_h}
-        return {"hasta": dh_t.date().isoformat(), "faltan": None, "estado": "al_dia" if dias < 4 else "sin_confirmar"}
+            fechas = faltan_liga.get(liga)
+            if fechas is None:
+                return {**base, "faltan": None, "estado": "sin_confirmar"}
+            if not fechas:
+                return {**base, "faltan": 0, "estado": "al_dia"}
+            antes = [f_ for f_ in fechas if act_t and f_ < act_t.strftime("%Y%m%d")]
+            return {**base, "faltan": len(fechas), "estado": "incompleto" if antes or not act_t else "pendiente"}
+        jug = jugados_sin.get(dep)
+        if not jug:
+            return {**base, "faltan": None, "estado": "sin_confirmar"}
+        antes = [t for t in jug if act_t and t + dt.timedelta(hours=DURACION[dep]) <= act_t]
+        return {**base, "faltan": len(jug), "estado": "incompleto" if antes or not act_t else "pendiente"}
 
     ESTADO_FUENTE = {"STATUS_POSTPONED": "aplazado", "STATUS_CANCELED": "cancelado", "STATUS_SUSPENDED": "suspendido",
                      "STATUS_ABANDONED": "suspendido", "STATUS_DELAYED": "retrasado"}
@@ -1303,6 +1351,26 @@ def main() -> int:
             avisos.append("Hora por confirmar: el calendario publicado solo trae la fecha.")
         if f.get("tipo") not in ("real", "previa"):
             avisos.append("Dato no real (demo o simulado).")
+        aus = {}
+        con_marcador = dep in ("football", "nhl")
+        guardada = f.get("tipo") == "real"
+        if not ex:
+            c_ = "Se guardó con el formato anterior del registro, que solo conservaba las probabilidades."
+            aus.update({"proyeccion": c_, "total": c_, "rango": c_, **({"marcador": c_} if con_marcador else {})})
+        else:
+            if dep == "football" and not sc:
+                aus["marcador"] = ("Se guardó antes de que el agente conservara el marcador exacto." if "mercados" not in ex
+                                   else "La app no devolvió el marcador exacto para este encuentro.")
+            if dep in ("nhl", "nfl") and not mk and total is None:
+                c_ = ("La app solo da el total, el marcador exacto y la banda de incertidumbre en su lista de próximos "
+                      "partidos, que en la consulta del agente llega a 24 encuentros; este no estaba en ella "
+                      + ("cuando se guardó." if guardada else "en esta actualización."))
+                aus.update({"total": c_, "rango": c_, **({"marcador": c_} if con_marcador else {})})
+            if dep == "football":
+                aus["rango"] = "La app no calcula esta banda en fútbol."
+        iv_pag = intervalo_mas_probable(f.get("intervalo"), [f.get("p_local"), f.get("p_empate"), pv])
+        if iv_pag:
+            iv_pag["metodo"] = METODO_BANDA.get(dep)
         dh = datos_hasta.get(dep) if dep != "football" else base_meta.get(f"fb_history_through_{f.get('competicion_id')}")
         dh_t = parse_t(dh) if dh else None
         partidos.append({
@@ -1315,7 +1383,7 @@ def main() -> int:
             "estado": estado_ev, "real": real, "datos_hasta": dh_t.date().isoformat() if dh_t else None,
             "historial": historial(dep, f.get("competicion_id"), dh_t),
             "p": [f.get("p_local"), f.get("p_empate"), pv],
-            "intervalo": intervalo_mas_probable(f.get("intervalo"), [f.get("p_local"), f.get("p_empate"), pv]),
+            "intervalo": iv_pag, "ausencias": aus,
             "media": None if ml is None or mv is None else {"local": ml, "visitante": mv, "unidad": unidad,
                                                            "a_60_min": bool(ex.get("goles_a_60_min"))},
             "total": total, "margen_local": margen,
@@ -1346,6 +1414,8 @@ def main() -> int:
             "hora_conocida": True, "real": None, "datos_hasta": None,
             "estado": ESTADO_FUENTE.get(m.get("estado_espn") or "") or ("proximo" if ini > ahora else "en_curso"),
             "p": [None, None, None], "intervalo": None, "media": None, "total": None, "margen_local": None,
+            "ausencias": {"probabilidades": "La app no tiene modelo para esta competición.",
+                          "proyeccion": "La app no tiene modelo para esta competición."},
             "sigma_total": None, "sigma_margen": None, "marcador_probable": None, "p60": None,
             "reglas": None, "avisos": [],
             "detalle": {"fuente_calendario": m.get("fuente_calendario"), "calendario_actualizado": m.get("calendario_actualizado")},

@@ -73,17 +73,25 @@ cat salida/resumen.json
   - NBA y NFL: medias de puntos redondeadas («Estimación redondeada»), con las medias exactas en el
     detalle; fútbol y NHL: goles esperados con un decimal (NHL a 60 minutos) y, aparte, el marcador
     exacto más probable de la distribución del modelo con su probabilidad;
-  - total y diferencia esperados; rangos ±1σ solo en la NBA (sigma guardada por la app) y el rango de
-    incertidumbre de la app para la probabilidad principal, nunca inventados;
+  - total y diferencia esperados, calculados por la app con los valores sin redondear; rangos ±1σ solo en
+    la NBA (sigma guardada por la app). La banda de incertidumbre de la app ya no sale en la ficha: va en
+    el detalle con el resultado al que corresponde y cómo la calcula la app (no es un intervalo validado);
   - sin líneas de apuesta (más/menos de, ambos marcan) ni recomendaciones;
-  - «Proyección no disponible» cuando la fila no guardó medias (filas con el formato anterior);
+  - ausencias distintas: «Proyección de puntos/goles no disponible» (hay probabilidades), «Probabilidades no
+    disponibles», «Marcador exacto: no disponible», «Sin datos del modelo» y «Sin estimación del modelo»
+    (competición sin modelo). El detalle da la causa cuando se conoce (formato anterior del registro,
+    encuentro fuera de la lista de 24 próximos partidos de la app, sin modelo); nunca se rellenan valores;
   - resultado final, cuando existe, separado de la proyección;
   - clasificación por lo claro que lo ve el modelo (diferencia entre los dos resultados más probables:
     ≥ 30 pp favorito claro, 10–29 ventaja moderada, < 10 parejo) y filtro por competición. Es
     descriptivo: no compara con cuotas ni recomienda apuestas;
-  - tres órdenes: «Por competición y hora» (agrupa cada fecha por competición), «Por hora» (orden
-    cronológico de cada fecha con todas las competiciones mezcladas y la competición en cada ficha) y
-    «Por probabilidad»;
+  - tres órdenes, con ayuda «?» junto al selector: «Por hora» (inicial; orden cronológico de cada fecha con
+    la competición en cada ficha), «Por competición y hora» y «Por probabilidad» (porcentaje del resultado
+    más probable; no es comparable entre deportes ni indica fiabilidad);
+  - avisos de datos por tipo, con un «!» discreto en cada encuentro afectado: «Historial incompleto» (la
+    última actualización de datos de la app no trajo partidos ya jugados según su calendario),
+    «Actualización pendiente» (partidos jugados después de esa actualización), «Fuente no disponible» (sin
+    modelo) y «Proyección no guardada». Sin calendario con el que comprobarlo no se afirma que falten datos;
   - vista «Detallada» (fichas) o «Compacta» (una fila por encuentro con hora, equipos, estimación
     etiquetada, probabilidades y estado; en móvil pasa a bloques). Mismos datos y filtros en las dos;
   - carga por páginas (40 fichas o 80 filas) sobre la lista completa ya ordenada: «Mostrar más» añade
