@@ -58,12 +58,15 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 40px}
 .nums b{color:var(--ink);font-weight:600}
 .nums .mid{text-align:center}
 .xs{grid-column:2;font-size:13px;color:var(--mute)}
+.prob{grid-column:2;display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.prob span{font-size:13px;font-weight:500;padding:4px 10px;border-radius:999px;background:var(--card);border:1px solid var(--line);white-space:nowrap}
+.prob span:first-child{border-color:var(--acc)}
 .empty{padding:40px 0;color:var(--mute)}
 footer{max-width:1000px;margin:0 auto;padding:0 max(5vw,16px) 36px;font-size:13px;color:var(--mute)}
-@media(max-width:600px){.m{grid-template-columns:1fr}.t{display:flex;gap:8px;align-items:baseline}.t span{display:inline}.xs{grid-column:1}}
+@media(max-width:600px){.m{grid-template-columns:1fr}.t{display:flex;gap:8px;align-items:baseline}.t span{display:inline}.xs,.prob{grid-column:1}.prob span{white-space:normal}}
 </style>
 <main id="lista"></main>
-<footer id="pie">Probabilidades calculadas por el modelo de Sports Predictor y guardadas antes de cada partido. Son estimaciones, no garantías.</footer>
+<footer id="pie">Probabilidades calculadas por el modelo de Sports Predictor y guardadas antes de cada partido. Son estimaciones, no garantías: lo más probable no siempre pasa, y el modelo no conoce las cuotas, así que «más probable» no quiere decir que convenga apostarlo.</footer>
 
 <script id="datos" type="application/json">/*DATOS*/</script>
 <script>
@@ -73,7 +76,7 @@ footer{max-width:1000px;margin:0 auto;padding:0 max(5vw,16px) 36px;font-size:13p
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const pct = p => p == null ? '—' : Math.round(p * 100) + ' %';
   const n1 = x => x == null ? null : x.toLocaleString('es', {minimumFractionDigits: 1, maximumFractionDigits: 1});
-  const DEP = {nhl: 'Hockey', nfl: 'Fútbol americano', football: 'Fútbol'};
+  const DEP = {nhl: 'Hockey', nfl: 'Fútbol americano', football: 'Fútbol', basketball: 'Baloncesto'};
   const fHora = new Intl.DateTimeFormat('es', {timeZone: ZONA, hour: '2-digit', minute: '2-digit', hour12: false});
   const fDia = new Intl.DateTimeFormat('es', {timeZone: ZONA, weekday: 'short', day: 'numeric', month: 'short'});
   const fDiaUTC = new Intl.DateTimeFormat('es', {timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short'});
@@ -102,6 +105,7 @@ footer{max-width:1000px;margin:0 auto;padding:0 max(5vw,16px) 36px;font-size:13p
         <div class="nums"><span>Local <b>${pct(m.p_local)}</b></span>${m.p_empate != null ? `<span class="mid">Empate <b>${pct(m.p_empate)}</b></span>` : ''}<span>Visitante <b>${pct(m.p_visitante)}</b></span></div>
       </div>
       <div class="xs">${marcador}${esc(extra)}</div>
+      ${(m.probables || []).length ? `<div class="prob" aria-label="Lo más probable según el modelo">${m.probables.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}
     </div>`;
   }
 
@@ -117,7 +121,7 @@ footer{max-width:1000px;margin:0 auto;padding:0 max(5vw,16px) 36px;font-size:13p
   }
 
   const cuenta = d => D.partidos.filter(m => d === 'todos' || m.deporte === d).length;
-  const deps = ['todos', ...['football', 'nhl', 'nfl'].filter(d => cuenta(d))];
+  const deps = ['todos', ...['football', 'basketball', 'nhl', 'nfl'].filter(d => cuenta(d))];
   const chips = document.getElementById('chips');
   chips.innerHTML = deps.map(d => `<button type="button" data-d="${d}" aria-pressed="${d === filtro}">${d === 'todos' ? 'Todos' : esc(DEP[d])}<span class="n">${cuenta(d)}</span></button>`).join('');
   chips.addEventListener('click', e => {
@@ -130,7 +134,7 @@ footer{max-width:1000px;margin:0 auto;padding:0 max(5vw,16px) 36px;font-size:13p
   const gen = new Date(D.generado);
   document.getElementById('sub').textContent =
     `${D.partidos.length} partidos entre ${fDia.format(new Date(D.desde))} y ${fDia.format(new Date(D.hasta))} (hora de Vancouver). ` +
-    `En naranja, el resultado que el modelo ve más probable. Actualizado ${fDia.format(gen)}, ${fHora.format(gen)}.`;
+    `En naranja, el resultado que el modelo ve más probable; debajo de cada partido, lo más probable según el modelo. Actualizado ${fDia.format(gen)}, ${fHora.format(gen)}.`;
   pintar();
 }
 </script>

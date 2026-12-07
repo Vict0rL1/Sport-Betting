@@ -13,7 +13,9 @@ quede guardada antes del evento.
 from __future__ import annotations
 
 import argparse
+import csv
 import datetime as dt
+import io
 import json
 import os
 import sqlite3
@@ -21,6 +23,7 @@ import urllib.error
 import urllib.request
 
 UTC = dt.timezone.utc
+HOOPR = "https://raw.githubusercontent.com/sportsdataverse/hoopR-nba-data/main/nba/schedules/nba_schedule_master.csv"
 
 
 def pedir(base: str, ruta: str, cuerpo: dict | None = None, espera: int = 120):
@@ -95,9 +98,45 @@ def main() -> int:
         futbol.append(item)
     with open(os.path.join(a.salida, "futbol_predicciones.json"), "w", encoding="utf-8") as f:
         json.dump(futbol, f, ensure_ascii=False)
+
+    # NBA: la app toma el calendario de ESPN en vivo (no accesible aquí). Su espejo público en GitHub,
+    # hoopR (el mismo CSV que la app ya usa para los resultados), trae también los partidos programados
+    # con su hora. Para cada uno en la ventana, el cálculo de la propia app: POST /api/basketball/predict.
+    nba = []
+    try:
+        req = urllib.request.Request(HOOPR, headers={"user-agent": "agente-calidad"})
+        with urllib.request.urlopen(req, timeout=180) as r:
+            texto = r.read().decode("utf-8")
+        equipos = {abr: tid for tid, abr in h.execute("SELECT id, abbreviation FROM bb_teams WHERE league = 'nba'")}
+        for fila in csv.DictReader(io.StringIO(texto)):
+            if fila.get("status_type_state") != "pre":
+                continue
+            ini = dt.datetime.fromisoformat(fila["date"].replace("Z", "+00:00"))
+            if not (ahora + dt.timedelta(minutes=5) < ini <= limite):
+                continue
+            item = {"id_espn": fila["id"], "inicio": ini.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                    "local": equipos.get(fila["home_abbreviation"]), "visitante": equipos.get(fila["away_abbreviation"]),
+                    "local_nombre": fila["home_display_name"], "visitante_nombre": fila["away_display_name"],
+                    "neutral": fila.get("neutral_site") == "true", "fuente_calendario": "hoopR (copia del calendario de ESPN en GitHub)"}
+            if not item["local"] or not item["visitante"]:
+                item["omitido"] = "equipo que la app no reconoce"
+            else:
+                try:
+                    item["prediccion"] = pedir(base, "/api/basketball/predict", {"league": "nba", "home": item["local"],
+                                                                                 "away": item["visitante"], "neutral": item["neutral"]})
+                    item["pedida_utc"] = dt.datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+                except urllib.error.HTTPError as e:
+                    item["omitido"] = f"la app no pudo calcularlo (HTTP {e.code})"
+                except (urllib.error.URLError, TimeoutError, OSError) as e:
+                    item["omitido"] = f"sin respuesta de la app: {str(e)[:120]}"
+            nba.append(item)
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError) as e:
+        errores.append({"ruta": "calendario NBA (hoopR en GitHub)", "error": str(e)[:200]})
+    with open(os.path.join(a.salida, "nba_predicciones.json"), "w", encoding="utf-8") as f:
+        json.dump(nba, f, ensure_ascii=False)
     with open(os.path.join(a.salida, "errores_consulta.json"), "w", encoding="utf-8") as f:
         json.dump(errores, f, ensure_ascii=False)
-    print(f"consultas listas: fútbol {len(futbol)} partidos en la ventana; errores {len(errores)}")
+    print(f"consultas listas: fútbol {len(futbol)} y NBA {len(nba)} partidos en la ventana; errores {len(errores)}")
     return 0
 
 

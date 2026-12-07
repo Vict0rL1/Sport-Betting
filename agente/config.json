@@ -6,7 +6,8 @@
   "deportes_captura": [
     "nhl",
     "nfl",
-    "football"
+    "football",
+    "basketball"
   ],
   "ventana_captura_horas": 36,
   "margen_minutos_antes_inicio": 5,

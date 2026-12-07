@@ -30,16 +30,16 @@ import sys
 from zoneinfo import ZoneInfo
 
 UTC = dt.timezone.utc
-NOMBRE = {"nhl": "Hockey (NHL)", "nfl": "Fútbol americano (NFL)", "football": "Fútbol"}
-CORTO = {"nhl": "NHL", "nfl": "NFL", "football": "Fútbol"}
+NOMBRE = {"nhl": "Hockey (NHL)", "nfl": "Fútbol americano (NFL)", "football": "Fútbol", "basketball": "Baloncesto (NBA)"}
+CORTO = {"nhl": "NHL", "nfl": "NFL", "football": "Fútbol", "basketball": "NBA"}
 TABLA_LOG = {"nhl": "nhl_prediction_log", "nfl": "naf_prediction_log"}
 CALENDARIO = {"nhl": "sportsdataverse (copia de la API de la NHL)", "nfl": "nflverse",
-              "football": "openfootball (solo fecha, sin hora)"}
+              "football": "openfootball (solo fecha, sin hora)", "basketball": "hoopR (copia del calendario de ESPN en GitHub)"}
 LIGAS = {"epl": "Premier League", "championship": "Championship", "laliga": "LaLiga", "laliga2": "LaLiga 2",
          "bundesliga": "Bundesliga", "bundesliga2": "2. Bundesliga", "seriea": "Serie A", "serieb": "Serie B",
          "ligue1": "Ligue 1", "ligue2": "Ligue 2", "eredivisie": "Eredivisie", "primeira": "Primeira Liga",
          "mls": "MLS", "ligamx": "Liga MX", "brasileirao": "Brasileirão", "argentina": "Liga Argentina",
-         "nhl": "NHL", "nfl": "NFL"}
+         "nhl": "NHL", "nfl": "NFL", "nba": "NBA"}
 MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"]
 DIAS = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"]
 
@@ -230,6 +230,11 @@ def referencias(h: sqlite3.Connection, hoy: dt.date) -> dict:
                   "FROM naf_games WHERE home_points IS NOT NULL AND home_points != away_points AND playoff = 0 "
                   "AND season >= ? AND season < ?", (t_nfl - 3, t_nfl)).fetchone()
     ref["nfl"] = {"local": r[0] or 0.5, "margen": r[1], "total": r[2], "n": r[3], "periodo": f"temporadas {t_nfl - 3}–{t_nfl - 1}"}
+    t_bb = h.execute("SELECT MAX(season) FROM bb_games WHERE league = 'nba' AND home_pts IS NOT NULL").fetchone()[0] or hoy.year
+    r = h.execute("SELECT AVG(home_pts > away_pts), AVG(home_pts - away_pts), AVG(home_pts + away_pts), COUNT(*) FROM bb_games "
+                  "WHERE league = 'nba' AND home_pts IS NOT NULL AND is_playoff = 0 AND season >= ? AND season < ?",
+                  (t_bb - 3, t_bb)).fetchone()
+    ref["basketball"] = {"local": r[0] or 0.5, "margen": r[1], "total": r[2], "n": r[3], "periodo": f"temporadas {t_bb - 3}–{t_bb - 1}"}
     ref["football"] = {}
     for liga, maxt in h.execute("SELECT league, MAX(season) FROM fb_matches WHERE home_goals IS NOT NULL GROUP BY league"):
         r = h.execute("SELECT AVG(result = 'H'), AVG(result = 'D'), AVG(result = 'A'), AVG(home_goals + away_goals), COUNT(*) "
@@ -253,6 +258,12 @@ def resultado(h: sqlite3.Connection, f: dict):
         r = h.execute("SELECT id, home_points g_l, away_points g_v FROM naf_games WHERE season = ? AND week = ? AND home_id = ? "
                       "AND away_id = ? AND home_points IS NOT NULL LIMIT 1",
                       (int(partes[1]), int(partes[2]), f["id_local"], f["id_visitante"])).fetchone()
+    elif f["deporte"] == "basketball":
+        dia = parse_t(f["inicio_utc"]).date()
+        r = h.execute("SELECT id, home_pts g_l, away_pts g_v FROM bb_games WHERE league = 'nba' AND home_id = ? AND away_id = ? "
+                      "AND game_date BETWEEN ? AND ? AND home_pts IS NOT NULL LIMIT 1",
+                      (f["id_local"], f["id_visitante"], (dia - dt.timedelta(days=1)).strftime("%Y%m%d"),
+                       (dia + dt.timedelta(days=1)).strftime("%Y%m%d"))).fetchone()
     else:
         dia = dt.date.fromisoformat(f["fecha_local"])
         r = h.execute("SELECT id, home_goals g_l, away_goals g_v FROM fb_matches WHERE league = ? AND home_id = ? AND away_id = ? "
@@ -286,6 +297,60 @@ def intervalo_de(item: dict):
     if rango.get("bajo") is None or rango.get("alto") is None:
         return None
     return {"bajo": r6(rango["bajo"]), "alto": r6(rango["alto"]), "sentido": "±1σ de la probabilidad del favorito (cálculo de la app)"}
+
+
+def mercados_de(deporte: str, pr: dict) -> dict:
+    """Lo que el modelo de la app calcula además del ganador. Solo líneas propias del modelo, nunca de casas."""
+    m = {}
+    if deporte == "nhl":
+        sc = (pr.get("scorelines") or [None])[0]
+        if sc:
+            m["marcador"] = {"local": sc.get("home"), "visitante": sc.get("away"), "prob": r6(sc.get("probability"))}
+        t = pr.get("total") or {}
+        if t.get("line") is not None and not t.get("fromMarket"):
+            m["total"] = {"linea": t["line"], "mas": r6(t.get("over")), "menos": r6(t.get("under"))}
+    elif deporte == "football":
+        g = pr.get("goals") or {}
+        sc = (g.get("scorelines") or [None])[0]
+        if sc:
+            m["marcador"] = {"local": sc.get("home"), "visitante": sc.get("away"), "prob": r6(sc.get("probability"))}
+        if g.get("over25") is not None:
+            m["total"] = {"linea": 2.5, "mas": r6(g["over25"]), "menos": r6(g.get("under25", 1 - g["over25"]))}
+        if g.get("bothScore") is not None:
+            m["ambos_marcan"] = r6(g["bothScore"])
+    elif deporte == "basketball":
+        dist = (pr.get("projection") or {}).get("distribution") or {}
+        if dist.get("totalLine") is not None:
+            m["total"] = {"linea": dist["totalLine"], "mas": r6(dist.get("over")), "menos": r6(dist.get("under"))}
+    return m
+
+
+def probables_txt(f: dict) -> list[str]:
+    """Frases cortas «lo más probable según el modelo», a partir de lo guardado en el registro."""
+    out = []
+    pv = f.get("p_visitante")
+    if pv is None and f.get("p_local") is not None and f["deporte"] in ("nhl", "nfl", "basketball"):
+        pv = 1 - f["p_local"]
+    opciones = [(f.get("p_local"), f"Gana {f.get('local') or 'el local'}"), (f.get("p_empate"), "Empate"),
+                (pv, f"Gana {f.get('visitante') or 'el visitante'}")]
+    opciones = [o for o in opciones if o[0] is not None]
+    if opciones:
+        p, t = max(opciones)
+        out.append(f"{t}{' (con prórroga)' if f['deporte'] == 'nhl' else ''} · {pct(p)}")
+    mk = (f.get("extras") or {}).get("mercados") or {}
+    sc = mk.get("marcador")
+    if sc and sc.get("prob") is not None:
+        out.append(f"Marcador más probable {sc['local']}-{sc['visitante']} (local-visitante) · {pct(sc['prob'])}")
+    t = mk.get("total")
+    if t and t.get("mas") is not None:
+        unidad = "puntos" if f["deporte"] == "basketball" else "goles"
+        linea = num(t["linea"], 1).replace(",0", "")
+        out.append(f"Más de {linea} {unidad} · {pct(t['mas'])}" if t["mas"] >= t["menos"]
+                   else f"Menos de {linea} {unidad} · {pct(t['menos'])}")
+    if mk.get("ambos_marcan") is not None:
+        a = mk["ambos_marcan"]
+        out.append(f"Ambos marcan · {pct(a)}" if a >= 0.5 else f"No marcan los dos · {pct(1 - a)}")
+    return out
 
 
 # ---------------------------------------------------------------------------- principal
@@ -408,7 +473,7 @@ def main() -> int:
                           "goles_total": r6((r["expected_home_goals"] or 0) + (r["expected_away_goals"] or 0))
                           if r["expected_home_goals"] is not None else None,
                           "p60_local": r6(reg.get("home")), "p60_empate": r6(reg.get("draw", r["prob_draw60"])),
-                          "p60_visitante": r6(reg.get("away"))}
+                          "p60_visitante": r6(reg.get("away")), "mercados": mercados_de("nhl", pr)}
             else:
                 pts = pr.get("points") or {}
                 qb = pr.get("quarterbacks") or {}
@@ -480,7 +545,7 @@ def main() -> int:
                 "p_cruda": {k: r6(v) for k, v in (pr.get("model") or {}).items()},
                 "p_mercado_local": None, "fuente_mercado": None,
                 "extras": {"goles_local": r6(go.get("expectedHome")), "goles_visitante": r6(go.get("expectedAway")),
-                           "goles_total": r6(go.get("expectedTotal"))},
+                           "goles_total": r6(go.get("expectedTotal")), "mercados": mercados_de("football", pr)},
                 "contexto": ctx, "faltantes": falt, "intervalo": None,
                 "fiabilidad": (pr.get("reliability") or {}).get("level"),
                 "version_modelo": v_fut.get("model_version"), "version_config": v_fut.get("model_config_version"),
@@ -488,6 +553,52 @@ def main() -> int:
                 "commit_app": v_fut.get("git_commit"),
                 "fuente_prediccion": "cálculo de la app: POST /api/football/predict (la app no lo registra por sí misma)",
                 "fuente_calendario": CALENDARIO["football"], "calendario_actualizado": it.get("calendario_actualizado"),
+            })
+    # --- 3b. Captura NBA: calendario hoopR + cálculo de la app (POST /api/basketball/predict).
+    v_bb = versiones.get("baloncesto") or {}
+    if "basketball" in deportes and not fallo_paso and not demo_global:
+        for it in api.get("nba_predicciones") or []:
+            ini = parse_t(it.get("inicio"))
+            clave = f"basketball|nba|{(ini or ahora).date().isoformat()}|{it.get('visitante')}|{it.get('local')}"
+            if clave in ya:
+                descartes["ya_registradas"] += 1
+                continue
+            pr = it.get("prediccion")
+            md = (pr or {}).get("model") or {}
+            if not pr or md.get("probHome") is None:
+                sin_datos.append({"deporte": "basketball", "evento": f"{it.get('visitante_nombre')} @ {it.get('local_nombre')}",
+                                  "inicio": ini, "motivo": it.get("omitido", "la app no devolvió probabilidades")})
+                continue
+            pred_t = parse_t(it.get("pedida_utc"))
+            if not ini or not pred_t or pred_t >= ini:
+                descartes["despues_del_inicio"] += 1
+                continue
+            pj = pr.get("projection") or {}
+            tm = pr.get("teams") or {}
+            ctx = {lado: {k: (tm.get(lado) or {}).get(k) for k in ("elo", "eloRank", "record", "last5", "lastDate")
+                          if (tm.get(lado) or {}).get(k) is not None} for lado in ("home", "away")}
+            rg = (pr.get("reliability") or {}).get("range") or {}
+            agregar({
+                "id": clave, "deporte": "basketball", "competicion_id": "nba", "competicion": "NBA",
+                "evento": f"{it.get('visitante_nombre')} @ {it.get('local_nombre')}",
+                "local": it.get("local_nombre"), "visitante": it.get("visitante_nombre"),
+                "id_local": it.get("local"), "id_visitante": it.get("visitante"), "id_espn": it.get("id_espn"),
+                "inicio_utc": iso(ini), "hora_conocida": True, "predicha_utc": iso(pred_t), "guardada_utc": iso(ahora),
+                "resultados_posibles": ["local", "visitante"],
+                "p_local": r6(md["probHome"]), "p_visitante": r6(md.get("probAway", 1 - md["probHome"])), "p_empate": None,
+                "p_mercado_local": None, "fuente_mercado": None,
+                "extras": {"puntos_local": r6(pj.get("home")), "puntos_visitante": r6(pj.get("away")),
+                           "total": r6(pj.get("total")), "margen_local": r6(pj.get("margin")),
+                           "mercados": mercados_de("basketball", pr)},
+                "contexto": ctx, "faltantes": ["Lesiones y descansos: la app no los conoce"],
+                "intervalo": ({"bajo": r6(rg["low"]), "alto": r6(rg["high"]), "sentido": "rango de la probabilidad del favorito (cálculo de la app)"}
+                              if rg.get("low") is not None else None),
+                "fiabilidad": (pr.get("reliability") or {}).get("level"),
+                "version_modelo": v_bb.get("model_version"), "version_config": v_bb.get("model_config_version"),
+                "version_calibracion": v_bb.get("calibration_version"), "version_datos": v_bb.get("data_version"),
+                "commit_app": v_bb.get("git_commit"),
+                "fuente_prediccion": "cálculo de la app: POST /api/basketball/predict (la app no lo registra por sí misma)",
+                "fuente_calendario": CALENDARIO["basketball"], "calendario_actualizado": None,
             })
     anexar_jsonl(p_pred, nuevas)
     predicciones += nuevas
@@ -575,11 +686,10 @@ def main() -> int:
     excluidos = []
     bm = base_meta
     n_api = lambda k: len(api.get(k) or [])
-    excluidos.append(("Baloncesto (NBA, WNBA, NCAA)",
-                      f"La app toma los próximos partidos de ESPN o de The Odds API en vivo, que este agente no consulta. "
-                      f"La base publicada solo trae resultados (NBA hasta {bm.get('bb_history_through_nba', '?')}). "
-                      f"Próximos partidos en la API: {n_api('api_basketball_games_upcoming')}.",
-                      "Calendario de ESPN accesible desde la corrida, o la app en marcha con su registro."))
+    excluidos.append(("Baloncesto universitario (NCAA) y WNBA",
+                      "La NBA sí se cubre con el calendario de hoopR. La NCAA solo llega de ESPN en vivo, que este agente no consulta; "
+                      f"la WNBA está en temporada baja (último partido en la base: {bm.get('bb_history_through_wnba', '?')}).",
+                      "Calendario de ESPN accesible desde la corrida."))
     excluidos.append(("Béisbol (MLB)",
                       f"Temporada baja: no hay partidos hasta finales de marzo. Además, la base publicada solo llega al "
                       f"{bm.get('bsb_history_through_mlb', '?')} (le falta la temporada 2026).",
@@ -592,7 +702,8 @@ def main() -> int:
                       f"Las carteleras próximas solo llegan con The Odds API; último evento en la base: "
                       f"{(api.get('api_ufc_meta') or {}).get('historyThrough', '?')}. No hay un modelo validado de método ni de duración.",
                       "Cuotas (que este agente no usa)."))
-    estado_datos.append(("Baloncesto / béisbol / tenis / UFC", "—", "sin eventos próximos accesibles: ver «Deportes sin cobertura»"))
+    estado_datos.append(("NBA: resultados", base_meta.get("bb_updated_at", "DESCONOCIDO"), f"resultados hasta {base_meta.get('bb_history_through_nba', 'DESCONOCIDO')}; calendario de hoopR en GitHub"))
+    estado_datos.append(("Béisbol / tenis / UFC / NCAA", "—", "sin eventos próximos accesibles: ver «Deportes sin cobertura»"))
 
     # --- 7. Evaluación (solo real: predicciones guardadas antes del evento y con resultado)
     ref = referencias(h, hoy) if h is not None else {}
@@ -630,6 +741,10 @@ def main() -> int:
                     nums.setdefault("Puntos totales", []).append((ex["total"], tot, ref["nfl"]["total"]))
                     nums.setdefault("Diferencia de puntos (local)", []).append(
                         (ex["margen_local"], ci["local"] - ci["visitante"], ref["nfl"]["margen"]))
+                if d == "basketball" and ex.get("total") is not None and (ref.get("basketball") or {}).get("total"):
+                    nums.setdefault("Puntos totales", []).append((ex["total"], tot, ref["basketball"]["total"]))
+                    nums.setdefault("Diferencia de puntos (local)", []).append(
+                        (ex["margen_local"], ci["local"] - ci["visitante"], ref["basketball"]["margen"]))
                 if d == "football" and ex.get("goles_total") is not None:
                     rf = (ref.get("football") or {}).get(f["competicion_id"])
                     if rf and rf.get("total"):
@@ -719,7 +834,7 @@ def main() -> int:
     w(f"| Zona horaria | {cfg.get('zona_horaria')} (todas las horas del informe) |")
     w(f"| Período cubierto | {hora_local(ahora, zona)} a {hora_local(limite, zona)} ({cfg['ventana_captura_horas']} h) |")
     w(f"| Deportes con eventos y modelo | " + ", ".join(f"{NOMBRE[d]}: {plural(cuenta[d], 'evento', 'eventos')}" for d in deportes) + " |")
-    w("| Deportes sin cobertura | Baloncesto, béisbol, tenis, MMA/UFC (motivos en la sección 2) |")
+    w("| Deportes sin cobertura | Béisbol, tenis, MMA/UFC, baloncesto NCAA y WNBA (motivos en la sección 2) |")
     w(f"| Eventos sin datos suficientes | {len(sin_datos)} |")
     w(f"| Datos | base publicada {iso(parse_t(base_meta.get('updated_at'))) or 'DESCONOCIDO'}; detalle en la sección 4 |")
     w(f"| Registro | {len(predicciones)} predicciones guardadas antes del evento; {plural(len(ultimas24), 'nueva', 'nuevas')} en 24 h |")
@@ -799,8 +914,9 @@ def main() -> int:
                      key=lambda f: (f.get("competicion", ""), inicio_de(f) or ahora, f["evento"]))
         act = sorted({f.get("calendario_actualizado") for f in evs if f.get("calendario_actualizado")})
         w(f"Calendario: {CALENDARIO[d]}" + (f", actualizado {act[-1]}" if act else "") +
-          ". Predicción: " + ("registro de la app" if d != "football" else "cálculo de la app (POST /api/football/predict)") +
-          f", versión {(evs[0].get('version_modelo') if evs else None) or (versiones.get({'nhl': 'nhl', 'nfl': 'nfl', 'football': 'futbol'}[d]) or {}).get('model_version', 'DESCONOCIDO')}.")
+          ". Predicción: " + ({"football": "cálculo de la app (POST /api/football/predict)",
+                                  "basketball": "cálculo de la app (POST /api/basketball/predict)"}.get(d, "registro de la app")) +
+          f", versión {(evs[0].get('version_modelo') if evs else None) or (versiones.get({'nhl': 'nhl', 'nfl': 'nfl', 'football': 'futbol', 'basketball': 'baloncesto'}[d]) or {}).get('model_version', 'DESCONOCIDO')}.")
         w("")
         if not evs:
             w("Sin eventos con predicción en el período.")
@@ -831,6 +947,17 @@ def main() -> int:
                       + (" (supuestos)" if ex.get("qb_supuestos") else "")) if ex else "no guardado con esta predicción"
                 w(f"| {hora_local(inicio_de(f), zona)} | {f['evento']} | {prob_txt(f, ['L', 'E', 'V'])} | {pts} | {dif} | {qb} | "
                   f"{ctx_txt(f, [('pf', 'PF'), ('pa', 'PC')])} | {falta_txt(f)} | {reg_txt(f)} |")
+        elif d == "basketball":
+            w("| Hora | Partido | Modelo: gana | Modelo: puntos esperados (V–L) | Modelo: diferencia y total | Lo más probable (modelo) | Datos recientes (V / L) | Falta | Reg. |")
+            w("| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+            for f in evs:
+                ex = f.get("extras") or {}
+                pts = (f"{num(ex.get('puntos_visitante'), 1)}–{num(ex.get('puntos_local'), 1)}"
+                       if ex.get("puntos_local") is not None else "estimación no disponible")
+                dif = (f"local {'+' if (ex.get('margen_local') or 0) >= 0 else ''}{num(ex.get('margen_local'), 1)}; total {num(ex.get('total'), 1)}"
+                       if ex.get("margen_local") is not None else "estimación no disponible")
+                w(f"| {hora_local(inicio_de(f), zona)} | {f['evento']} | {prob_txt(f, ['L', 'E', 'V'])} | {pts} | {dif} | "
+                  f"{'; '.join(probables_txt(f)[1:]) or '—'} | {ctx_txt(f, [('last5', 'últ. 5')])} | {falta_txt(f)} | {reg_txt(f)} |")
         else:
             w("| Fecha (hora DESCONOCIDA) | Competición | Partido | Modelo: 1 · X · 2 | Modelo: goles esperados (V–L, total) | Datos recientes (V / L) | Cara a cara (L · E · V) | Falta | Reg. |")
             w("| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
@@ -849,6 +976,9 @@ def main() -> int:
         elif d == "nfl":
             w("Diferencia: puntos de ventaja esperados del local (negativo = gana el visitante). Los QB marcados «supuestos» "
               "no están confirmados; un cambio de QB puede mover mucho la estimación.")
+        elif d == "basketball":
+            w("Diferencia: puntos de ventaja esperados del local. La línea de puntos totales es la del propio modelo (su proyección "
+              "redondeada), no la de una casa de apuestas. La app no conoce lesiones ni descansos.")
         else:
             w("1 = local, X = empate, 2 = visitante. «Últ. 5»: los cinco últimos resultados en la base (W victoria, D empate, L derrota). "
               "«Cara a cara»: partidos entre ambos en la base. Fuera de la Premier League la app no conoce bajas ni alineaciones. "
@@ -890,7 +1020,7 @@ def main() -> int:
     w("")
     w("| Deporte | Tipo de predicción | Casos | Período | Acierto (IC 95 %) | Acierto esperado | Brier modelo / referencia | Diferencia (IC 95 %) | Log loss modelo / ref. | ECE |")
     w("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
-    tipos = {"nhl": "ganador (con prórroga)", "nfl": "ganador", "football": "1X2"}
+    tipos = {"nhl": "ganador (con prórroga)", "nfl": "ganador", "football": "1X2", "basketball": "ganador"}
     for d in deportes:
         ev = evaluacion[d]
         if not ev["n"]:
@@ -999,7 +1129,7 @@ def main() -> int:
         pv = f.get("p_visitante")
         if pv is None and f.get("p_local") is not None and f["deporte"] in ("nhl", "nfl"):
             pv = 1 - f["p_local"]
-        if f["deporte"] == "nfl":
+        if f["deporte"] in ("nfl", "basketball"):
             el, ev, unidad = ex.get("puntos_local"), ex.get("puntos_visitante"), "puntos"
         else:
             el, ev, unidad = ex.get("goles_local"), ex.get("goles_visitante"), "goles"
@@ -1010,7 +1140,8 @@ def main() -> int:
                          "inicio": f.get("inicio_utc"), "fecha": f.get("fecha_local") or (f.get("inicio_utc") or "")[:10],
                          "hora_conocida": f.get("hora_conocida", True),
                          "p_local": f.get("p_local"), "p_empate": f.get("p_empate"), "p_visitante": pv,
-                         "esperado_local": el, "esperado_visitante": ev, "unidad": unidad, "p60": p60, "registro": f["n"]})
+                         "esperado_local": el, "esperado_visitante": ev, "unidad": unidad, "p60": p60, "registro": f["n"],
+                         "probables": probables_txt(f)})
     plantilla = os.path.join(raiz, "agente", "pagina.html")
     p_pag = None
     if os.path.exists(plantilla):

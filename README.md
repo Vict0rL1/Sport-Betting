@@ -50,8 +50,12 @@ cat salida/resumen.json
 
 ## Límites conocidos
 
-- Cubre NHL, NFL y las ligas de fútbol con calendario publicado (sin hora de inicio). Baloncesto,
-  béisbol, tenis y UFC no tienen eventos próximos accesibles sin ESPN, MLB o The Odds API en vivo;
-  el reporte lo dice en «Deportes sin cobertura» y solo muestra su backtest, marcado como simulado.
+- Cubre NHL, NFL, NBA (calendario de hoopR en GitHub, el mismo espejo de ESPN que la app usa para los
+  resultados, y `POST /api/basketball/predict`) y las ligas de fútbol con calendario publicado (sin
+  hora de inicio). Béisbol, tenis, UFC, NCAA y WNBA no tienen eventos próximos accesibles sin ESPN, MLB
+  o The Odds API en vivo; el reporte lo dice en «Deportes sin cobertura».
+- «Lo más probable según el modelo» usa solo líneas del propio modelo (por ejemplo 2,5 goles o su
+  total proyectado de la NBA), nunca líneas de casas de apuestas, y no dice si conviene apostar.
+- La página «Partidos y modelo» (`salida/partidos.html`) se vuelve a publicar en cada corrida.
 - NHL a 60 minutos: se guarda, pero no se evalúa (la fuente no dice si hubo prórroga).
 - Si no hay corrida en un día, esos partidos quedan sin predicción; no se rellenan después.
