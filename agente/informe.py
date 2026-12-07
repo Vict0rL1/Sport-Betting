@@ -265,7 +265,7 @@ def resultado(h: sqlite3.Connection, f: dict):
                       (f["id_local"], f["id_visitante"], (dia - dt.timedelta(days=1)).strftime("%Y%m%d"),
                        (dia + dt.timedelta(days=1)).strftime("%Y%m%d"))).fetchone()
     else:
-        dia = dt.date.fromisoformat(f["fecha_local"])
+        dia = dt.date.fromisoformat(f["fecha_local"]) if f.get("fecha_local") else parse_t(f["inicio_utc"]).date()
         r = h.execute("SELECT id, home_goals g_l, away_goals g_v FROM fb_matches WHERE league = ? AND home_id = ? AND away_id = ? "
                       "AND match_date BETWEEN ? AND ? AND home_goals IS NOT NULL LIMIT 1",
                       (f["competicion_id"], f["id_local"], f["id_visitante"],
@@ -584,7 +584,7 @@ def main() -> int:
                 "evento": f"{(tm.get('away') or {}).get('name', it['visitante'])} @ {(tm.get('home') or {}).get('name', it['local'])}",
                 "local": (tm.get("home") or {}).get("name", it["local"]), "visitante": (tm.get("away") or {}).get("name", it["visitante"]),
                 "id_local": it["local"], "id_visitante": it["visitante"], "id_espn": it.get("id_espn"),
-                "inicio_utc": iso(ini), "fecha_local": None if ini else it.get("fecha"), "hora_conocida": bool(ini),
+                "inicio_utc": iso(ini), "fecha_local": ini.date().isoformat() if ini else it.get("fecha"), "hora_conocida": bool(ini),
                 "fecha_aproximada": bool(it.get("aprox")),
                 "predicha_utc": it.get("pedida_utc"), "guardada_utc": iso(ahora),
                 "resultados_posibles": ["local", "empate", "visitante"],
@@ -734,6 +734,14 @@ def main() -> int:
     else:
         if not fallo_paso:
             problema("datos:sin_base", "No se pudo abrir la base publicada.")
+    cal_f = leer_json(os.path.join(raiz, "agente", "calendario_futbol.json"), None)
+    cal_hasta = parse_t(cal_f.get("hasta")) if cal_f else None
+    if cal_f:
+        estado_datos.append(("Fútbol: calendario con hora (ESPN)", cal_f.get("consultado_utc", "DESCONOCIDO"),
+                             f"{len(cal_f.get('partidos', []))} partidos hasta {iso(cal_hasta)}; se renueva desde el Mac de Victor"))
+    if "football" in deportes and (not cal_hasta or cal_hasta < ahora + dt.timedelta(hours=cfg["ventana_captura_horas"])):
+        problema("datos:calendario_futbol", "El calendario de fútbol con hora exacta está vencido o vence en menos de 36 h: "
+                 "el fútbol sale con fecha aproximada y no se registra hasta que se renueve (necesita el Mac encendido).")
     estado_datos.append(("Cuotas (The Odds API)", "—", "no se consultan: 0 peticiones; no se muestran cuotas ni «valor»"))
     estado_datos.append(("Datos demo", "—", "desactivados (DEMO_FIXTURES=off)" + (f"; descartadas {descartes['demo']} filas" if descartes["demo"] else "")))
 
@@ -1014,7 +1022,7 @@ def main() -> int:
                 w(f"| {hora_local(inicio_de(f), zona)} | {f['evento']} | {prob_txt(f, ['L', 'E', 'V'])} | {pts} | {dif} | "
                   f"{ctx_txt(f, [('last5', 'últ. 5')])} | {falta_txt(f)} | {reg_txt(f)} |")
         else:
-            w("| Fecha (hora DESCONOCIDA) | Competición | Partido | Modelo: 1 · X · 2 | Modelo: goles esperados (V–L, total) | Datos recientes (V / L) | Cara a cara (L · E · V) | Falta | Reg. |")
+            w("| Fecha y hora | Competición | Partido | Modelo: 1 · X · 2 | Modelo: goles esperados (V–L, total) | Datos recientes (V / L) | Cara a cara (L · E · V) | Falta | Reg. |")
             w("| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
             for f in evs:
                 ex = f.get("extras") or {}
@@ -1022,7 +1030,8 @@ def main() -> int:
                        if ex.get("goles_local") is not None else "estimación no disponible")
                 hh = (f.get("contexto") or {}).get("h2h")
                 h2h_txt = (f"{hh['homeWins']} · {hh['draws']} · {hh['awayWins']} en {hh['total']}" if hh and hh.get("total") else "sin datos")
-                w(f"| {f['fecha_local']} | {f['competicion']} | {f['evento']} | {prob_txt(f, ['1', 'X', '2'])} | {gol} | "
+                cuando = hora_local(parse_t(f["inicio_utc"]), zona) if f.get("inicio_utc") else f"{f.get('fecha_local')} (hora DESCONOCIDA)"
+                w(f"| {cuando} | {f['competicion']} | {f['evento']} | {prob_txt(f, ['1', 'X', '2'])} | {gol} | "
                   f"{ctx_txt(f, [('last5', 'últ. 5')])} | {h2h_txt} | {falta_txt(f)} | {reg_txt(f)} |")
         w("")
         if d == "nhl":
