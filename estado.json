@@ -2,11 +2,14 @@
  "alertas_activas": {},
  "ultima_ejecucion": {
   "estado": "ok",
-  "fin": "2026-12-07T05:17:33Z",
-  "inicio": "2026-12-07T05:17:17Z"
+  "fin": "2026-12-07T05:39:37Z",
+  "inicio": "2026-12-07T05:39:20Z"
  },
  "ultimo_resumen_fecha": "2026-12-06",
  "versiones_vistas": {
+  "basketball": [
+   "basketball-34c92fdffb45"
+  ],
   "football": [
    "football-731255f82476"
   ],
