@@ -150,7 +150,7 @@ def main() -> int:
     cubierto_hasta = None
     if cal:
         cubierto_hasta = dt.datetime.fromisoformat(cal["hasta"].replace("Z", "+00:00"))
-        fuente = f"{cal.get('fuente', 'ESPN')}, consultado el {cal.get('consultado_utc', '?')}"
+        fuente = cal.get("fuente", "ESPN")  # la hora de consulta va aparte, en calendario_actualizado
         for p in cal.get("partidos", []):
             ini = dt.datetime.fromisoformat(p["inicio_utc"].replace("Z", "+00:00"))
             if not (ahora + margen_previo < ini <= limite):
