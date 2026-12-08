@@ -1,75 +1,20 @@
 {
  "fuente": "calendario de ESPN (site.api.espn.com, scoreboard por liga y día)",
- "metodo": "leído en el navegador integrado del Mac de Victor y copiado aquí; el texto copiado coincide byte a byte (SHA-256) con el del navegador",
- "consultado_utc": "2026-12-07T06:07:07Z",
- "desde": "2026-12-07T06:00:00Z",
- "hasta": "2026-12-14T08:00:00Z",
- "formato_texto": "id_espn|liga_espn|inicio_utc|local|visitante|N si campo neutral",
- "sha256_texto": "052205892596cc879802677dfc8d63b096876c898c3926a29f0717d17529fe90",
+ "metodo": "leído en el navegador integrado con agente/espn_calendario.js y copiado aquí; el texto copiado coincide byte a byte (SHA-256) con el del navegador",
+ "consultado_utc": "2026-12-08T03:47:53Z",
+ "desde": "2026-12-08T03:47:00Z",
+ "hasta": "2026-12-15T03:47:00Z",
+ "formato_texto": "id_espn|liga_espn|inicio_utc|local|visitante|N si campo neutral|estado de ESPN",
+ "sha256_texto": "e54615419c9bd4f825143539df7d65db72386131dc7466f48a454bbe6ca11f55",
  "partidos": [
-  {
-   "id_espn": "401882293",
-   "liga_espn": "esp.2",
-   "inicio_utc": "2026-12-07T15:15:00Z",
-   "local": "Burgos",
-   "visitante": "Cádiz",
-   "neutral": false
-  },
-  {
-   "id_espn": "401875011",
-   "liga_espn": "ita.1",
-   "inicio_utc": "2026-12-07T17:30:00Z",
-   "local": "Venezia",
-   "visitante": "Sassuolo",
-   "neutral": false
-  },
-  {
-   "id_espn": "401883098",
-   "liga_espn": "esp.2",
-   "inicio_utc": "2026-12-07T17:30:00Z",
-   "local": "Córdoba",
-   "visitante": "Las Palmas",
-   "neutral": false
-  },
-  {
-   "id_espn": "401875107",
-   "liga_espn": "ita.1",
-   "inicio_utc": "2026-12-07T19:45:00Z",
-   "local": "Fiorentina",
-   "visitante": "Cagliari",
-   "neutral": false
-  },
-  {
-   "id_espn": "401876675",
-   "liga_espn": "fra.2",
-   "inicio_utc": "2026-12-07T19:45:00Z",
-   "local": "Rodez Aveyron",
-   "visitante": "Stade de Reims",
-   "neutral": false
-  },
-  {
-   "id_espn": "401882778",
-   "liga_espn": "esp.1",
-   "inicio_utc": "2026-12-07T20:00:00Z",
-   "local": "Sevilla",
-   "visitante": "Málaga",
-   "neutral": false
-  },
-  {
-   "id_espn": "401885384",
-   "liga_espn": "por.1",
-   "inicio_utc": "2026-12-07T20:15:00Z",
-   "local": "Alverca",
-   "visitante": "Moreirense",
-   "neutral": false
-  },
   {
    "id_espn": "401899507",
    "liga_espn": "ita.2",
    "inicio_utc": "2026-12-08T11:30:00Z",
    "local": "Benevento",
    "visitante": "Padova",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401899502",
@@ -77,7 +22,8 @@
    "inicio_utc": "2026-12-08T14:00:00Z",
    "local": "Vicenza",
    "visitante": "Mantova",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401899506",
@@ -85,7 +31,8 @@
    "inicio_utc": "2026-12-08T14:00:00Z",
    "local": "Carrarese",
    "visitante": "Pisa",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401899508",
@@ -93,7 +40,8 @@
    "inicio_utc": "2026-12-08T16:15:00Z",
    "local": "Ascoli",
    "visitante": "Juve Stabia",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915290",
@@ -101,7 +49,8 @@
    "inicio_utc": "2026-12-08T17:45:00Z",
    "local": "Viking FK",
    "visitante": "Feyenoord Rotterdam",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915372",
@@ -109,7 +58,8 @@
    "inicio_utc": "2026-12-08T17:45:00Z",
    "local": "Villarreal",
    "visitante": "Sabah FK",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401899500",
@@ -117,7 +67,8 @@
    "inicio_utc": "2026-12-08T18:30:00Z",
    "local": "Sampdoria",
    "visitante": "Modena",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401880105",
@@ -125,7 +76,8 @@
    "inicio_utc": "2026-12-08T19:45:00Z",
    "local": "Wrexham",
    "visitante": "Charlton Athletic",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401880107",
@@ -133,7 +85,8 @@
    "inicio_utc": "2026-12-08T19:45:00Z",
    "local": "West Bromwich Albion",
    "visitante": "Cardiff City",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401880108",
@@ -141,7 +94,8 @@
    "inicio_utc": "2026-12-08T19:45:00Z",
    "local": "Swansea City",
    "visitante": "Bolton Wanderers",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401880109",
@@ -149,7 +103,8 @@
    "inicio_utc": "2026-12-08T19:45:00Z",
    "local": "Queens Park Rangers",
    "visitante": "Wolverhampton Wanderers",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401880110",
@@ -157,7 +112,8 @@
    "inicio_utc": "2026-12-08T19:45:00Z",
    "local": "Millwall",
    "visitante": "Sheffield United",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401880111",
@@ -165,7 +121,8 @@
    "inicio_utc": "2026-12-08T19:45:00Z",
    "local": "Blackburn Rovers",
    "visitante": "Norwich City",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401880106",
@@ -173,7 +130,8 @@
    "inicio_utc": "2026-12-08T20:00:00Z",
    "local": "West Ham United",
    "visitante": "Middlesbrough",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401880112",
@@ -181,7 +139,8 @@
    "inicio_utc": "2026-12-08T20:00:00Z",
    "local": "Birmingham City",
    "visitante": "Watford",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915284",
@@ -189,7 +148,8 @@
    "inicio_utc": "2026-12-08T20:00:00Z",
    "local": "Bayern Munich",
    "visitante": "Slavia Prague",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915285",
@@ -197,7 +157,8 @@
    "inicio_utc": "2026-12-08T20:00:00Z",
    "local": "Barcelona",
    "visitante": "Manchester City",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915286",
@@ -205,7 +166,8 @@
    "inicio_utc": "2026-12-08T20:00:00Z",
    "local": "Aston Villa",
    "visitante": "Paris Saint-Germain",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915287",
@@ -213,7 +175,8 @@
    "inicio_utc": "2026-12-08T20:00:00Z",
    "local": "Napoli",
    "visitante": "Club Brugge",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915288",
@@ -221,7 +184,8 @@
    "inicio_utc": "2026-12-08T20:00:00Z",
    "local": "AS Roma",
    "visitante": "Sporting CP",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915289",
@@ -229,7 +193,8 @@
    "inicio_utc": "2026-12-08T20:00:00Z",
    "local": "AEK Athens",
    "visitante": "Galatasaray",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915371",
@@ -237,7 +202,8 @@
    "inicio_utc": "2026-12-08T20:00:00Z",
    "local": "Manchester United",
    "visitante": "RB Leipzig",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915282",
@@ -245,7 +211,8 @@
    "inicio_utc": "2026-12-09T17:45:00Z",
    "local": "Slovan Bratislava",
    "visitante": "Shakhtar Donetsk",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915283",
@@ -253,7 +220,8 @@
    "inicio_utc": "2026-12-09T17:45:00Z",
    "local": "Real Betis",
    "visitante": "Como",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401899503",
@@ -261,7 +229,8 @@
    "inicio_utc": "2026-12-09T18:00:00Z",
    "local": "Hellas Verona",
    "visitante": "US Avellino",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401882849",
@@ -269,7 +238,8 @@
    "inicio_utc": "2026-12-09T19:00:00Z",
    "local": "Rayo Vallecano",
    "visitante": "Athletic Club",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401899501",
@@ -277,7 +247,8 @@
    "inicio_utc": "2026-12-09T19:00:00Z",
    "local": "Palermo",
    "visitante": "Cremonese",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401899504",
@@ -285,7 +256,8 @@
    "inicio_utc": "2026-12-09T19:00:00Z",
    "local": "Empoli",
    "visitante": "Sudtirol",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401899505",
@@ -293,7 +265,8 @@
    "inicio_utc": "2026-12-09T19:00:00Z",
    "local": "Catanzaro",
    "visitante": "Virtus Entella",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401899509",
@@ -301,7 +274,8 @@
    "inicio_utc": "2026-12-09T19:00:00Z",
    "local": "Arezzo",
    "visitante": "Cesena",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401880102",
@@ -309,7 +283,8 @@
    "inicio_utc": "2026-12-09T19:45:00Z",
    "local": "Preston North End",
    "visitante": "Portsmouth",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401880103",
@@ -317,7 +292,8 @@
    "inicio_utc": "2026-12-09T19:45:00Z",
    "local": "Lincoln City",
    "visitante": "Stoke City",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401880104",
@@ -325,7 +301,8 @@
    "inicio_utc": "2026-12-09T19:45:00Z",
    "local": "Derby County",
    "visitante": "Bristol City",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401880101",
@@ -333,7 +310,8 @@
    "inicio_utc": "2026-12-09T20:00:00Z",
    "local": "Southampton",
    "visitante": "Burnley",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401883120",
@@ -341,7 +319,8 @@
    "inicio_utc": "2026-12-09T20:00:00Z",
    "local": "Castellón",
    "visitante": "Eibar",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401883122",
@@ -349,7 +328,8 @@
    "inicio_utc": "2026-12-09T20:00:00Z",
    "local": "FC Andorra",
    "visitante": "Mallorca",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401883142",
@@ -357,7 +337,8 @@
    "inicio_utc": "2026-12-09T20:00:00Z",
    "local": "Granada",
    "visitante": "Tenerife",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915281",
@@ -365,7 +346,8 @@
    "inicio_utc": "2026-12-09T20:00:00Z",
    "local": "LASK Linz",
    "visitante": "Fenerbahce",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915365",
@@ -373,7 +355,8 @@
    "inicio_utc": "2026-12-09T20:00:00Z",
    "local": "VfB Stuttgart",
    "visitante": "Lille",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915366",
@@ -381,7 +364,8 @@
    "inicio_utc": "2026-12-09T20:00:00Z",
    "local": "PSV Eindhoven",
    "visitante": "Atlético Madrid",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915367",
@@ -389,7 +373,8 @@
    "inicio_utc": "2026-12-09T20:00:00Z",
    "local": "Arsenal",
    "visitante": "Real Madrid",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915368",
@@ -397,7 +382,8 @@
    "inicio_utc": "2026-12-09T20:00:00Z",
    "local": "Borussia Dortmund",
    "visitante": "Internazionale",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915369",
@@ -405,7 +391,8 @@
    "inicio_utc": "2026-12-09T20:00:00Z",
    "local": "Liverpool",
    "visitante": "FC Porto",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915370",
@@ -413,7 +400,8 @@
    "inicio_utc": "2026-12-09T20:00:00Z",
    "local": "Lens",
    "visitante": "Bodo/Glimt",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915737",
@@ -421,7 +409,8 @@
    "inicio_utc": "2026-12-10T15:30:00Z",
    "local": "Kairat Almaty",
    "visitante": "Universitatea Craiova",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915487",
@@ -429,7 +418,8 @@
    "inicio_utc": "2026-12-10T17:45:00Z",
    "local": "NK Celje",
    "visitante": "Olympiacos",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915494",
@@ -437,7 +427,8 @@
    "inicio_utc": "2026-12-10T17:45:00Z",
    "local": "AZ Alkmaar",
    "visitante": "SK Sturm Graz",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915495",
@@ -445,7 +436,8 @@
    "inicio_utc": "2026-12-10T17:45:00Z",
    "local": "Marseille",
    "visitante": "Celta Vigo",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915496",
@@ -453,7 +445,8 @@
    "inicio_utc": "2026-12-10T17:45:00Z",
    "local": "Jagiellonia Bialystok",
    "visitante": "Crystal Palace",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915497",
@@ -461,7 +454,8 @@
    "inicio_utc": "2026-12-10T17:45:00Z",
    "local": "Stade Rennais",
    "visitante": "Dinamo Zagreb",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915498",
@@ -469,7 +463,8 @@
    "inicio_utc": "2026-12-10T17:45:00Z",
    "local": "Omonia Nicosia",
    "visitante": "Celtic",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915499",
@@ -477,7 +472,8 @@
    "inicio_utc": "2026-12-10T17:45:00Z",
    "local": "Hapoel Be'er",
    "visitante": "Juventus",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915500",
@@ -485,7 +481,8 @@
    "inicio_utc": "2026-12-10T17:45:00Z",
    "local": "Ararat-Armenia",
    "visitante": "NEC Nijmegen",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915511",
@@ -493,7 +490,8 @@
    "inicio_utc": "2026-12-10T17:45:00Z",
    "local": "Anderlecht",
    "visitante": "TSG Hoffenheim",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915733",
@@ -501,7 +499,8 @@
    "inicio_utc": "2026-12-10T17:45:00Z",
    "local": "SC Freiburg",
    "visitante": "Panathinaikos",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915734",
@@ -509,7 +508,8 @@
    "inicio_utc": "2026-12-10T17:45:00Z",
    "local": "Riga FC",
    "visitante": "Atalanta",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915735",
@@ -517,7 +517,8 @@
    "inicio_utc": "2026-12-10T17:45:00Z",
    "local": "KuPS Kuopio",
    "visitante": "CSKA Sofia",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915736",
@@ -525,7 +526,8 @@
    "inicio_utc": "2026-12-10T17:45:00Z",
    "local": "Getafe",
    "visitante": "Inter D'Escaldes",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915796",
@@ -533,7 +535,8 @@
    "inicio_utc": "2026-12-10T17:45:00Z",
    "local": "Trabzonspor",
    "visitante": "Jablonec",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915797",
@@ -541,7 +544,8 @@
    "inicio_utc": "2026-12-10T17:45:00Z",
    "local": "SK Brann",
    "visitante": "Braga",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915798",
@@ -549,7 +553,8 @@
    "inicio_utc": "2026-12-10T17:45:00Z",
    "local": "Lincoln Red Imps",
    "visitante": "FC Midtjylland",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915799",
@@ -557,7 +562,8 @@
    "inicio_utc": "2026-12-10T17:45:00Z",
    "local": "Iberia 1999",
    "visitante": "Red Star Belgrade",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915800",
@@ -565,7 +571,8 @@
    "inicio_utc": "2026-12-10T17:45:00Z",
    "local": "F.C. København",
    "visitante": "FC Lugano",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915485",
@@ -573,7 +580,8 @@
    "inicio_utc": "2026-12-10T20:00:00Z",
    "local": "Lyon",
    "visitante": "Union St.-Gilloise",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915486",
@@ -581,7 +589,8 @@
    "inicio_utc": "2026-12-10T20:00:00Z",
    "local": "Lech Poznan",
    "visitante": "Ferencvaros",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915488",
@@ -589,7 +598,8 @@
    "inicio_utc": "2026-12-10T20:00:00Z",
    "local": "AFC Bournemouth",
    "visitante": "Viktoria Plzen",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915489",
@@ -597,7 +607,8 @@
    "inicio_utc": "2026-12-10T20:00:00Z",
    "local": "RB Salzburg",
    "visitante": "Sparta Prague",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915490",
@@ -605,7 +616,8 @@
    "inicio_utc": "2026-12-10T20:00:00Z",
    "local": "Real Sociedad",
    "visitante": "Torreense",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915491",
@@ -613,7 +625,8 @@
    "inicio_utc": "2026-12-10T20:00:00Z",
    "local": "Benfica",
    "visitante": "OFI Crete",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915492",
@@ -621,7 +634,8 @@
    "inicio_utc": "2026-12-10T20:00:00Z",
    "local": "Bayer Leverkusen",
    "visitante": "Besiktas",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915493",
@@ -629,7 +643,8 @@
    "inicio_utc": "2026-12-10T20:00:00Z",
    "local": "AC Milan",
    "visitante": "Sunderland",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915510",
@@ -637,7 +652,8 @@
    "inicio_utc": "2026-12-10T20:00:00Z",
    "local": "Levski Sofia",
    "visitante": "Lillestrom",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915628",
@@ -645,7 +661,8 @@
    "inicio_utc": "2026-12-10T20:00:00Z",
    "local": "Mjällby AIF",
    "visitante": "Pafos",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915629",
@@ -653,7 +670,8 @@
    "inicio_utc": "2026-12-10T20:00:00Z",
    "local": "Egnatia",
    "visitante": "Kauno Zalgiris",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915630",
@@ -661,7 +679,8 @@
    "inicio_utc": "2026-12-10T20:00:00Z",
    "local": "Sint-Truidense",
    "visitante": "Ajax Amsterdam",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915732",
@@ -669,7 +688,8 @@
    "inicio_utc": "2026-12-10T20:00:00Z",
    "local": "Brighton & Hove Albion",
    "visitante": "AS Monaco",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915792",
@@ -677,7 +697,8 @@
    "inicio_utc": "2026-12-10T20:00:00Z",
    "local": "Hajduk Split",
    "visitante": "FC Nordsjælland",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915793",
@@ -685,7 +706,8 @@
    "inicio_utc": "2026-12-10T20:00:00Z",
    "local": "Heart of Midlothian",
    "visitante": "Borac Banja Luka",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915794",
@@ -693,7 +715,8 @@
    "inicio_utc": "2026-12-10T20:00:00Z",
    "local": "FC Thun",
    "visitante": "KAA Gent",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401915795",
@@ -701,7 +724,17 @@
    "inicio_utc": "2026-12-10T20:00:00Z",
    "local": "AGF",
    "visitante": "FC Twente",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401938871",
+   "liga_espn": "mex.1",
+   "inicio_utc": "2026-12-11T02:00:00Z",
+   "local": "Cruz Azul",
+   "visitante": "Guadalajara",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401885024",
@@ -709,7 +742,8 @@
    "inicio_utc": "2026-12-11T17:30:00Z",
    "local": "1. FC Magdeburg",
    "visitante": "1. FC Nürnberg",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401885025",
@@ -717,7 +751,8 @@
    "inicio_utc": "2026-12-11T17:30:00Z",
    "local": "Arminia Bielefeld",
    "visitante": "Kaiserslautern",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401876668",
@@ -725,7 +760,8 @@
    "inicio_utc": "2026-12-11T19:00:00Z",
    "local": "Nantes",
    "visitante": "Annecy",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401876669",
@@ -733,7 +769,8 @@
    "inicio_utc": "2026-12-11T19:00:00Z",
    "local": "AS Nancy Lorraine",
    "visitante": "Clermont Foot",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401876671",
@@ -741,7 +778,8 @@
    "inicio_utc": "2026-12-11T19:00:00Z",
    "local": "Stade Laval",
    "visitante": "Dunkerque",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401876672",
@@ -749,7 +787,8 @@
    "inicio_utc": "2026-12-11T19:00:00Z",
    "local": "Guingamp",
    "visitante": "Dijon FCO",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401876673",
@@ -757,7 +796,8 @@
    "inicio_utc": "2026-12-11T19:00:00Z",
    "local": "Boulogne",
    "visitante": "Rodez Aveyron",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401883094",
@@ -765,7 +805,8 @@
    "inicio_utc": "2026-12-11T19:30:00Z",
    "local": "Almería",
    "visitante": "Albacete",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401884704",
@@ -773,7 +814,8 @@
    "inicio_utc": "2026-12-11T19:30:00Z",
    "local": "Hamburg SV",
    "visitante": "Schalke 04",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401874775",
@@ -781,7 +823,8 @@
    "inicio_utc": "2026-12-11T19:45:00Z",
    "local": "Udinese",
    "visitante": "Frosinone",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401876375",
@@ -789,7 +832,8 @@
    "inicio_utc": "2026-12-11T19:45:00Z",
    "local": "AJ Auxerre",
    "visitante": "Toulouse",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401880099",
@@ -797,7 +841,8 @@
    "inicio_utc": "2026-12-11T20:00:00Z",
    "local": "Bolton Wanderers",
    "visitante": "Wrexham",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401882773",
@@ -805,7 +850,8 @@
    "inicio_utc": "2026-12-11T20:00:00Z",
    "local": "Elche",
    "visitante": "Sevilla",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401885375",
@@ -813,7 +859,8 @@
    "inicio_utc": "2026-12-11T20:15:00Z",
    "local": "Académico de Viseu",
    "visitante": "Arouca",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401885023",
@@ -821,7 +868,8 @@
    "inicio_utc": "2026-12-12T12:00:00Z",
    "local": "TSV Eintracht Braunschweig",
    "visitante": "Karlsruher SC",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401885026",
@@ -829,7 +877,8 @@
    "inicio_utc": "2026-12-12T12:00:00Z",
    "local": "Holstein Kiel",
    "visitante": "Hannover 96",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401885029",
@@ -837,7 +886,8 @@
    "inicio_utc": "2026-12-12T12:00:00Z",
    "local": "Hertha Berlin",
    "visitante": "SV Darmstadt 98",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401880091",
@@ -845,7 +895,8 @@
    "inicio_utc": "2026-12-12T12:30:00Z",
    "local": "Stoke City",
    "visitante": "West Bromwich Albion",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401880093",
@@ -853,7 +904,8 @@
    "inicio_utc": "2026-12-12T12:30:00Z",
    "local": "Queens Park Rangers",
    "visitante": "Watford",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401880094",
@@ -861,7 +913,8 @@
    "inicio_utc": "2026-12-12T12:30:00Z",
    "local": "Preston North End",
    "visitante": "Middlesbrough",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401876666",
@@ -869,7 +922,8 @@
    "inicio_utc": "2026-12-12T13:00:00Z",
    "local": "Red Star FC 93",
    "visitante": "Grenoble",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401876667",
@@ -877,7 +931,8 @@
    "inicio_utc": "2026-12-12T13:00:00Z",
    "local": "Pau",
    "visitante": "Saint-Étienne",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401882771",
@@ -885,7 +940,8 @@
    "inicio_utc": "2026-12-12T13:00:00Z",
    "local": "Levante",
    "visitante": "Alavés",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401883089",
@@ -893,7 +949,8 @@
    "inicio_utc": "2026-12-12T13:00:00Z",
    "local": "Leganés",
    "visitante": "Ceuta",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401874820",
@@ -901,7 +958,8 @@
    "inicio_utc": "2026-12-12T14:00:00Z",
    "local": "Cagliari",
    "visitante": "Venezia",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401899493",
@@ -909,7 +967,8 @@
    "inicio_utc": "2026-12-12T14:00:00Z",
    "local": "Pisa",
    "visitante": "Ascoli",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401899495",
@@ -917,7 +976,8 @@
    "inicio_utc": "2026-12-12T14:00:00Z",
    "local": "Mantova",
    "visitante": "Benevento",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401899496",
@@ -925,7 +985,8 @@
    "inicio_utc": "2026-12-12T14:00:00Z",
    "local": "Juve Stabia",
    "visitante": "Padova",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401884701",
@@ -933,7 +994,8 @@
    "inicio_utc": "2026-12-12T14:30:00Z",
    "local": "SC Paderborn 07",
    "visitante": "SV Elversberg",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401884703",
@@ -941,7 +1003,8 @@
    "inicio_utc": "2026-12-12T14:30:00Z",
    "local": "FC Cologne",
    "visitante": "RB Leipzig",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401884708",
@@ -949,7 +1012,8 @@
    "inicio_utc": "2026-12-12T14:30:00Z",
    "local": "VfB Stuttgart",
    "visitante": "1. FC Union Berlin",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401884709",
@@ -957,7 +1021,8 @@
    "inicio_utc": "2026-12-12T14:30:00Z",
    "local": "Borussia Dortmund",
    "visitante": "FC Augsburg",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401878743",
@@ -965,7 +1030,8 @@
    "inicio_utc": "2026-12-12T15:00:00Z",
    "local": "Liverpool",
    "visitante": "Leeds United",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401878744",
@@ -973,7 +1039,8 @@
    "inicio_utc": "2026-12-12T15:00:00Z",
    "local": "Ipswich Town",
    "visitante": "Newcastle United",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401879206",
@@ -981,7 +1048,8 @@
    "inicio_utc": "2026-12-12T15:00:00Z",
    "local": "Fulham",
    "visitante": "Brentford",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401880089",
@@ -989,7 +1057,8 @@
    "inicio_utc": "2026-12-12T15:00:00Z",
    "local": "Wolverhampton Wanderers",
    "visitante": "Millwall",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401880090",
@@ -997,7 +1066,8 @@
    "inicio_utc": "2026-12-12T15:00:00Z",
    "local": "West Ham United",
    "visitante": "Bristol City",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401880092",
@@ -1005,7 +1075,8 @@
    "inicio_utc": "2026-12-12T15:00:00Z",
    "local": "Sheffield United",
    "visitante": "Burnley",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401880095",
@@ -1013,7 +1084,8 @@
    "inicio_utc": "2026-12-12T15:00:00Z",
    "local": "Portsmouth",
    "visitante": "Birmingham City",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401880097",
@@ -1021,7 +1093,8 @@
    "inicio_utc": "2026-12-12T15:00:00Z",
    "local": "Charlton Athletic",
    "visitante": "Swansea City",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401880098",
@@ -1029,7 +1102,8 @@
    "inicio_utc": "2026-12-12T15:00:00Z",
    "local": "Cardiff City",
    "visitante": "Southampton",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401880100",
@@ -1037,7 +1111,8 @@
    "inicio_utc": "2026-12-12T15:00:00Z",
    "local": "Blackburn Rovers",
    "visitante": "Derby County",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401882767",
@@ -1045,7 +1120,8 @@
    "inicio_utc": "2026-12-12T15:15:00Z",
    "local": "Villarreal",
    "visitante": "Rayo Vallecano",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401883093",
@@ -1053,7 +1129,8 @@
    "inicio_utc": "2026-12-12T15:15:00Z",
    "local": "Cádiz",
    "visitante": "CD Sabadell",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401875516",
@@ -1061,7 +1138,8 @@
    "inicio_utc": "2026-12-12T15:30:00Z",
    "local": "FC Utrecht",
    "visitante": "Fortuna Sittard",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401885373",
@@ -1069,7 +1147,8 @@
    "inicio_utc": "2026-12-12T15:30:00Z",
    "local": "Estoril",
    "visitante": "Santa Clara",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401876370",
@@ -1077,7 +1156,8 @@
    "inicio_utc": "2026-12-12T16:15:00Z",
    "local": "Paris Saint-Germain",
    "visitante": "Paris FC",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401899498",
@@ -1085,7 +1165,8 @@
    "inicio_utc": "2026-12-12T16:15:00Z",
    "local": "Cesena",
    "visitante": "Palermo",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401874982",
@@ -1093,7 +1174,8 @@
    "inicio_utc": "2026-12-12T17:00:00Z",
    "local": "Lecce",
    "visitante": "Sassuolo",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401878742",
@@ -1101,7 +1183,8 @@
    "inicio_utc": "2026-12-12T17:30:00Z",
    "local": "Manchester City",
    "visitante": "Chelsea",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401882288",
@@ -1109,7 +1192,8 @@
    "inicio_utc": "2026-12-12T17:30:00Z",
    "local": "Real Oviedo",
    "visitante": "Real Sociedad II",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401882770",
@@ -1117,7 +1201,8 @@
    "inicio_utc": "2026-12-12T17:30:00Z",
    "local": "Málaga",
    "visitante": "Barcelona",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401884705",
@@ -1125,7 +1210,8 @@
    "inicio_utc": "2026-12-12T17:30:00Z",
    "local": "Borussia Mönchengladbach",
    "visitante": "Eintracht Frankfurt",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401875513",
@@ -1133,7 +1219,8 @@
    "inicio_utc": "2026-12-12T17:45:00Z",
    "local": "Heerenveen",
    "visitante": "Go Ahead Eagles",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401885371",
@@ -1141,7 +1228,8 @@
    "inicio_utc": "2026-12-12T18:00:00Z",
    "local": "Maritimo",
    "visitante": "Rio Ave",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401899492",
@@ -1149,7 +1237,8 @@
    "inicio_utc": "2026-12-12T18:30:00Z",
    "local": "Sampdoria",
    "visitante": "Vicenza",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401876670",
@@ -1157,7 +1246,8 @@
    "inicio_utc": "2026-12-12T19:00:00Z",
    "local": "Metz",
    "visitante": "Stade de Reims",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401885027",
@@ -1165,7 +1255,8 @@
    "inicio_utc": "2026-12-12T19:30:00Z",
    "local": "Dynamo Dresden",
    "visitante": "Energie Cottbus",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401874821",
@@ -1173,7 +1264,8 @@
    "inicio_utc": "2026-12-12T19:45:00Z",
    "local": "Como",
    "visitante": "Bologna",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401876371",
@@ -1181,7 +1273,8 @@
    "inicio_utc": "2026-12-12T19:45:00Z",
    "local": "Nice",
    "visitante": "Lens",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401876373",
@@ -1189,7 +1282,8 @@
    "inicio_utc": "2026-12-12T19:45:00Z",
    "local": "Le Havre AC",
    "visitante": "Le Mans",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401876374",
@@ -1197,7 +1291,8 @@
    "inicio_utc": "2026-12-12T19:45:00Z",
    "local": "Brest",
    "visitante": "Troyes",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401876376",
@@ -1205,7 +1300,8 @@
    "inicio_utc": "2026-12-12T19:45:00Z",
    "local": "Angers",
    "visitante": "Strasbourg",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401875515",
@@ -1213,7 +1309,8 @@
    "inicio_utc": "2026-12-12T20:00:00Z",
    "local": "PEC Zwolle",
    "visitante": "Excelsior",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401882775",
@@ -1221,7 +1318,8 @@
    "inicio_utc": "2026-12-12T20:00:00Z",
    "local": "Real Betis",
    "visitante": "Racing Santander",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401883301",
@@ -1229,7 +1327,8 @@
    "inicio_utc": "2026-12-12T20:00:00Z",
    "local": "Las Palmas",
    "visitante": "RC Celta Fortuna",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401885372",
@@ -1237,7 +1336,17 @@
    "inicio_utc": "2026-12-12T20:30:00Z",
    "local": "Gil Vicente",
    "visitante": "Sporting CP",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401938808",
+   "liga_espn": "arg.1",
+   "inicio_utc": "2026-12-12T22:00:00Z",
+   "local": "Rosario Central",
+   "visitante": "River Plate",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401938766",
@@ -1245,7 +1354,8 @@
    "inicio_utc": "2026-12-12T23:30:00Z",
    "local": "New England Revolution",
    "visitante": "Charlotte FC",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401938810",
@@ -1253,7 +1363,8 @@
    "inicio_utc": "2026-12-13T02:00:00Z",
    "local": "Vancouver Whitecaps",
    "visitante": "St. Louis CITY SC",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401875514",
@@ -1261,7 +1372,8 @@
    "inicio_utc": "2026-12-13T11:15:00Z",
    "local": "PSV Eindhoven",
    "visitante": "Telstar",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401875007",
@@ -1269,7 +1381,8 @@
    "inicio_utc": "2026-12-13T11:30:00Z",
    "local": "Lazio",
    "visitante": "AS Roma",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401885021",
@@ -1277,7 +1390,8 @@
    "inicio_utc": "2026-12-13T12:30:00Z",
    "local": "VfL Osnabruck",
    "visitante": "St. Pauli",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401885022",
@@ -1285,7 +1399,8 @@
    "inicio_utc": "2026-12-13T12:30:00Z",
    "local": "SpVgg Greuther Fürth",
    "visitante": "VfL Wolfsburg",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401885028",
@@ -1293,7 +1408,8 @@
    "inicio_utc": "2026-12-13T12:30:00Z",
    "local": "VfL Bochum",
    "visitante": "1. FC Heidenheim 1846",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401882776",
@@ -1301,7 +1417,8 @@
    "inicio_utc": "2026-12-13T13:00:00Z",
    "local": "Atlético Madrid",
    "visitante": "Valencia",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401883091",
@@ -1309,7 +1426,8 @@
    "inicio_utc": "2026-12-13T13:00:00Z",
    "local": "Eibar",
    "visitante": "Sporting Gijón",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401875512",
@@ -1317,7 +1435,8 @@
    "inicio_utc": "2026-12-13T13:30:00Z",
    "local": "Willem II",
    "visitante": "ADO Den Haag",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401875518",
@@ -1325,7 +1444,8 @@
    "inicio_utc": "2026-12-13T13:30:00Z",
    "local": "FC Groningen",
    "visitante": "Feyenoord Rotterdam",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401874766",
@@ -1333,7 +1453,8 @@
    "inicio_utc": "2026-12-13T14:00:00Z",
    "local": "Internazionale",
    "visitante": "Torino",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401876372",
@@ -1341,7 +1462,8 @@
    "inicio_utc": "2026-12-13T14:00:00Z",
    "local": "Lorient",
    "visitante": "Lille",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401878741",
@@ -1349,7 +1471,8 @@
    "inicio_utc": "2026-12-13T14:00:00Z",
    "local": "Sunderland",
    "visitante": "Nottingham Forest",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401878745",
@@ -1357,7 +1480,8 @@
    "inicio_utc": "2026-12-13T14:00:00Z",
    "local": "Brighton & Hove Albion",
    "visitante": "Everton",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401878746",
@@ -1365,7 +1489,8 @@
    "inicio_utc": "2026-12-13T14:00:00Z",
    "local": "Arsenal",
    "visitante": "AFC Bournemouth",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401880096",
@@ -1373,7 +1498,8 @@
    "inicio_utc": "2026-12-13T14:00:00Z",
    "local": "Lincoln City",
    "visitante": "Norwich City",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401899490",
@@ -1381,7 +1507,8 @@
    "inicio_utc": "2026-12-13T14:00:00Z",
    "local": "Virtus Entella",
    "visitante": "Arezzo",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401899491",
@@ -1389,7 +1516,8 @@
    "inicio_utc": "2026-12-13T14:00:00Z",
    "local": "Sudtirol",
    "visitante": "Hellas Verona",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401899497",
@@ -1397,7 +1525,8 @@
    "inicio_utc": "2026-12-13T14:00:00Z",
    "local": "Cremonese",
    "visitante": "Carrarese",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401884706",
@@ -1405,7 +1534,8 @@
    "inicio_utc": "2026-12-13T14:30:00Z",
    "local": "Mainz",
    "visitante": "SC Freiburg",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401882774",
@@ -1413,7 +1543,8 @@
    "inicio_utc": "2026-12-13T15:15:00Z",
    "local": "Deportivo",
    "visitante": "Athletic Club",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401883090",
@@ -1421,7 +1552,8 @@
    "inicio_utc": "2026-12-13T15:15:00Z",
    "local": "Granada",
    "visitante": "Girona",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401885370",
@@ -1429,7 +1561,8 @@
    "inicio_utc": "2026-12-13T15:30:00Z",
    "local": "Moreirense",
    "visitante": "FC Famalicao",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401885374",
@@ -1437,7 +1570,8 @@
    "inicio_utc": "2026-12-13T15:30:00Z",
    "local": "Casa Pia",
    "visitante": "C.D. Nacional",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401875519",
@@ -1445,7 +1579,8 @@
    "inicio_utc": "2026-12-13T15:45:00Z",
    "local": "AZ Alkmaar",
    "visitante": "NEC Nijmegen",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401876369",
@@ -1453,7 +1588,8 @@
    "inicio_utc": "2026-12-13T16:15:00Z",
    "local": "Stade Rennais",
    "visitante": "AS Monaco",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401899499",
@@ -1461,7 +1597,8 @@
    "inicio_utc": "2026-12-13T16:15:00Z",
    "local": "US Avellino",
    "visitante": "Empoli",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401879208",
@@ -1469,7 +1606,8 @@
    "inicio_utc": "2026-12-13T16:30:00Z",
    "local": "Coventry City",
    "visitante": "Aston Villa",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401884707",
@@ -1477,7 +1615,8 @@
    "inicio_utc": "2026-12-13T16:30:00Z",
    "local": "TSG Hoffenheim",
    "visitante": "Bayern Munich",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401874761",
@@ -1485,7 +1624,8 @@
    "inicio_utc": "2026-12-13T17:00:00Z",
    "local": "Parma",
    "visitante": "Fiorentina",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401882768",
@@ -1493,7 +1633,8 @@
    "inicio_utc": "2026-12-13T17:30:00Z",
    "local": "Real Sociedad",
    "visitante": "Getafe",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401883088",
@@ -1501,7 +1642,8 @@
    "inicio_utc": "2026-12-13T17:30:00Z",
    "local": "Mallorca",
    "visitante": "Burgos",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401883092",
@@ -1509,7 +1651,8 @@
    "inicio_utc": "2026-12-13T17:30:00Z",
    "local": "Córdoba",
    "visitante": "Castellón",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401885367",
@@ -1517,7 +1660,8 @@
    "inicio_utc": "2026-12-13T18:00:00Z",
    "local": "Vitória de Guimaraes",
    "visitante": "Alverca",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401884702",
@@ -1525,7 +1669,8 @@
    "inicio_utc": "2026-12-13T18:30:00Z",
    "local": "Werder Bremen",
    "visitante": "Bayer Leverkusen",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401899494",
@@ -1533,7 +1678,8 @@
    "inicio_utc": "2026-12-13T18:30:00Z",
    "local": "Modena",
    "visitante": "Catanzaro",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401875520",
@@ -1541,7 +1687,8 @@
    "inicio_utc": "2026-12-13T19:00:00Z",
    "local": "Ajax Amsterdam",
    "visitante": "SC Cambuur",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401879207",
@@ -1549,7 +1696,8 @@
    "inicio_utc": "2026-12-13T19:00:00Z",
    "local": "Crystal Palace",
    "visitante": "Manchester United",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401875028",
@@ -1557,7 +1705,8 @@
    "inicio_utc": "2026-12-13T19:45:00Z",
    "local": "Napoli",
    "visitante": "AC Milan",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401876368",
@@ -1565,7 +1714,8 @@
    "inicio_utc": "2026-12-13T19:45:00Z",
    "local": "Lyon",
    "visitante": "Marseille",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401882769",
@@ -1573,7 +1723,8 @@
    "inicio_utc": "2026-12-13T20:00:00Z",
    "local": "Real Madrid",
    "visitante": "Osasuna",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401883087",
@@ -1581,7 +1732,8 @@
    "inicio_utc": "2026-12-13T20:00:00Z",
    "local": "Real Valladolid",
    "visitante": "Tenerife",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   },
   {
    "id_espn": "401885369",
@@ -1589,7 +1741,80 @@
    "inicio_utc": "2026-12-13T20:30:00Z",
    "local": "FC Porto",
    "visitante": "Estrela",
-   "neutral": false
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401938872",
+   "liga_espn": "mex.1",
+   "inicio_utc": "2026-12-14T02:07:00Z",
+   "local": "Guadalajara",
+   "visitante": "Cruz Azul",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401875032",
+   "liga_espn": "ita.1",
+   "inicio_utc": "2026-12-14T17:30:00Z",
+   "local": "Atalanta",
+   "visitante": "Genoa",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401882289",
+   "liga_espn": "esp.2",
+   "inicio_utc": "2026-12-14T19:30:00Z",
+   "local": "Eldense",
+   "visitante": "FC Andorra",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401874783",
+   "liga_espn": "ita.1",
+   "inicio_utc": "2026-12-14T19:45:00Z",
+   "local": "Juventus",
+   "visitante": "Monza",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401876665",
+   "liga_espn": "fra.2",
+   "inicio_utc": "2026-12-14T19:45:00Z",
+   "local": "Sochaux",
+   "visitante": "Montpellier",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401879205",
+   "liga_espn": "eng.1",
+   "inicio_utc": "2026-12-14T20:00:00Z",
+   "local": "Hull City",
+   "visitante": "Tottenham Hotspur",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401882772",
+   "liga_espn": "esp.1",
+   "inicio_utc": "2026-12-14T20:00:00Z",
+   "local": "Espanyol",
+   "visitante": "Celta Vigo",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401885368",
+   "liga_espn": "por.1",
+   "inicio_utc": "2026-12-14T20:15:00Z",
+   "local": "Benfica",
+   "visitante": "Braga",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
   }
  ]
 }
