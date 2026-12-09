@@ -1,0 +1,311 @@
+{
+ "fecha": "2026-12-09",
+ "generado_utc": "2026-12-09T16:23:04Z",
+ "evaluacion": {
+  "nhl": {
+   "n": 4,
+   "aciertos": 3,
+   "acierto": 0.75,
+   "acierto_ic95": [
+    0.3006360524426366,
+    0.9544139373553637
+   ],
+   "acierto_esperado": 0.6185,
+   "brier": 0.233632165,
+   "brier_ic95": [
+    0.120136545,
+    0.3656126925
+   ],
+   "brier_referencia": 0.2936780794541939,
+   "logloss": 0.6605358011866541,
+   "logloss_referencia": 0.7807130349688267,
+   "dif_brier": -0.06004591445419389,
+   "dif_brier_ic95": [
+    -0.17816530695419389,
+    0.0719346130458061
+   ],
+   "ece": 0.2983,
+   "calibracion": [
+    {
+     "tramo": "45–55 %",
+     "n": 1,
+     "prob_media": 0.5001,
+     "acierto": 1.0
+    },
+    {
+     "tramo": "55–65 %",
+     "n": 1,
+     "prob_media": 0.6403,
+     "acierto": 1.0
+    },
+    {
+     "tramo": "65–75 %",
+     "n": 2,
+     "prob_media": 0.6668000000000001,
+     "acierto": 0.5
+    }
+   ],
+   "mercado": null,
+   "periodo": "2026-12-07 a 2026-12-08"
+  },
+  "nfl": {
+   "n": 1,
+   "aciertos": 1,
+   "acierto": 1.0,
+   "acierto_ic95": [
+    0.20654329147389294,
+    1.0
+   ],
+   "acierto_esperado": 0.729273,
+   "brier": 0.07329310852900003,
+   "brier_ic95": null,
+   "brier_referencia": 0.20946064962926722,
+   "logloss": 0.31570713147900126,
+   "logloss_referencia": 0.6118782311631646,
+   "dif_brier": -0.1361675411002672,
+   "dif_brier_ic95": null,
+   "ece": 0.27072700000000005,
+   "calibracion": [
+    {
+     "tramo": "65–75 %",
+     "n": 1,
+     "prob_media": 0.729273,
+     "acierto": 1.0
+    }
+   ],
+   "mercado": {
+    "n": 1,
+    "brier_modelo": 0.07329310852900003,
+    "brier_mercado": 0.07652858304400002
+   },
+   "periodo": "2026-12-08 a 2026-12-08"
+  },
+  "football": {
+   "n": 7,
+   "aciertos": 6,
+   "acierto": 0.8571428571428571,
+   "acierto_ic95": [
+    0.48686549668097007,
+    0.9743210440510253
+   ],
+   "acierto_esperado": 0.47299142857142856,
+   "brier": 0.22645450992142857,
+   "brier_ic95": [
+    0.17791356274285716,
+    0.27978384410000007
+   ],
+   "brier_referencia": 0.2593117746161891,
+   "logloss": 0.7954855336548018,
+   "logloss_referencia": 0.8872998316345778,
+   "dif_brier": -0.032857264694760475,
+   "dif_brier_ic95": [
+    -0.08325643370515369,
+    0.018846390981225973
+   ],
+   "ece": 0.38415142857142853,
+   "calibracion": [
+    {
+     "tramo": "0–45 %",
+     "n": 3,
+     "prob_media": 0.42278333333333334,
+     "acierto": 0.6666666666666666
+    },
+    {
+     "tramo": "45–55 %",
+     "n": 3,
+     "prob_media": 0.47763333333333335,
+     "acierto": 1.0
+    },
+    {
+     "tramo": "55–65 %",
+     "n": 1,
+     "prob_media": 0.60969,
+     "acierto": 1.0
+    }
+   ],
+   "mercado": null,
+   "periodo": "2026-12-07 a 2026-12-07"
+  },
+  "basketball": {
+   "n": 4,
+   "aciertos": 2,
+   "acierto": 0.5,
+   "acierto_ic95": [
+    0.15003570882017148,
+    0.8499642911798285
+   ],
+   "acierto_esperado": 0.6312,
+   "brier": 0.31101770785000005,
+   "brier_ic95": [
+    0.16892647884999998,
+    0.4531089368500001
+   ],
+   "brier_referencia": 0.2522211357988753,
+   "logloss": 0.8238365616167063,
+   "logloss_referencia": 0.697609303602794,
+   "dif_brier": 0.058796572051124756,
+   "dif_brier_ic95": [
+    -0.08329465694887529,
+    0.2008878010511248
+   ],
+   "ece": 0.5418350000000001,
+   "calibracion": [
+    {
+     "tramo": "55–65 %",
+     "n": 2,
+     "prob_media": 0.589365,
+     "acierto": 1.0
+    },
+    {
+     "tramo": "65–75 %",
+     "n": 2,
+     "prob_media": 0.673035,
+     "acierto": 0.0
+    }
+   ],
+   "mercado": null,
+   "periodo": "2026-12-08 a 2026-12-08"
+  }
+ },
+ "numericas": {
+  "nhl": {},
+  "nfl": {},
+  "football": {
+   "Goles totales": {
+    "n": 7,
+    "mae": 2.6185714285714283,
+    "mae_referencia": 2.593538616935344,
+    "sesgo": -2.0614285714285714,
+    "dif_mae_ic95": [
+     -0.18727523119827438,
+     0.23959518310248093
+    ]
+   }
+  },
+  "basketball": {
+   "Puntos totales": {
+    "n": 4,
+    "mae": 12.375,
+    "mae_referencia": 12.5,
+    "sesgo": -2.375,
+    "dif_mae_ic95": [
+     -1.4567984832069385,
+     1.3817984832069357
+    ]
+   },
+   "Diferencia de puntos (local)": {
+    "n": 4,
+    "mae": 17.025,
+    "mae_referencia": 15.5,
+    "sesgo": -1.4249999999999994,
+    "dif_mae_ic95": [
+     -1.4500000000000002,
+     4.753548212351028
+    ]
+   }
+  }
+ },
+ "simulado": [
+  {
+   "deporte": "Hockey (NHL)",
+   "generado": "2026-10-08",
+   "version": "nhl-46a885f71679",
+   "periodo": "2009-11-19 a 2025-06-18",
+   "n": 20214,
+   "acierto": 0.578312,
+   "brier": 0.240171,
+   "brier_local": 0.248231,
+   "brier_uniforme": 0.25,
+   "ece": 0.014518
+  },
+  {
+   "deporte": "Fútbol americano (NFL)",
+   "generado": "2026-10-05",
+   "version": "nfl-01c4731bbc1a",
+   "periodo": "2010-09-09 a 2024-02-11",
+   "n": 3781,
+   "acierto": 0.643216,
+   "brier": 0.219436,
+   "brier_local": 0.246247,
+   "brier_uniforme": 0.25,
+   "ece": 0.004589
+  },
+  {
+   "deporte": "Fútbol",
+   "generado": "2026-10-05",
+   "version": "football-355e6732ee07",
+   "periodo": "2019-10-26 a 2025-05-31",
+   "n": 20824,
+   "acierto": 0.493853,
+   "brier": 0.30369,
+   "brier_local": 0.32572,
+   "brier_uniforme": 0.333333,
+   "ece": 0.007764
+  },
+  {
+   "deporte": "Baloncesto",
+   "generado": "2026-10-05",
+   "version": "basketball-5bff821da691",
+   "periodo": "1946-12-22 a 2026-06-14",
+   "n": 85562,
+   "acierto": 0.682768,
+   "brier": 0.203349,
+   "brier_local": 0.238012,
+   "brier_uniforme": 0.25,
+   "ece": 0.001243
+  },
+  {
+   "deporte": "Béisbol",
+   "generado": "2026-10-05",
+   "version": "baseball-1e7d64aa4aa5",
+   "periodo": "2019-06-03 a 2025-09-28",
+   "n": 14428,
+   "acierto": 0.573122,
+   "brier": 0.241385,
+   "brier_local": 0.248941,
+   "brier_uniforme": 0.25,
+   "ece": 0.005758
+  },
+  {
+   "deporte": "Tenis",
+   "generado": "2026-10-05",
+   "version": "tennis-849b50464243",
+   "periodo": "2015-03-12 a 2026-01-17",
+   "n": 22062,
+   "acierto": 0.652842,
+   "brier": 0.213224,
+   "brier_local": null,
+   "brier_uniforme": 0.25,
+   "ece": 0.006446
+  },
+  {
+   "deporte": "MMA / UFC",
+   "generado": "2026-10-08",
+   "version": "ufc-7f7694adae76",
+   "periodo": "2005-10-07 a 2025-12-13",
+   "n": 7799,
+   "acierto": 0.595333,
+   "brier": 0.236738,
+   "brier_local": null,
+   "brier_uniforme": 0.25,
+   "ece": 0.004812
+  }
+ ],
+ "nuevas": 25,
+ "registro": 82,
+ "en_periodo": 41,
+ "sin_datos": 1,
+ "descartes": {
+  "despues_del_inicio": 0,
+  "demo": 0,
+  "ya_registradas": 15,
+  "evaluacion_posterior": 0
+ },
+ "problemas": [
+  {
+   "clave": "sin_captura:football",
+   "texto": "Fútbol: 1 evento del período sin predicción guardada.",
+   "aviso": true
+  }
+ ]
+}

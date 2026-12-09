@@ -1,15 +1,20 @@
 {
- "alertas_activas": {},
+ "alertas_activas": {
+  "sin_captura:football": {
+   "desde": "2026-12-09T16:23:04Z",
+   "texto": "Fútbol: 1 evento del período sin predicción guardada."
+  }
+ },
  "ultima_ejecucion": {
   "estado": "ok",
-  "fin": "2026-12-09T04:23:18Z",
-  "inicio": "2026-12-09T04:23:01Z"
+  "fin": "2026-12-09T16:23:05Z",
+  "inicio": "2026-12-09T16:22:45Z"
  },
  "ultima_pagina": {
   "base": "2026-12-08T17:00:52Z",
-  "generado": "2026-12-09T04:23:18Z"
+  "generado": "2026-12-09T16:23:04Z"
  },
- "ultimo_resumen_fecha": "2026-12-08",
+ "ultimo_resumen_fecha": "2026-12-09",
  "versiones_vistas": {
   "basketball": [
    "basketball-34c92fdffb45"

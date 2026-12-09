@@ -11,3 +11,4 @@
 {"avisos_nuevos": 0, "detalle": null, "estado": "ok", "fin": "2026-12-08T04:23:14Z", "inicio": "2026-12-08T04:22:57Z", "paso": null, "predicciones_nuevas": 0, "resultados_nuevos": 0, "resumen_enviado": false}
 {"avisos_nuevos": 0, "detalle": null, "estado": "ok", "fin": "2026-12-08T16:23:08Z", "inicio": "2026-12-08T16:22:48Z", "paso": null, "predicciones_nuevas": 16, "resultados_nuevos": 0, "resumen_enviado": true}
 {"avisos_nuevos": 0, "detalle": null, "estado": "ok", "fin": "2026-12-09T04:23:18Z", "inicio": "2026-12-09T04:23:01Z", "paso": null, "predicciones_nuevas": 0, "resultados_nuevos": 16, "resumen_enviado": false}
+{"avisos_nuevos": 1, "detalle": null, "estado": "ok", "fin": "2026-12-09T16:23:05Z", "inicio": "2026-12-09T16:22:45Z", "paso": null, "predicciones_nuevas": 25, "resultados_nuevos": 0, "resumen_enviado": true}
