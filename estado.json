@@ -1,15 +1,24 @@
 {
- "alertas_activas": {},
+ "alertas_activas": {
+  "pendientes:football": {
+   "desde": "2026-12-12T22:01:01Z",
+   "texto": "Fútbol: 1 evento sin resultado más de 48 h después de su fecha. Se excluyen de la evaluación."
+  },
+  "sin_captura:football": {
+   "desde": "2026-12-12T22:01:01Z",
+   "texto": "Fútbol: 1 evento del período sin predicción guardada."
+  }
+ },
  "ultima_ejecucion": {
   "estado": "ok",
-  "fin": "2026-12-11T04:23:14Z",
-  "inicio": "2026-12-11T04:22:56Z"
+  "fin": "2026-12-12T22:01:01Z",
+  "inicio": "2026-12-12T22:00:43Z"
  },
  "ultima_pagina": {
-  "base": "2026-12-10T21:12:09Z",
-  "generado": "2026-12-11T04:23:14Z"
+  "base": "2026-12-12T20:58:01Z",
+  "generado": "2026-12-12T22:01:01Z"
  },
- "ultimo_resumen_fecha": "2026-12-10",
+ "ultimo_resumen_fecha": "2026-12-12",
  "versiones_vistas": {
   "basketball": [
    "basketball-34c92fdffb45"
