@@ -6,19 +6,19 @@
   },
   "sin_captura:football": {
    "desde": "2026-12-12T22:01:01Z",
-   "texto": "Fútbol: 1 evento del período sin predicción guardada."
+   "texto": "Fútbol: 3 eventos del período sin predicción guardada."
   }
  },
  "ultima_ejecucion": {
   "estado": "ok",
-  "fin": "2026-12-13T04:23:20Z",
-  "inicio": "2026-12-13T04:23:04Z"
+  "fin": "2026-12-13T16:23:12Z",
+  "inicio": "2026-12-13T16:22:51Z"
  },
  "ultima_pagina": {
   "base": "2026-12-12T20:58:01Z",
-  "generado": "2026-12-13T04:23:20Z"
+  "generado": "2026-12-13T16:23:12Z"
  },
- "ultimo_resumen_fecha": "2026-12-12",
+ "ultimo_resumen_fecha": "2026-12-13",
  "versiones_vistas": {
   "basketball": [
    "basketball-34c92fdffb45"
