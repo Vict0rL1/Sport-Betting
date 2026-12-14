@@ -2,7 +2,7 @@
  "alertas_activas": {
   "pendientes:football": {
    "desde": "2026-12-12T22:01:01Z",
-   "texto": "Fútbol: 15 eventos sin resultado más de 48 h después de su fecha. Se excluyen de la evaluación."
+   "texto": "Fútbol: 49 eventos sin resultado más de 48 h después de su fecha. Se excluyen de la evaluación."
   },
   "sin_captura:football": {
    "desde": "2026-12-12T22:01:01Z",
@@ -11,14 +11,14 @@
  },
  "ultima_ejecucion": {
   "estado": "ok",
-  "fin": "2026-12-14T04:23:18Z",
-  "inicio": "2026-12-14T04:23:00Z"
+  "fin": "2026-12-14T16:23:02Z",
+  "inicio": "2026-12-14T16:22:44Z"
  },
  "ultima_pagina": {
   "base": "2026-12-13T20:12:19Z",
-  "generado": "2026-12-14T04:23:17Z"
+  "generado": "2026-12-14T16:23:02Z"
  },
- "ultimo_resumen_fecha": "2026-12-13",
+ "ultimo_resumen_fecha": "2026-12-14",
  "versiones_vistas": {
   "basketball": [
    "basketball-34c92fdffb45"
