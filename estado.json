@@ -2,7 +2,7 @@
  "alertas_activas": {
   "datos_viejos:base": {
    "desde": "2026-12-15T16:23:18Z",
-   "texto": "La base publicada tiene 56 h (límite 36 h). Sus datos no se presentan como actuales."
+   "texto": "La base publicada tiene 68 h (límite 36 h). Sus datos no se presentan como actuales."
   },
   "pendientes:basketball": {
    "desde": "2026-12-16T04:23:25Z",
@@ -23,14 +23,14 @@
  },
  "ultima_ejecucion": {
   "estado": "ok",
-  "fin": "2026-12-16T04:23:25Z",
-  "inicio": "2026-12-16T04:23:08Z"
+  "fin": "2026-12-16T16:23:14Z",
+  "inicio": "2026-12-16T16:22:47Z"
  },
  "ultima_pagina": {
   "base": "2026-12-13T20:12:19Z",
-  "generado": "2026-12-16T04:23:25Z"
+  "generado": "2026-12-16T16:23:14Z"
  },
- "ultimo_resumen_fecha": "2026-12-15",
+ "ultimo_resumen_fecha": "2026-12-16",
  "versiones_vistas": {
   "basketball": [
    "basketball-34c92fdffb45"
