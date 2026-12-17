@@ -1,11 +1,11 @@
 {
  "fuente": "calendario de ESPN (site.api.espn.com, scoreboard por liga y día)",
  "metodo": "leído en el navegador integrado con agente/espn_calendario.js y copiado aquí; el texto copiado coincide byte a byte (SHA-256) con el del navegador",
- "consultado_utc": "2026-12-15T05:10:32Z",
- "desde": "2026-12-15T05:10:00Z",
- "hasta": "2026-12-22T05:10:00Z",
+ "consultado_utc": "2026-12-17T03:47:46Z",
+ "desde": "2026-12-17T03:47:00Z",
+ "hasta": "2026-12-24T03:47:00Z",
  "formato_texto": "id_espn|liga_espn|inicio_utc|local|visitante|N si campo neutral|estado de ESPN",
- "sha256_texto": "b6f393aaf20f30d9bb14e038314509f1923699a8a238e75ec5713eb8b4dd13a3",
+ "sha256_texto": "caf9a4b6ff85ce81ee2c93df63b93fa08002a37a73dfac5dd44188cf3a464f20",
  "partidos": [
   {
    "id_espn": "401915613",
@@ -1048,6 +1048,24 @@
    "inicio_utc": "2026-12-21T20:45:00Z",
    "local": "FC Famalicao",
    "visitante": "FC Porto",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401885363",
+   "liga_espn": "por.1",
+   "inicio_utc": "2026-12-22T18:45:00Z",
+   "local": "Braga",
+   "visitante": "Académico de Viseu",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401885358",
+   "liga_espn": "por.1",
+   "inicio_utc": "2026-12-22T20:45:00Z",
+   "local": "Sporting CP",
+   "visitante": "Estoril",
    "neutral": false,
    "estado": "STATUS_SCHEDULED"
   }
