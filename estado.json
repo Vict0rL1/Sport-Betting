@@ -2,7 +2,7 @@
  "alertas_activas": {
   "datos_viejos:base": {
    "desde": "2026-12-15T16:23:18Z",
-   "texto": "La base publicada tiene 176 h (límite 36 h). Sus datos no se presentan como actuales."
+   "texto": "La base publicada tiene 188 h (límite 36 h). Sus datos no se presentan como actuales."
   },
   "pendientes:basketball": {
    "desde": "2026-12-16T04:23:25Z",
@@ -10,7 +10,7 @@
   },
   "pendientes:football": {
    "desde": "2026-12-12T22:01:01Z",
-   "texto": "Fútbol: 106 eventos sin resultado más de 48 h después de su fecha. Se excluyen de la evaluación."
+   "texto": "Fútbol: 139 eventos sin resultado más de 48 h después de su fecha. Se excluyen de la evaluación."
   },
   "pendientes:nfl": {
    "desde": "2026-12-16T04:23:25Z",
@@ -19,18 +19,22 @@
   "pendientes:nhl": {
    "desde": "2026-12-16T04:23:25Z",
    "texto": "NHL: 40 eventos sin resultado más de 48 h después de su fecha. Se excluyen de la evaluación."
+  },
+  "sin_captura:football": {
+   "desde": "2026-12-21T16:23:13Z",
+   "texto": "Fútbol: 1 evento del período sin predicción guardada."
   }
  },
  "ultima_ejecucion": {
   "estado": "ok",
-  "fin": "2026-12-21T04:23:20Z",
-  "inicio": "2026-12-21T04:23:04Z"
+  "fin": "2026-12-21T16:23:13Z",
+  "inicio": "2026-12-21T16:22:56Z"
  },
  "ultima_pagina": {
   "base": "2026-12-13T20:12:19Z",
-  "generado": "2026-12-21T04:23:20Z"
+  "generado": "2026-12-21T16:23:13Z"
  },
- "ultimo_resumen_fecha": "2026-12-20",
+ "ultimo_resumen_fecha": "2026-12-21",
  "versiones_vistas": {
   "basketball": [
    "basketball-34c92fdffb45"
