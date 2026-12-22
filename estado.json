@@ -2,7 +2,11 @@
  "alertas_activas": {
   "datos_viejos:base": {
    "desde": "2026-12-15T16:23:18Z",
-   "texto": "La base publicada tiene 200 h (límite 36 h). Sus datos no se presentan como actuales."
+   "texto": "La base publicada tiene 213 h (límite 36 h). Sus datos no se presentan como actuales."
+  },
+  "fallo:consultar_app": {
+   "desde": "2026-12-22T16:50:10Z",
+   "texto": "La corrida falló en el paso «consultar_app»: http.client.IncompleteRead: IncompleteRead(35379648 bytes read, 22748519 more expected)"
   },
   "pendientes:basketball": {
    "desde": "2026-12-16T04:23:25Z",
@@ -10,7 +14,7 @@
   },
   "pendientes:football": {
    "desde": "2026-12-12T22:01:01Z",
-   "texto": "Fútbol: 154 eventos sin resultado más de 48 h después de su fecha. Se excluyen de la evaluación."
+   "texto": "Fútbol: 177 eventos sin resultado más de 48 h después de su fecha. Se excluyen de la evaluación."
   },
   "pendientes:nfl": {
    "desde": "2026-12-16T04:23:25Z",
@@ -18,17 +22,13 @@
   },
   "pendientes:nhl": {
    "desde": "2026-12-16T04:23:25Z",
-   "texto": "NHL: 49 eventos sin resultado más de 48 h después de su fecha. Se excluyen de la evaluación."
-  },
-  "sin_captura:football": {
-   "desde": "2026-12-21T16:23:13Z",
-   "texto": "Fútbol: 1 evento del período sin predicción guardada."
+   "texto": "NHL: 50 eventos sin resultado más de 48 h después de su fecha. Se excluyen de la evaluación."
   }
  },
  "ultima_ejecucion": {
-  "estado": "ok",
-  "fin": "2026-12-22T04:23:22Z",
-  "inicio": "2026-12-22T04:23:01Z"
+  "estado": "error",
+  "fin": "2026-12-22T16:50:10Z",
+  "inicio": "2026-12-22T16:33:25Z"
  },
  "ultima_pagina": {
   "base": "2026-12-13T20:12:19Z",

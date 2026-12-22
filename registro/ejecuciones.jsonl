@@ -33,3 +33,4 @@
 {"avisos_nuevos": 0, "detalle": null, "estado": "ok", "fin": "2026-12-21T04:23:20Z", "inicio": "2026-12-21T04:23:04Z", "paso": null, "predicciones_nuevas": 0, "resultados_nuevos": 0, "resumen_enviado": false}
 {"avisos_nuevos": 1, "detalle": null, "estado": "ok", "fin": "2026-12-21T16:23:13Z", "inicio": "2026-12-21T16:22:56Z", "paso": null, "predicciones_nuevas": 15, "resultados_nuevos": 0, "resumen_enviado": true}
 {"avisos_nuevos": 0, "detalle": null, "estado": "ok", "fin": "2026-12-22T04:23:22Z", "inicio": "2026-12-22T04:23:01Z", "paso": null, "predicciones_nuevas": 0, "resultados_nuevos": 0, "resumen_enviado": false}
+{"avisos_nuevos": 1, "detalle": "http.client.IncompleteRead: IncompleteRead(35379648 bytes read, 22748519 more expected)", "estado": "error", "fin": "2026-12-22T16:50:10Z", "inicio": "2026-12-22T16:33:25Z", "paso": "consultar_app", "predicciones_nuevas": 0, "resultados_nuevos": 0, "resumen_enviado": false}
