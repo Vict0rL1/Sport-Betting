@@ -598,8 +598,13 @@ npm run phone
 ```
 
 Imprime la dirección que hay que escribir en el navegador del móvil —algo como
-`http://192.168.1.42:7373`— y comprueba que la app y la API estén levantadas. El teléfono tiene que
-estar en **la misma red Wi-Fi**; no se publica nada en internet.
+`http://192.168.1.42:7373`— y comprueba que la app y la API estén levantadas. El ✅ de cada dirección
+sale de pedir esa misma dirección, no `localhost`. El teléfono tiene que estar en **la misma red
+Wi-Fi**; no se publica nada en internet.
+
+**Con la app en segundo plano** (`npm run servicio`) no hay dirección que dar: solo escucha en este
+ordenador, a propósito. `npm run phone` lo dice y da los pasos: `npm run servicio -- --quitar` y
+`DEV_LAN=on npm run dev`.
 
 Una vez abierta, en el menú del navegador: **«Añadir a pantalla de inicio»**. Queda con su icono, a
 pantalla completa y sin barra de navegador, porque la app trae `manifest.webmanifest`, iconos de
@@ -671,7 +676,8 @@ npm run servicio -- --quitar     # volver a usarla en una ventana
 - **`npm run auto` y el servicio no conviven, y cada uno se niega si el otro está puesto.** La
   descarga diaria no puede reemplazar la base abierta. Si no, caía cada día a reconstruir el tenis
   bajo el servidor en marcha, que podía registrar para siempre una predicción hecha con los
-  ratings a medio rehacer.
+  ratings a medio rehacer. Por lo mismo, **`npm run update-all` se salta el tenis** si el servicio
+  está en marcha, y `npm run go` ya no lo propone cuando los resultados llevan días parados.
 - **Un solo servidor por carpeta de datos.** El servidor toma un candado (`data/.servidor.lock`)
   antes de abrir la base. Otro que arranque sobre la misma carpeta sale sin tocarla, y launchd lo
   reintenta hasta que quede libre. `npm run restore` toma el mismo candado durante toda la
@@ -680,7 +686,9 @@ npm run servicio -- --quitar     # volver a usarla en una ventana
   `npm run servicio -- --parar`. Espera a que el proceso haya salido. Después, `npm run go` la
   vuelve a arrancar.
 - **`npm run go` reinicia el servicio** si cambió el código o el `.env` (la clave, por ejemplo,
-  solo se lee al arrancar). Si la web no se construye, se devuelve la anterior.
+  solo se lee al arrancar). Si la web no se construye, se devuelve la anterior. Si las dependencias
+  no se pueden instalar, se devuelven las de antes y el servicio no se reinicia. Por eso, tras
+  cambiar algo con `npm run clave`, `npm run demo` o `npm run ahorro`, el comando es `npm run go`.
 - **Una etiqueta para todas las copias del proyecto.** Si el servicio instalado es de otra
   carpeta, `npm run go` y `npm run servicio` lo dicen y no lo tocan.
 - **Dónde está cada cosa:**
@@ -775,16 +783,24 @@ Hace los seis pasos y arranca la app:
    devuelve `package-lock.json` y `data/raw/.gitkeep` a su versión del repo si están
    tocados: son ficheros generados, y bastaba con que tu `npm` fuese de otra versión para
    que el lock cambiara y **todos** los pull se abortaran con «your local changes would be
-   overwritten by merge», dejando la app congelada. Ningún otro fichero se toca. Los fallos de red se
+   overwritten by merge», dejando la app congelada. Ningún otro fichero se toca. Si el que estorba
+   es un fichero tuyo que el proyecto no conocía, da la línea que lo aparta (`mv …`) sin perderlo:
+   ahí `git checkout` y `git stash` no sirven. Los fallos de red se
    reintentan (2s, 4s, 8s, 16s); una divergencia no, porque reintentar no la arregla.
-4. **Dependencias** — `npm install` solo si el lock ha cambiado.
+4. **Dependencias** — `npm install` solo si el **contenido** del lock ha cambiado (se guarda su
+   huella en `node_modules/.go-lock`) o si faltan paquetes. Antes de instalar guarda una copia en
+   `data/.node_modules-anterior`: npm aparta lo viejo antes de bajar lo nuevo, y sin red dejaba la
+   carpeta a medias. Si falla, prueba otra vez desde una carpeta limpia; si vuelve a fallar,
+   devuelve la copia y para. Si se cerró la ventana a medias, el siguiente `npm run go` empieza por
+   devolverla.
 5. **Base de datos** — si no hay, intenta la descarga rápida y, si la release no está
    publicada todavía, la construye desde las fuentes. Si ya hay, dice **hasta cuándo
    llegan los resultados**: una base de hace tres semanas abre igual, predice igual y no se
    queja, así que enseña partidos de hace tres semanas con la misma seguridad que los de
    ayer. La fecha se saca del último partido jugado y no del `mtime` del fichero, porque
    actualizar y no recibir nada nuevo toca el fichero sin mover los datos — y entonces el
-   `mtime` diría «hoy» de una base de hace un mes. Pasados 5 días te da el comando.
+   `mtime` diría «hoy» de una base de hace un mes. Pasados 5 días te da el comando; con el
+   servicio, te dice que los baja él.
 6. **Arranca** — y avisa si falta `ODDS_API_KEY` (la app funciona igual, con cuotas de
    demostración).
 
@@ -826,7 +842,7 @@ probar ese caso concreto, no leyendo el código.
 | `npm run odds:retention -- --dias N` | Enseña qué snapshots de cuotas de más de N días sobrarían (se conservan apertura, T-24h, T-6h, T-1h y cierre por casa). `--confirmar` los exporta a `data/archive/` y los quita. Nunca corre sola |
 | `npm run db:explain` | `EXPLAIN QUERY PLAN` de las consultas calientes: ninguna puede recorrer su tabla entera |
 | `npm run fetch-flags` | Baja al repo los SVG de las banderas (211, ~1,4 MB). **Solo hace falta una vez**: ya están commiteadas. Se vuelve a correr al añadir un país a `config/countries.json` |
-| `npm run update-all` | **Los seis deportes de una tirada.** `-- --skip-odds` no gasta cuota; `-- --only fb,bb` limita a algunos. Un deporte que falle no para a los demás y el resumen dice cuál fue |
+| `npm run update-all` | **Los seis deportes de una tirada.** `-- --skip-odds` no gasta cuota; `-- --only fb,bb` limita a algunos. Un deporte que falle no para a los demás y el resumen dice cuál fue. Con el servicio en marcha se salta el tenis |
 | `npm run update-data` | Tenis: refresca histórico real + odds |
 | `npm run backtest` | Tenis: mide la exactitud del modelo |
 | `npm run update-data:bb` | **Baloncesto**: equipos, resultados, partidos próximos y cuotas |

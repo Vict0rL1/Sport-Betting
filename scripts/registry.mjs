@@ -39,7 +39,6 @@ export const SCRIPTS = {
   'update-data:naf': { grupo: 'datos', ayuda: 'NFL: resultados, calendario y líneas' },
   'update-results': { grupo: 'datos', ayuda: 'Resultados de los cinco deportes de equipo, sin cuota' },
   seed: { grupo: 'datos', ayuda: 'Tenis: dataset de demostración' },
-  'seed:bb': { grupo: 'datos', ayuda: 'Baloncesto: dataset de demostración' },
   'seed:experiments': { grupo: 'estudios', ayuda: 'Siembra el registro de experimentos' },
   clubelo: { grupo: 'datos', ayuda: 'Elo de ClubElo como baseline externo (-- --desde YYYY-MM-DD)' },
   bullpen: { grupo: 'datos', ayuda: 'Carga del bullpen MLB de los boxscores recientes' },

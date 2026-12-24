@@ -26,6 +26,7 @@
 // Aquí solo hay funciones puras (probadas en server/src/scripts/servicio.test.ts) y las
 // llamadas a launchctl, que solo existen en macOS.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { DEFAULT_API, DEFAULT_WEB } from './ports.mjs';
@@ -45,6 +46,24 @@ export function rutas(home, root) {
     log: path.join(root, 'data', 'servicio.log'),
     estado: path.join(root, 'data', '.servicio.json'),
   };
+}
+
+/** ¿Está puesta la app en segundo plano (npm run servicio)? Solo existe en macOS. */
+export const enServicio = (root) => process.platform === 'darwin' && fs.existsSync(rutas(os.homedir(), root).agente);
+
+/** El comando que reinicia la app para que lea el .env: con el servicio, `npm run dev` se niega (24-dic). */
+export const comandoReiniciar = (root) => (enServicio(root) ? 'npm run go' : 'npm run dev');
+
+/**
+ * ¿Hay ahora mismo un servidor en segundo plano sobre ESTA carpeta? El de otra copia del proyecto no
+ * cuenta. Parado, la conexión se rechaza al momento; la espera larga es para uno ocupado, que tarda en
+ * contestar y sigue ahí.
+ */
+export async function servicioEnMarcha(root) {
+  if (!enServicio(root)) return false;
+  const suya = carpetaDelServicio(fs.readFileSync(rutas(os.homedir(), root).agente, 'utf8'));
+  if (suya && path.resolve(suya) !== path.resolve(root)) return false;
+  return pareceEstaApp(PUERTO, { timeoutMs: 10_000 });
 }
 
 const xml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

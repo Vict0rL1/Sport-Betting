@@ -15,6 +15,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { comandoReiniciar } from './servicio-lib.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ENV = path.join(ROOT, '.env');
@@ -80,6 +81,6 @@ console.log(
     ? `\n  ${C.green}✓${C.off} apagados. La app ya no se inventará ningún partido ni ninguna cuota.\n\n` +
       `  ${C.dim}Lo guardado de antes se borra en el primer refresco, que ocurre al arrancar.\n` +
       `  Las pestañas sin cuotas reales se quedarán vacías, diciendo por qué.${C.off}\n\n` +
-      `  Reinicia para aplicarlo:   ${C.bold}npm run dev${C.off}\n`
-    : `\n  ${C.green}✓${C.off} encendidos otra vez.\n\n  Reinicia para aplicarlo:   ${C.bold}npm run dev${C.off}\n`,
+      `  Reinicia para aplicarlo:   ${C.bold}${comandoReiniciar(ROOT)}${C.off}\n`
+    : `\n  ${C.green}✓${C.off} encendidos otra vez.\n\n  Reinicia para aplicarlo:   ${C.bold}${comandoReiniciar(ROOT)}${C.off}\n`,
 );

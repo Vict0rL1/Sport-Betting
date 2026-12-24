@@ -23,6 +23,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { comandoReiniciar } from './servicio-lib.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ENV = path.join(ROOT, '.env');
@@ -159,4 +160,4 @@ console.log(
     : `\n  ${C.green}✓${C.off} cadencia fijada en ${minArg.split('=')[1]} minutos` +
       `${alMes(Number(minArg.split('=')[1])) ? ` ≈ ${alMes(Number(minArg.split('=')[1]))} peticiones al mes` : ''}.\n`,
 );
-console.log(`  Reinicia para aplicarlo:   ${C.bold}npm run dev${C.off}\n`);
+console.log(`  Reinicia para aplicarlo:   ${C.bold}${comandoReiniciar(ROOT)}${C.off}\n`);

@@ -46,6 +46,16 @@ const h = (seccion: Seccion, nivel: Nivel, texto: string, extra: Partial<Hallazg
   ...extra,
 });
 
+/**
+ * Los mismos hallazgos, con `comando` donde los consejos dicen `npm run dev`: con la app en segundo
+ * plano ese se niega, y quien la reinicia es `npm run go` (24-dic). Salvo el que pone LEDGER_NUEVO en
+ * la Terminal: launchd no lo vería.
+ */
+export function conReinicio(hallazgos: Hallazgo[], comando: string): Hallazgo[] {
+  const cambiar = (l: string) => (l.includes('LEDGER_NUEVO=') ? l : l.replace('npm run dev', comando));
+  return hallazgos.map((x) => (x.accion ? { ...x, accion: x.accion.map(cambiar) } : x));
+}
+
 /** Nunca se imprime una clave entera: solo longitud y los cuatro últimos. */
 export function enmascarar(clave: string): string {
   return clave.length <= 4 ? '••••' : `••••${clave.slice(-4)}`;

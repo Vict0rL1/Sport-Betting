@@ -33,6 +33,9 @@
 // arrancado, con una cadencia que se ajusta al tamaño del plan.
 
 import { spawn } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { servicioEnMarcha } from './servicio-lib.mjs';
 
 const argv = process.argv.slice(2);
 const skipOdds = argv.includes('--skip-odds');
@@ -57,7 +60,7 @@ const SPORTS = [
   { id: 'ufc', label: '🥊 UFC', script: 'update-data:ufc' },
 ];
 
-const chosen = only ? SPORTS.filter((s) => only.has(s.id)) : SPORTS;
+let chosen = only ? SPORTS.filter((s) => only.has(s.id)) : SPORTS;
 
 if (chosen.length === 0) {
   console.error(
@@ -65,6 +68,22 @@ if (chosen.length === 0) {
       `Válidos: ${SPORTS.map((s) => s.id).join(', ')}`,
   );
   process.exit(1);
+}
+
+// Con la app en segundo plano en marcha, el tenis no: su actualización empieza VACIÁNDOLO, y el servidor
+// podría registrar para siempre una predicción hecha con los ratings a medio rehacer. Es la misma razón
+// por la que `npm run auto` se niega a convivir con ella (24-dic). Los demás los baja también el servidor.
+const sinTenis = chosen.some((s) => s.id === 'tennis') && (await servicioEnMarcha(path.join(path.dirname(fileURLToPath(import.meta.url)), '..')));
+if (sinTenis) {
+  chosen = chosen.filter((s) => s.id !== 'tennis');
+  console.log(
+    '\n🎾 Tenis: saltado. La app está en marcha en segundo plano (npm run servicio), y rehacerlo empieza por\n' +
+      '   vaciarlo bajo el servidor. Para traer la base publicada, con la app parada:\n' +
+      '     npm run servicio -- --parar\n' +
+      '     npm run fetch-data -- --force\n' +
+      '     npm run go',
+  );
+  if (chosen.length === 0) process.exit(1);
 }
 
 function run(script, args) {
@@ -110,6 +129,8 @@ for (const r of results) {
       (r.code === 0 ? '' : `  — falló (código ${r.code}); repítelo con \`npm run ${r.script}\``),
   );
 }
+
+if (sinTenis) console.log('  ➖ 🎾 Tenis         saltado: la app está en marcha en segundo plano (arriba, cómo traerlo)');
 
 const failed = results.filter((r) => r.code !== 0);
 console.log(

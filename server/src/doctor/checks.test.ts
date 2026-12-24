@@ -14,6 +14,7 @@ const {
   comprobarVencidas,
   comprobarNombresSinEquipo,
   nombresSinEquipo,
+  conReinicio,
   resultado,
   enmascarar,
 } = await import('./checks.ts');
@@ -174,6 +175,22 @@ test('frescura: cuotas de más de 6 h avisan; solo demo no da ✓', () => {
   assert.equal(buscar(viejas, /puede que ya no valgan/)?.nivel, 'aviso');
   const demo = comprobarFrescura([{ nombre: 'NBA', ultimoRefresco: '2026-10-01T11:56:00Z', precioMasNuevo: null }], ahora, true);
   assert.equal(demo[0].nivel, 'aviso');
+});
+
+test('con la app en segundo plano, los consejos no dicen `npm run dev` (se niega) sino `npm run go` (24-dic)', () => {
+  const hallazgos = [
+    ...comprobarConfiguracion({ ...base, envCrudo: '', valoresFichero: {}, valoresProceso: {}, clave: { value: '', name: null } }),
+    ...comprobarServidor({ puertoApi: 7374, puertoWeb: 7373, api: { ok: false, error: 'no está arrancado' }, web: null, hoy: null }),
+  ];
+  const lineas = (hs: { accion?: string[] }[]) => hs.flatMap((x) => x.accion ?? []);
+  assert.ok(lineas(hallazgos).filter((l) => l.includes('npm run dev')).length >= 2, 'sin él, como siempre');
+  assert.deepEqual(conReinicio(hallazgos, 'npm run dev'), hallazgos);
+  const con = lineas(conReinicio(hallazgos, 'npm run go'));
+  assert.deepEqual(con.filter((l) => l.includes('npm run dev')), []);
+  assert.ok(con.includes('# y reinicia el servidor: npm run go'));
+  // Esa variable se pone en la Terminal, y launchd no la ve: con npm run go no serviría.
+  const nuevo = [{ seccion: 'DATOS Y COPIAS' as const, nivel: 'error' as const, texto: 'x', accion: ['Para empezar uno nuevo:  LEDGER_NUEVO=si npm run dev'] }];
+  assert.deepEqual(conReinicio(nuevo, 'npm run go'), nuevo);
 });
 
 test('servidor: apagado es advertencia con `npm run dev`; encendido cuenta lo visible', () => {

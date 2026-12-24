@@ -20,3 +20,24 @@ test('todos los scripts de package.json están en el registro, y viceversa, con 
     assert.ok(v.ayuda.length > 5, `${k}: sin ayuda`);
   }
 });
+
+// `npm run seed:bb` salía en la ayuda y su fichero no existía: acababa siempre en una traza (24-dic).
+test('cada script de package.json (raíz, server y web) apunta a un fichero o a un script que existe', () => {
+  const leer = (dir: string) => (JSON.parse(fs.readFileSync(path.join(ROOT, dir, 'package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts;
+  const paquetes: Record<string, Record<string, string>> = { '': leer(''), server: leer('server'), web: leer('web') };
+  const rotos: string[] = [];
+  let ficheros = 0;
+  for (const [dir, scripts] of Object.entries(paquetes)) {
+    for (const [nombre, orden] of Object.entries(scripts)) {
+      for (const [, f] of orden.matchAll(/(?:^|[\s"])((?:\.\/)?[\w./-]+\.(?:mjs|js|ts|sh))(?=$|[\s"])/g)) {
+        ficheros++;
+        if (!fs.existsSync(path.join(ROOT, dir, f))) rotos.push(`${dir || 'raíz'} ${nombre}: no existe ${f}`);
+      }
+      for (const [, destino, en] of orden.matchAll(/npm run ([\w:-]+) --workspace (\w+)/g)) {
+        if (!paquetes[en]?.[destino]) rotos.push(`${dir || 'raíz'} ${nombre}: ${en} no tiene «${destino}»`);
+      }
+    }
+  }
+  assert.deepEqual(rotos, []);
+  assert.ok(ficheros > 60, `se miran de verdad (${ficheros})`);
+});

@@ -56,6 +56,7 @@ import {
   type EstadoProducto,
   type EstadoAlmacenamiento,
   comprobarServidor,
+  conReinicio,
   resultado,
   type Hallazgo,
   type Listado,
@@ -759,7 +760,13 @@ for (const s of orden) {
   }
 }
 
-const r = resultado(hallazgos);
+// Con la app en segundo plano (solo macOS), `npm run dev` se niega. scripts/ se carga solo ahí: en la
+// imagen de Docker no está.
+const reiniciar =
+  process.platform === 'darwin'
+    ? ((await import(path.join(ROOT, 'scripts', 'servicio-lib.mjs'))) as { comandoReiniciar: (root: string) => string }).comandoReiniciar(ROOT)
+    : 'npm run dev';
+const r = resultado(conReinicio(hallazgos, reiniciar));
 console.log(`\n${C.bold}RESULTADO${C.off}`);
 console.log(r.nivel === 'ok' ? `${C.green}${r.texto}${C.off}` : r.nivel === 'aviso' ? `${C.amber}${r.texto}${C.off}` : `${C.red}${r.texto}${C.off}`);
 if (r.acciones.length > 0) {
@@ -769,7 +776,7 @@ if (r.acciones.length > 0) {
     console.log('   Solución:');
     for (const l of a.accion) console.log(`     ${l}`);
   });
-  console.log(`\n${C.dim}Tras tocar el .env, reinicia el servidor: el .env solo se lee al arrancar (npm run dev).${C.off}`);
+  console.log(`\n${C.dim}Tras tocar el .env, reinicia el servidor: el .env solo se lee al arrancar (${reiniciar}).${C.off}`);
 }
 if (!PROBAR && env.oddsApiKey && !SIN_RED) {
   console.log(`\n${C.dim}Para ver eventos, mercados y casas reales de cada deporte: npm run doctor -- --probar (1 crédito por deporte).${C.off}`);
