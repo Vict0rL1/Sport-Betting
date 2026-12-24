@@ -47,6 +47,16 @@ Cada punto dice qué pasa hoy. Lo que se cierra se quita de aquí y se cuenta en
 - **77 partidos de la liguilla de la Liga MX están dos veces**, con un día de diferencia: openfootball guarda
   el día de México y football-data el siguiente. Cuentan doble en el Elo de esos equipos. Unirlos es de la
   ingesta (mismo local, visitante y marcador a un día) y cambia los ratings al reconstruir.
+- **Fuentes que no se alcanzan desde donde se arreglaron** (24-dic): la API de la MLB, ESPN, football-data y Telegram.
+  Los arreglos se probaron con respuestas simuladas. Hay que mirar la primera pasada real: si entran partidos de
+  la MLB de 2026, si llegan los playoffs de la NBA y cuánto tarda el baloncesto (tiene 25 minutos).
+- **La ATP está parada desde el 17 de enero de 2026** y no hay otra fuente gratuita que la app pruebe sola
+  ([FUENTES.md](FUENTES.md)). Tampoco se sabe por qué no llegan resultados de Argentina.
+- **El abridor de la MLB usa su historial de Retrosheet**, y sus salidas de la temporada en curso se guardan en
+  otra fila: su nota no aprende de este año hasta que Retrosheet publica la temporada.
+- **En una doble jornada de la MLB**, los dos partidos reciben los abridores del segundo: el feed los da con la
+  misma fecha y los mismos equipos.
+- **Vitória de Guimarães** se queda sin predicción: sin «SC» su nombre es el mismo que el del Vitória de Setúbal.
 - **Un partido cambiado de día** solo se sigue si el proveedor de cuotas mantiene su identificador
   (`server/src/emparejar.ts`). Si no, se queda pendiente: no se adivina cuál es. El doctor los enseña.
 - **Una doble jornada de la MLB que empieza entre las 15:30 y las 18:00 del estadio** se queda pendiente: el

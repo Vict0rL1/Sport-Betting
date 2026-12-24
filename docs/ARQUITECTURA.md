@@ -618,7 +618,7 @@ docs/plans                                  3 ficheros
 experiments                                 9 ficheros
 experiments/estrategias                     1 ficheros
 experiments/walkforward                     7 ficheros
-scripts                                    33 ficheros
+scripts                                    34 ficheros
 server                                      2 ficheros
 server/src                                 27 ficheros  12 tests
 server/src/ajustes                          1 ficheros  1 tests
@@ -626,12 +626,12 @@ server/src/alerts                           3 ficheros
 server/src/api                              1 ficheros  1 tests
 server/src/archivo                          1 ficheros  1 tests
 server/src/ask                              6 ficheros  1 tests
-server/src/audit                            3 ficheros  2 tests
+server/src/audit                            4 ficheros  3 tests
 server/src/auth                             6 ficheros  3 tests
 server/src/bandeja                          2 ficheros  1 tests
-server/src/baseball                        15 ficheros  2 tests
-server/src/basketball                      15 ficheros  4 tests
-server/src/bets                             4 ficheros  7 tests
+server/src/baseball                        15 ficheros  5 tests
+server/src/basketball                      15 ficheros  7 tests
+server/src/bets                             4 ficheros  8 tests
 server/src/buscar                           1 ficheros  1 tests
 server/src/cache                            1 ficheros  1 tests
 server/src/db                              12 ficheros  14 tests
@@ -642,10 +642,10 @@ server/src/evaluation                      17 ficheros  19 tests
 server/src/experiments                      3 ficheros  2 tests
 server/src/explicaciones                    4 ficheros  1 tests
 server/src/exports                          1 ficheros  1 tests
-server/src/football                        33 ficheros  9 tests
+server/src/football                        33 ficheros  11 tests
 server/src/http                             1 ficheros  1 tests
 server/src/informes                         7 ficheros  2 tests
-server/src/ingest                           9 ficheros  5 tests
+server/src/ingest                           9 ficheros  6 tests
 server/src/latency                          5 ficheros
 server/src/live                             6 ficheros  2 tests
 server/src/market                           1 ficheros
@@ -668,26 +668,26 @@ server/src/prematch                         6 ficheros  3 tests
 server/src/recent                           1 ficheros  5 tests
 server/src/routes                          18 ficheros
 server/src/scheduler                        5 ficheros  3 tests
-server/src/scripts                         59 ficheros  13 tests
+server/src/scripts                         59 ficheros  16 tests
 server/src/security                         4 ficheros  2 tests
 server/src/shadow                           4 ficheros  1 tests
 server/src/simulation                       5 ficheros  3 tests
 server/src/staking                         12 ficheros  5 tests
 server/src/telegram                         1 ficheros  1 tests
-server/src/test                             3 ficheros  3 tests
-server/src/trust                           10 ficheros  6 tests
+server/src/test                             4 ficheros  3 tests
+server/src/trust                           11 ficheros  7 tests
 server/src/ufc                             12 ficheros  3 tests
 server/src/watchlist                        3 ficheros  2 tests
 server/src/weather                          2 ficheros  1 tests
 web                                         7 ficheros
-web/e2e                                    15 ficheros
+web/e2e                                    17 ficheros
 web/e2e/fixtures                            7 ficheros
 web/e2e/rutas.spec.ts-snapshots             6 ficheros
 web/public                                  6 ficheros
 web/public/flags                          212 ficheros
 web/src                                     4 ficheros
-web/src/components                        103 ficheros  3 tests
+web/src/components                        106 ficheros  3 tests
 web/src/i18n                                4 ficheros  8 tests
-web/src/lib                                63 ficheros  36 tests
+web/src/lib                                64 ficheros  39 tests
 web/src/pages                              20 ficheros
 ```

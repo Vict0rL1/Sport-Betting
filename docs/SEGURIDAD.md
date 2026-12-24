@@ -25,7 +25,12 @@ Dos formas de entrar, una puerta (`server/src/auth.ts`):
 
 **Límite de intentos**: cinco fallos en quince minutos (por cualquiera de las dos vías) bloquean
 la dirección quince minutos (`429` con `Retry-After`); cada bloqueo seguido dobla la espera, hasta
-un día. En memoria, por diseño: el reinicio también corta al atacante.
+un día. En memoria, por diseño: el reinicio también corta al atacante. Una dirección IPv6 (en Fly)
+cuenta como su red `/64`: una conexión doméstica tiene todas esas direcciones.
+
+**Un código, una sesión**: el TOTP con el que se entró no vuelve a valer (tampoco los anteriores).
+Para entrar en otro dispositivo, espera al siguiente, 30 segundos como mucho. Con Basic Auth sí se
+repite, porque cada petición lleva el código.
 
 **Comparación en tiempo constante** (`auth/compare.ts`): usuario y contraseña se comparan siempre
 los dos, sin cortocircuito, para que el tiempo de respuesta no diga nada.

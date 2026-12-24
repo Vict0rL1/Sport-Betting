@@ -13,7 +13,6 @@
 
 import { getDb } from '../../db.ts';
 import { baseballConfig } from '../../config.ts';
-import { senalDeTiempo } from '../../oddsApi.ts';
 
 export const BULLPEN_SCHEMA = `
   CREATE TABLE IF NOT EXISTS bsb_bullpen (
@@ -118,7 +117,7 @@ export async function ingestBullpen(opts: { ahora?: Date; fetch?: Fetch; dias?: 
   const hoy = ahora.toISOString().slice(0, 10).replace(/-/g, '');
   const base = baseballConfig.history.mlbStatsApi;
   const urlCal = `${base}/schedule?sportId=1&startDate=${iso(diaMenos(hoy, dias))}&endDate=${iso(diaMenos(hoy, 1))}&gameType=R`;
-  const res = await f(urlCal, { signal: senalDeTiempo() });
+  const res = await f(urlCal, { signal: AbortSignal.timeout(30_000) });
   if (!res.ok) throw new Error(`MLB Stats API: HTTP ${res.status} (${urlCal})`);
   const cal = (await res.json()) as { dates?: { games?: { gamePk?: number; officialDate?: string; status?: { abstractGameState?: string } }[] }[] };
   if (!Array.isArray(cal?.dates)) throw new Error('La respuesta del calendario no trae "dates"');
@@ -128,7 +127,7 @@ export async function ingestBullpen(opts: { ahora?: Date; fetch?: Fetch; dias?: 
     for (const g of d.games ?? []) {
       if (g.status?.abstractGameState !== 'Final' || !g.gamePk) continue;
       const fecha = String(g.officialDate ?? '').replace(/-/g, '');
-      const rb = await f(`${base}/game/${g.gamePk}/boxscore`, { signal: senalDeTiempo() });
+      const rb = await f(`${base}/game/${g.gamePk}/boxscore`, { signal: AbortSignal.timeout(30_000) });
       if (!rb.ok) continue;
       apariciones.push(...relevistasDeBoxscore(await rb.json(), fecha));
       partidos++;

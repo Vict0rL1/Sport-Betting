@@ -12,7 +12,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { CONFIG_DIR } from '../config.ts';
 import { getDb } from '../db.ts';
-import { senalDeTiempo } from '../oddsApi.ts';
 
 export type Techo = 'outdoors' | 'retractable' | 'dome';
 export interface Estadio {
@@ -114,7 +113,7 @@ export function urlObservado(e: Estadio, targetIso: string): string {
 /** Null si la fuente falla o no trae esa hora: nunca se inventa una lectura. */
 export async function consultar(e: Estadio, targetIso: string, kind: 'prevision' | 'observado', f: Fetch = fetch): Promise<Lectura | null> {
   try {
-    const res = await f(kind === 'prevision' ? urlPrevision(e, targetIso) : urlObservado(e, targetIso), { signal: senalDeTiempo() });
+    const res = await f(kind === 'prevision' ? urlPrevision(e, targetIso) : urlObservado(e, targetIso), { signal: AbortSignal.timeout(30_000) });
     if (!res.ok) return null;
     return leerHora(await res.json(), targetIso);
   } catch {
