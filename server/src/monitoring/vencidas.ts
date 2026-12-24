@@ -133,6 +133,18 @@ function ultimosDe(f: Fuente): Map<string, string | null> {
   return new Map(filas.filter((r) => r.c).map((r) => [r.c as string, fechaIso(r.u)]));
 }
 
+/** El último resultado guardado de una competición (YYYY-MM-DD), o null si no tiene ninguno. */
+export function ultimoResultadoDe(sport: SportId, competicion: string): string | null {
+  const f = FUENTES.find((x) => x.sport === sport);
+  if (!f) return null;
+  try {
+    const r = getDb().prepare(`SELECT u FROM (${f.historia}) WHERE c = ?`).get(competicion) as { u: string | null } | undefined;
+    return fechaIso(r?.u);
+  } catch {
+    return null;
+  }
+}
+
 /** Las predicciones vencidas de un deporte, por competición. */
 function vencidasDe(f: Fuente, ahora: Date, horas = HORAS_GRACIA): CompeticionVencida[] {
   const ultimos = ultimosDe(f);

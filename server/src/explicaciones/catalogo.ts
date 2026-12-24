@@ -434,6 +434,7 @@ export const EXPLICACIONES = {
   'confianza.dato.sinNacimiento': 'Falta la fecha de nacimiento de alguno: la edad no entra',
   'confianza.dato.alcance': 'Alcance de los dos',
   'confianza.dato.sinAlcance': 'Falta el alcance de alguno: no entra',
+  'confianza.ood.archivoCaducado': 'los resultados de esta competición terminan el {fecha}, hace {meses} meses: falta la temporada actual',
   'confianza.ood.pocosEfectivos': '{nombre} tiene solo {n} partidos efectivos registrados',
   'confianza.ood.pocos': '{nombre} tiene pocos partidos ({n})',
   'confianza.ood.vuelve': 'vuelve tras {meses} meses sin competir',

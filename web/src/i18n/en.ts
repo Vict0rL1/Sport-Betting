@@ -2981,6 +2981,7 @@ export const en: Partial<Record<Clave, string>> = {
   "explica.confianza.dato.sinNacimiento": "A date of birth is missing: age does not count",
   "explica.confianza.dato.alcance": "Reach for both",
   "explica.confianza.dato.sinAlcance": "A reach is missing: it does not count",
+  "explica.confianza.ood.archivoCaducado": "this competition's results end on {fecha}, {meses} months ago: the current season is missing",
   "explica.confianza.ood.pocosEfectivos": "{nombre} has only {n} effective matches on record",
   "explica.confianza.ood.pocos": "{nombre} has few matches ({n})",
   "explica.confianza.ood.vuelve": "returns after {meses} months without competing",

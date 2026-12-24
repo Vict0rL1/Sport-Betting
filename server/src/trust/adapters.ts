@@ -22,9 +22,9 @@ import type { UfcPrediction } from '../ufc/predict.ts';
 import type { UfcUpcomingRow } from '../ufc/repo.ts';
 import { OFFSEASON_GAP_DAYS } from '../basketball/predict.ts';
 import { getPlayerInfo } from '../repo.ts';
-import { versionsFor } from '../versions.ts';
-import { fechaDeDatos } from '../prematch/snapshots.ts';
 import { deTenis, deFutbol, deBaloncesto, deBeisbol, deNfl, deNhl, deUfc } from '../prematch/adapters.ts';
+import { archivoCaducado } from './archivo.ts';
+import { ultimoResultadoDe } from '../monitoring/vencidas.ts';
 import { ok, aviso, desconocido, graduado, cuotasRecientes, archivoAlDia } from './dataQuality.ts';
 import type { EventoConfianza, Factor, ItemDato, Ood } from './types.ts';
 import { dec, explica, frases, int, sinTexto, txt, type ExplicacionConTexto } from '../explicaciones/index.ts';
@@ -74,7 +74,6 @@ function sigmaDesdeMargen(margenPp: number, probs: number[], pendiente: number):
   return d > 0 ? margenPp / 100 / d : null;
 }
 
-const fechaDatos = (s: Parameters<typeof versionsFor>[0]) => fechaDeDatos(versionsFor(s).data_version);
 const sinOdds = (id: string) => id.replace(/^odds-/, '');
 
 // ---------------------------------------------------------------------------
@@ -113,9 +112,11 @@ export function confianzaTenis(row: UpcomingRow, p: Prediction, now = new Date()
   datos.push(retiros > 0 ? aviso(explica('confianza.dato.retiradas', { n: int(retiros) }), 5) : ok(explica('confianza.dato.sinRetiradas'), 5));
   datos.push(desconocido(explica('confianza.dato.lesionesTenis')));
   datos.push(cuotasRecientes(row.updated_at, row.source === 'fixture', now));
-  datos.push(archivoAlDia(fechaDatos('tennis'), now));
+  datos.push(archivoAlDia(ultimoResultadoDe('tennis', row.tour), now));
 
   const ood: Ood[] = [];
+  const caducado = archivoCaducado('tennis', row.tour, now);
+  if (caducado) ood.push(caducado);
   for (const [nombre, n] of [[row.p1_name, em.p1], [row.p2_name, em.p2]] as const) {
     if (n < 10) ood.push({ grave: true, ...conTexto(explica('confianza.ood.pocosEfectivos', { nombre: txt(nombre), n: int(n) })) });
     else if (n < 20) ood.push({ grave: false, ...conTexto(explica('confianza.ood.pocos', { nombre: txt(nombre), n: int(n) })) });
@@ -169,9 +170,11 @@ export function confianzaFutbol(row: FbUpcomingRow, p: FbPrediction, now = new D
       ? ok(explica('confianza.dato.noticias'), 5)
       : aviso(explica('confianza.dato.sinNoticias'), 5, 2.5),
     cuotasRecientes(row.updated_at, row.source === 'fixture', now),
-    archivoAlDia(fechaDatos('football'), now),
+    archivoAlDia(ultimoResultadoDe('football', row.league), now),
   ];
   const ood: Ood[] = [];
+  const caducado = archivoCaducado('football', row.league, now);
+  if (caducado) ood.push(caducado);
   for (const s of [p.teams.home, p.teams.away]) {
     if (!s.seededFrom && s.matchesInDb < 8) ood.push({ grave: true, ...conTexto(explica('confianza.ood.pocosLiga', { equipo: txt(s.name), n: txt(String(s.matchesInDb)) })) });
     if (s.seededFrom) ood.push({ grave: false, ...conTexto(explica('confianza.ood.subido', { equipo: txt(s.name), origen: txt(s.seededFrom) })) });
@@ -213,9 +216,11 @@ export function confianzaBaloncesto(row: UpcomingGameRow, p: GamePrediction, now
     desconocido(explica('confianza.dato.sinAlineacion')),
     desconocido(explica('confianza.dato.sinTraspasos')),
     cuotasRecientes(row.updated_at, row.source === 'fixture', now),
-    archivoAlDia(fechaDatos('basketball'), now),
+    archivoAlDia(ultimoResultadoDe('basketball', row.league), now),
   ];
   const ood: Ood[] = [];
+  const caducado = archivoCaducado('basketball', row.league, now);
+  if (caducado) ood.push(caducado);
   if (minG < 20) ood.push({ grave: true, ...conTexto(explica('confianza.ood.pocosArchivo', { n: txt(String(minG)) })) });
   if (trasVerano) ood.push({ grave: false, ...conTexto(explica('confianza.ood.primerPartido')) });
   const mes = Number(row.commence_time.slice(5, 7));
@@ -268,9 +273,11 @@ export function confianzaBeisbol(row: BsbUpcomingRow, p: BsbPrediction, now = ne
     desconocido(explica('confianza.dato.sinBullpen')),
     desconocido(explica('confianza.dato.sinAlineacion')),
     cuotasRecientes(row.updated_at, row.source === 'fixture', now),
-    archivoAlDia(fechaDatos('baseball'), now),
+    archivoAlDia(ultimoResultadoDe('baseball', row.league), now),
   ];
   const ood: Ood[] = [];
+  const caducado = archivoCaducado('baseball', row.league, now);
+  if (caducado) ood.push(caducado);
   for (const s of [p.teams.home.starter, p.teams.away.starter]) {
     if (s.name && s.starts === 0) ood.push({ grave: true, ...conTexto(explica('confianza.ood.abridorNuevo', { abridor: txt(s.name) })) });
     else if (s.name && s.starts < 3) ood.push({ grave: false, ...conTexto(explica('confianza.ood.pocasAperturas', { abridor: txt(s.name), n: txt(String(s.starts)) })) });
@@ -317,9 +324,11 @@ export function confianzaNfl(row: NafUpcomingRow, p: NafPrediction, now = new Da
     ok(row.neutral ? explica('confianza.dato.campoNeutral') : explica('confianza.dato.campoCasa', { equipo: txt(row.home_name) }), 5),
     graduado(Math.min(p.teams.home.gamesInDb, p.teams.away.gamesInDb), 17, 50, 15, (v) => explica('confianza.dato.partidosEquipo', { n: txt(String(v)) })),
     cuotasRecientes(row.updated_at, row.source === 'fixture', now),
-    archivoAlDia(fechaDatos('nfl'), now),
+    archivoAlDia(ultimoResultadoDe('nfl', row.league), now),
   ];
   const ood: Ood[] = [];
+  const caducado = archivoCaducado('nfl', row.league, now);
+  if (caducado) ood.push(caducado);
   for (const q of qb) if (q?.name && q.starts < 3) ood.push({ grave: q.starts === 0, ...conTexto(explica('confianza.ood.qb', { qb: txt(q.name), n: txt(String(q.starts)) })) });
   if (p.reasoning.factors.some((f) => f.key === 'offseason')) ood.push({ grave: false, ...conTexto(explica('confianza.ood.pretemporada')) });
   const semana = row.week ?? 0;
@@ -357,9 +366,11 @@ export function confianzaNhl(row: NhlUpcomingRow, p: NhlPrediction, now = new Da
     graduado(Math.min(p.teams.home.gamesInDb, p.teams.away.gamesInDb), 40, 164, 25, (v) => explica('confianza.dato.partidosEquipo', { n: txt(String(v)) })),
     ok(explica('confianza.dato.campoCasa', { equipo: txt(row.home_name) }), 5),
     cuotasRecientes(row.updated_at, false, now),
-    archivoAlDia(fechaDatos('nhl'), now),
+    archivoAlDia(ultimoResultadoDe('nhl', 'nhl'), now),
   ];
   const ood: Ood[] = [];
+  const caducado = archivoCaducado('nhl', 'nhl', now);
+  if (caducado) ood.push(caducado);
   for (const t of [p.teams.home, p.teams.away]) {
     if (t.gamesInDb < 40) ood.push({ grave: t.gamesInDb < 10, ...conTexto(explica('confianza.ood.pocosArchivoEquipo', { equipo: txt(t.name), n: txt(String(t.gamesInDb)) })) });
     if (t.lastDate && (now.getTime() - Date.parse(t.lastDate)) / 86_400_000 > 100) ood.push({ grave: false, ...conTexto(explica('confianza.ood.trasVerano', { equipo: txt(t.name) })) });
@@ -411,9 +422,11 @@ export function confianzaUfc(row: UfcUpcomingRow, p: UfcPrediction, now = new Da
     p.rasgos.edad !== 0 ? ok(explica('confianza.dato.nacimiento'), 5) : aviso(explica('confianza.dato.sinNacimiento'), 5),
     A.reachCm != null && B.reachCm != null ? ok(explica('confianza.dato.alcance'), 5) : aviso(explica('confianza.dato.sinAlcance'), 5),
     cuotasRecientes(row.updated_at, false, now),
-    archivoAlDia(fechaDatos('ufc'), now),
+    archivoAlDia(ultimoResultadoDe('ufc', 'ufc'), now),
   ];
   const ood: Ood[] = [];
+  const caducado = archivoCaducado('ufc', 'ufc', now);
+  if (caducado) ood.push(caducado);
   for (const f of [A, B]) {
     if (f.fightsInDb < 3) ood.push({ grave: f.fightsInDb === 0, ...conTexto(f.fightsInDb === 0 ? explica('confianza.ood.debutaUfc', { luchador: txt(f.name) }) : explica('confianza.ood.pocasPeleas', { luchador: txt(f.name), n: txt(String(f.fightsInDb)) })) });
     if (f.lastDate && (now.getTime() - Date.parse(f.lastDate)) / 86_400_000 > 540) ood.push({ grave: false, ...conTexto(explica('confianza.ood.parado', { luchador: txt(f.name) })) });
