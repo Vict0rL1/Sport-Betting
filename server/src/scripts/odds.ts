@@ -114,11 +114,19 @@ for (const d of DEPORTES) {
   try {
     const r = await d.run();
     const { reason, detail } = readOddsReason(d.prefijo);
-    const vivo = r.source === 'live';
+    // Real pero sin renovar (data-guardian, 4-dic): se conservaron los partidos que había porque esta
+    // pasada no pudo preguntar. No es un «✓»: tiene su causa.
+    const conservadas = (r as { conservadas?: string[] }).conservadas ?? [];
+    const sinRenovar = r.source === 'live' && r.count === 0 && conservadas.length > 0;
+    const vivo = r.source === 'live' && !sinRenovar;
     resultados.push({
       nombre: d.nombre,
       ok: vivo,
-      linea: vivo ? `${r.count} partidos con cuotas REALES` : r.source === 'none' ? 'sin peleas con cuotas' : `${r.count} de demostración`,
+      linea: vivo
+        ? `${r.count} partidos con cuotas REALES`
+        : sinRenovar
+          ? `sin renovar: se quedan los partidos reales que había (${conservadas.join(', ')})`
+          : r.source === 'none' ? 'sin peleas con cuotas' : `${r.count} de demostración`,
       causa: vivo ? null : (reason ?? null),
       detalle: detail,
       // La NFL sin línea publicada no entra en «qué hacer»: no hay nada que arreglar.
@@ -135,7 +143,9 @@ for (const d of DEPORTES) {
     console.log(
       vivo
         ? `${nombre} ${C.green}✓${C.off} ${r.count} partidos con cuotas reales`
-        : r.source === 'schedule'
+        : sinRenovar
+          ? `${nombre} ${C.amber}·${C.off} sin renovar: se quedan los partidos reales que había (${conservadas.join(', ')})`
+          : r.source === 'schedule'
           ? `${nombre} ${C.amber}·${C.off} sin línea publicada (el calendario sigue siendo real)`
           : r.source === 'none'
             ? `${nombre} ${C.amber}·${C.off} ninguna pelea de la UFC con cuotas ahora mismo`

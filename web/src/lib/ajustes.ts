@@ -1,5 +1,30 @@
 // Los formularios de Ajustes (D11 de la revisión del 8 de octubre), sin React para probarlos.
 
+import { importeEscrito } from './dinero.ts';
+import { es, type Clave } from '../i18n/es';
+
+/**
+ * La clave del catálogo con la descripción de un interruptor (G2): `funcion.<id>`, o null si el
+ * catálogo no la tiene (un interruptor nuevo en config/features.json): entonces se enseña el texto que
+ * manda el servidor, que está en español, antes que nada.
+ */
+export function claveDeFuncion(id: string): Clave | null {
+  const clave = `funcion.${id}`;
+  return Object.prototype.hasOwnProperty.call(es, clave) ? (clave as Clave) : null;
+}
+
+/** Lo mismo para un trabajo programado (Ajustes → Cadencias): `trabajo.<nombre>` o null. */
+export function claveDeTrabajo(nombre: string): Clave | null {
+  const clave = `trabajo.${nombre}`;
+  return Object.prototype.hasOwnProperty.call(es, clave) ? (clave as Clave) : null;
+}
+
+/**
+ * Se guardaron ajustes (24-dic): el detalle son los que devolvió el servidor. El armazón lee los suyos
+ * una sola vez, y un deporte ocultado seguía en la navegación hasta recargar.
+ */
+export const EVENTO_AJUSTES = 'predictor:ajustes';
+
 /** El mismo rango que el servidor (scheduler/registry.ts → configurar). */
 export const CADENCIA_MIN = 1;
 export const CADENCIA_MAX = 7 * 24 * 60;
@@ -25,13 +50,8 @@ export async function errorDeRespuesta(r: Response): Promise<string | null> {
   return typeof j?.error === 'string' && j.error ? j.error : `HTTP ${r.status}`;
 }
 
-/**
- * Un importe escrito a mano: coma o punto como decimal, sin separador de miles (con los dos,
- * «1.250,5», no se adivina cuál es cuál). Vacío, negativo o ilegible → null.
- */
+/** Un importe escrito a mano (dinero.ts → importeEscrito). Vacío, negativo, ilegible o ambiguo («1.000») → null. */
 export function leerImporte(texto: string): number | null {
-  const s = texto.trim();
-  if (!s || (s.includes(',') && s.includes('.'))) return null;
-  const n = Number(s.replace(',', '.'));
-  return Number.isFinite(n) && n >= 0 ? n : null;
+  const n = importeEscrito(texto);
+  return typeof n === 'number' && n >= 0 ? n : null;
 }

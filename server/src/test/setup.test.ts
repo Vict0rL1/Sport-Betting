@@ -9,6 +9,13 @@ test('la preparación aísla la base de datos y la clave', async () => {
   assert.ok(!DB_PATH.includes('/data/tennis.db'), `la base de test no puede ser la real: ${DB_PATH}`);
 });
 
+test('ningún canal de aviso queda configurado, aunque el .env del propietario los tenga (revisión de seguridad, 24-dic)', () => {
+  // El correo no pasa por `fetch`: con SMTP en el .env, una pasada de tests mandaba avisos falsos de verdad.
+  for (const k of ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID', 'WEBHOOK_URL', 'SMTP_HOST', 'SMTP_FROM', 'SMTP_TO', 'VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT']) {
+    assert.equal(process.env[k], '', `${k}: vacía, y no ausente: lo que falte lo pone el .env`);
+  }
+});
+
 test('fetch sin simular falla en vez de salir a la red', async () => {
   simularFetch(null);
   await assert.rejects(() => fetch('https://api.the-odds-api.com/v4/sports'), /intentó salir a la red/);

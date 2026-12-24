@@ -1,6 +1,7 @@
 // Typed client for the football half of the API (/api/football/*).
 
 import type { MatchOutcome } from './outcome';
+import type { Explicacion } from './explicacion';
 
 export interface FbLeague {
   id: string; name: string; label: string; country: string; tier: number;
@@ -24,6 +25,8 @@ export interface FbSide {
 export interface FbReliability {
   level: 'high' | 'medium' | 'low';
   label: string; marginPp: number; reasons: string[];
+  /** Los motivos como códigos (fase C): faltan en respuestas de antes. */
+  explicaciones?: Explicacion[];
   matchesBehind: { home: number; away: number };
 }
 
@@ -148,8 +151,8 @@ export interface FbNews {
     away: { unexpectedlyOut: { id: string; name: string }[]; matched: number; confirmedAt: string } | null;
   };
   rotation: {
-    home: { recentMatches: number; daysRest: number | null; risk: number; reason: string } | null;
-    away: { recentMatches: number; daysRest: number | null; risk: number; reason: string } | null;
+    home: { recentMatches: number; daysRest: number | null; risk: number; reason: string; explicacion?: Explicacion } | null;
+    away: { recentMatches: number; daysRest: number | null; risk: number; reason: string; explicacion?: Explicacion } | null;
   };
   timing: FbNewsTiming[];
 }
@@ -187,6 +190,8 @@ export interface FbPostprocess {
   /** Discrepancia con el mercado, en nats. */
   disagreement: number | null;
   note?: string;
+  /** El mismo porqué, como código: se escribe en tu idioma. */
+  nota?: Explicacion;
 }
 
 export interface FbPrediction {
@@ -221,16 +226,19 @@ export interface FbPrediction {
     recentSeasons: { seasons: number; homeWins: number; draws: number; awayWins: number } | null;
     recent: { date: string; homeId: string; awayId: string; homeGoals: number; awayGoals: number }[];
   };
-  reasoning: { factors: { key: string; label: string; pointsForHome: number }[]; text: string };
+  reasoning: { factors: { key: string; label: string; pointsForHome: number; explicacion?: Explicacion }[]; text: string; explicaciones?: Explicacion[] };
   reliability: FbReliability;
-  summary: { headline: string; bullets: string[] };
+  summary: { headline: string; bullets: string[]; explicaciones?: { headline: Explicacion; bullets: Explicacion[] } };
   verdict: {
     outcome: 'home' | 'draw' | 'away';
     label: string;
+    /** `label` como código, y la misma opción dentro de una frase (fase C): faltan en respuestas de antes. */
+    explicacion?: Explicacion;
+    enFrase?: Explicacion;
     probability: number;
     open: boolean;
     /** La mejor doble oportunidad. Es lo único afirmable en un partido abierto. */
-    doubleChance: { outcome: '1X' | 'X2'; label: string; probability: number };
+    doubleChance: { outcome: '1X' | 'X2'; label: string; probability: number; explicacion?: Explicacion };
   };
   disclaimer: string;
 }

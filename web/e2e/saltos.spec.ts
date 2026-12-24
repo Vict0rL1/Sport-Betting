@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
-// Lote L: en el móvil nada salta al cargar y nada dice «no hay datos» mientras carga
-// (docs/plans/fixes-L.md). A 390 px con pantalla táctil, y sin service worker: sus fetch no pasan
+// Lote L: en el móvil nada salta al cargar y nada dice «no hay datos» mientras carga.
+// A 390 px con pantalla táctil, y sin service worker: sus fetch no pasan
 // por page.route, y aquí se retienen respuestas a propósito.
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
 

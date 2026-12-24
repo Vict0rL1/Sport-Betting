@@ -1,6 +1,7 @@
 import { pct as pctFormato, num, cifra } from '../../lib/formato';
 // Tipos y utilidades de Destacados (partido de TopPicks.tsx en la Fase 5).
 import type { SportId } from '../../lib/theme';
+import type { Explicacion } from '../../lib/explicacion';
 
 export interface Opcion {
   nombre: string;
@@ -50,6 +51,8 @@ export interface Combinada {
   cuotaJusta: number | null;
   ventaja: number | null;
   etiqueta: string;
+  /** La misma nota como código (4-dic); falta en servidores de antes. */
+  etiquetaExplicacion?: Explicacion;
 }
 export interface Inteligencia {
   generado: string;
@@ -66,7 +69,25 @@ export interface Respuesta {
   generado: string;
   partidos: Pick[];
   sinPrediccion: number;
+  /** Con predicción ilegible (las tres del fútbol no suman 1): no entran. */
+  invalidas?: number;
   demo: number;
+  /** Lo mismo deporte por deporte, para los siete (4-dic); falta en servidores de antes. */
+  porDeporte?: EstadoDeporte[];
+}
+
+/** Un deporte en la ventana: cuántos entran y, si no entra ninguno, por qué. */
+export interface EstadoDeporte {
+  sport: SportId;
+  incluidos: number;
+  sinPrediccion: number;
+  invalidas: number;
+  demo: number;
+  /** La causa que dejó la última ingesta de sus cuotas (`sin_clave`, `presupuesto`…), o null. */
+  motivoCuotas: string | null;
+  sinDatos: boolean;
+  /** Sus partidos salen de un calendario propio (NFL, NHL); los demás, solo con las cuotas. */
+  calendario: boolean;
 }
 
 export type Orden = 'confianza' | 'probabilidad' | 'ventaja' | 'hora';

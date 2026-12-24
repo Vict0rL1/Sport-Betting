@@ -47,8 +47,10 @@ import { gruposDe, cabeEnGrupos } from '../staking/risk.ts';
 import { anotarEnCubos, cabeEnCubos, cubosDe } from '../staking/cubos.ts';
 import { emitirAlerta } from '../alerts/engine.ts';
 import { roiDe } from '../evaluation/roi.ts';
+import { arriesgadoCentimos, resultadoExacto } from '../dinero.ts';
 import { conSigno, num, pct as pctEs } from '../numeros.ts';
 import { empezado } from '../prematch/tiempo.ts';
+import { explica, int, txt, type ExplicacionConTexto } from '../explicaciones/index.ts';
 
 /** El banco inicial del experimento. Se guarda para que cambiarlo sea deliberado. */
 export const BANCO_INICIAL = 1000;
@@ -174,6 +176,8 @@ export interface Resumen {
   apuestas: ApuestaPapel[];
   /** Por qué no hay apuestas, cuando no hay. */
   motivo: string | null;
+  /** El mismo motivo como código, para escribirlo en el idioma de la pantalla (ui-tester, 1-dic). */
+  motivoExplicacion: ExplicacionConTexto | null;
   /**
    * CLV medio: cuánto mejor (o peor) que el cierre se apostó. Es la medida de habilidad
    * que no depende de la suerte del resultado; null hasta que haya apuestas con cierre.
@@ -210,7 +214,7 @@ export function bancoActual(): number {
  * Antes no se pasaba y `decideStake` leía el registro PERSONAL (`bets`): con él vacío, el banco
  * de papel no tenía límite de pérdida (hallazgo de la Fase 6, arreglado en el seguimiento).
  */
-export function perdidasPapel(now = new Date()): { hoy: number; semana: number } {
+export function perdidasPapel(now = new Date()): { hoy: number | null; semana: number | null } {
   const filas = getDb()
     .prepare("SELECT settled_at, profit FROM paper_bets WHERE status <> 'pending' AND settled_at >= ?")
     .all(desdeParaPerdidas(now)) as { settled_at: string; profit: number | null }[];
@@ -224,10 +228,11 @@ function expuesto(): number {
   return r?.s ?? 0;
 }
 
-export function resumen(motivo: string | null = null): Resumen {
+export function resumen(motivo: string | null = null, motivoExplicacion: ExplicacionConTexto | null = null): Resumen {
   const todas = filas();
   const liq = todas.filter((a) => a.status !== 'pending');
-  const arriesgado = liq.reduce((s, a) => s + a.stake, 0);
+  // Lo devuelto (push, void) no se arriesgó: el mismo criterio que la comparación de estrategias y Mis apuestas.
+  const arriesgado = liq.reduce((s, a) => s + (arriesgadoCentimos(a.stake, a.status) ?? 0), 0) / 100;
   const beneficio = liq.reduce((s, a) => s + (a.profit ?? 0), 0);
   return {
     bancoInicial: BANCO_INICIAL,
@@ -246,6 +251,7 @@ export function resumen(motivo: string | null = null): Resumen {
     ultima: ultimaPasada(),
     apuestas: todas.slice(0, 50),
     motivo,
+    motivoExplicacion,
     clvMedio: (() => {
       const c = todas.filter((a) => a.clv != null);
       return c.length ? c.reduce((x, a) => x + (a.clv as number), 0) / c.length : null;
@@ -516,6 +522,20 @@ export function conMercadoActual<T extends { salidas: { odds: number; pMarket: n
 }
 
 /**
+ * Las horas de un precio si pasan del máximo de la política (`abstencion.precioViejoHoras`), o null.
+ *
+ * quant-reviewer (4-dic): desde que una pasada que no pudo renovar una liga conserva sus partidos reales,
+ * un precio puede tener días. La capa de confianza ya dice NO BET pasadas esas horas, pero solo si se
+ * vuelve a evaluar; y una estrategia con `confianza: false` no la mira. Esto se comprueba al apostar,
+ * siempre, con el mismo umbral (no es un parámetro nuevo).
+ */
+export function horasDePrecioViejo(oddsAt: string | null, now: string): number | null {
+  if (!oddsAt) return null;
+  const h = (Date.parse(now) - Date.parse(oddsAt)) / 3_600_000;
+  return Number.isFinite(h) && h > politica().abstencion.precioViejoHoras ? h : null;
+}
+
+/**
  * ¿Deja la capa de confianza apostar este partido, con esta selección y esta cuota?
  *
  * Lee la última evaluación registrada (trust/assess.ts). Se exige que sea POSTERIOR a las
@@ -540,6 +560,8 @@ export function juicioDeConfianza(
     | { id: number; assessed_at: string; decision: string; selection: number | null; odds: number | null; stake_factor: number; probs: string; uncertainty_pp: number; confidence: string; data_quality: number; reasons: string }
     | undefined;
   if (!a) return no('sin evaluación de confianza registrada para este partido');
+  const viejo = horasDePrecioViejo(c.oddsAt, now);
+  if (viejo != null) return no(`precio de hace ${Math.round(viejo)} h (máximo ${politica().abstencion.precioViejoHoras} h)`, a);
   if (c.oddsAt && a.assessed_at < c.oddsAt) return no('la evaluación de confianza es anterior a las cuotas actuales', a);
   const i = c.salidas.findIndex((x) => x.label === label);
   if (a.selection !== i || a.odds == null || Math.abs(a.odds - c.salidas[i].odds) > 1e-9) {
@@ -558,7 +580,7 @@ export function providerId(eventId: string): string {
   return eventId.replace(/^odds-/, '');
 }
 
-export function place(): { colocadas: number; motivo: string | null; detalle: string[] } {
+export function place(): { colocadas: number; motivo: string | null; motivoExplicacion: ExplicacionConTexto | null; detalle: string[] } {
   const db = getDb();
   if (!getMeta(KEY_INICIO)) setMeta(KEY_INICIO, AHORA());
 
@@ -566,20 +588,15 @@ export function place(): { colocadas: number; motivo: string | null; detalle: st
   try {
     candidatas = candidatasPapel(true);
   } catch (e) {
-    return { colocadas: 0, motivo: `no pude leer las candidatas: ${(e as Error).message}`, detalle: [] };
+    const m = explica('papel.motivo.errorCandidatas', { error: txt((e as Error).message) });
+    return { colocadas: 0, motivo: m.texto, motivoExplicacion: m, detalle: [] };
   }
   if (candidatas.length === 0) {
     guardarPasada({ cuando: AHORA(), candidatas: 0, colocadas: 0, rechazos: {} });
-    return {
-      colocadas: 0,
-      // Sin cuotas reales el experimento no puede empezar; con ellas y sin ventaja, ha
-      // corrido y ha decidido no apostar, que es un resultado. Piden cosas distintas.
-      motivo:
-        'no hay ningún partido con CUOTAS REALES por delante. Con cuotas de demostración ' +
-        'este banco no apuesta: el modelo encontraría valor en su propio precio y el ' +
-        'resultado no diría nada.',
-      detalle: [],
-    };
+    // Sin cuotas reales el experimento no puede empezar; con ellas y sin ventaja, ha
+    // corrido y ha decidido no apostar, que es un resultado. Piden cosas distintas.
+    const m = explica('papel.motivo.sinCuotasReales');
+    return { colocadas: 0, motivo: m.texto, motivoExplicacion: m, detalle: [] };
   }
 
   // El mercado del MISMO momento que la cuota. El registro guarda el mercado de cuando el
@@ -718,15 +735,8 @@ export function place(): { colocadas: number; motivo: string | null; detalle: st
     detalle.push(`${c.label}: ${e.label} a ${num(e.odds, 2)} · ${num(stake, 2)} (${num(d.edge * 100, 1)} pp de ventaja)`);
   }
   guardarPasada({ cuando: AHORA(), candidatas: candidatas.length, colocadas, rechazos });
-  return {
-    colocadas,
-    motivo:
-      colocadas === 0
-        ? `se evaluaron ${candidatas.length} partido(s) con cuotas reales y ninguno pasó la ` +
-          'política de riesgo. No es una avería: es el modelo decidiendo no apostar.'
-        : null,
-    detalle,
-  };
+  const m = colocadas === 0 ? explica('papel.motivo.ningunoPaso', { n: int(candidatas.length) }) : null;
+  return { colocadas, motivo: m?.texto ?? null, motivoExplicacion: m, detalle };
 }
 
 // ---------------------------------------------------------------------------
@@ -796,10 +806,11 @@ export function settle(now = new Date()): { liquidadas: number } {
   let banco = bancoActual();
   let liquidadas = 0;
   for (const a of pend) {
+    // Segunda barrera (24-dic): un partido que no ha empezado no se liquida, diga lo que diga el registro.
+    if (empezado(a.commence_time, now) === false) continue;
     const final = resultado(a);
     if (!final) continue;
-    const profit =
-      final.status === 'won' ? Math.round(a.stake * (a.odds - 1) * 100) / 100 : final.status === 'lost' ? -a.stake : 0;
+    const profit = beneficioDe(a.stake, a.odds, final.status);
     banco += profit;
     upd.run(final.status, cuando, profit, final.resultado, Math.round(banco * 100) / 100, profit / a.stake, a.id);
     liquidadas++;
@@ -814,25 +825,47 @@ type Stmt = ReturnType<ReturnType<typeof getDb>['prepare']>;
  * La regla de liquidación, preparada una vez: dada una apuesta (deporte, partido y selección),
  * su resultado o null si aún no lo hay. La comparten el banco principal y las estrategias.
  */
+/** El beneficio al céntimo, con la misma cuenta que las apuestas propias (dinero.ts). */
+export const beneficioDe = (stake: number, odds: number, estado: string): number => resultadoExacto(stake, odds, estado)?.neto ?? 0;
+
+/** Una resolución anterior al inicio es la de otro partido (emparejar.ts → deshacerAjenas): no liquida nada. */
+const posible = (t = '') => `(julianday(${t}commence_time) IS NULL OR julianday(${t}resolved_at) >= julianday(${t}commence_time))`;
+
 export function liquidador(): (a: Pick<ApuestaPapel, 'sport' | 'match_key' | 'selection'>) => Liquidacion | null {
   const db = getDb();
   // Los nombres del REGISTRO, que son los que vio la apuesta; no los actuales de `players`.
   const tenis = db.prepare(
     `SELECT l.winner_id, l.p1_id, l.p2_id, l.p1_name AS p1, l.p2_name AS p2
        FROM prediction_log l
-      WHERE l.match_key = ? AND l.resolved_at IS NOT NULL AND l.winner_id IS NOT NULL`,
+      WHERE l.match_key = ? AND l.resolved_at IS NOT NULL AND ${posible('l.')}`,
   );
   const futbol = db.prepare(
-    'SELECT home_name, away_name, home_goals AS pc, away_goals AS pf FROM fb_prediction_log WHERE match_key = ? AND resolved_at IS NOT NULL',
+    'SELECT home_name, away_name, home_goals AS pc, away_goals AS pf FROM fb_prediction_log WHERE match_key = ? AND resolved_at IS NOT NULL AND ' + posible(),
   );
   const dosSalidas = (log: string, clave: string, casa: string, fuera: string) =>
-    db.prepare(`SELECT home_name, away_name, ${casa} AS pc, ${fuera} AS pf FROM ${log} WHERE ${clave} = ? AND ${casa} IS NOT NULL`);
+    db.prepare(`SELECT home_name, away_name, ${casa} AS pc, ${fuera} AS pf FROM ${log} WHERE ${clave} = ? AND ${casa} IS NOT NULL AND ${posible()}`);
   const bb = dosSalidas('bb_prediction_log', 'game_key', 'home_pts', 'away_pts');
   const bsb = dosSalidas('bsb_prediction_log', 'match_key', 'home_runs', 'away_runs');
   const nfl = dosSalidas('naf_prediction_log', 'match_key', 'home_points', 'away_points');
   const nhl = dosSalidas('nhl_prediction_log', 'match_key', 'home_goals', 'away_goals');
-  const ufc = db.prepare('SELECT home_name, away_name, outcome, metodo FROM ufc_prediction_log WHERE match_key = ? AND outcome IS NOT NULL');
+  const ufc = db.prepare(`SELECT home_name, away_name, outcome, metodo FROM ufc_prediction_log WHERE match_key = ? AND outcome IS NOT NULL AND ${posible()}`);
   return (a) => liquidar(a, { tenis, futbol, bb, bsb, nfl, nhl, ufc });
+}
+
+/**
+ * Cuántas apuestas ganadas o perdidas llevan el resultado de otro partido: liquidadas antes de empezar el suyo,
+ * o al revés de lo que dice hoy el registro ya corregido. No se reescriben (una apuesta liquidada no se vuelve
+ * a liquidar): el doctor lo dice, para leer el beneficio sabiéndolo.
+ */
+export function liquidadasConOtroPartido(): { papel: number; estrategias: number } {
+  const resultado = liquidador();
+  const contar = (tabla: string): number =>
+    (getDb().prepare(`SELECT sport, match_key, selection, status, settled_at, commence_time FROM ${tabla} WHERE status IN ('won', 'lost')`).all() as unknown as (Pick<ApuestaPapel, 'sport' | 'match_key' | 'selection' | 'status'> & { settled_at: string | null; commence_time: string | null })[]).filter((a) => {
+      if (a.settled_at && a.commence_time && Date.parse(a.settled_at) < Date.parse(a.commence_time)) return true;
+      const hoy = resultado(a);
+      return hoy !== null && hoy.status !== a.status;
+    }).length;
+  return { papel: contar('paper_bets'), estrategias: contar('strategy_bets') };
 }
 
 /** El resultado de una apuesta, o null si su partido aún no tiene resultado. */
@@ -848,8 +881,9 @@ function liquidar(a: Pick<ApuestaPapel, 'sport' | 'match_key' | 'selection'>, q:
     return { status: ganador === a.selection ? 'won' : 'lost', resultado: `ganó ${ganador}${como}` };
   }
   if (a.sport === 'tennis') {
-    const r = q.tenis.get(a.match_key) as { winner_id: number; p1_id: number; p2_id: number; p1: string | null; p2: string | null } | undefined;
+    const r = q.tenis.get(a.match_key) as { winner_id: number | null; p1_id: number; p2_id: number; p1: string | null; p2: string | null } | undefined;
     if (!r) return null;
+    if (r.winner_id == null) return { status: 'void', resultado: 'no se jugó (walkover)' };
     // La apuesta guarda el nombre que se enseñó (el del registro). Con él se resuelve el LADO y se
     // liquida por id (lote C, C10): antes se comparaba con el nombre actual de la ficha y una
     // inicial o un acento distinto la daban por perdida.

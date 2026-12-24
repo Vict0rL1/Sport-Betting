@@ -43,6 +43,13 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import os from 'node:os';
+import { pareceEstaApp } from './otra-copia.mjs';
+import {
+  PUERTO as PUERTO_SERVICIO, rutas as rutasServicio, leerEstado, headDe, hayWebConstruida, necesitaConstruir, queHacerConEnv,
+  construirWeb, apuntarEstado, recargar, esperarLista, abrirNavegador, copiaEnVentana, carpetaDelServicio, envCambiado, envMtimeDe, enServicio,
+} from './servicio-lib.mjs';
+import { avisoDePull, horasDeResultados, instalarDependencias, motivoInstalar, repararDependencias, tieneClaveCuotas } from './go-lib.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BRANCH = 'claude/tennis-prediction-app-jlhgxh';
@@ -109,6 +116,27 @@ function captura(cmd, args) {
   return r.status === 0 ? (r.stdout ?? '').trim() : null;
 }
 
+/** El texto del .env, o '' si no hay o no se puede leer. */
+function leerEnv() {
+  try {
+    return fs.readFileSync(path.join(ROOT, '.env'), 'utf8');
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Cómo se ponen al día los resultados. Con la app en segundo plano, `update-all` no: rehace el tenis
+ * bajo el servidor en marcha, y los de equipo ya los baja él (24-dic).
+ */
+function comoActualizar() {
+  if (!enServicio(ROOT)) return 'actualízalos con: npm run update-all -- --skip-odds';
+  const h = horasDeResultados(leerEnv());
+  return h > 0
+    ? `la app en segundo plano los baja solo cada ${h} h (menos el tenis: docs/OPERACION.md)`
+    : 'la bajada automática está apagada (RESULTS_REFRESH_HOURS=0 en el .env); a mano: npm run update-results';
+}
+
 /**
  * Hasta cuándo llegan los resultados guardados, en una línea.
  *
@@ -150,7 +178,7 @@ function diasDeRetraso() {
       }
     }
     db.close();
-    if (!ultima) return 'sin resultados guardados todavía — npm run update-all -- --skip-odds';
+    if (!ultima) return `sin resultados guardados todavía — ${comoActualizar()}`;
 
     const y = Number(ultima.slice(0, 4));
     const m = Number(ultima.slice(4, 6));
@@ -160,7 +188,7 @@ function diasDeRetraso() {
     // Cinco días: una jornada de liga cabe en menos, así que por debajo de eso no hay
     // nada que decirle a nadie.
     if (dias > 5) {
-      return `resultados hasta ${fecha} (hace ${dias} días) — actualízalos con: npm run update-all -- --skip-odds`;
+      return `resultados hasta ${fecha} (hace ${dias} días) — ${comoActualizar()}`;
     }
     return `resultados hasta ${fecha}, al día`;
   } catch (e) {
@@ -177,14 +205,7 @@ function diasDeRetraso() {
  * que lo guardado se bajó antes de ponerla, y se arregla volviendo a pedir las cuotas.
  * Con solo uno de los dos datos ese caso es indistinguible de «no hay clave».
  */
-function hayClave() {
-  try {
-    const f = path.join(ROOT, '.env');
-    return fs.existsSync(f) && /^\s*ODDS_API_KEY\s*=\s*\S+/m.test(fs.readFileSync(f, 'utf8'));
-  } catch {
-    return false;
-  }
-}
+const hayClave = () => tieneClaveCuotas(leerEnv());
 
 /**
  * En qué estado están las cuotas de los cinco deportes, LEYENDO LA BASE.
@@ -441,6 +462,8 @@ if (!enLaRama) {
     const r = spawnSync('git', ['pull', '--ff-only', 'origin', BRANCH], {
       cwd: ROOT,
       encoding: 'utf8',
+      // En inglés siempre: abajo se lee lo que dice, y un git en español no casaría con nada.
+      env: { ...process.env, LC_ALL: 'C' },
     });
     if (r.status === 0) {
       hecho = true;
@@ -452,14 +475,9 @@ if (!enLaRama) {
     // a quien solo tenía un fichero modificado le decía que su copia «se había separado
     // de la rama» — un diagnóstico equivocado que manda a mirar el historial cuando el
     // problema es un fichero.
-    const ficheros = [...err.matchAll(/^\t(.+)$/gm)].map((m) => m[1].trim());
-    if (/would be overwritten by (merge|checkout)|Please commit your changes/i.test(err)) {
-      aviso(
-        `tienes cambios locales en ${ficheros.length ? ficheros.join(', ') : 'algún fichero'} y el pull no puede pisarlos`,
-        ficheros.length
-          ? `Si no son tuyos a propósito: git checkout -- ${ficheros.join(' ')}\n        Si sí lo son: gu\u00e1rdalos con git stash y vuelve a correrlo.`
-          : 'Guárdalos con git stash, o descártalos con git checkout -- <fichero>.',
-      );
+    const choque = avisoDePull(err, ROOT);
+    if (choque) {
+      aviso(choque.texto, choque.arreglo);
       break;
     }
     if (/not possible to fast-forward|diverg/i.test(err)) {
@@ -494,23 +512,41 @@ if (!enLaRama) {
 // que nadie lee — y el objetivo es que estos seis renglones se lean.
 titulo('Dependencias');
 {
-  const lock = path.join(ROOT, 'package-lock.json');
-  const marca = path.join(ROOT, 'node_modules', '.package-lock.json');
-  const hayModulos = fs.existsSync(path.join(ROOT, 'node_modules'));
-  const desfasado =
-    !hayModulos ||
-    !fs.existsSync(marca) ||
-    fs.statSync(lock).mtimeMs > fs.statSync(marca).mtimeMs;
-
-  if (!desfasado) {
+  // Si la vez anterior se cortó a medias, primero lo que había; y nunca se instala sin una copia
+  // guardada (el porqué, en go-lib.mjs).
+  if (repararDependencias(ROOT)) nota('la última instalación se quedó a medias: he devuelto las dependencias de antes');
+  const motivo = motivoInstalar(ROOT);
+  if (!motivo) {
     ok('al día');
   } else {
-    nota(hayModulos ? 'el lock ha cambiado, reinstalando…' : 'primera instalación, esto tarda…');
-    if (!corre('npm', ['install'])) {
+    nota(
+      {
+        primera: 'primera instalación, esto tarda…',
+        incompletas: 'faltan paquetes en node_modules, reinstalando…',
+        'sin-marca': 'compruebo que están al día…',
+        lock: 'el lock ha cambiado, reinstalando…',
+      }[motivo],
+    );
+    const r = instalarDependencias(ROOT, { instalar: () => corre('npm', ['install']), avisar: nota });
+    if (r.estado !== 'instaladas') {
+      const enMarcha = enServicio(ROOT) && (await pareceEstaApp(PUERTO_SERVICIO));
+      if (r.estado === 'anteriores') {
+        morir(
+          'npm install ha fallado dos veces: he dejado las dependencias que había.',
+          (enMarcha ? 'La app en segundo plano sigue en marcha con las dependencias de antes; no la he reiniciado.\n' : '') +
+            'Suele ser la conexión. Cuando haya red, vuelve a correr: npm run go',
+        );
+      }
+      if (r.estado === 'sin-copia') {
+        morir(
+          `no he podido guardar una copia de las dependencias, así que no las toco: ${r.error}`,
+          'Suele ser falta de espacio en el disco. Cuando lo arregles, vuelve a correr: npm run go',
+        );
+      }
       morir(
         'npm install ha fallado.',
-        'Suele ser la versión de Node o una carpeta node_modules a medias. Prueba:\n' +
-          '    rm -rf node_modules && npm install',
+        'El motivo está justo arriba; suele ser la conexión o la versión de Node. Después, vuelve a correr: npm run go' +
+          (enMarcha ? '\nLa app en segundo plano sigue abierta, pero no volverá a arrancar hasta que se instalen.' : ''),
       );
     }
     ok('instaladas');
@@ -590,6 +626,44 @@ titulo('Arrancando la app');
   if (avisos.length > 0) {
     console.log(`\n      ${C.yellow}${avisos.length} aviso(s) arriba${C.off} — la app arranca igual.`);
   }
+
+  // Con la app en segundo plano (npm run servicio) no se abre otra copia sobre la misma base: se
+  // reconstruye la web si el código cambió, se (re)arranca el servicio y se abre el navegador.
+  const S = rutasServicio(os.homedir(), ROOT);
+  if (enServicio(ROOT)) {
+    // Con la app también abierta en una ventana (npm run dev), reiniciar el servicio lo dejaría
+    // relanzándose cada 30 s contra la misma base (security-reviewer, 4-dic).
+    if (await copiaEnVentana()) morir('La app está abierta también en una ventana (npm run dev).', 'Ciérrala con Ctrl+C en esa ventana y vuelve a correr: npm run go');
+    // Una etiqueta para todas las copias del proyecto: la de otra carpeta no se toca (data-guardian, 4-dic).
+    const suya = carpetaDelServicio(fs.readFileSync(S.agente, 'utf8'));
+    if (suya && path.resolve(suya) !== path.resolve(ROOT)) {
+      morir(`La app en segundo plano es de otra carpeta: ${suya}`, 'Para usar esta, quítala (npm run servicio -- --quitar) y vuelve a correr: npm run servicio');
+    }
+    const estadoServicio = leerEstado(S.estado);
+    const accion = queHacerConEnv({
+      necesitaConstruir: necesitaConstruir({ estado: estadoServicio, head: headDe(ROOT), hayDist: hayWebConstruida(ROOT) }),
+      responde: await pareceEstaApp(PUERTO_SERVICIO),
+      // La clave y lo demás del .env solo se leen al arrancar (data-guardian, 4-dic).
+      envCambiado: envCambiado({ estado: estadoServicio, envMtime: envMtimeDe(ROOT) }),
+    });
+    if (accion === 'construir') {
+      nota('la app está en segundo plano (npm run servicio): construyo la web con los cambios…');
+      if (!construirWeb(ROOT)) morir('La web no se ha podido construir.', 'La app en segundo plano sigue con la versión anterior. Prueba otra vez: npm run go');
+      apuntarEstado(S.estado, ROOT);
+    }
+    if (accion !== 'abrir') {
+      if (accion === 'arrancar') apuntarEstado(S.estado, ROOT);
+      const err = recargar(S.agente);
+      if (err) morir(`launchd no ha arrancado la app: ${err}`, 'Mira qué pasa con: npm run servicio -- --estado');
+      nota('esperando a que conteste…');
+      if (!(await esperarLista(PUERTO_SERVICIO))) morir('La app en segundo plano no contesta.', 'Mira su log con: npm run servicio -- --estado');
+    }
+    ok(`en marcha en segundo plano: http://localhost:${PUERTO_SERVICIO}`);
+    abrirNavegador(PUERTO_SERVICIO);
+    nota('Puedes cerrar esta ventana: la app sigue en marcha.');
+    process.exit(0);
+  }
+
   console.log(`\n${C.dim}      Ctrl+C para pararla.${C.off}`);
 
   const hijo = spawn('npm', ['run', 'dev'], { cwd: ROOT, stdio: 'inherit', shell: false });

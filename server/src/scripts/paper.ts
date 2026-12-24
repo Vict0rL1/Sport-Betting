@@ -35,7 +35,7 @@ for (const p of colocarEstrategias()) {
 }
 if (liqE.liquidadas > 0) console.log(`${C.dim}Estrategias: ${liqE.liquidadas} apuesta(s) liquidada(s).${C.off}`);
 
-const r = resumen(col.motivo);
+const r = resumen(col.motivo, col.motivoExplicacion);
 const signo = r.beneficio > 0 ? C.green : r.beneficio < 0 ? C.red : C.dim;
 
 console.log('\n' + '─'.repeat(62));

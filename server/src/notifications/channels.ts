@@ -2,11 +2,18 @@
 // falta) y cómo enviar un mensaje. Ninguno lanza al enviar: devuelve ok/error y el registro
 // lo anota. Telegram y el webhook usan `fetch`; el correo, nodemailer; Web Push, web-push.
 
+import https from 'node:https';
+
 export interface Mensaje {
   titulo: string;
   cuerpo: string;
   /** Ruta de la app a abrir (p. ej. `/partido/football/<id>?clave=<match_key>`). */
   url?: string | null;
+  /**
+   * Una clave de idempotencia (la misma en cada intento de este aviso). El webhook la manda en
+   * `Idempotency-Key`; los demás canales no tienen dónde (notifications/index.ts).
+   */
+  id?: string;
 }
 
 export interface ResultadoEnvio {
@@ -26,6 +33,17 @@ export interface Canal {
 
 const faltan = (entorno: NodeJS.ProcessEnv, vars: string[]) => vars.filter((v) => !entorno[v]?.trim());
 
+/**
+ * Tiempo máximo de un envío. Los canales van uno detrás de otro: sin él, un receptor que acepta la
+ * conexión y no contesta retenía a los demás y al trabajo que envía lo aplazado (24-dic).
+ */
+const TIEMPO_ENVIO_MS = 15_000;
+let tiempoEnvioMs = TIEMPO_ENVIO_MS;
+/** Para los tests: otro tiempo máximo (null vuelve al de siempre). */
+export function fijarTiempoEnvio(ms: number | null): void {
+  tiempoEnvioMs = ms ?? TIEMPO_ENVIO_MS;
+}
+
 async function leerError(res: Response): Promise<string> {
   return `HTTP ${res.status}: ${(await res.text().catch(() => '')).slice(0, 200)}`;
 }
@@ -36,10 +54,13 @@ export const telegram: Canal = {
   falta: (e) => faltan(e, ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID']),
   enviar: async (m, e, f) => {
     try {
+      // Texto plano, sin parse_mode, como el asistente (telegram/asistente.ts): con «Markdown», un «_» sin
+      // pareja («no such table: nhl_games») es un 400 y el aviso del fallo no llegaba (24-dic).
       const res = await f(`https://api.telegram.org/bot${e.TELEGRAM_BOT_TOKEN}/sendMessage`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ chat_id: e.TELEGRAM_CHAT_ID, text: `*${m.titulo}*\n${m.cuerpo}`, parse_mode: 'Markdown', disable_web_page_preview: true }),
+        body: JSON.stringify({ chat_id: e.TELEGRAM_CHAT_ID, text: `${m.titulo}\n${m.cuerpo}`, disable_web_page_preview: true }),
+        signal: AbortSignal.timeout(tiempoEnvioMs),
       });
       return res.ok ? { ok: true, error: null } : { ok: false, error: await leerError(res) };
     } catch (err) {
@@ -56,7 +77,9 @@ export const webhook: Canal = {
   enviar: async (m, e, f) => {
     try {
       const texto = `**${m.titulo}**\n${m.cuerpo}`;
-      const res = await f(e.WEBHOOK_URL!, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ content: texto, text: texto, titulo: m.titulo, cuerpo: m.cuerpo, url: m.url ?? null }) });
+      // Con clave, el receptor puede descartar un duplicado (la entrega es «al menos una vez»).
+      const headers: Record<string, string> = { 'content-type': 'application/json', ...(m.id ? { 'idempotency-key': m.id } : {}) };
+      const res = await f(e.WEBHOOK_URL!, { method: 'POST', headers, body: JSON.stringify({ content: texto, text: texto, titulo: m.titulo, cuerpo: m.cuerpo, url: m.url ?? null }), signal: AbortSignal.timeout(tiempoEnvioMs) });
       return res.ok ? { ok: true, error: null } : { ok: false, error: await leerError(res) };
     } catch (err) {
       return { ok: false, error: (err as Error).message };
@@ -91,8 +114,11 @@ export const email: Canal = {
   enviar: async (m, e) => {
     try {
       const { default: nodemailer } = await import('nodemailer');
-      const transporte = nodemailer.createTransport(opcionesSmtp(e));
-      await transporte.sendMail({ from: e.SMTP_FROM, to: e.SMTP_TO, subject: m.titulo, text: m.cuerpo + (m.url ? `\n\n${m.url}` : '') });
+      // Los límites de nodemailer son de hasta diez minutos, y un servidor que saluda y calla retenía al guion que ya
+      // había fallado (revisión de seguridad, 24-dic). La señal cuenta el envío entero y lo corta de verdad: solo con
+      // dejar de esperar, un servidor lento entregaba igual lo que se daba por fallido, y cada reintento era otro correo.
+      const transporte = nodemailer.createTransport({ ...opcionesSmtp(e), connectionTimeout: tiempoEnvioMs, greetingTimeout: tiempoEnvioMs, socketTimeout: tiempoEnvioMs });
+      await transporte.sendMail({ from: e.SMTP_FROM, to: e.SMTP_TO, subject: m.titulo, text: m.cuerpo + (m.url ? `\n\n${m.url}` : ''), signal: AbortSignal.timeout(tiempoEnvioMs) });
       return { ok: true, error: null };
     } catch (err) {
       return { ok: false, error: (err as Error).message };
@@ -120,13 +146,22 @@ export function webpush(suscripciones: () => SuscripcionPush[], onFallo: (endpoi
         let ok = 0;
         const errores: string[] = [];
         for (const s of subs) {
+          // El `timeout` de web-push no vale de límite: mira el silencio del socket (medido: tarda el doble si no
+          // contesta nada, y no corta a quien manda un byte de vez en cuando). El reloj cuenta el envío entero,
+          // y con un agente propio la conexión se cierra al acabar, en vez de quedarse abierta.
+          const agente = new https.Agent();
+          let reloj: NodeJS.Timeout | undefined;
           try {
-            await wp.sendNotification(s, JSON.stringify({ title: m.titulo, body: m.cuerpo, url: m.url ?? '/' }), { TTL: 3600 });
+            const tarde = new Promise<never>((_, no) => (reloj = setTimeout(() => no(new Error('timeout')), tiempoEnvioMs)));
+            await Promise.race([wp.sendNotification(s, JSON.stringify({ title: m.titulo, body: m.cuerpo, url: m.url ?? '/' }), { TTL: 3600, agent: agente }), tarde]);
             ok++;
           } catch (err) {
             const status = (err as { statusCode?: number }).statusCode;
             onFallo(s.endpoint, status === 404 || status === 410);
             errores.push(`${status ?? '?'}`);
+          } finally {
+            clearTimeout(reloj);
+            agente.destroy();
           }
         }
         return ok > 0 ? { ok: true, error: errores.length ? `${errores.length} fallo(s): ${errores.join(', ')}` : null, destinatarios: ok } : { ok: false, error: `ninguna entrega (${errores.join(', ')})`, destinatarios: 0 };

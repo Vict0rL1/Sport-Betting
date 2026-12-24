@@ -20,6 +20,7 @@ import { guardarCalendario } from '../../simulation/calendario.ts';
 import { freshSince, pruneUpcoming } from '../../freshness.ts';
 import { zonedToUtc } from '../../timezone.ts';
 import type { LeagueId } from '../types.ts';
+import { senalDeTiempo } from '../../oddsApi.ts';
 
 /**
  * Franchises that moved, folded into one rating.
@@ -327,7 +328,7 @@ export function parseTeams(csv: string): Map<string, string> {
 }
 
 export async function fetchText(url: string): Promise<string> {
-  const res = await fetch(url, { headers: { accept: 'text/csv,text/plain' } });
+  const res = await fetch(url, { headers: { accept: 'text/csv,text/plain' }, signal: senalDeTiempo(4) });
   if (!res.ok) throw new Error(`${url} → HTTP ${res.status}`);
   const text = await res.text();
   if (text.length < 500) throw new Error(`${url} → suspiciously short response (${text.length} B)`);

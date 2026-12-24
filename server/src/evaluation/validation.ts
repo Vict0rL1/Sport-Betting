@@ -111,7 +111,7 @@ export function validacionEnVivo(): {
 
   // 2. CLV de las señales con ventaja positiva.
   const clv = (where: string) =>
-    (getDb().prepare(`SELECT clv FROM edge_signals WHERE clv IS NOT NULL AND edge > 0 ${where}`).all() as { clv: number }[]).map((r) => r.clv);
+    (getDb().prepare(`SELECT clv FROM edge_signals WHERE clv IS NOT NULL AND julianday(closing_observed_at) > julianday(created_at) AND edge > 0 ${where}`).all() as { clv: number }[]).map((r) => r.clv);
   const clvSenales = probarMedia(clv(''), '¿El edge detectado le gana al cierre?', true, pp);
   const clvApostadas = probarMedia(clv("AND decision = 'apostada'"), '¿Las apuestas le ganan al cierre?', true, pp);
   const clvRechazadas = probarMedia(clv("AND decision = 'rechazada'"), '¿Las señales rechazadas le ganaban al cierre?', true, pp);

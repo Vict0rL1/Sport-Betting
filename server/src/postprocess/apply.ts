@@ -27,6 +27,7 @@ import { applyIsotonic } from './isotonic.ts';
 import { applyPlatt } from './platt.ts';
 import { blend } from './blend.ts';
 import { getPostprocess, type SportPostprocess } from './params.ts';
+import type { Explicacion } from '../explicaciones/index.ts';
 
 export interface PostprocessResult {
   /** Lo que dice el modelo, sin tocar. */
@@ -44,6 +45,8 @@ export interface PostprocessResult {
     disagreement: number | null;
     /** Por qué no se mezcló, cuando no se mezcló. */
     note?: string;
+    /** El mismo porqué, como código (explicaciones/): la web lo escribe en su idioma. */
+    nota?: Explicacion;
   };
 }
 
@@ -86,6 +89,7 @@ export function postprocess(
         weight: null,
         disagreement: null,
         note: 'sin parámetros ajustados: corre `npm run study:postprocess`',
+        nota: { codigo: 'postproceso.nota.sinParametros', params: {} },
       },
     };
   }
@@ -104,6 +108,11 @@ export function postprocess(
         note: !market
           ? 'sin precio para este partido'
           : (pp.measured.blendNote ?? 'sin peso ajustado para este deporte'),
+        // La nota medida lleva cifras dentro del texto; el código dice lo mismo sin ellas.
+        nota: {
+          codigo: !market ? 'postproceso.nota.sinPrecio' : pp.measured.blendNote ? 'postproceso.nota.sinCuotasHistoricas' : 'postproceso.nota.sinPeso',
+          params: {},
+        },
       },
     };
   }

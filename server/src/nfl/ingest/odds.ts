@@ -15,7 +15,7 @@
 import { getDb } from '../../db.ts';
 import { pruneUpcoming } from '../../freshness.ts';
 import { env, nflConfig } from '../../config.ts';
-import { activeKeys, creditCost, OddsBudgetSkip } from '../../oddsQuota.ts';
+import { activeKeys, creditCost, OddsBudgetSkip, type ModoGasto } from '../../oddsQuota.ts';
 import { outcomeError, outcomeOk, requestOdds, type KeyOutcome } from '../../oddsApi.ts';
 import { resolveTeam } from '../repo.ts';
 import { decideReason, recordKeyOutcomes, recordOddsReason } from '../../oddsReason.ts';
@@ -61,7 +61,7 @@ const MARKETS = 'h2h,spreads,totals';
 
 async function fetchLive(
   sportKey: string,
-  manual: boolean,
+  manual: ModoGasto,
 ): Promise<{ events: AggregatedEvent[]; outcome: KeyOutcome }> {
   // Petición y errores en oddsApi.ts, iguales para los cinco deportes.
   const result = await requestOdds(sportKey, { markets: MARKETS, manual });
@@ -120,7 +120,7 @@ async function fetchLive(
  * beside them — otherwise the tab would show every game twice, once with prices
  * and once without.
  */
-export async function refreshOdds(manual = false): Promise<number> {
+export async function refreshOdds(manual: ModoGasto = false): Promise<number> {
   // ===========================================================================
   // POR QUÉ ESTA FUNCIÓN, QUE DEVUELVE UN NÚMERO, TAMBIÉN DEJA ESCRITA LA CAUSA
   // ===========================================================================

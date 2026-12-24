@@ -61,7 +61,8 @@ el test `db/hot.test.ts` y `verify:data` fallan si alguna vuelve a recorrer su t
 ## Copias de seguridad del libro mayor
 
 - **Qué**: solo `ledger.db`. Un `VACUUM ledger INTO` produce un fichero nuevo y consistente
-  aunque haya WAL; se comprueba con `integrity_check` antes de darlo por bueno.
+  aunque haya WAL; se comprueba con `integrity_check` y se restaura de prueba **antes** de tener nombre de
+  copia. Necesita, mientras se hace, unas cuatro veces el tamaño de `ledger.db`; el doctor avisa si no cabe.
 - **Dónde**: `BACKUP_DIR` (por defecto `data/backups/`), las últimas 14. Si están
   `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY` y `BACKUP_S3_SECRET_KEY` (y opcionalmente
   `BACKUP_S3_REGION`, `BACKUP_S3_ENDPOINT` para R2, B2 o MinIO), cada copia se sube también
@@ -70,7 +71,8 @@ el test `db/hot.test.ts` y `verify:data` fallan si alguna vuelve a recorrer su t
 - **Cuándo**: el servidor la hace cada `BACKUP_HOURS` horas (24 por defecto; `0` la apaga;
   interruptor `datos.backupProgramado` en `config/features.json`). La primera, dos minutos
   después de arrancar si la última es más vieja que el intervalo, para que reiniciar no
-  dispare copias. A mano: `npm run backup`.
+  dispare copias. Corre en su propio proceso: el servidor sigue contestando, y si se para a mitad, la
+  copia se corta sin dejar nada con nombre de copia. A mano: `npm run backup`.
 - **Restaurar**: `npm run restore` lista las copias; `npm run restore -- <fichero> --confirmar`, **con el
   servidor parado** (y se niega si no lo está: comprueba que nadie tiene `ledger.db` abierto),
   comprueba la integridad y que el fichero es un libro mayor, aparta el actual como
@@ -98,6 +100,9 @@ siempre repiten el mismo precio. La resolución, deliberada:
 - **Nunca automática.** Ni el servidor ni ningún ciclo la llaman. Solo
   `npm run odds:retention -- --dias N --confirmar`, a mano, con N ≥ 7.
 - Sin `--confirmar` solo se enseña el plan.
+- **Con la app parada** (`npm run servicio -- --parar`): toma el candado de la carpeta y, si la app está en
+  marcha, se niega. Antes, una descarga de cuotas a la vez se perdía con los créditos ya gastados.
+- `ledger.db` no encoge: el hueco queda dentro y lo ocupan las cuotas nuevas. La siguiente copia sí es menor.
 - Antes de borrar, **cada fila que va a quitarse se exporta** a
   `data/archive/odds_snapshots-<fecha>.jsonl.gz` y se relee para comprobar que está entera.
   No se pierde información: se mueve.

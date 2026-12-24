@@ -23,6 +23,7 @@
 
 import { correlation, type Position } from '../staking/correlation.ts';
 import type { SportId } from '../sports.ts';
+import { explica, type ExplicacionConTexto } from '../explicaciones/index.ts';
 
 export interface Pata {
   sport: SportId;
@@ -60,6 +61,8 @@ export interface Combinada {
   cuotaJusta: number | null;
   ventaja: number | null;
   etiqueta: string;
+  /** La misma nota como código del catálogo, para escribirla en el idioma de la pantalla (4-dic). */
+  etiquetaExplicacion: ExplicacionConTexto;
 }
 
 export const ETIQUETA_COMBINADA =
@@ -152,5 +155,6 @@ export function combinada(patasEntrada: Pata[]): Combinada {
     cuotaJusta: conjunta > 0 ? 1 / conjunta : null,
     ventaja: cuotaCombinada != null && conjunta > 0 ? conjunta * cuotaCombinada - 1 : null,
     etiqueta: ETIQUETA_COMBINADA,
+    etiquetaExplicacion: explica('picks.combinada.etiqueta'),
   };
 }

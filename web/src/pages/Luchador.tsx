@@ -9,6 +9,7 @@ import { RUTA_DE_PESTANA, rutaLuchador, rutaPartido } from '../rutas';
 import { aComun, nombrePartido, URL_PROXIMOS, type PartidoComun } from '../lib/partidos';
 import type { UfcFighterInfo } from '../lib/ufc';
 import { useI18n, formato, type Clave } from '../i18n';
+import { fechaCorta } from '../lib/format';
 
 interface Historia { puntos: { fecha: string; elo: number; rival: string; local: boolean }[]; nota: string }
 
@@ -96,7 +97,7 @@ export default function Luchador() {
                       )}
                       {x.method && <span className="text-(--ink-muted)"> · {x.method}{x.round ? ` (${t('luchador.asalto', { n: x.round })})` : ''}</span>}
                     </span>
-                    <span className="shrink-0 tabular-nums text-(--ink-muted)">{x.date}</span>
+                    <span className="shrink-0 tabular-nums text-(--ink-muted)">{fechaCorta(x.date, idioma)}</span>
                   </li>
                 ))}
               </ul>

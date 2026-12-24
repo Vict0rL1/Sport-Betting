@@ -9,7 +9,7 @@ import { nuevoSecreto, totp } from '../auth/totp.ts';
 const { secreto, otpauth } = nuevoSecreto();
 console.log('\nSecreto TOTP (base32):\n');
 console.log(`  ${secreto}\n`);
-console.log('Ponlo en el .env como  TOTP_SECRET=' + secreto + '  (o: fly secrets set TOTP_SECRET=…) y reinicia.');
+console.log('Ponlo en el .env como  TOTP_SECRET=' + secreto + '  (o: fly secrets set TOTP_SECRET=…) y reinicia.'); // secret-scan:ignore: lo enseña quien lo genera
 console.log('\nURL para la app de autenticación (pégala en un generador de QR o añade el secreto a mano):\n');
 console.log(`  ${otpauth}\n`);
 console.log(`Código de este momento, para comprobar que la app coincide: ${totp(secreto)}\n`);

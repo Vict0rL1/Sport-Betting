@@ -13,7 +13,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { AuthRuntime } from '../auth.ts';
 import { direccionDe } from '../auth.ts';
 import { igual } from '../auth/compare.ts';
-import { verificarTotp } from '../auth/totp.ts';
+import { pasoTotp } from '../auth/totp.ts';
 import { crearSesion, materialDeEntrada, revocarLasDemas, revocarPorToken, revocarSesion, sesionDe, sesionesActivas, SESION_DIAS } from '../auth/sessions.ts';
 import { borrarCookieSesion, ponerCookieSesion, tokenDeSesion } from '../auth/cookies.ts';
 import { featureEncendida } from '../features.ts';
@@ -26,6 +26,8 @@ export function registerAuthRoutes(runtime: AuthRuntime) {
     const totpActivo = () => featureEncendida('auth.totp') && !!config.totpSecret;
     // Con qué se entra ahora: una sesión vale solo para la entrada con la que se abrió (lote H, H2).
     const entrada = () => materialDeEntrada(config, totpActivo());
+    // `runtime.ultimoPaso`: un código que abrió una sesión, y los anteriores, ya no abren otra. Sin esto, uno
+    // visto por encima del hombro valía unos 90 s más (24-dic).
 
     app.get('/me', async (req) => {
       if (!config.activa) return { auth: false, dentro: true, totp: false, sesiones: false };
@@ -46,13 +48,17 @@ export function registerAuthRoutes(runtime: AuthRuntime) {
       const codigo = typeof req.body?.codigo === 'string' ? req.body.codigo : '';
       // Las dos comprobaciones siempre, por el mismo motivo que en Basic Auth.
       const okClave = igual(password, config.password);
-      const okTotp = totpActivo() ? verificarTotp(config.totpSecret, codigo) : true;
+      const paso = totpActivo() ? pasoTotp(config.totpSecret, codigo) : null;
+      const okTotp = totpActivo() ? paso !== null && paso > (runtime.ultimoPaso ?? -1) : true;
       if (!(okClave && okTotp)) {
-        const bloqueo = limite.fallo(ip);
+        // Un código ya gastado (el segundo dispositivo del dueño) no cuenta: ver auth.ts.
+        const bloqueo = paso !== null && paso <= (runtime.ultimoPaso ?? -1) ? 0 : limite.fallo(ip);
         if (bloqueo > 0) return reply.code(429).header('retry-after', String(bloqueo)).send({ error: `Demasiados intentos. Espera ${bloqueo} s.` });
         // Con TOTP, un solo mensaje (lote H, H3): «Código incorrecto» decía que la contraseña era buena.
         return reply.code(401).send({ error: totpActivo() ? 'Contraseña o código incorrectos' : 'Contraseña incorrecta', totp: totpActivo() });
       }
+      // Solo se gasta al entrar: con la contraseña mal escrita, el mismo código vale para corregirla.
+      if (paso !== null) runtime.ultimoPaso = paso;
       limite.acierto(ip);
       const { token, id } = crearSesion({ userAgent: req.headers['user-agent'], ip }, entrada());
       ponerCookieSesion(req, reply, token, SESION_DIAS * 86_400, config.produccion);

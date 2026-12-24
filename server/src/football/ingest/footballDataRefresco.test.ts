@@ -1,0 +1,159 @@
+// football-data.co.uk se bajaba una vez y nunca más (24-dic): en una máquina que conserva data/raw, la
+// MLS y el Brasileirão (un fichero con todas las temporadas) se quedaban como el primer día, y las
+// cuotas de cierre de la temporada en curso también. Red simulada y contada; clubes sintéticos.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { simularFetch } from '../../test/setup.ts';
+
+const { getDb } = await import('../../db.ts');
+const { RAW_DIR } = await import('../../config.ts');
+const { fijarTiempoPeticion } = await import('../../oddsApi.ts');
+const { ingestFootballData, temporadaViva } = await import('./footballData.ts');
+
+const CACHE = path.join(RAW_DIR, 'football', 'football-data-cache');
+const partidos = (league: string) => (getDb().prepare('SELECT COUNT(*) AS n FROM fb_matches WHERE league = ?').get(league) as { n: number }).n;
+
+/** Un fichero «extra»: un país, varias temporadas y la columna League. */
+const extra = (liga: string, filas: [fecha: string, home: string, away: string, hg: number, ag: number][]) =>
+  ['Country,League,Season,Date,Time,Home,Away,HG,AG,Res,AvgCH,AvgCD,AvgCA', ...filas.map(([d, h, a, hg, ag]) => `Pais,${liga},2026,${d},19:00,${h},${a},${hg},${ag},H,2.10,3.40,3.60`)].join('\n') + '\n';
+
+/** Lo que se escribe en stderr mientras corre `fn`. */
+async function conStderr(fn: () => Promise<unknown>): Promise<string> {
+  const real = process.stderr.write;
+  let texto = '';
+  process.stderr.write = ((s: string | Uint8Array) => {
+    texto += String(s);
+    return true;
+  }) as typeof process.stderr.write;
+  try {
+    await fn();
+  } finally {
+    process.stderr.write = real;
+  }
+  return texto;
+}
+
+test('un fichero de varias temporadas se vuelve a pedir en cada pasada, y si falla se usa la copia', async () => {
+  const L = { id: 't_ref_extra', footballData: { kind: 'extra', file: 'T_EXTRA.csv', league: 'MLS' } } as never;
+  const primera: Parameters<typeof extra>[1] = [['05/12/2026', 'Uno', 'Dos', 1, 0], ['06/12/2026', 'Tres', 'Cuatro', 2, 1]];
+  const segunda: Parameters<typeof extra>[1] = [...primera, ['27/02/2027', 'Dos', 'Tres', 3, 1], ['06/03/2027', 'Cuatro', 'Uno', 1, 0]];
+  let peticiones = 0;
+  let responder: () => Response | Promise<Response> = () => new Response(extra('MLS', primera));
+  simularFetch((url) => {
+    assert.match(url, /\/new\/T_EXTRA\.csv$/);
+    peticiones++;
+    return responder();
+  });
+  try {
+    await ingestFootballData(L, [2026, 2027]);
+    assert.equal(partidos('t_ref_extra'), 2);
+    assert.equal(peticiones, 1);
+
+    responder = () => new Response(extra('MLS', segunda));
+    await ingestFootballData(L, [2026, 2027]);
+    assert.equal(peticiones, 2, 'la segunda pasada vuelve a pedir el fichero');
+    assert.equal(partidos('t_ref_extra'), 4, 'y entran los dos partidos nuevos');
+
+    // La fuente falla: se queda la copia buena, se sigue usando y se dice.
+    const buena = fs.readFileSync(path.join(CACHE, 'T_EXTRA.csv'), 'utf8');
+    const fallos: [string, () => Response | Promise<Response>][] = [
+      ['HTTP 503', () => new Response('no', { status: 503 })],
+      ['página de bloqueo con un 200', () => new Response('<html>bloqueado</html>'.repeat(200))],
+      ['cortada', () => new Response(extra('MLS', []).padEnd(120, '\n'))],
+      ['sin red', () => Promise.reject(new Error('ECONNRESET'))],
+    ];
+    for (const [nombre, f] of fallos) {
+      responder = f;
+      let r!: Awaited<ReturnType<typeof ingestFootballData>>;
+      const dicho = await conStderr(async () => (r = await ingestFootballData(L, [2026, 2027])));
+      assert.equal(r.matches, 4, `${nombre}: se leen los cuatro de la copia`);
+      assert.match(dicho, /T_EXTRA\.csv.*copia/, `${nombre}: se dice`);
+      assert.equal(fs.readFileSync(path.join(CACHE, 'T_EXTRA.csv'), 'utf8'), buena, `${nombre}: la copia sigue intacta`);
+    }
+    assert.equal(peticiones, 6);
+    assert.deepEqual(fs.readdirSync(CACHE).filter((f) => f.startsWith('T_EXTRA')), ['T_EXTRA.csv'], 'sin temporales');
+  } finally {
+    simularFetch(null);
+  }
+});
+
+test('una liga europea: la temporada en curso se vuelve a pedir; una cerrada, una sola vez', async () => {
+  const L = { id: 't_ref_main', footballData: { kind: 'main', div: 'E0' } } as never;
+  const hoy = new Date();
+  const actual = hoy.getUTCMonth() + 1 >= 7 ? hoy.getUTCFullYear() + 1 : hoy.getUTCFullYear();
+  const pedidas: string[] = [];
+  simularFetch((url) => {
+    const codigo = url.match(/\/(\d{4})\/E0\.csv$/)![1];
+    pedidas.push(codigo);
+    const d = `15/10/20${codigo.slice(0, 2)}`;
+    return new Response(`Div,Date,HomeTeam,AwayTeam,FTHG,FTAG,FTR,AvgH,AvgD,AvgA\nE0,${d},Uno,Dos,1,0,H,2.10,3.40,3.60\nE0,${d},Tres,Cuatro,2,2,D,2.10,3.40,3.60\n`);
+  });
+  try {
+    for (let i = 0; i < 2; i++) await ingestFootballData(L, [actual - 3, actual]);
+  } finally {
+    simularFetch(null);
+  }
+  const cod = (fin: number) => `${String((fin - 1) % 100).padStart(2, '0')}${String(fin % 100).padStart(2, '0')}`;
+  assert.deepEqual(pedidas, [cod(actual - 3), cod(actual), cod(actual)]);
+});
+
+test('qué temporadas están vivas: la en curso, y la anterior en las primeras semanas de la nueva', () => {
+  const vivas = (dia: string) => [2025, 2026, 2027, 2028].filter((s) => temporadaViva(s, new Date(`${dia}T12:00:00Z`)));
+  assert.deepEqual(vivas('2026-12-24'), [2027, 2028]);
+  assert.deepEqual(vivas('2027-06-30'), [2027, 2028], 'hasta el 30 de junio es la 2026-27');
+  assert.deepEqual(vivas('2026-07-01'), [2026, 2027, 2028], 'recién cambiada: la 2025-26 puede tener la última jornada sin bajar');
+  assert.deepEqual(vivas('2026-09-30'), [2026, 2027, 2028]);
+  assert.deepEqual(vivas('2026-10-01'), [2027, 2028]);
+});
+
+test('una petición colgada se corta y se usa la copia', async () => {
+  const L = { id: 't_ref_colgada', footballData: { kind: 'extra', file: 'T_COLGADA.csv', league: 'MLS' } } as never;
+  simularFetch(() => new Response(extra('MLS', [['05/12/2026', 'Uno', 'Dos', 1, 0]])));
+  await ingestFootballData(L, [2027]);
+  fijarTiempoPeticion(50);
+  let conLimite = false;
+  simularFetch((_url, init) => {
+    conLimite = !!init?.signal;
+    if (!init?.signal) return Promise.reject(new Error('sin límite de tiempo'));
+    return new Promise((_, mal) => {
+      const vivo = setTimeout(() => {}, 10_000); // el temporizador de la señal no mantiene vivo el proceso
+      init.signal!.addEventListener('abort', () => {
+        clearTimeout(vivo);
+        mal(init.signal!.reason as Error);
+      });
+    });
+  });
+  try {
+    let r!: Awaited<ReturnType<typeof ingestFootballData>>;
+    const dicho = await conStderr(async () => (r = await ingestFootballData(L, [2027])));
+    assert.ok(conLimite, 'la petición lleva límite de tiempo');
+    assert.equal(r.matches, 1);
+    assert.match(dicho, /T_COLGADA\.csv.*copia/);
+  } finally {
+    fijarTiempoPeticion(null);
+    simularFetch(null);
+  }
+});
+
+test('un fichero con filas pero ninguna de la liga pedida dice qué ligas trae', async () => {
+  // Argentina tiene ARG.csv configurado y ningún resultado posterior a marzo de 2020: si la fuente
+  // cambió el nombre de la liga, el filtro lo dejaba en 0 partidos sin decir nada.
+  const L = { id: 't_ref_liga', footballData: { kind: 'extra', file: 'T_LIGA.csv', league: 'Primera División' } } as never;
+  simularFetch(() => new Response(extra('Liga Rebautizada', [['05/12/2026', 'Uno', 'Dos', 1, 0]]) + extra('Copa', [['06/12/2026', 'Uno', 'Tres', 1, 0]]).split('\n').slice(1).join('\n')));
+  try {
+    let r!: Awaited<ReturnType<typeof ingestFootballData>>;
+    const dicho = await conStderr(async () => (r = await ingestFootballData(L, [2027])));
+    assert.equal(r.matches, 0);
+    assert.match(dicho, /T_LIGA\.csv/);
+    assert.match(dicho, /«Primera División»/);
+    assert.match(dicho, /Copa, Liga Rebautizada/);
+    // Si la liga está, no hay nada que decir.
+    simularFetch(() => new Response(extra('Primera División', [['05/12/2026', 'Uno', 'Dos', 1, 0]]) + extra('Copa', [['06/12/2026', 'Uno', 'Tres', 1, 0]]).split('\n').slice(1).join('\n')));
+    assert.equal(await conStderr(async () => (r = await ingestFootballData(L, [2027]))), '');
+    assert.equal(r.matches, 1);
+  } finally {
+    simularFetch(null);
+  }
+});

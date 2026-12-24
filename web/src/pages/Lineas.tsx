@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useI18n, formato } from '../i18n';
 import { useJson } from '../lib/usarJson';
+import { FalloLectura } from '../components/ui/carga';
 import { SubNav } from '../components/nav/SubNav';
 import { pillClass } from '../components/ui';
 import { COLOR_BENEFICIO } from '../components/charts';
@@ -28,7 +29,7 @@ export default function Lineas() {
   const q = new URLSearchParams();
   if (sport) q.set('sport', sport);
   if (market) q.set('market', market);
-  const { datos, error } = useJson<Respuesta>(`/api/odds/lineas${q.toString() ? `?${q}` : ''}`);
+  const { datos, error, recargar } = useJson<Respuesta>(`/api/odds/lineas${q.toString() ? `?${q}` : ''}`);
   const mercados = (datos?.mercados ?? []).filter((m) => !soloSurebets || m.surebet);
   const cuota = (x: number) => f.numero(x, 2);
   return (
@@ -54,7 +55,7 @@ export default function Lineas() {
         </select>
         <button className={pillClass(soloSurebets)} aria-pressed={soloSurebets} onClick={() => setSoloSurebets((x) => !x)}>{t('lineas.soloSurebets')}</button>
       </div>
-      {error && <p role="alert" className="text-[14px] text-(--ink-soft)">{error}</p>}
+      {error && <FalloLectura error={error} onReintentar={recargar} />}
       {datos && mercados.length === 0 && <p className="text-[14px] text-(--ink-muted)">{t('lineas.vacio', { horas: datos.ventanaHoras })}</p>}
       <div className="grid gap-3 lg:grid-cols-2" data-testid="lista-lineas">
         {mercados.map((m) => (

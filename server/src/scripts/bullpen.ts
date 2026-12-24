@@ -16,5 +16,5 @@ try {
   console.log(`${C.green}✓${C.off} ${x.partidos} boxscores · ${x.equipos} equipos · ${x.relevistas} relevistas con carga registrada.`);
 } catch (e) {
   console.error(`${C.red}✗ ${(e as Error).message}${C.off}`);
-  process.exit(1);
+  process.exitCode = 1;
 }

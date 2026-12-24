@@ -33,6 +33,9 @@ if (process.env.CONSERVAR_DATOS_TEST !== '1') {
 }
 process.env.BACKUP_DIR = path.join(process.env.DATA_DIR, 'backups');
 for (const k of ['BACKUP_S3_BUCKET', 'BACKUP_S3_ACCESS_KEY', 'BACKUP_S3_SECRET_KEY', 'BACKUP_S3_ENDPOINT']) process.env[k] = '';
+// Los canales de aviso, vacíos (no ausentes: lo que falte lo pone el .env). El correo no pasa por `fetch`, y con SMTP
+// en el .env una pasada de tests mandaba avisos falsos de verdad (revisión de seguridad, 24-dic).
+for (const k of ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID', 'WEBHOOK_URL', 'SMTP_HOST', 'SMTP_FROM', 'SMTP_TO', 'VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT']) process.env[k] = '';
 process.env.ODDS_API_KEY = 'clave-de-test-0000000000000000000';
 process.env.THE_ODDS_API_KEY = '';
 process.env.ODDS_REGIONS = 'eu';

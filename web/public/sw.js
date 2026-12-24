@@ -45,8 +45,9 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          // Solo una página buena es el armazón: un 401, un 404 o un JSON no.
-          if (res.ok && (res.headers.get('content-type') || '').includes('text/html')) {
+          // Solo una página buena es el armazón: un 401, un 404 o un JSON no. Ni el visor de la API
+          // (/docs): sin conexión, la app abría Swagger (24-dic).
+          if (res.ok && !/^\/docs(\/|$)/.test(url.pathname) && (res.headers.get('content-type') || '').includes('text/html')) {
             const copia = res.clone();
             caches.open(ARMAZON).then((c) => c.put('/', copia)).catch(() => undefined);
           }

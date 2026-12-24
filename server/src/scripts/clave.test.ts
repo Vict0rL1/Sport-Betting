@@ -81,7 +81,7 @@ test('de punta a punta: crea el .env desde el ejemplo, una línea, y nunca impri
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'clave-'));
   try {
     fs.mkdirSync(path.join(dir, 'scripts'));
-    for (const f of ['clave.mjs', 'otra-copia.mjs', 'ports.mjs']) fs.copyFileSync(path.join(ROOT, 'scripts', f), path.join(dir, 'scripts', f));
+    for (const f of ['clave.mjs', 'otra-copia.mjs', 'ports.mjs', 'servicio-lib.mjs']) fs.copyFileSync(path.join(ROOT, 'scripts', f), path.join(dir, 'scripts', f));
     fs.copyFileSync(path.join(ROOT, '.env.example'), path.join(dir, '.env.example'));
     const entorno = { ...process.env, ODDS_API_KEY: 'vieja-de-la-terminal', PORT: '1' };
     const r = spawnSync(process.execPath, [path.join(dir, 'scripts', 'clave.mjs'), '--sin-red'], { input: `ODDS_API_KEY="${CLAVE}"\n`, env: entorno, encoding: 'utf8' });

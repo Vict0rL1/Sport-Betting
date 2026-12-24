@@ -30,6 +30,7 @@ import { RAW_DIR } from '../../config.ts';
 import { buildTeamIndex, resolveTeam } from './teamNames.ts';
 import type { Position } from '../players.ts';
 import type { LeagueId } from '../types.ts';
+import { senalDeTiempo } from '../../oddsApi.ts';
 
 const BASE = 'https://raw.githubusercontent.com/vaastav/Fantasy-Premier-League/master/data';
 export const CACHE_DIR = path.join(RAW_DIR, 'football', 'fpl');
@@ -93,7 +94,7 @@ async function download(season: string, file: string): Promise<string> {
   const url = `${BASE}/${season}/${file}`;
   fs.mkdirSync(CACHE_DIR, { recursive: true });
   const cached = path.join(CACHE_DIR, `${season}-${file}`);
-  const res = await fetch(url);
+  const res = await fetch(url, { signal: senalDeTiempo(4) });
   if (!res.ok) throw new Error(`FPL ${season}/${file}: HTTP ${res.status} (${url})`);
   const text = await res.text();
   fs.writeFileSync(cached, text);

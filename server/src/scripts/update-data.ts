@@ -311,5 +311,5 @@ async function main() {
 conRegistro('update-data', main).catch((err) => {
   console.error('\n❌ update-data failed:', err.message);
   console.error('   If you are offline or behind a firewall, run `npm run seed` instead.');
-  process.exit(1);
+  process.exitCode = 1;
 });

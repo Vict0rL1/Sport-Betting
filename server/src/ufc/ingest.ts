@@ -10,6 +10,7 @@
 
 import { parse } from 'csv-parse/sync';
 import { getDb } from '../db.ts';
+import { senalDeTiempo } from '../oddsApi.ts';
 
 export const REPO_UFC = 'https://raw.githubusercontent.com/Greco1899/scrape_ufc_stats/main';
 export const FICHEROS_UFC = ['ufc_event_details.csv', 'ufc_fight_results.csv', 'ufc_fighter_details.csv', 'ufc_fighter_tott.csv'] as const;
@@ -170,7 +171,7 @@ export async function ingestarUfc(f: typeof fetch = fetch): Promise<Archivo> {
   for (const fichero of FICHEROS_UFC) {
     let res: Response;
     try {
-      res = await f(`${REPO_UFC}/${fichero}`);
+      res = await f(`${REPO_UFC}/${fichero}`, { signal: senalDeTiempo(4) });
     } catch (e) {
       throw new Error(`no se pudo contactar con GitHub para ${fichero} (${(e as Error).message}); no se ha escrito nada`);
     }

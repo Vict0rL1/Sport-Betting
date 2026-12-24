@@ -28,6 +28,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { getDb } from '../db.ts';
 import { RAW_DIR } from '../config.ts';
+import { senalDeTiempo } from '../oddsApi.ts';
 import { excelSerialToYmd, readSpreadsheet, type Grid } from './spreadsheet.ts';
 import type { TourId } from '../types.ts';
 
@@ -340,32 +341,70 @@ function manualFile(tour: TourId, year: number): string | null {
   return chosen ? path.join(MANUAL_DIR, chosen) : null;
 }
 
+/**
+ * ¿Se vuelve a pedir el fichero de este año aunque haya copia? El año en curso, y en enero también el que
+ * acaba de cerrarse, por si sus últimos torneos se publicaron después de la última descarga.
+ */
+export function temporadaTenisViva(year: number, ahora = new Date()): boolean {
+  const actual = ahora.getUTCFullYear();
+  return year >= actual || (year === actual - 1 && ahora.getUTCMonth() === 0);
+}
+
+/**
+ * Baja el .xlsx de un año a la caché. La copia vale para siempre en un año cerrado; el año en curso se pide
+ * en cada pasada (24-dic: antes se bajaba una vez y se quedaba como ese día). Si la petición falla o no
+ * trae un .xlsx entero, se queda la copia y se dice.
+ */
 async function downloadSeason(tour: TourId, year: number): Promise<string | null> {
   const cacheDir = path.join(RAW_DIR, 'tennis-data-cache');
   fs.mkdirSync(cacheDir, { recursive: true });
   const dest = path.join(cacheDir, `${tour}-${year}.xlsx`);
-  if (fs.existsSync(dest) && fs.statSync(dest).size > 1000) return dest;
+  const copia = fs.existsSync(dest) ? fs.statSync(dest).size : 0;
+  const hayCopia = copia > 1000;
+  if (hayCopia && !temporadaTenisViva(year)) return dest;
 
+  let motivo = 'sin dirección para este circuito';
   for (const tpl of URLS[tour] ?? []) {
     const url = tpl.replace(/\{year\}/g, String(year));
     try {
-      const res = await fetch(url);
-      if (!res.ok) continue;
+      const res = await fetch(url, { signal: senalDeTiempo() });
+      if (!res.ok) {
+        motivo = `HTTP ${res.status}`;
+        continue;
+      }
       const buf = Buffer.from(await res.arrayBuffer());
       // A blocked request often returns a short HTML/text error page with a 200.
-      if (buf.length < 1000 || buf.subarray(0, 2).toString() !== 'PK') continue;
-      fs.writeFileSync(dest, buf);
+      if (buf.length < 1000 || buf.subarray(0, 2).toString() !== 'PK') {
+        motivo = 'no es un .xlsx';
+        continue;
+      }
+      // Un .xlsx es un ZIP, y su índice va al final: sin él llegó cortado y no se podría abrir (24-dic).
+      if (buf.lastIndexOf(Buffer.from([0x50, 0x4b, 5, 6])) < Math.max(0, buf.length - 65_557)) {
+        motivo = 'llegó cortado';
+        continue;
+      }
+      // El fichero del año solo crece: menos de la mitad de la copia es una respuesta cortada.
+      if (hayCopia && buf.length < copia / 2) {
+        motivo = `solo ${buf.length} bytes`;
+        continue;
+      }
+      // A un temporal y renombrado: una escritura a medias no deja una copia rota.
+      fs.writeFileSync(`${dest}.descarga`, buf);
+      fs.renameSync(`${dest}.descarga`, dest);
       return dest;
-    } catch {
-      // try the next pattern
+    } catch (e) {
+      motivo = (e as Error).message; // try the next pattern
     }
   }
-  return null;
+  if (!hayCopia) return null;
+  process.stderr.write(`  ⚠️  ${path.basename(dest)}: no se pudo renovar (${motivo}); se usa la copia de data/raw (puede ir atrasada)\n`);
+  return dest;
 }
 
 /**
  * ¿Responde la fuente? Intenta conseguir el fichero de UNA temporada (la copia manual o la
- * descarga, que queda en caché y la ingesta reutiliza). Existe para que `update-data` lo
+ * descarga, que queda en caché: la ingesta la reutiliza, y si es la del año en curso la vuelve a pedir y se
+ * queda con esta si falla). Existe para que `update-data` lo
  * compruebe ANTES de borrar la base de tenis: una fuente caída no puede dejar la app sin datos.
  */
 export async function preflightTennisData(tour: TourId, year: number): Promise<{ ok: true; fichero: string } | { ok: false; motivo: string }> {

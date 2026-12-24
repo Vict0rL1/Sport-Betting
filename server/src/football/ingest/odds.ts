@@ -10,9 +10,9 @@
 import { getDb, setMeta } from '../../db.ts';
 import { decideReason, recordKeyOutcomes, recordOddsReason, type OddsReason } from '../../oddsReason.ts';
 import { aggregateH2H, outcomeError, outcomeOk, requestOdds, type KeyOutcome } from '../../oddsApi.ts';
-import { pruneUpcoming } from '../../freshness.ts';
+import { ligasSinRenovar, podarConReales, pruneUpcoming } from '../../freshness.ts';
 import { env, footballConfig } from '../../config.ts';
-import { listSports, OddsBudgetSkip } from '../../oddsQuota.ts';
+import { listSports, OddsBudgetSkip, type ModoGasto } from '../../oddsQuota.ts';
 import { demoKickoffs } from '../../demoSchedule.ts';
 import { eloExpectation, HOME_ADVANTAGE } from '../model.ts';
 import { buildTeamIndex as buildNameIndex, resolveTeam as resolve } from './teamNames.ts';
@@ -57,7 +57,7 @@ async function fetchActive(): Promise<{ key: string }[]> {
   return all.filter((s) => s.active && !s.has_outrights && known.has(s.key));
 }
 
-async function fetchLive(sportKey: string, manual: boolean): Promise<{ events: Aggregated[]; outcome: KeyOutcome }> {
+async function fetchLive(sportKey: string, manual: ModoGasto): Promise<{ events: Aggregated[]; outcome: KeyOutcome }> {
   // La petición y la clasificación de errores viven en oddsApi.ts, iguales para los cinco
   // deportes. `last_update` se lee de mercado y casa allí mismo (aggregateH2H).
   const r = await requestOdds(sportKey, { manual });
@@ -137,6 +137,8 @@ export interface FootballOddsResult {
   source: 'live' | 'fixture';
   count: number;
   leagues: string[];
+  /** Ligas cuyos partidos reales se quedaron como estaban porque esta pasada no pudo renovarlas. */
+  conservadas?: string[];
   /**
    * Clubes cuyo Elo hubo que traer de la división de abajo porque acaban de subir.
    *
@@ -150,7 +152,7 @@ export interface FootballOddsResult {
   cuarentena: number;
 }
 
-export async function refreshFootballOdds(manual = false): Promise<FootballOddsResult> {
+export async function refreshFootballOdds(manual: ModoGasto = false): Promise<FootballOddsResult> {
   const db = getDb();
   const insert = db.prepare(
     `INSERT INTO fb_upcoming
@@ -186,6 +188,11 @@ export async function refreshFootballOdds(manual = false): Promise<FootballOddsR
   // con un `continue` mudo.
   let motivo: OddsReason = 'sin_clave';
   let detalle = '';
+  // Qué ligas tienen información NUEVA en esta pasada (4-dic). `renovadas`: la petición contestó (con
+  // partidos o sin ellos). `sinOferta`: el listado, que contestó, ya no las ofrece. Las demás (la app se
+  // frenó por presupuesto, o el proveedor no contestó) no dicen nada nuevo: sus partidos reales se quedan.
+  const renovadas = new Set<LeagueId>();
+  const sinOferta = new Set<LeagueId>();
 
   if (env.oddsApiKey) {
     motivo = 'fuente_falla';
@@ -210,6 +217,7 @@ export async function refreshFootballOdds(manual = false): Promise<FootballOddsR
       try {
         const { events, outcome } = await fetchLive(s.key, manual);
         outcomes.push(outcome);
+        if (outcome.ok) renovadas.add(league);
         conPrecio += events.filter((e) => e.price[e.home] != null && e.price[e.away] != null).length;
         if (events.length) perLeague.set(league, [...(perLeague.get(league) ?? []), ...events]);
       } catch (e) {
@@ -218,6 +226,10 @@ export async function refreshFootballOdds(manual = false): Promise<FootballOddsR
       }
     }
     recordKeyOutcomes('fb_', outcomes);
+    if (listado) {
+      const ofrecidas = new Set(sports.map((x) => known.get(x.key)).filter((l): l is LeagueId => !!l));
+      for (const l of known.values()) if (!ofrecidas.has(l)) sinOferta.add(l);
+    }
     // «Live» exige PRECIO, no solo eventos: un calendario sin casas en tus regiones no son
     // cuotas reales, y marcarlo como tal dejaba la pestaña «en vivo» con cuotas vacías.
     if (conPrecio > 0) source = 'live';
@@ -239,12 +251,21 @@ export async function refreshFootballOdds(manual = false): Promise<FootballOddsR
     fetchDoneAt = Date.now();
   }
 
-  if (perLeague.size === 0) {
+  // EL FALLO DEL 4-DIC: una pasada sin precios porque la app se frenó sola (el fútbol, con 17 ligas, es lo
+  // que más gasta) o porque el proveedor no contestó borraba los partidos REALES y ponía los de
+  // demostración. No haber preguntado no es saber que no hay partidos: las ligas con partidos reales por
+  // delante que esta pasada no ha podido renovar se quedan como estaban (con su hora de actualización, que
+  // la pantalla y la capa de confianza leen). Sin clave sí se vuelve a la demostración: es una decisión.
+  const conservadas = env.oddsApiKey ? ligasSinRenovar(db, 'fb_upcoming', new Set(known.values()), renovadas, sinOferta) : new Set<string>();
+
+  if (perLeague.size === 0 && conservadas.size === 0) {
     for (const l of footballConfig.leagues) {
       const fx = generateFixtures(l.id);
       if (fx.length) perLeague.set(l.id, fx);
     }
     source = 'fixture';
+  } else if (perLeague.size === 0) {
+    source = 'live'; // nada nuevo, pero lo que hay es real
   }
 
   const nowIso = new Date().toISOString();
@@ -315,7 +336,11 @@ export async function refreshFootballOdds(manual = false): Promise<FootballOddsR
   try {
     // Keeps the matches that already kicked off today — see pruneUpcoming.
     // An unconditional DELETE here is what made this morning's game vanish.
-    pruneUpcoming(db, 'fb_upcoming');
+    if (source === 'fixture') {
+      pruneUpcoming(db, 'fb_upcoming');
+    } else {
+      podarConReales(db, 'fb_upcoming', conservadas);
+    }
     let count = 0;
     let promoted = 0;
     const cuarentena: string[] = [];
@@ -406,15 +431,21 @@ export async function refreshFootballOdds(manual = false): Promise<FootballOddsR
     // ETAPA «INGESTA»: lo teníamos en la mano → está escrito. Es la parte más rápida de
     // las cuatro con diferencia, y se mide igualmente: sin medirla no se puede afirmar
     // que es pequeña, solo suponerlo.
-    if (source === 'live' && fetchDoneAt > 0) {
+    // Solo si se escribió algo: una pasada que solo conservó dejaría una muestra casi cero que baja los
+    // percentiles sin que nada mejore (data-guardian, 4-dic).
+    if (source === 'live' && fetchDoneAt > 0 && count > 0) {
       recordLatency({ stage: 'ingesta', ms: Date.now() - ingestStart, sport: 'football' });
     }
     setMeta('fb_odds_source', source);
-    setMeta('fb_odds_refreshed_at', new Date().toISOString());
-    recordOddsReason('fb_', source === 'live' ? null : motivo, detalle);
+    // La hora del último refresco solo se mueve si algo se renovó de verdad: si no, la pantalla diría
+    // «actualizado ahora» de unas cuotas de hace horas.
+    if (source === 'fixture' || renovadas.size > 0) setMeta('fb_odds_refreshed_at', new Date().toISOString());
+    // La causa solo se borra si algo se renovó con precio: si todo se conservó, sigue siendo verdad.
+    recordOddsReason('fb_', source === 'live' && perLeague.size > 0 ? null : motivo, detalle);
     setMeta('fb_cuarentena', JSON.stringify({ at: nowIso, partidos: cuarentena.slice(0, 20), n: cuarentena.length }));
     if (cuarentena.length) process.stderr.write(`  cuarentena: ${cuarentena.length} partido(s) con el mismo club a los dos lados: ${cuarentena.slice(0, 5).join('; ')}\n`);
-    return { source, count, leagues: [...perLeague.keys()], promoted, cuarentena: cuarentena.length };
+    if (conservadas.size) process.stderr.write(`  sin renovar (se quedan los partidos reales que había): ${[...conservadas].join(', ')}\n`);
+    return { source, count, leagues: [...perLeague.keys()], promoted, cuarentena: cuarentena.length, conservadas: [...conservadas] };
   } catch (e) {
     db.exec('ROLLBACK');
     throw e;

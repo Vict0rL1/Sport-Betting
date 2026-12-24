@@ -109,3 +109,11 @@ test('B5: cambiar la cadencia mientras el trabajo corre no deja dos temporizador
     reiniciarRegistro();
   }
 });
+
+test('EL FALLO: un cambio con la cadencia inválida se rechazaba, pero ya había apagado el trabajo', () => {
+  reiniciarRegistro({ ahora: () => new Date('2026-12-24T10:00:00Z') });
+  registrar({ nombre: 'entero', descripcion: 'x', cadenciaMin: 30, primeraEnMin: 0, fn: () => {} });
+  assert.throws(() => configurar('entero', { enabled: false, cadenciaMin: 0 }), /entre 1 minuto/);
+  assert.equal(habilitado('entero'), true, 'un 400 no deja nada cambiado');
+  assert.equal(configurar('entero', { enabled: false, cadenciaMin: 5 })!.enabled, false);
+});

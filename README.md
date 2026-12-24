@@ -111,7 +111,8 @@ de una vez.
 | Experimentos, métricas y estudios | [docs/EXPERIMENTOS.md](docs/EXPERIMENTOS.md) |
 | Base de datos y copias | [docs/BASE_DE_DATOS.md](docs/BASE_DE_DATOS.md) |
 | Seguridad | [docs/SEGURIDAD.md](docs/SEGURIDAD.md) |
-| Hoja de ruta y qué cambió en cada fase | [docs/plans/](docs/plans/) · [CHANGELOG.md](CHANGELOG.md) |
+| Qué cambió | [CHANGELOG.md](CHANGELOG.md) |
+| Lo que sigue abierto | [docs/PENDIENTES.md](docs/PENDIENTES.md) |
 
 ## Base de datos y copias
 

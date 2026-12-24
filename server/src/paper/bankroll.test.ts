@@ -149,7 +149,7 @@ test('el cierre sale de los snapshots y NO toca la cuota apostada', () => {
 });
 
 test('se liquida UNA vez, aunque pierda sigue constando la buena línea', () => {
-  db.prepare("UPDATE fb_prediction_log SET home_goals = 0, away_goals = 1, resolved_at = ? WHERE match_key = 'epl|ars|che|x'").run(iso(ahora));
+  db.prepare("UPDATE fb_prediction_log SET home_goals = 0, away_goals = 1, resolved_at = ? WHERE match_key = 'epl|ars|che|x'").run(iso(Date.parse(INICIO) + 2 * H));
   const r = settle(new Date(Date.parse(INICIO) + 3 * H));
   assert.equal(r.liquidadas, 1);
   const a = apuesta();

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { rutaJugador } from '../rutas';
 import { useLigaEnRuta, ligaRecordada, useFiltroQuery } from '../lib/rutas';
@@ -46,6 +46,10 @@ export default function TennisDashboard() {
   // listas, al llegar encima, los empujaban más de 500 px.
   const [partidosCargados, setPartidosCargados] = useState(false);
   const [peticiones] = useState(contadorDePeticiones);
+  // El circuito y el torneo que hay AHORA (24-dic): «Actualizar» tarda, y al acabar escribía los
+  // partidos y los torneos de cuando se pulsó debajo de lo elegido mientras tanto.
+  const actual = useRef({ tour, tournamentId });
+  actual.current = { tour, tournamentId };
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
   // Un jugador abre su página (Fase 5.12).
@@ -54,19 +58,21 @@ export default function TennisDashboard() {
   // null = every day. See the note in the other dashboards.
   const [day, setDay] = useFiltroQuery('dia');
 
-  async function handleRefresh() {
+  // `pedir = false`: las cuotas ya se renovaron solas (al abrir la app); solo se vuelve a leer.
+  async function handleRefresh(pedir = true) {
     setRefreshing(true);
     setError(null);
     try {
-      await api.refresh();
+      if (pedir) await api.refresh();
       const [m, tt, up] = await Promise.all([
         api.meta(),
         api.tournaments(tour),
         api.upcoming(tour, tournamentId ?? undefined),
       ]);
       setMeta(m);
+      if (actual.current.tour !== tour) return;
       setTournaments(tt.tournaments);
-      setMatches(up);
+      if (actual.current.tournamentId === tournamentId) setMatches(up);
     } catch (e) {
       setError(t('comun.errorActualizar', { error: String(e) }));
     } finally {
@@ -167,6 +173,8 @@ export default function TennisDashboard() {
     <div>
       <DashboardHeader
         onRefresh={handleRefresh}
+        sport="tennis"
+        onCuotasRenovadas={() => void handleRefresh(false)}
         refreshing={refreshing}
         refreshTitle={t('td.refrescarTitulo')}
         chips={meta && <>{t('td.chips', { partidos: meta.counts.matches.toLocaleString(localeDe(idioma)), jugadores: meta.counts.players })}</>}

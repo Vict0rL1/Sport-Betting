@@ -12,9 +12,9 @@ import { rankedProbabilityScore, impliedFrom1X2 } from './model.ts';
 import type { FbPrediction } from './predict.ts';
 import type { FbUpcomingRow } from './types.ts';
 import { prepartidoSql } from '../prematch/tiempo.ts';
+import { deshacerAjenas, emparejar } from '../emparejar.ts';
 import { buildTeamIndex, normalizeTeamName } from './ingest/teamNames.ts';
 
-const RESOLVE_WINDOW_DAYS = 3;
 
 export interface FootballTrackRecord {
   resolved: number;
@@ -51,12 +51,6 @@ const ymdOf = (iso: string | null): string => {
   const u = Number.isNaN(d.getTime()) ? new Date() : d;
   return `${u.getUTCFullYear()}${String(u.getUTCMonth() + 1).padStart(2, '0')}${String(u.getUTCDate()).padStart(2, '0')}`;
 };
-
-function shiftYmd(ymd: string, days: number): string {
-  const d = new Date(Date.UTC(+ymd.slice(0, 4), +ymd.slice(4, 6) - 1, +ymd.slice(6, 8)));
-  d.setUTCDate(d.getUTCDate() + days);
-  return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(d.getUTCDate()).padStart(2, '0')}`;
-}
 
 /** La identidad estable del partido en el registro: la misma para el log y las instantáneas. */
 export function footballMatchKey(row: FbUpcomingRow): string {
@@ -133,25 +127,20 @@ export function backfillShownFootball(): number {
   return rows.length;
 }
 
-export function resolveFootballPredictions(): { resolved: number } {
+export function resolveFootballPredictions(ahora: Date = new Date()): { resolved: number } {
   backfillShownFootball();
+  deshacerAjenas('football');
   const db = getDb();
   const pending = db
     .prepare(
-      `SELECT match_key, league, home_id, away_id, commence_time
+      `SELECT match_key, league, upcoming_id, home_id, away_id, commence_time
        FROM fb_prediction_log WHERE resolved_at IS NULL`,
     )
-    .all() as unknown as {
+    .all() as unknown as { upcoming_id: string | null;
     match_key: string; league: string; home_id: string; away_id: string; commence_time: string | null;
   }[];
   if (pending.length === 0) return { resolved: 0 };
 
-  const find = db.prepare(
-    `SELECT id, home_goals, away_goals FROM fb_matches
-     WHERE league = ? AND home_id = ? AND away_id = ?
-       AND match_date >= ? AND match_date <= ?
-     ORDER BY ABS(CAST(match_date AS INTEGER) - CAST(? AS INTEGER)) ASC LIMIT 1`,
-  );
   const update = db.prepare(
     `UPDATE fb_prediction_log SET home_goals = ?, away_goals = ?, match_id = ?, resolved_at = ?
      WHERE match_key = ?`,
@@ -174,14 +163,9 @@ export function resolveFootballPredictions(): { resolved: number } {
   };
 
   let resolved = 0;
-  const now = new Date().toISOString();
+  const now = ahora.toISOString();
   for (const p of pending) {
-    const target = ymdOf(p.commence_time);
-    const buscar = (home: string, away: string) =>
-      find.get(
-        p.league, home, away,
-        shiftYmd(target, -RESOLVE_WINDOW_DAYS), shiftYmd(target, RESOLVE_WINDOW_DAYS), target,
-      ) as unknown as { id: number; home_goals: number; away_goals: number } | undefined;
+    const buscar = (home: string, away: string) => emparejar('football', { league: p.league, homeId: home, awayId: away, commenceTime: p.commence_time, eventId: p.upcoming_id }, ahora);
     let hit = buscar(p.home_id, p.away_id);
     if (!hit) {
       const home = actual(p.league, p.home_id);
@@ -189,7 +173,7 @@ export function resolveFootballPredictions(): { resolved: number } {
       if (home !== p.home_id || away !== p.away_id) hit = buscar(home, away);
     }
     if (!hit) continue;
-    update.run(hit.home_goals, hit.away_goals, hit.id, now, p.match_key);
+    update.run(hit.local, hit.visitante, hit.id, now, p.match_key);
     resolved++;
   }
   return { resolved };

@@ -38,7 +38,9 @@ export function buildTeamIndex(league: LeagueId): Map<string, string> {
     .prepare(
       `SELECT a.alias, a.team_id FROM fb_team_aliases a
          JOIN fb_teams t ON t.league = a.league AND t.id = a.team_id
-        WHERE a.league = ?`,
+        WHERE a.league = ?
+        -- Los revisados a mano, al final: no tapan lo aprendido por los partidos.
+        ORDER BY a.fuente = 'revisado', a.alias`,
     )
     .all(league) as unknown as { alias: string; team_id: string }[];
   for (const a of alias) {
@@ -46,6 +48,40 @@ export function buildTeamIndex(league: LeagueId): Map<string, string> {
     if (k && !idx.has(k)) idx.set(k, a.team_id);
   }
   return idx;
+}
+
+/**
+ * Grafías de las casas que ni coinciden ni son prefijo de las del archivo, revisadas una a una contra los
+ * clubes del archivo publicado (24-dic: «TSG Hoffenheim» no encontraba a «TSG 1899 Hoffenheim», y sus
+ * partidos salían sin predicción toda la temporada). `npm run doctor` lista los nombres que siguen sin club.
+ *
+ * Solo entra una grafía cuya clave (normalizeTeamName) señala a un club y a ninguno más. Por eso falta
+ * «Vitória SC»: sin «SC» se queda en «vitoria», la misma clave que «Vitória FC», que es el otro Vitória (el de
+ * Setúbal); un club equivocado es peor que ninguno.
+ */
+export const ALIAS_REVISADOS: { league: LeagueId; alias: string; teamId: string }[] = [
+  { league: 'bundesliga', alias: 'TSG Hoffenheim', teamId: '1899-hoffenheim' },
+  { league: 'bundesliga', alias: 'FSV Mainz 05', teamId: '1-mainz-05' },
+  { league: 'bundesliga', alias: 'SV Elversberg', teamId: '07-elversberg' },
+  { league: 'bundesliga2', alias: 'SV Elversberg', teamId: '07-elversberg' },
+  { league: 'mls', alias: 'LA Galaxy', teamId: 'los-angeles-galaxy' },
+  { league: 'mls', alias: 'D.C. United', teamId: 'dc-united' },
+  { league: 'primeira', alias: 'Sporting Lisbon', teamId: 'sporting-clube-de-portugal' },
+  { league: 'primeira', alias: 'Braga', teamId: 'sporting-clube-de-braga' },
+  { league: 'brasileirao', alias: 'Atletico Mineiro', teamId: 'atletico-mg' },
+];
+
+/** Valen tal cual, nunca como prefijo: con «LA Galaxy» en el índice, «LA FC» (sin «FC», «la») caería en el Galaxy. */
+const SOLO_EXACTAS = new Set(ALIAS_REVISADOS.map((a) => normalizeTeamName(a.alias)));
+
+/** Guarda los de una liga en fb_team_aliases: solo si el club existe, y sin reescribir una grafía que ya esté. */
+export function sembrarAliasRevisados(league: LeagueId): void {
+  const poner = getDb().prepare(
+    `INSERT INTO fb_team_aliases (league, alias, team_id, fuente, season, updated_at)
+     SELECT league, ?, id, 'revisado', NULL, ? FROM fb_teams WHERE league = ? AND id = ?
+     ON CONFLICT(league, alias) DO NOTHING`,
+  );
+  for (const a of ALIAS_REVISADOS) if (a.league === league) poner.run(a.alias, new Date().toISOString(), league, a.teamId);
 }
 
 /**
@@ -60,7 +96,7 @@ export function resolveTeam(idx: Map<string, string>, name: string): string | nu
   const n = normalizeTeamName(name);
   if (!n) return null;
   if (idx.has(n)) return idx.get(n)!;
-  const hits = [...idx.entries()].filter(([k]) => k.startsWith(n) || n.startsWith(k));
+  const hits = [...idx.entries()].filter(([k]) => !SOLO_EXACTAS.has(k) && (k.startsWith(n) || n.startsWith(k)));
   const ids = new Set(hits.map(([, id]) => id));
   return ids.size === 1 ? [...ids][0] : null;
 }

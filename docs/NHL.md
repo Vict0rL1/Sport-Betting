@@ -3,7 +3,7 @@
 El sexto deporte. Estuvo en sombra desde la Fase 8 y **se publicó en octubre de 2026** al pasar la
 misma prueba que los demás (abajo). Está en `SPORT_IDS` (`server/src/sports.ts`): pestaña propia,
 Hoy, ¿Acertó?, Destacados, registro de predicciones, banco de papel, estrategias, capa de confianza,
-archivo y búsqueda. El plan y el diario están en [plans/nhl-ufc.md](plans/nhl-ufc.md).
+archivo y búsqueda.
 
 ## Datos
 

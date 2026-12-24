@@ -26,7 +26,9 @@ import {
   BANCO_INICIAL,
   candidatasPapel,
   conMercadoActual,
+  horasDePrecioViejo,
   juicioDeConfianza,
+  beneficioDe,
   liquidador,
   providerId,
   type Candidato,
@@ -37,7 +39,8 @@ import { anotarEnCubos, cabeEnCubos, cubosDe } from '../staking/cubos.ts';
 import { avisoMuestra, type AvisoMuestra } from '../evaluation/sample.ts';
 import { maxDrawdown } from '../evaluation/betting.ts';
 import { empezado } from '../prematch/tiempo.ts';
-import { motivoArchivoAtrasado } from '../monitoring/vencidas.ts';
+import { archivoCaducado } from '../trust/archivo.ts';
+import { competicionDe, motivoArchivoAtrasado } from '../monitoring/vencidas.ts';
 import { horasArchivoAtrasado } from '../trust/decision.ts';
 import type { SportId } from '../sports.ts';
 
@@ -199,11 +202,11 @@ function expuestoDe(id: number): number {
   return r.s;
 }
 
-/** Lo realizado hoy y esta semana (lunes a domingo, hora local), por fecha de liquidación. */
-export function perdidasDe(id: number, now = new Date()): { hoy: number; semana: number } {
+/** Lo realizado hoy y esta semana (lunes a domingo, zona de la política), por fecha de liquidación; null si no se puede saber. */
+export function perdidasDe(id: number, now = new Date()): { hoy: number | null; semana: number | null } {
   const filas = getDb()
     .prepare("SELECT settled_at, profit FROM strategy_bets WHERE strategy_id = ? AND status <> 'pending' AND settled_at >= ?")
-    .all(id, desdeParaPerdidas(now)) as { settled_at: string; profit: number }[];
+    .all(id, desdeParaPerdidas(now)) as { settled_at: string; profit: number | null }[];
   return perdidasRealizadas(filas, now);
 }
 
@@ -275,6 +278,17 @@ export function colocarEstrategias(now = new Date(), candidatas?: Candidato[]): 
       const horas = horasArchivoAtrasado();
       if (horas > 0 && motivoArchivoAtrasado(c.sport as SportId, c.match_key, now, horas)) {
         rechazo('archivo de resultados atrasado');
+        continue;
+      }
+      // Y lo mismo si a la competición le falta la temporada entera, aunque aún no haya partidos que lo prueben.
+      if (archivoCaducado(c.sport as SportId, competicionDe(c.match_key), now)) {
+        rechazo('archivo sin la temporada actual');
+        continue;
+      }
+      // Un precio más viejo que el máximo de la política no se apuesta, mire o no la estrategia la capa de
+      // confianza (quant-reviewer, 4-dic: ahora se conservan precios de ligas que no se pudieron renovar).
+      if (horasDePrecioViejo(c.oddsAt, ahora) != null) {
+        rechazo('precio viejo');
         continue;
       }
       let factor = 1;
@@ -359,10 +373,11 @@ export function liquidarEstrategias(now = new Date()): { liquidadas: number } {
   const bancos = new Map<number, number>();
   let liquidadas = 0;
   for (const a of pend) {
+    if (empezado(a.commence_time, now) === false) continue;
     // Sin resultado sigue pendiente, como en el banco principal (paper/bankroll.ts → settle).
     const final = resultado(a);
     if (!final) continue;
-    const profit = final.status === 'won' ? Math.round(a.stake * (a.odds - 1) * 100) / 100 : final.status === 'lost' ? -a.stake : 0;
+    const profit = beneficioDe(a.stake, a.odds, final.status);
     const banco = (bancos.get(a.strategy_id) ?? bancoDe(a.strategy_id)) + profit;
     bancos.set(a.strategy_id, banco);
     upd.run(final.status, now.toISOString(), profit, final.resultado, Math.round(banco * 100) / 100, a.id);

@@ -16,7 +16,8 @@
  * ninguna» es información, no un hueco.
  */
 import type { FbPostprocess } from '../lib/football';
-import { useI18n, type Traducir } from '../i18n';
+import { useI18n, type Idioma, type Traducir } from '../i18n';
+import { escribir } from '../lib/explicacion';
 import { pct as pctF, num as numF } from '../lib/formato';
 
 interface Row {
@@ -27,7 +28,7 @@ interface Row {
 
 const pct = (x: number): string => `${pctF(x, 1)}`;
 
-function describe(t: Traducir, pp: FbPostprocess): string {
+function describe(t: Traducir, idioma: Idioma, pp: FbPostprocess): string {
   const parts: string[] = [];
   parts.push(
     pp.calibrator === 'ninguno'
@@ -42,7 +43,7 @@ function describe(t: Traducir, pp: FbPostprocess): string {
         (pp.disagreement !== null && pp.disagreement > 0.05 ? t('postproceso.rebajado', { nats: numF(pp.disagreement, 2) }) : ''),
     );
   } else if (pp.note) {
-    parts.push(t('postproceso.sinMezclar', { nota: pp.note }));
+    parts.push(t('postproceso.sinMezclar', { nota: escribir(t, idioma, pp.nota, pp.note) }));
   }
   return `${parts.join('; ')}.`;
 }
@@ -57,12 +58,12 @@ export function PostprocessPanel({
   // Si nada cambió, un panel entero comparando dos columnas idénticas es ruido. Se dice
   // en una línea y ya.
   const changed = rows.some((r) => Math.abs(r.raw - r.final) >= 0.001);
-  const { t } = useI18n();
+  const { t, idioma } = useI18n();
   if (!changed) {
     return (
       <p className="mt-3 text-[12px] leading-relaxed text-(--ink-soft)">
         <span className="font-medium text-(--ink-body)">{t('postproceso.igual')}</span>{' '}
-        {describe(t, postprocess)}
+        {describe(t, idioma, postprocess)}
       </p>
     );
   }
@@ -107,7 +108,7 @@ export function PostprocessPanel({
           })}
         </tbody>
       </table>
-      <p className="mt-2 text-[12px] leading-relaxed text-(--ink-soft)">{describe(t, postprocess)}</p>
+      <p className="mt-2 text-[12px] leading-relaxed text-(--ink-soft)">{describe(t, idioma, postprocess)}</p>
     </div>
   );
 }

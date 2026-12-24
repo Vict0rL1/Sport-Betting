@@ -3,12 +3,14 @@
 // A third separate namespace. No endpoint here can return a tennis match or a
 // basketball game, which is what keeps the three tabs genuinely independent.
 
+import { refrescarAMano } from '../odds/deportesCuotas.ts';
 import { cacheado, firmaDe, registrarCalentador } from '../cache/respuestas.ts';
 import { aplicarPublicada } from '../prediction/publicada.ts';
 import { versionsFor } from '../versions.ts';
 import type { FastifyInstance } from 'fastify';
 import { env, footballConfig } from '../config.ts';
 import { getMeta } from '../db.ts';
+import { alinearVeredicto } from '../prediction/veredicto.ts';
 import { buildFootballPrediction, type FbPrediction } from '../football/predict.ts';
 import { refreshFootballOdds } from '../football/ingest/odds.ts';
 import { impliedFrom1X2 } from '../football/model.ts';
@@ -38,12 +40,15 @@ function idList(v: string | undefined): string[] {
   return (v ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 }
 
+/** La cabecera es la publicada (calibrada y mezclada con el mercado): la frase sale de ella (prediction/veredicto.ts). */
+const predecir = (...a: Parameters<typeof buildFootballPrediction>): FbPrediction => alinearVeredicto('football', buildFootballPrediction(...a));
+
 function predictRow(
   row: FbUpcomingRow,
   out: { home?: string[]; away?: string[] } = {},
 ): FbPrediction | null {
   if (!row.home_id || !row.away_id) return null;
-  return buildFootballPrediction(
+  return predecir(
     row.league,
     row.home_id,
     row.away_id,
@@ -244,7 +249,7 @@ export async function registerFootballRoutes(app: FastifyInstance): Promise<void
     if (!league || !home || !away) {
       return reply.code(400).send({ error: 'league, home and away are required' });
     }
-    return buildFootballPrediction(
+    return predecir(
       league, home, away,
       { oddsHome: oddsHome ?? null, oddsDraw: oddsDraw ?? null, oddsAway: oddsAway ?? null },
       { neutral: !!neutral, outHome, outAway },
@@ -264,7 +269,9 @@ export async function registerFootballRoutes(app: FastifyInstance): Promise<void
     // `true` = refresco MANUAL: alguien ha pulsado el botón. Sin esa marca, el guardia
     // de ritmo mensual —que existe para frenar el TIMER de fondo— frenaba también lo
     // que una persona acababa de pedir, y encima lo reportaba como «no hay partidos».
-    return { ok: true, ...(await refreshFootballOdds(true)) };
+    // Por el programador (odds/programador.ts): manual, y una sola petición por deporte aunque
+    // pulsen dos pestañas a la vez o coincida con el ciclo de fondo.
+    return { ok: true, ...(await refrescarAMano<Awaited<ReturnType<typeof refreshFootballOdds>>>('football')) };
   });
 }
 

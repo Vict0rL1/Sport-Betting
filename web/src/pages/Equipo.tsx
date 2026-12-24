@@ -10,6 +10,8 @@ import { EstrellaSeguir } from '../components/seguimiento';
 import { rutaLiga, rutaPartido } from '../rutas';
 import { aComun, nombrePartido, URL_PROXIMOS, type DeporteId, type PartidoComun } from '../lib/partidos';
 import { useI18n, formato } from '../i18n';
+import { fechaCorta } from '../lib/format';
+import { porCiento } from '../lib/formato';
 import { tieneSimulacion } from '../lib/simulacion';
 
 interface Historia { puntos: { fecha: string; elo: number; rival: string; local: boolean }[]; nota: string }
@@ -100,7 +102,7 @@ function FichaEquipo({ sport, league, id }: { sport: string; league: string; id:
                 <h4 className="mb-1 mt-3 text-[12px] font-medium uppercase tracking-wide text-(--ink-muted)">{t('equipo.forma')}</h4>
                 <ul className="flex flex-wrap gap-1">
                   {info.form.slice(0, 10).map((x, i) => (
-                    <li key={i} title={`${x.date}: ${x.home ? 'vs' : '@'} ${x.opponentName ?? '?'}`} className="grid h-6 w-6 place-items-center rounded text-[11px] font-semibold" style={{ backgroundColor: x.result === 'W' ? 'rgba(25,158,112,0.2)' : x.result === 'L' ? 'rgba(217,89,38,0.2)' : 'var(--raised-2)', color: x.result === 'W' ? 'var(--profit-text)' : x.result === 'L' ? 'var(--loss-text)' : 'var(--ink-body)' }}>
+                    <li key={i} title={`${fechaCorta(x.date, idioma)}: ${x.home ? 'vs' : '@'} ${x.opponentName ?? '?'}`} className="grid h-6 w-6 place-items-center rounded text-[11px] font-semibold" style={{ backgroundColor: x.result === 'W' ? 'rgba(25,158,112,0.2)' : x.result === 'L' ? 'rgba(217,89,38,0.2)' : 'var(--raised-2)', color: x.result === 'W' ? 'var(--profit-text)' : x.result === 'L' ? 'var(--loss-text)' : 'var(--ink-body)' }}>
                       {t(x.result === 'W' ? 'equipo.g' : x.result === 'L' ? 'equipo.p' : 'equipo.e')}
                     </li>
                   ))}
@@ -124,7 +126,7 @@ function FichaEquipo({ sport, league, id }: { sport: string; league: string; id:
                   <table className="mt-3 w-full text-[13px]">
                     <caption className="mb-1 text-left text-[12px] font-medium uppercase tracking-wide text-(--ink-muted)">{t('equipo.rotacion')}</caption>
                     <thead><tr className="text-left text-(--ink-muted)"><th scope="col" className="py-1 pr-2">{t('equipo.lanzador')}</th><th scope="col" className="py-1 pr-2 text-right">{t('equipo.aperturas')}</th><th scope="col" className="py-1 text-right">{t('equipo.vsEsperado')}</th></tr></thead>
-                    <tbody>{info.rotation.map((r) => (<tr key={r.id} className="border-t border-(--line)"><td className="py-1 pr-2 break-words text-(--ink-body)">{r.name}</td><td className="py-1 pr-2 text-right tabular-nums">{r.starts}</td><td className="py-1 text-right tabular-nums">{r.rating != null ? `${r.rating <= 1 ? '−' : '+'}${Math.abs(Math.round((r.rating - 1) * 100))} %` : '—'}</td></tr>))}</tbody>
+                    <tbody>{info.rotation.map((r) => (<tr key={r.id} className="border-t border-(--line)"><td className="py-1 pr-2 break-words text-(--ink-body)">{r.name}</td><td className="py-1 pr-2 text-right tabular-nums">{r.starts}</td><td className="py-1 text-right tabular-nums">{r.rating != null ? `${r.rating <= 1 ? '−' : '+'}${porCiento(Math.abs(Math.round((r.rating - 1) * 100)), 0)}` : '—'}</td></tr>))}</tbody>
                   </table>
                 )}
               </section>

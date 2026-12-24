@@ -1,0 +1,1984 @@
+{
+ "game": {
+  "id": "fixture-mlb-2026-12-01T13:10:00.000Z-0",
+  "league": "mlb",
+  "commence_time": "2026-12-01T13:10:00.000Z",
+  "home_name": "Local Sintético",
+  "away_name": "Visitante Sintético",
+  "home_id": "SINTA",
+  "away_id": "SINTB",
+  "home_sp": null,
+  "away_sp": null,
+  "odds_home": 1.77,
+  "odds_away": 2.09,
+  "books": 0,
+  "source": "fixture",
+  "updated_at": "2026-11-30T20:00:58.097Z"
+ },
+ "confianza": {
+  "sport": "baseball",
+  "matchKey": "mlb|SINTB|SINTA|20261201",
+  "outcomes": [
+   "Local Sintético",
+   "Visitante Sintético"
+  ],
+  "probs": [
+   0.53569,
+   0.46431
+  ],
+  "calidadDatos": {
+   "puntuacion": 86,
+   "items": [
+    {
+     "estado": "ok",
+     "texto": "Abridores anunciados (probables de MLB, no confirmación oficial)",
+     "explicacion": {
+      "codigo": "confianza.dato.abridores",
+      "params": {}
+     },
+     "max": 25,
+     "puntos": 25
+    },
+    {
+     "estado": "ok",
+     "texto": "148 aperturas del abridor con menos historia",
+     "explicacion": {
+      "codigo": "confianza.dato.aperturas",
+      "params": {
+       "n": {
+        "t": "txt",
+        "v": "148"
+       }
+      }
+     },
+     "max": 10,
+     "puntos": 10
+    },
+    {
+     "estado": "ok",
+     "texto": "Estadio conocido (Estadio Sintético, factor 0,98)",
+     "explicacion": {
+      "codigo": "confianza.dato.estadio",
+      "params": {
+       "estadio": {
+        "t": "txt",
+        "v": "Estadio Sintético"
+       },
+       "factor": {
+        "t": "num",
+        "v": 0.9760878421620597,
+        "d": 2
+       }
+      }
+     },
+     "max": 10,
+     "puntos": 10
+    },
+    {
+     "estado": "ok",
+     "texto": "1029 partidos del equipo con menos historia",
+     "explicacion": {
+      "codigo": "confianza.dato.partidosEquipo",
+      "params": {
+       "n": {
+        "t": "txt",
+        "v": "1029"
+       }
+      }
+     },
+     "max": 15,
+     "puntos": 15
+    },
+    {
+     "estado": "desconocido",
+     "texto": "Clima y viento: no hay previsión",
+     "explicacion": {
+      "codigo": "confianza.dato.sinClima",
+      "params": {}
+     },
+     "max": 0,
+     "puntos": 0
+    },
+    {
+     "estado": "desconocido",
+     "texto": "Bullpen: no hay datos de uso reciente",
+     "explicacion": {
+      "codigo": "confianza.dato.sinBullpen",
+      "params": {}
+     },
+     "max": 0,
+     "puntos": 0
+    },
+    {
+     "estado": "desconocido",
+     "texto": "Alineación titular: no hay fuente",
+     "explicacion": {
+      "codigo": "confianza.dato.sinAlineacion",
+      "params": {}
+     },
+     "max": 0,
+     "puntos": 0
+    },
+    {
+     "estado": "desconocido",
+     "texto": "Cuotas de demostración: no hay precio real (no cuenta en la calidad de datos)",
+     "explicacion": {
+      "codigo": "confianza.dato.cuotasDemo",
+      "params": {}
+     },
+     "max": 0,
+     "puntos": 0
+    },
+    {
+     "estado": "aviso",
+     "texto": "No se sabe hasta cuándo llega el archivo de resultados",
+     "explicacion": {
+      "codigo": "confianza.dato.archivoDesconocido",
+      "params": {}
+     },
+     "max": 10,
+     "puntos": 0
+    }
+   ],
+   "explicacion": "60 de 70 puntos posibles. 4 datos marcados DESCONOCIDO no cuentan: la app no tiene esa fuente.",
+   "explicacionCodigo": {
+    "codigo": "confianza.datos.puntosConDesconocidos",
+    "params": {
+     "obtenidos": {
+      "t": "txt",
+      "v": "60"
+     },
+     "posibles": {
+      "t": "txt",
+      "v": "70"
+     },
+     "n": {
+      "t": "int",
+      "v": 4
+     }
+    }
+   }
+  },
+  "incertidumbre": {
+   "ruidoRatingPp": 3.2,
+   "sesgoCalibracionPp": -0.6,
+   "nTramo": 14428,
+   "totalPp": 3.3,
+   "rango": {
+    "bajo": 0.5031761668923738,
+    "alto": 0.5682038331076262
+   },
+   "significado": "±1σ del ruido estimado de los ratings (propagado en primer orden por la curva del modelo) combinado con el error histórico de calibración de este tramo de probabilidad. No es un intervalo de confianza del 95 %: con supuestos normales cubriría aproximadamente el 68 %.",
+   "significadoExplicacion": {
+    "codigo": "confianza.incertidumbre.significado",
+    "params": {}
+   }
+  },
+  "estabilidad": {
+   "nivel": "ALTA",
+   "base": 0.53569,
+   "escenarios": [
+    {
+     "texto": "Ventaja de campo: extremo bajo (×0,75)",
+     "explicacion": {
+      "codigo": "confianza.escenario.bajo",
+      "params": {
+       "factor": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "beisbol.factor.home",
+          "params": {}
+         }
+        ],
+        "sep": "coma"
+       },
+       "m": {
+        "t": "num",
+        "v": 0.75,
+        "d": 2
+       }
+      }
+     },
+     "p": 0.5270895538528366
+    },
+    {
+     "texto": "Duelo de abridores: extremo alto (×1,3)",
+     "explicacion": {
+      "codigo": "confianza.escenario.alto",
+      "params": {
+       "factor": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "beisbol.factor.pitching",
+          "params": {}
+         }
+        ],
+        "sep": "coma"
+       },
+       "m": {
+        "t": "num",
+        "v": 1.3,
+        "d": 1
+       }
+      }
+     },
+     "p": 0.5305319499728053
+    },
+    {
+     "texto": "predicción base",
+     "explicacion": {
+      "codigo": "confianza.escenario.base",
+      "params": {}
+     },
+     "p": 0.53569
+    },
+    {
+     "texto": "Duelo de abridores: extremo bajo (×0,7)",
+     "explicacion": {
+      "codigo": "confianza.escenario.bajo",
+      "params": {
+       "factor": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "beisbol.factor.pitching",
+          "params": {}
+         }
+        ],
+        "sep": "coma"
+       },
+       "m": {
+        "t": "num",
+        "v": 0.7,
+        "d": 1
+       }
+      }
+     },
+     "p": 0.5408404260134622
+    },
+    {
+     "texto": "Ventaja de campo: extremo alto (×1,25)",
+     "explicacion": {
+      "codigo": "confianza.escenario.alto",
+      "params": {
+       "factor": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "beisbol.factor.home",
+          "params": {}
+         }
+        ],
+        "sep": "coma"
+       },
+       "m": {
+        "t": "num",
+        "v": 1.25,
+        "d": 2
+       }
+      }
+     },
+     "p": 0.5442692710050089
+    }
+   ],
+   "p10": 0.527620043926927,
+   "p90": 0.5433871387632471,
+   "anchoPp": 1.6,
+   "simulaciones": 2000,
+   "supuestos": [
+    "Ventaja de campo: +24,0 pts, entre ×0,75 y ×1,25 (ventaja de campo estimada con error: ±25 %)",
+    "Duelo de abridores: −12,0 pts, entre ×0,7 y ×1,3 (abridores anunciados; su rating es ruidoso (pocas aperturas por año): ±30 %)"
+   ],
+   "supuestosExplicados": [
+    {
+     "codigo": "confianza.supuesto",
+     "params": {
+      "factor": {
+       "t": "frases",
+       "v": [
+        {
+         "codigo": "beisbol.factor.home",
+         "params": {}
+        }
+       ],
+       "sep": "coma"
+      },
+      "puntos": {
+       "t": "signo",
+       "v": 24,
+       "d": 1
+      },
+      "min": {
+       "t": "num",
+       "v": 0.75,
+       "d": 2
+      },
+      "max": {
+       "t": "num",
+       "v": 1.25,
+       "d": 2
+      },
+      "porque": {
+       "t": "frases",
+       "v": [
+        {
+         "codigo": "queSi.porQue.home",
+         "params": {}
+        }
+       ],
+       "sep": "coma"
+      }
+     }
+    },
+    {
+     "codigo": "confianza.supuesto",
+     "params": {
+      "factor": {
+       "t": "frases",
+       "v": [
+        {
+         "codigo": "beisbol.factor.pitching",
+         "params": {}
+        }
+       ],
+       "sep": "coma"
+      },
+      "puntos": {
+       "t": "signo",
+       "v": -12,
+       "d": 1
+      },
+      "min": {
+       "t": "num",
+       "v": 0.7,
+       "d": 1
+      },
+      "max": {
+       "t": "num",
+       "v": 1.3,
+       "d": 1
+      },
+      "porque": {
+       "t": "frases",
+       "v": [
+        {
+         "codigo": "queSi.porQue.abridores",
+         "params": {}
+        }
+       ],
+       "sep": "coma"
+      }
+     }
+    }
+   ],
+   "criterio": "Ancho entre los percentiles 10 y 90 de 2000 simulaciones moviendo a la vez cada factor (salvo el rating, que es la incertidumbre) dentro de su rango: menos de 4 pp ALTA, menos de 8 pp MEDIA, si no BAJA. Umbrales elegidos a mano, no ajustados a datos.",
+   "criterioExplicacion": {
+    "codigo": "confianza.estabilidad.criterio",
+    "params": {
+     "n": {
+      "t": "txt",
+      "v": "2000"
+     },
+     "alta": {
+      "t": "txt",
+      "v": "4"
+     },
+     "media": {
+      "t": "txt",
+      "v": "8"
+     }
+    }
+   }
+  },
+  "desacuerdo": {
+   "nivel": "BAJO",
+   "rangoPp": 1.7,
+   "componentes": [
+    {
+     "nombre": "Elo de equipos (sin abridores)",
+     "p": 0.5528223491414325,
+     "nombreExplicacion": {
+      "codigo": "confianza.componente.sinAbridores",
+      "params": {}
+     }
+    },
+    {
+     "nombre": "Modelo con abridores",
+     "p": 0.53569,
+     "nombreExplicacion": {
+      "codigo": "confianza.componente.conAbridores",
+      "params": {}
+     }
+    }
+   ],
+   "criterio": "Diferencia entre el componente más alto y el más bajo para el resultado más probable: menos de 5 pp BAJO, menos de 10 pp MEDIO, si no ALTO. Desacuerdo no es error: es una fuente de incertidumbre.",
+   "criterioExplicacion": {
+    "codigo": "confianza.desacuerdo.criterio",
+    "params": {
+     "bajo": {
+      "t": "txt",
+      "v": "5"
+     },
+     "medio": {
+      "t": "txt",
+      "v": "10"
+     }
+    }
+   }
+  },
+  "sensibilidad": {
+   "base": 0.5130098357649866,
+   "contribuciones": [
+    {
+     "etiqueta": "Elo (nivel del equipo)",
+     "explicacion": {
+      "codigo": "beisbol.factor.rating",
+      "params": {}
+     },
+     "pp": 0.5
+    },
+    {
+     "etiqueta": "Ventaja de campo",
+     "explicacion": {
+      "codigo": "beisbol.factor.home",
+      "params": {}
+     },
+     "pp": 3.4
+    },
+    {
+     "etiqueta": "Duelo de abridores",
+     "explicacion": {
+      "codigo": "beisbol.factor.pitching",
+      "params": {}
+     },
+     "pp": -1.7
+    }
+   ],
+   "final": 0.53569,
+   "exacta": false,
+   "metodo": "Valores de Shapley sobre una APROXIMACIÓN logística local del modelo (que no es logístico en estos factores): suman exactamente final − base, pero el reparto entre factores es aproximado."
+  },
+  "queSi": {
+   "pendiente": 0.005756462732485115,
+   "exacta": false,
+   "factores": [
+    {
+     "clave": "rating",
+     "etiqueta": "Elo (nivel del equipo)",
+     "puntos": 3.8,
+     "rango": [
+      1,
+      1
+     ],
+     "porQue": "el rating es la incertidumbre, no un supuesto: va aparte",
+     "explicacion": {
+      "codigo": "beisbol.factor.rating",
+      "params": {}
+     },
+     "porQueExplicacion": {
+      "codigo": "queSi.porQue.rating",
+      "params": {}
+     }
+    },
+    {
+     "clave": "home",
+     "etiqueta": "Ventaja de campo",
+     "puntos": 24,
+     "rango": [
+      0.75,
+      1.25
+     ],
+     "porQue": "ventaja de campo estimada con error: ±25 %",
+     "explicacion": {
+      "codigo": "beisbol.factor.home",
+      "params": {}
+     },
+     "porQueExplicacion": {
+      "codigo": "queSi.porQue.home",
+      "params": {}
+     }
+    },
+    {
+     "clave": "pitching",
+     "etiqueta": "Duelo de abridores",
+     "puntos": -12,
+     "rango": [
+      0.7,
+      1.3
+     ],
+     "porQue": "abridores anunciados; su rating es ruidoso (pocas aperturas por año): ±30 %",
+     "explicacion": {
+      "codigo": "beisbol.factor.pitching",
+      "params": {}
+     },
+     "porQueExplicacion": {
+      "codigo": "queSi.porQue.abridores",
+      "params": {}
+     }
+    }
+   ],
+   "etiqueta": "Simulación, no predicción publicada: mueve cada factor dentro de su rango plausible y recalcula con la curva del modelo. No se registra en ningún sitio."
+  },
+  "mercado": {
+   "etiqueta": "proxy de calidad de mercado (no es liquidez real)",
+   "etiquetaExplicacion": {
+    "codigo": "confianza.mercado.etiqueta",
+    "params": {}
+   },
+   "calidad": "SIN DATOS",
+   "dispersion": null,
+   "casas": 0,
+   "lineas": [],
+   "ultimaActualizacionMin": null,
+   "observaciones24h": 0,
+   "horasAlInicio": 15.6,
+   "motivos": [
+    "sin cotizaciones por casa guardadas para este partido (sin cuotas reales o aún no descargadas)"
+   ],
+   "motivosExplicados": [
+    {
+     "codigo": "confianza.mercado.sinCotizaciones",
+     "params": {}
+    }
+   ]
+  },
+  "ood": [],
+  "regimen": {
+   "etiqueta": "postemporada (por fecha)",
+   "etiquetaExplicacion": {
+    "codigo": "confianza.regimen.postemporada",
+    "params": {}
+   },
+   "nota": null
+  },
+  "confianza": {
+   "nivel": "ALTA",
+   "porQue": [
+    {
+     "ok": true,
+     "texto": "tramo histórico bien calibrado (sesgo −0,6 pp, n 14428)",
+     "explicacion": {
+      "codigo": "confianza.senal.calibrado",
+      "params": {
+       "sesgo": {
+        "t": "num",
+        "v": -0.6,
+        "d": 1
+       },
+       "n": {
+        "t": "txt",
+        "v": "14428"
+       }
+      }
+     }
+    },
+    {
+     "ok": true,
+     "texto": "incertidumbre de rating baja (±3,2 pp)",
+     "explicacion": {
+      "codigo": "confianza.senal.ruidoBajo",
+      "params": {
+       "pp": {
+        "t": "num",
+        "v": 3.2,
+        "d": 1
+       }
+      }
+     }
+    },
+    {
+     "ok": true,
+     "texto": "calidad de datos alta (86/100)",
+     "explicacion": {
+      "codigo": "confianza.senal.calidadAlta",
+      "params": {
+       "p": {
+        "t": "int",
+        "v": 86
+       }
+      }
+     }
+    },
+    {
+     "ok": true,
+     "texto": "predicción estable ante sus supuestos",
+     "explicacion": {
+      "codigo": "confianza.senal.estable",
+      "params": {}
+     }
+    },
+    {
+     "ok": true,
+     "texto": "los componentes del modelo coinciden",
+     "explicacion": {
+      "codigo": "confianza.senal.componentesCoinciden",
+      "params": {}
+     }
+    },
+    {
+     "ok": true,
+     "texto": "sin señales de fuera de distribución",
+     "explicacion": {
+      "codigo": "confianza.senal.sinOod",
+      "params": {}
+     }
+    }
+   ],
+   "criterio": "ALTA si no hay ningún aviso; BAJA si hay tres o más, o uno grave (OOD grave, estabilidad BAJA o calidad de datos < 60); si no, MEDIA. No depende de la probabilidad: un 80 % puede ser de confianza baja y un 52 % de confianza alta.",
+   "criterioExplicacion": {
+    "codigo": "confianza.criterio",
+    "params": {}
+   }
+  },
+  "decision": {
+   "decision": "SIN MERCADO",
+   "seleccion": null,
+   "razones": [
+    "partido de demostración: no hay mercado real"
+   ],
+   "factorStake": 0,
+   "recortes": [],
+   "contrafactual": [],
+   "desaparece": null,
+   "razonesExplicadas": [
+    {
+     "codigo": "confianza.razon.demo",
+     "params": {}
+    }
+   ],
+   "contrafactualExplicado": []
+  },
+  "deriva": "sin muestra para medir deriva (0 de 100 predicciones en vivo resueltas)",
+  "nota": "No hay un «Trust Score» único a propósito: sumar calidad de datos, estabilidad, calibración y mercado exigiría pesos que no se han medido. Cada componente se enseña por separado, con su criterio.",
+  "derivaExplicacion": {
+   "codigo": "confianza.deriva.sinMuestra",
+   "params": {
+    "n": {
+     "t": "txt",
+     "v": "0"
+    },
+    "ventana": {
+     "t": "txt",
+     "v": "100"
+    }
+   }
+  },
+  "notaExplicacion": {
+   "codigo": "confianza.nota",
+   "params": {}
+  }
+ },
+ "prePartido": null,
+ "outcome": {
+  "started": false,
+  "result": null
+ },
+ "prediction": {
+  "league": "mlb",
+  "teams": {
+   "home": {
+    "id": "SINTA",
+    "name": "Local Sintético",
+    "elo": 1558.4,
+    "eloRank": 1,
+    "gamesInDb": 1032,
+    "rs": 4.89,
+    "ra": 3.94,
+    "pythagorean": 0.5975581992627556,
+    "record": {
+     "wins": 581,
+     "losses": 451
+    },
+    "venueRecord": {
+     "wins": 303,
+     "losses": 212
+    },
+    "last10": [
+     "W",
+     "L",
+     "L",
+     "W",
+     "L",
+     "L",
+     "L",
+     "W",
+     "L",
+     "W"
+    ],
+    "expectedRuns": 4.28,
+    "starter": {
+     "id": "ID001",
+     "name": "Nombre Sintético 1",
+     "starts": 148,
+     "runsPerStart": 3.86,
+     "rating": 0.921,
+     "runFactor": 0.96,
+     "label": "permite ~8 % menos carreras de lo esperado (148 aperturas)",
+     "explicacion": {
+      "codigo": "beisbol.abridor.mejor",
+      "params": {
+       "pct": {
+        "t": "int",
+        "v": 8
+       },
+       "n": {
+        "t": "int",
+        "v": 148
+       }
+      }
+     }
+    }
+   },
+   "away": {
+    "id": "SINTB",
+    "name": "Visitante Sintético",
+    "elo": 1554.6,
+    "eloRank": 2,
+    "gamesInDb": 1029,
+    "rs": 5.09,
+    "ra": 4.17,
+    "pythagorean": 0.5902096401044703,
+    "record": {
+     "wins": 595,
+     "losses": 434
+    },
+    "venueRecord": {
+     "wins": 277,
+     "losses": 235
+    },
+    "last10": [
+     "W",
+     "W",
+     "W",
+     "W",
+     "W",
+     "W",
+     "W",
+     "W",
+     "L",
+     "W"
+    ],
+    "expectedRuns": 3.94,
+    "starter": {
+     "id": "ID002",
+     "name": "Nombre Sintético 2",
+     "starts": 174,
+     "runsPerStart": 3.56,
+     "rating": 0.885,
+     "runFactor": 0.95,
+     "label": "permite ~12 % menos carreras de lo esperado (174 aperturas)",
+     "explicacion": {
+      "codigo": "beisbol.abridor.mejor",
+      "params": {
+       "pct": {
+        "t": "int",
+        "v": 12
+       },
+       "n": {
+        "t": "int",
+        "v": 174
+       }
+      }
+     }
+    }
+   }
+  },
+  "model": {
+   "home": 0.53569,
+   "away": 0.46431
+  },
+  "runs": {
+   "expectedHome": 4.28,
+   "expectedAway": 3.94,
+   "expectedTotal": 8.28,
+   "totalLine": 8.5,
+   "over": 0.44274,
+   "under": 0.55726,
+   "runLine": {
+    "homeCovers": 0.3682,
+    "awayCovers": 0.6318
+   },
+   "extraInnings": 0.11163,
+   "scorelines": [
+    {
+     "home": 3,
+     "away": 2,
+     "probability": 0.03677478300128523,
+     "label": "3-2"
+    },
+    {
+     "home": 4,
+     "away": 3,
+     "probability": 0.03578983625316554,
+     "label": "4-3"
+    },
+    {
+     "home": 2,
+     "away": 3,
+     "probability": 0.03435178453583497,
+     "label": "2-3"
+    },
+    {
+     "home": 3,
+     "away": 4,
+     "probability": 0.03334806979930832,
+     "label": "3-4"
+    },
+    {
+     "home": 5,
+     "away": 4,
+     "probability": 0.026960483388349832,
+     "label": "5-4"
+    },
+    {
+     "home": 2,
+     "away": 1,
+     "probability": 0.025182003661846225,
+     "label": "2-1"
+    }
+   ],
+   "grid": {
+    "cells": [
+     [
+      0,
+      0.007506,
+      0.007879,
+      0.007973,
+      0.006982,
+      0.005543,
+      0.004099,
+      0.002872,
+      0.001928,
+      0.001251,
+      0.000789
+     ],
+     [
+      0.007951,
+      0,
+      0.023614,
+      0.017494,
+      0.015319,
+      0.012163,
+      0.008994,
+      0.006301,
+      0.00423,
+      0.002744,
+      0.00173
+     ],
+     [
+      0.008587,
+      0.025182,
+      0,
+      0.034352,
+      0.020541,
+      0.016309,
+      0.01206,
+      0.008449,
+      0.005672,
+      0.00368,
+      0.00232
+     ],
+     [
+      0.009072,
+      0.019067,
+      0.036775,
+      0,
+      0.033348,
+      0.01723,
+      0.012741,
+      0.008926,
+      0.005993,
+      0.003887,
+      0.002451
+     ],
+     [
+      0.008294,
+      0.017432,
+      0.022389,
+      0.03579,
+      0,
+      0.025077,
+      0.011649,
+      0.008161,
+      0.005479,
+      0.003554,
+      0.002241
+     ],
+     [
+      0.006875,
+      0.014449,
+      0.018558,
+      0.01878,
+      0.02696,
+      0,
+      0.015792,
+      0.006764,
+      0.004541,
+      0.002946,
+      0.001857
+     ],
+     [
+      0.005308,
+      0.011155,
+      0.014327,
+      0.014498,
+      0.012696,
+      0.017001,
+      0,
+      0.008726,
+      0.003506,
+      0.002274,
+      0.001434
+     ],
+     [
+      0.003882,
+      0.008159,
+      0.010479,
+      0.010604,
+      0.009286,
+      0.007373,
+      0.009403,
+      0,
+      0.004359,
+      0.001663,
+      0.001049
+     ],
+     [
+      0.002721,
+      0.005719,
+      0.007345,
+      0.007432,
+      0.006509,
+      0.005168,
+      0.003821,
+      0.004701,
+      0,
+      0.002011,
+      0.000735
+     ],
+     [
+      0.001843,
+      0.003873,
+      0.004974,
+      0.005033,
+      0.004408,
+      0.0035,
+      0.002588,
+      0.001813,
+      0.00217,
+      0,
+      0.000869
+     ],
+     [
+      0.001213,
+      0.002549,
+      0.003274,
+      0.003313,
+      0.002901,
+      0.002304,
+      0.001703,
+      0.001193,
+      0.000801,
+      0.000938,
+      0
+     ]
+    ],
+    "maxRuns": 10,
+    "tail": 0.0538
+   },
+   "margins": [
+    {
+     "margin": 6,
+     "probability": 0.088468
+    },
+    {
+     "margin": 5,
+     "probability": 0.044541
+    },
+    {
+     "margin": 4,
+     "probability": 0.060677
+    },
+    {
+     "margin": 3,
+     "probability": 0.078645
+    },
+    {
+     "margin": 2,
+     "probability": 0.09587
+    },
+    {
+     "margin": 1,
+     "probability": 0.167492
+    },
+    {
+     "margin": 0,
+     "probability": 0
+    },
+    {
+     "margin": -1,
+     "probability": 0.156228
+    },
+    {
+     "margin": -2,
+     "probability": 0.087959
+    },
+    {
+     "margin": -3,
+     "probability": 0.069114
+    },
+    {
+     "margin": -4,
+     "probability": 0.051076
+    },
+    {
+     "margin": -5,
+     "probability": 0.035913
+    },
+    {
+     "margin": -6,
+     "probability": 0.064017
+    }
+   ]
+  },
+  "park": {
+   "site": "MIL06",
+   "name": "Estadio Sintético",
+   "factor": 0.9760878421620597,
+   "games": 515,
+   "runsVsNeutral": -0.2
+  },
+  "market": {
+   "market": {
+    "home": 0.5414507772020726,
+    "away": 0.45854922279792754,
+    "overround": 1.0434406509339604,
+    "odds": {
+     "home": 1.77,
+     "away": 2.09
+    }
+   },
+   "edge": {
+    "home": -0.005758030827989646,
+    "away": 0.00575803082798948
+   },
+   "verdict": "agree"
+  },
+  "h2h": {
+   "total": 8,
+   "homeWins": 2,
+   "awayWins": 6,
+   "recent": [
+    {
+     "date": "20250330",
+     "homeId": "SINTB",
+     "awayId": "SINTA",
+     "homeRuns": 12,
+     "awayRuns": 3
+    },
+    {
+     "date": "20250329",
+     "homeId": "SINTB",
+     "awayId": "SINTA",
+     "homeRuns": 20,
+     "awayRuns": 9
+    },
+    {
+     "date": "20250327",
+     "homeId": "SINTB",
+     "awayId": "SINTA",
+     "homeRuns": 4,
+     "awayRuns": 2
+    },
+    {
+     "date": "20240428",
+     "homeId": "SINTA",
+     "awayId": "SINTB",
+     "homeRuns": 5,
+     "awayRuns": 15
+    },
+    {
+     "date": "20240427",
+     "homeId": "SINTA",
+     "awayId": "SINTB",
+     "homeRuns": 3,
+     "awayRuns": 15
+    },
+    {
+     "date": "20240426",
+     "homeId": "SINTA",
+     "awayId": "SINTB",
+     "homeRuns": 7,
+     "awayRuns": 6
+    },
+    {
+     "date": "20230910",
+     "homeId": "SINTB",
+     "awayId": "SINTA",
+     "homeRuns": 4,
+     "awayRuns": 3
+    },
+    {
+     "date": "20230909",
+     "homeId": "SINTB",
+     "awayId": "SINTA",
+     "homeRuns": 2,
+     "awayRuns": 9
+    }
+   ]
+  },
+  "reasoning": {
+   "factors": [
+    {
+     "key": "rating",
+     "label": "Elo (nivel del equipo)",
+     "pointsForHome": 3.8,
+     "explicacion": {
+      "codigo": "beisbol.factor.rating",
+      "params": {}
+     }
+    },
+    {
+     "key": "home",
+     "label": "Ventaja de campo",
+     "pointsForHome": 24,
+     "explicacion": {
+      "codigo": "beisbol.factor.home",
+      "params": {}
+     }
+    },
+    {
+     "key": "pitching",
+     "label": "Duelo de abridores",
+     "pointsForHome": -12,
+     "explicacion": {
+      "codigo": "beisbol.factor.pitching",
+      "params": {}
+     }
+    }
+   ],
+   "text": "Los dos equipos están muy igualados en Elo; el duelo de abridores y la ventaja de campo deciden.",
+   "explicaciones": [
+    {
+     "codigo": "beisbol.lectura.igualados",
+     "params": {}
+    }
+   ]
+  },
+  "reliability": {
+   "level": "medium",
+   "label": "fiabilidad media",
+   "marginPp": 3.2,
+   "reasons": [],
+   "explicaciones": [],
+   "gamesBehind": {
+    "home": 1032,
+    "away": 1029
+   }
+  },
+  "summary": {
+   "headline": "Partido muy igualado: Local Sintético es solo ligeramente favorito (53,6 %).",
+   "bullets": [
+    "Los datos llegan hasta 28/09/2025: los ratings se acercan a la media un invierno (las plantillas cambian), igual que haría el modelo con la temporada delante.",
+    "Ganador: Local Sintético 53,6 % · Visitante Sintético 46,4 %. El béisbol es el deporte más igualado de los cuatro: el mejor equipo de la liga pierde ~60 partidos al año.",
+    "Abridores: Local Sintético Nombre Sintético 1 (permite ~8 % menos carreras de lo esperado (148 aperturas)) · Visitante Sintético Nombre Sintético 2 (permite ~12 % menos carreras de lo esperado (174 aperturas)).",
+    "Carreras esperadas: Local Sintético 4,28 – 3,94 Visitante Sintético (total 8,28).",
+    "Más de 8,5 carreras: 44,3 % · menos: 55,7 %. Línea de carreras: Local Sintético −1,5 al 36,8 %.",
+    "Estadio: Estadio Sintético baja el total un 2 % (−0,2 carreras) sobre un estadio neutro, medido en 515 partidos allí. Ya está dentro de las carreras esperadas.",
+    "Probabilidad de entradas extra: 11,2 % (en MLB ocurre en ~8-9 % de los partidos).",
+    "Elo: Local Sintético 1558 (#1) vs Visitante Sintético 1555 (#2).",
+    "Balance: Local Sintético 581-451 (303-212 en casa); Visitante Sintético 595-434 (277-235 fuera).",
+    "Pitagórico (lo que dicen sus carreras): Local Sintético 59,8 % · Visitante Sintético 59,0 %. La diferencia con el balance real es la parte de suerte.",
+    "Últimos 10: Local Sintético WLLWLLLWLW · Visitante Sintético WWWWWWWWLW.",
+    "Historial directo reciente: Local Sintético 2-6 Visitante Sintético en 8 partidos. No entra en la probabilidad: el Elo ya recoge el nivel de ambos.",
+    "Las casas coinciden a grandes rasgos (54,1 % / 45,9 %).",
+    "⚠️ Fiabilidad media: tómalo como un rango (±3,2 pp)."
+   ],
+   "explicaciones": {
+    "headline": {
+     "codigo": "beisbol.titular.igualado",
+     "params": {
+      "equipo": {
+       "t": "txt",
+       "v": "Local Sintético"
+      },
+      "p": {
+       "t": "pct",
+       "v": 0.5356927463740829,
+       "d": 1
+      }
+     }
+    },
+    "bullets": [
+     {
+      "codigo": "beisbol.invierno.uno",
+      "params": {
+       "fecha": {
+        "t": "fecha",
+        "v": "2025-09-28"
+       }
+      }
+     },
+     {
+      "codigo": "beisbol.ganador",
+      "params": {
+       "local": {
+        "t": "txt",
+        "v": "Local Sintético"
+       },
+       "pLocal": {
+        "t": "pct",
+        "v": 0.5356927463740829,
+        "d": 1
+       },
+       "visitante": {
+        "t": "txt",
+        "v": "Visitante Sintético"
+       },
+       "pVisitante": {
+        "t": "pct",
+        "v": 0.464307253625917,
+        "d": 1
+       }
+      }
+     },
+     {
+      "codigo": "beisbol.abridores",
+      "params": {
+       "local": {
+        "t": "txt",
+        "v": "Local Sintético"
+       },
+       "abridorLocal": {
+        "t": "txt",
+        "v": "Nombre Sintético 1"
+       },
+       "detalleLocal": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "beisbol.abridor.mejor",
+          "params": {
+           "pct": {
+            "t": "int",
+            "v": 8
+           },
+           "n": {
+            "t": "int",
+            "v": 148
+           }
+          }
+         }
+        ],
+        "sep": "coma"
+       },
+       "visitante": {
+        "t": "txt",
+        "v": "Visitante Sintético"
+       },
+       "abridorVisitante": {
+        "t": "txt",
+        "v": "Nombre Sintético 2"
+       },
+       "detalleVisitante": {
+        "t": "frases",
+        "v": [
+         {
+          "codigo": "beisbol.abridor.mejor",
+          "params": {
+           "pct": {
+            "t": "int",
+            "v": 12
+           },
+           "n": {
+            "t": "int",
+            "v": 174
+           }
+          }
+         }
+        ],
+        "sep": "coma"
+       }
+      }
+     },
+     {
+      "codigo": "beisbol.carreras",
+      "params": {
+       "local": {
+        "t": "txt",
+        "v": "Local Sintético"
+       },
+       "cLocal": {
+        "t": "num",
+        "v": 4.28,
+        "d": 2
+       },
+       "cVisitante": {
+        "t": "num",
+        "v": 3.94,
+        "d": 2
+       },
+       "visitante": {
+        "t": "txt",
+        "v": "Visitante Sintético"
+       },
+       "total": {
+        "t": "num",
+        "v": 8.28,
+        "d": 2
+       }
+      }
+     },
+     {
+      "codigo": "beisbol.total",
+      "params": {
+       "linea": {
+        "t": "num",
+        "v": 8.5,
+        "d": 1
+       },
+       "pMas": {
+        "t": "pct",
+        "v": 0.4427374162964858,
+        "d": 1
+       },
+       "pMenos": {
+        "t": "pct",
+        "v": 0.5572625837035142,
+        "d": 1
+       },
+       "local": {
+        "t": "txt",
+        "v": "Local Sintético"
+       },
+       "hcp": {
+        "t": "signo",
+        "v": -1.5,
+        "d": 1
+       },
+       "pLinea": {
+        "t": "pct",
+        "v": 0.36820103300179985,
+        "d": 1
+       }
+      }
+     },
+     {
+      "codigo": "beisbol.estadio.baja",
+      "params": {
+       "estadio": {
+        "t": "txt",
+        "v": "Estadio Sintético"
+       },
+       "pct": {
+        "t": "int",
+        "v": 2
+       },
+       "carreras": {
+        "t": "signo",
+        "v": -0.2,
+        "d": 1
+       },
+       "n": {
+        "t": "int",
+        "v": 515
+       }
+      }
+     },
+     {
+      "codigo": "beisbol.extras",
+      "params": {
+       "p": {
+        "t": "pct",
+        "v": 0.11163145223301722,
+        "d": 1
+       }
+      }
+     },
+     {
+      "codigo": "beisbol.elo",
+      "params": {
+       "local": {
+        "t": "txt",
+        "v": "Local Sintético"
+       },
+       "eloLocal": {
+        "t": "int",
+        "v": 1558
+       },
+       "rankLocal": {
+        "t": "int",
+        "v": 1
+       },
+       "visitante": {
+        "t": "txt",
+        "v": "Visitante Sintético"
+       },
+       "eloVisitante": {
+        "t": "int",
+        "v": 1555
+       },
+       "rankVisitante": {
+        "t": "int",
+        "v": 2
+       }
+      }
+     },
+     {
+      "codigo": "beisbol.balance",
+      "params": {
+       "local": {
+        "t": "txt",
+        "v": "Local Sintético"
+       },
+       "g": {
+        "t": "int",
+        "v": 581
+       },
+       "p": {
+        "t": "int",
+        "v": 451
+       },
+       "gCasa": {
+        "t": "int",
+        "v": 303
+       },
+       "pCasa": {
+        "t": "int",
+        "v": 212
+       },
+       "visitante": {
+        "t": "txt",
+        "v": "Visitante Sintético"
+       },
+       "g2": {
+        "t": "int",
+        "v": 595
+       },
+       "p2": {
+        "t": "int",
+        "v": 434
+       },
+       "gFuera": {
+        "t": "int",
+        "v": 277
+       },
+       "pFuera": {
+        "t": "int",
+        "v": 235
+       }
+      }
+     },
+     {
+      "codigo": "beisbol.pitagorico",
+      "params": {
+       "local": {
+        "t": "txt",
+        "v": "Local Sintético"
+       },
+       "pLocal": {
+        "t": "pct",
+        "v": 0.5975581992627556,
+        "d": 1
+       },
+       "visitante": {
+        "t": "txt",
+        "v": "Visitante Sintético"
+       },
+       "pVisitante": {
+        "t": "pct",
+        "v": 0.5902096401044703,
+        "d": 1
+       }
+      }
+     },
+     {
+      "codigo": "beisbol.ultimos10",
+      "params": {
+       "local": {
+        "t": "txt",
+        "v": "Local Sintético"
+       },
+       "fLocal": {
+        "t": "txt",
+        "v": "WLLWLLLWLW"
+       },
+       "visitante": {
+        "t": "txt",
+        "v": "Visitante Sintético"
+       },
+       "fVisitante": {
+        "t": "txt",
+        "v": "WWWWWWWWLW"
+       }
+      }
+     },
+     {
+      "codigo": "beisbol.h2h",
+      "params": {
+       "local": {
+        "t": "txt",
+        "v": "Local Sintético"
+       },
+       "g": {
+        "t": "int",
+        "v": 2
+       },
+       "p": {
+        "t": "int",
+        "v": 6
+       },
+       "visitante": {
+        "t": "txt",
+        "v": "Visitante Sintético"
+       },
+       "n": {
+        "t": "int",
+        "v": 8
+       }
+      }
+     },
+     {
+      "codigo": "beisbol.mercado.coincide",
+      "params": {
+       "pLocal": {
+        "t": "pct",
+        "v": 0.5414507772020726,
+        "d": 1
+       },
+       "pVisitante": {
+        "t": "pct",
+        "v": 0.45854922279792754,
+        "d": 1
+       }
+      }
+     },
+     {
+      "codigo": "beisbol.aviso.medium",
+      "params": {
+       "margen": {
+        "t": "num",
+        "v": 3.2,
+        "d": 1
+       }
+      }
+     }
+    ]
+   }
+  },
+  "verdict": {
+   "outcome": "home",
+   "label": "Gana Local Sintético",
+   "explicacion": {
+    "codigo": "beisbol.veredicto",
+    "params": {
+     "equipo": {
+      "t": "txt",
+      "v": "Local Sintético"
+     }
+    }
+   },
+   "probability": 0.5356927463740829,
+   "close": true
+  },
+  "disclaimer": "Estimación estadística basada en Elo con ventaja de campo, el lanzador abridor anunciado, el factor del estadio y una distribución binomial negativa de carreras, comparada con las cuotas del mercado. NO conoce el bullpen, ni la alineación, ni las lesiones de última hora, ni el clima del día. No es una certeza ni una recomendación para apostar.",
+  "versiones": {
+   "model_version": "baseball-a6280a6c4245",
+   "model_config_version": "58bdc31dc377",
+   "calibration_version": "7a445a3ca9ea",
+   "strategy_version": "18e775ed1508",
+   "git_commit": "924d00a08d77+cambios",
+   "data_version": "20250928·15394"
+  }
+ },
+ "marketOnly": null,
+ "teams": {
+  "home": {
+   "id": "SINTA",
+   "league": "mlb",
+   "name": "Local Sintético",
+   "elo": 1573,
+   "eloRank": 1,
+   "gamesInDb": 1032,
+   "record": {
+    "wins": 581,
+    "losses": 451
+   },
+   "homeRecord": {
+    "wins": 303,
+    "losses": 212
+   },
+   "awayRecord": {
+    "wins": 278,
+    "losses": 239
+   },
+   "rs": 4.89,
+   "ra": 3.94,
+   "pythagorean": 0.5975581992627556,
+   "form": [
+    {
+     "date": "20250928",
+     "opponentId": "ID017",
+     "home": true,
+     "result": "W",
+     "runsFor": 4,
+     "runsAgainst": 2,
+     "opponentName": "Nombre Sintético 3"
+    },
+    {
+     "date": "20250927",
+     "opponentId": "ID017",
+     "home": true,
+     "result": "L",
+     "runsFor": 4,
+     "runsAgainst": 7,
+     "opponentName": "Nombre Sintético 3"
+    },
+    {
+     "date": "20250926",
+     "opponentId": "ID017",
+     "home": true,
+     "result": "L",
+     "runsFor": 1,
+     "runsAgainst": 3,
+     "opponentName": "Nombre Sintético 3"
+    },
+    {
+     "date": "20250924",
+     "opponentId": "ID018",
+     "home": false,
+     "result": "W",
+     "runsFor": 3,
+     "runsAgainst": 1,
+     "opponentName": "Nombre Sintético 4"
+    },
+    {
+     "date": "20250923",
+     "opponentId": "ID018",
+     "home": false,
+     "result": "L",
+     "runsFor": 0,
+     "runsAgainst": 7,
+     "opponentName": "Nombre Sintético 4"
+    },
+    {
+     "date": "20250922",
+     "opponentId": "ID018",
+     "home": false,
+     "result": "L",
+     "runsFor": 4,
+     "runsAgainst": 5,
+     "opponentName": "Nombre Sintético 4"
+    },
+    {
+     "date": "20250921",
+     "opponentId": "ID019",
+     "home": false,
+     "result": "L",
+     "runsFor": 1,
+     "runsAgainst": 5,
+     "opponentName": "Nombre Sintético 5"
+    },
+    {
+     "date": "20250920",
+     "opponentId": "ID019",
+     "home": false,
+     "result": "W",
+     "runsFor": 3,
+     "runsAgainst": 2,
+     "opponentName": "Nombre Sintético 5"
+    },
+    {
+     "date": "20250919",
+     "opponentId": "ID019",
+     "home": false,
+     "result": "L",
+     "runsFor": 1,
+     "runsAgainst": 7,
+     "opponentName": "Nombre Sintético 5"
+    },
+    {
+     "date": "20250918",
+     "opponentId": "ID020",
+     "home": true,
+     "result": "W",
+     "runsFor": 5,
+     "runsAgainst": 2,
+     "opponentName": "Nombre Sintético 6"
+    }
+   ],
+   "rotation": [
+    {
+     "id": "ID001",
+     "name": "Nombre Sintético 1",
+     "starts": 148,
+     "runsPer9": 3.86,
+     "rating": 0.921
+    },
+    {
+     "id": "ID003",
+     "name": "Nombre Sintético 7",
+     "starts": 142,
+     "runsPer9": 4.25,
+     "rating": 0.95
+    },
+    {
+     "id": "ID004",
+     "name": "Nombre Sintético 8",
+     "starts": 115,
+     "runsPer9": 3.5,
+     "rating": 0.898
+    },
+    {
+     "id": "ID005",
+     "name": "Nombre Sintético 9",
+     "starts": 84,
+     "runsPer9": 4.88,
+     "rating": 1.059
+    },
+    {
+     "id": "ID006",
+     "name": "Nombre Sintético 10",
+     "starts": 65,
+     "runsPer9": 4.06,
+     "rating": 0.966
+    },
+    {
+     "id": "ID007",
+     "name": "Nombre Sintético 11",
+     "starts": 39,
+     "runsPer9": 4.05,
+     "rating": 0.929
+    },
+    {
+     "id": "ID008",
+     "name": "Nombre Sintético 12",
+     "starts": 31,
+     "runsPer9": 3.97,
+     "rating": 0.982
+    },
+    {
+     "id": "ID009",
+     "name": "Nombre Sintético 13",
+     "starts": 28,
+     "runsPer9": 5.68,
+     "rating": 1.03
+    }
+   ]
+  },
+  "away": {
+   "id": "SINTB",
+   "league": "mlb",
+   "name": "Visitante Sintético",
+   "elo": 1568.3,
+   "eloRank": 2,
+   "gamesInDb": 1029,
+   "record": {
+    "wins": 595,
+    "losses": 434
+   },
+   "homeRecord": {
+    "wins": 318,
+    "losses": 199
+   },
+   "awayRecord": {
+    "wins": 277,
+    "losses": 235
+   },
+   "rs": 5.09,
+   "ra": 4.17,
+   "pythagorean": 0.5902096401044703,
+   "form": [
+    {
+     "date": "20250928",
+     "opponentId": "ID021",
+     "home": true,
+     "result": "W",
+     "runsFor": 3,
+     "runsAgainst": 2,
+     "opponentName": "Nombre Sintético 14"
+    },
+    {
+     "date": "20250927",
+     "opponentId": "ID021",
+     "home": true,
+     "result": "W",
+     "runsFor": 6,
+     "runsAgainst": 1,
+     "opponentName": "Nombre Sintético 14"
+    },
+    {
+     "date": "20250926",
+     "opponentId": "ID021",
+     "home": true,
+     "result": "W",
+     "runsFor": 8,
+     "runsAgainst": 4,
+     "opponentName": "Nombre Sintético 14"
+    },
+    {
+     "date": "20250925",
+     "opponentId": "ID022",
+     "home": true,
+     "result": "W",
+     "runsFor": 5,
+     "runsAgainst": 3,
+     "opponentName": "Nombre Sintético 15"
+    },
+    {
+     "date": "20250924",
+     "opponentId": "ID022",
+     "home": true,
+     "result": "W",
+     "runsFor": 8,
+     "runsAgainst": 1,
+     "opponentName": "Nombre Sintético 15"
+    },
+    {
+     "date": "20250923",
+     "opponentId": "ID022",
+     "home": true,
+     "result": "W",
+     "runsFor": 3,
+     "runsAgainst": 2,
+     "opponentName": "Nombre Sintético 15"
+    },
+    {
+     "date": "20250921",
+     "opponentId": "ID021",
+     "home": false,
+     "result": "W",
+     "runsFor": 7,
+     "runsAgainst": 1,
+     "opponentName": "Nombre Sintético 14"
+    },
+    {
+     "date": "20250920",
+     "opponentId": "ID021",
+     "home": false,
+     "result": "W",
+     "runsFor": 6,
+     "runsAgainst": 1,
+     "opponentName": "Nombre Sintético 14"
+    },
+    {
+     "date": "20250919",
+     "opponentId": "ID021",
+     "home": false,
+     "result": "L",
+     "runsFor": 2,
+     "runsAgainst": 4,
+     "opponentName": "Nombre Sintético 14"
+    },
+    {
+     "date": "20250918",
+     "opponentId": "ID021",
+     "home": false,
+     "result": "W",
+     "runsFor": 7,
+     "runsAgainst": 0,
+     "opponentName": "Nombre Sintético 14"
+    }
+   ],
+   "rotation": [
+    {
+     "id": "ID002",
+     "name": "Nombre Sintético 2",
+     "starts": 174,
+     "runsPer9": 3.56,
+     "rating": 0.885
+    },
+    {
+     "id": "ID010",
+     "name": "Nombre Sintético 16",
+     "starts": 158,
+     "runsPer9": 3.48,
+     "rating": 0.908
+    },
+    {
+     "id": "ID011",
+     "name": "Nombre Sintético 17",
+     "starts": 153,
+     "runsPer9": 4.05,
+     "rating": 0.957
+    },
+    {
+     "id": "ID012",
+     "name": "Nombre Sintético 18",
+     "starts": 142,
+     "runsPer9": 3.85,
+     "rating": 0.935
+    },
+    {
+     "id": "ID013",
+     "name": "Nombre Sintético 19",
+     "starts": 69,
+     "runsPer9": 4.36,
+     "rating": 1.016
+    },
+    {
+     "id": "ID014",
+     "name": "Nombre Sintético 20",
+     "starts": 67,
+     "runsPer9": 3.79,
+     "rating": 0.926
+    },
+    {
+     "id": "ID015",
+     "name": "Nombre Sintético 21",
+     "starts": 63,
+     "runsPer9": 5,
+     "rating": 1.021
+    },
+    {
+     "id": "ID016",
+     "name": "Nombre Sintético 22",
+     "starts": 47,
+     "runsPer9": 4.02,
+     "rating": 0.968
+    }
+   ]
+  }
+ },
+ "startersAnnounced": false,
+ "clima": {
+  "estado": "DESCONOCIDO",
+  "horizonte": null,
+  "estadio": {
+   "nombre": "Estadio Sintético",
+   "ciudad": "Ciudad Sintética",
+   "techo": "retractable"
+  },
+  "tempC": null,
+  "vientoMph": null,
+  "lluviaMm": null,
+  "probLluvia": null,
+  "descripcion": null,
+  "cielo": null,
+  "fechaDato": null,
+  "motivo": "todavía sin previsión (se pide desde 24 h antes)",
+  "motivoCodigo": "sin-prevision"
+ },
+ "bullpen": {
+  "home": {
+   "estado": "DESCONOCIDO",
+   "asOf": null,
+   "relevistasUsados3d": 0,
+   "lanzamientos3d": 0,
+   "lanzamientos1d": 0,
+   "cansados": [],
+   "motivo": "sin boxscores recientes (npm run bullpen o el ciclo del servidor)"
+  },
+  "away": {
+   "estado": "DESCONOCIDO",
+   "asOf": null,
+   "relevistasUsados3d": 0,
+   "lanzamientos3d": 0,
+   "lanzamientos1d": 0,
+   "cansados": [],
+   "motivo": "sin boxscores recientes (npm run bullpen o el ciclo del servidor)"
+  }
+ }
+}

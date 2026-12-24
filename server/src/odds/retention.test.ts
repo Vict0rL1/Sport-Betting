@@ -108,3 +108,24 @@ test('B5: un partido aplazado se ancla en su ÚLTIMA hora de inicio, no en la pr
   assert.deepEqual(conservar, [1, 3, 4, 5, 6, 7], `apertura, T-24h, T-6h, T-1h y cierre respecto a la hora NUEVA, y la última; se va: ${borrar}`);
   assert.deepEqual(borrar, [2]);
 });
+
+test('EL FALLO: con la app abierta no se borra nada (a la vez, una descarga de cuotas ya pagada se perdía por «database is locked»)', async () => {
+  const { tomarCandado } = await import('../db/candado.ts');
+  const { DATA_DIR } = await import('../config.ts');
+  const ahora = new Date(INICIO + 80 * 86_400_000);
+  insertar([72, 48, 30, 25, 20, 10, 7, 5, 2, 0.5].map((t) => ({ event_id: 'candado', observed_at: h(t) })));
+  const plan = planificar(30, ahora);
+  assert.ok(plan.borrar.length > 3);
+  const servidor = tomarCandado(DATA_DIR, { esperaMs: 0 });
+  assert.ok(servidor);
+  assert.throws(() => aplicar(plan, { confirmar: true, ahora }), /en marcha/);
+  assert.deepEqual(planificar(30, ahora).borrar, plan.borrar, 'todo sigue ahí');
+  servidor!.soltar();
+  // Por trozos: el archivo son varios gzip seguidos, que se leen como uno; montarlo como un solo texto
+  // fallaba a partir de 1,2 millones de filas.
+  const r = aplicar(plan, { confirmar: true, ahora, trozo: 2 });
+  const lineas = zlib.gunzipSync(fs.readFileSync(r.archivo!)).toString('utf8').trim().split('\n').map((l) => JSON.parse(l) as { id: number });
+  assert.deepEqual(lineas.map((l) => l.id), plan.borrar);
+  assert.equal(r.borradas, plan.borrar.length);
+  assert.ok(tomarCandado(DATA_DIR, { esperaMs: 0 }), 'y suelta el candado al acabar');
+});

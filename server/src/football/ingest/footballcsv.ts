@@ -22,6 +22,7 @@ import { parse } from 'csv-parse/sync';
 import { getDb } from '../../db.ts';
 import { RAW_DIR, footballConfig } from '../../config.ts';
 import type { LeagueConfig } from '../types.ts';
+import { senalDeTiempo } from '../../oddsApi.ts';
 
 export const CACHE_DIR = path.join(RAW_DIR, 'football', 'footballcsv');
 
@@ -182,7 +183,7 @@ async function fetchSeason(
     `${footballConfig.history.footballCsvBase}/${league.footballcsv.repo}` +
     `/master/${decade}/${seasonLabel}/${league.footballcsv.div}.csv`;
   try {
-    const res = await fetch(url);
+    const res = await fetch(url, { signal: senalDeTiempo(4) });
     if (!res.ok) return null;
     const text = await res.text();
     if (text.length < 200) return null;

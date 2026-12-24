@@ -17,7 +17,8 @@ la produjo, y la respuesta de la API la incluye (`prediction.versiones`):
 | `predicted_at` | cuándo |
 
 Son **huellas de contenido**, no números que alguien sube a mano: si cambia un byte del
-modelo, cambia la versión; si no, no. Un contador manual se olvida, y este proyecto ya tuvo
+modelo, cambia la versión; si no, no. El resumen de la tarjeta (`<deporte>/explicar.ts`) y el
+catálogo de frases quedan fuera de la huella: cambiar una frase no abre una versión nueva. Un contador manual se olvida, y este proyecto ya tuvo
 una constante copiada en cinco sitios de la que se quedaron dos atrás. `GET /api/versions`
 da las vigentes.
 

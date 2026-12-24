@@ -9,6 +9,7 @@
 // Las que no necesitan red ni disco son funciones PURAS (reciben lo que miran), y son
 // las que fijan los tests de doctor/checks.test.ts.
 
+import type { DatabaseSync } from 'node:sqlite';
 import { ACCION_POR_FALLO, classifyFailure, type KeyOutcome, type OddsApiFailure } from '../oddsApi.ts';
 import { MIN_DIAS_PRUEBA, VENTANA_PRUEBA_DIAS, type Vencidas } from '../monitoring/vencidas.ts';
 import { featureEncendida, soloArranque } from '../features.ts';
@@ -44,6 +45,16 @@ const h = (seccion: Seccion, nivel: Nivel, texto: string, extra: Partial<Hallazg
   texto,
   ...extra,
 });
+
+/**
+ * Los mismos hallazgos, con `comando` donde los consejos dicen `npm run dev`: con la app en segundo
+ * plano ese se niega, y quien la reinicia es `npm run go` (24-dic). Salvo el que pone LEDGER_NUEVO en
+ * la Terminal: launchd no lo vería.
+ */
+export function conReinicio(hallazgos: Hallazgo[], comando: string): Hallazgo[] {
+  const cambiar = (l: string) => (l.includes('LEDGER_NUEVO=') ? l : l.replace('npm run dev', comando));
+  return hallazgos.map((x) => (x.accion ? { ...x, accion: x.accion.map(cambiar) } : x));
+}
 
 /** Nunca se imprime una clave entera: solo longitud y los cuatro últimos. */
 export function enmascarar(clave: string): string {
@@ -187,6 +198,25 @@ export function comprobarConfiguracion(e: EntradaConfig): Hallazgo[] {
   out.push(
     h(S, 'ok', `Zona horaria: ${e.zonaHoraria} (UTC${signo}${hh}:${mm}). Las horas se guardan en UTC y se muestran en esta zona.`),
   );
+  // La zona de la política de riesgo (staking/contabilidad.ts). Mal escrita, los informes caen a la del
+  // servidor, pero los límites de pérdida NO: quedan sin evaluar y no se apuesta, tampoco el banco de
+  // papel ni las estrategias. Eso no puede pasar en silencio (revisión quant del seguimiento del PR #18).
+  const zp = e.valoresProceso.APP_TIMEZONE?.trim();
+  if (zp) {
+    let valida = true;
+    try {
+      new Intl.DateTimeFormat('en', { timeZone: zp });
+    } catch {
+      valida = false;
+    }
+    out.push(
+      valida
+        ? h(S, 'ok', `APP_TIMEZONE: ${zp}. Es la zona de los informes y de los límites de pérdida (días y semanas).`)
+        : h(S, 'error', `APP_TIMEZONE «${zp}» no es una zona horaria: los límites de pérdida quedan sin evaluar y no se dimensiona ninguna apuesta (registro personal, banco de papel y estrategias); los informes usan la zona del servidor.`, {
+            accion: ['Escribe una zona IANA en .env, por ejemplo APP_TIMEZONE=Europe/Madrid, o quita la línea para usar la del servidor'],
+          }),
+    );
+  }
   return out;
 }
 
@@ -213,6 +243,12 @@ export interface EntradaApi {
   ritmo: { ok: true } | { ok: false; reason: string };
   gastoPorCiclo: number | null;
   minutosEntreCiclos: number;
+  /** ¿AUTO_REFRESH_MINUTES está en el .env? Entonces no se ajusta al plan. */
+  intervaloFijado: boolean;
+  /** Lo que el plan permitiría (recommendedRefreshMinutes), o null si aún no se sabe. */
+  recomendado: number | null;
+  /** Cuotas al usar la app: umbral en minutos (0 = apagado), tope diario y lo gastado hoy. */
+  alUsar: { minutos: number; topeDia: number; gastadoHoy: number };
 }
 
 export function interpretarApi(e: EntradaApi): Hallazgo[] {
@@ -256,14 +292,40 @@ export function interpretarApi(e: EntradaApi): Hallazgo[] {
   }
   if (!e.ritmo.ok) {
     out.push(
-      h(S, 'aviso', 'El freno de ritmo de la app está deteniendo el refresco AUTOMÁTICO', {
-        detalle: [e.ritmo.reason, 'No es un límite del proveedor: es la app repartiendo el plan a lo largo del mes.'],
-        accion: ['npm run odds   # a mano se salta el freno'],
+      h(S, 'aviso', 'El freno de ritmo de la app está deteniendo el refresco de FONDO', {
+        detalle: [
+          e.ritmo.reason,
+          'No es un límite del proveedor: es la app repartiendo el plan a lo largo del mes.',
+          e.alUsar.minutos > 0
+            ? `Al abrir la app, las cuotas de más de ${e.alUsar.minutos} min se piden igualmente (hasta ${e.alUsar.topeDia} créditos al día).`
+            : 'Las cuotas al abrir la app están apagadas (CUOTAS_AL_USAR_MINUTOS=0).',
+        ],
+        accion: ['abre la app (o pulsa «Actualizar» en la pestaña): se salta el freno · npm run odds también'],
       }),
     );
   } else if (e.plan != null) {
     out.push(h(S, 'ok', 'Presupuesto mensual dentro del límite (el freno de ritmo no está activo)'));
   }
+  // Investigación del 6-dic: el .env.example de antes traía AUTO_REFRESH_MINUTES=720, que apaga el
+  // ajuste al plan. Con un plan grande, doce horas entre ciclos es mucho menos de lo que se puede.
+  if (e.intervaloFijado) {
+    const lento = e.recomendado != null && e.minutosEntreCiclos > e.recomendado;
+    out.push(
+      h(S, lento ? 'aviso' : 'info', `AUTO_REFRESH_MINUTES=${e.minutosEntreCiclos} está fijado en el .env: el ritmo de fondo no se ajusta al plan`, {
+        detalle: lento ? [`Con tu plan y lo que cuesta un ciclo, podría ser cada ~${e.recomendado} min.`] : [],
+        accion: lento ? ['quita la línea AUTO_REFRESH_MINUTES del .env y reinicia (npm run servicio -- --reiniciar, o cierra y npm run go)'] : undefined,
+      }),
+    );
+  }
+  out.push(
+    h(
+      S,
+      'info',
+      e.alUsar.minutos > 0
+        ? `Al abrir la app: las cuotas de más de ${e.alUsar.minutos} min se piden otra vez · tope ${e.alUsar.topeDia} créditos al día (hoy ${e.alUsar.gastadoHoy})`
+        : 'Al abrir la app: apagado (CUOTAS_AL_USAR_MINUTOS=0); solo el ciclo de fondo y «Actualizar»',
+    ),
+  );
   return out;
 }
 
@@ -339,7 +401,8 @@ export function comprobarDeportes(
     const accion = [...kinds]
       .filter((k): k is OddsApiFailure => !!k && k !== 'presupuesto')
       .map((k) => ACCION_POR_FALLO[k]);
-    if (kinds.has('presupuesto')) accion.push('npm run odds   # a mano se salta el freno de ritmo');
+    // Tres frenos (ritmo, tope de «al abrir», reserva): «Actualizar» se los salta todos (6-dic).
+    if (kinds.has('presupuesto')) accion.push('pulsa «Actualizar» en la pestaña (o npm run odds): se salta los frenos de la app');
     out.push(h(S, nivel, texto, { detalle, accion: nivel === 'ok' || nivel === 'info' ? undefined : accion.length ? accion : ['npm run odds   # vuelve a descargar y mira el detalle'] }));
   }
   return out;
@@ -696,6 +759,10 @@ export interface EstadoAlmacenamiento {
   muertas: number;
   /** Restos de copias cortadas a medias (`.parcial` y su `-journal`) en la carpeta de copias (lote J, J2). */
   parciales?: { fichero: string; mb: number; minutos: number }[];
+  /** Megas libres donde van las copias y en el temporal, donde se restauran de prueba. */
+  libre?: { copiasMb: number; temporalMb: number; mismoDisco: boolean } | null;
+  /** Apuestas de papel cobradas con el resultado de otro partido (fallo corregido el 24-dic). */
+  liquidadasMal?: { papel: number; estrategias: number } | null;
 }
 
 /**
@@ -769,8 +836,29 @@ export function comprobarAlmacenamiento(e: EstadoAlmacenamiento, ahora: Date): H
   if (restos.length) {
     const total = restos.reduce((n, p) => n + p.mb, 0);
     out.push(
-      h(S, 'info', `${restos.length === 1 ? '1 resto de una copia cortada' : `${restos.length} restos de copias cortadas`} a medias en la carpeta de copias (${mb(total)}): no son copias y se pueden borrar a mano`, {
+      h(S, 'info', `${restos.length === 1 ? '1 resto de una copia cortada' : `${restos.length} restos de copias cortadas`} a medias en la carpeta de copias (${mb(total)}): no son copias, y la próxima los quita pasado un día`, {
         detalle: restos.map((p) => `${p.fichero} · ${mb(p.mb)}`),
+      }),
+    );
+  }
+  // La copia escribe el libro mayor una vez y su restauración de prueba, tres (medido: 1.115 y 3.345 MB
+  // con un libro mayor de 1.190). Sin sitio falla cada día, y solo se veía en el registro.
+  if (e.libre && e.ledger && e.backupHoras > 0) {
+    const copia = e.ledger.mb;
+    const falta = e.libre.mismoDisco ? e.libre.copiasMb < 4 * copia : e.libre.copiasMb < copia || e.libre.temporalMb < 3 * copia;
+    if (falta) {
+      out.push(
+        h(S, 'error', `No hay sitio para la próxima copia del libro mayor: necesita ${mb(4 * copia)} libres mientras se hace${e.libre.mismoDisco ? ` y quedan ${mb(e.libre.copiasMb)}` : ` (${mb(copia)} en la carpeta de copias, donde quedan ${mb(e.libre.copiasMb)}, y ${mb(3 * copia)} en la temporal, donde quedan ${mb(e.libre.temporalMb)})`}`, {
+          accion: ['Libera espacio, o lleva las copias a otro disco con BACKUP_DIR en .env'],
+        }),
+      );
+    }
+  }
+  const mal = (e.liquidadasMal?.papel ?? 0) + (e.liquidadasMal?.estrategias ?? 0);
+  if (mal > 0) {
+    out.push(
+      h(S, 'aviso', `${mal} apuesta(s) de papel se liquidaron con el resultado de otro partido de los mismos equipos (${e.liquidadasMal!.papel} del banco, ${e.liquidadasMal!.estrategias} de estrategias)`, {
+        detalle: ['Fallo corregido el 24 de diciembre de 2026: no puede volver a pasar. Una apuesta liquidada no se reescribe; tenlo en cuenta al leer el beneficio de esas fechas.'],
       }),
     );
   }
@@ -1078,7 +1166,7 @@ function comprobarAmpliaciones(a: NonNullable<EstadoProducto['ampliaciones']>): 
     out.push(h(S, 'aviso', `Asistente por Telegram encendido pero ${!t.token ? 'sin TELEGRAM_BOT_TOKEN' : 'sin chats permitidos'}: no contesta a nadie`, { accion: ['Pon TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID (y, si quieres más, TELEGRAM_ASISTENTE_CHATS) en .env'] }));
   else out.push(h(S, 'ok', `Asistente por Telegram: ${t.chats} chat(s) permitido(s); ${t.offset == null ? 'todavía no ha leído ningún mensaje' : `última actualización leída: la ${t.offset - 1}`}`));
   out.push(h(S, 'info', a.enVivo ? 'Tenis en vivo punto a punto encendido: el marcador se teclea a mano (no hay fuente en vivo gratuita y fiable)' : 'Tenis en vivo punto a punto apagado (features.json: tenis.enVivo)'));
-  if (a.propsNba) out.push(h(S, 'aviso', 'Props de la NBA encendidos, pero no hay modelo: sin una fuente de box scores legítima y alcanzable el interruptor no hace nada (docs/plans/phase-8.md)'));
+  if (a.propsNba) out.push(h(S, 'aviso', 'Props de la NBA encendidos, pero no hay modelo: sin una fuente de box scores legítima y alcanzable el interruptor no hace nada (docs/PENDIENTES.md)'));
   return out;
 }
 
@@ -1256,7 +1344,7 @@ export function comprobarVencidas(v: Vencidas, banco?: { saldo: number; topeTota
   if (banco && enPapel > 0 && enPapel >= 0.5 * banco.topeTotal * banco.saldo) {
     out.push(
       h(S, 'error', `El banco de papel tiene ${enPapel.toFixed(2)} en apuestas vencidas sin resultado: ${Math.round((enPapel / (banco.topeTotal * banco.saldo)) * 100)} % de su tope de exposición (${(banco.topeTotal * banco.saldo).toFixed(2)}). Mientras no se liquiden, apuesta menos o nada`, {
-        accion: ['traer los resultados (abajo, por competición)', 'si la fuente no los va a traer nunca (p. ej. los playoffs de la MLB), es una decisión: docs/plans/auditoria-17-octubre.md › acciones'],
+        accion: ['traer los resultados (abajo, por competición)', 'si la fuente no los va a traer nunca (p. ej. los playoffs de la MLB), es una decisión: docs/PENDIENTES.md › Decisiones del propietario'],
       }),
     );
   }
@@ -1269,4 +1357,42 @@ export function comprobarVencidas(v: Vencidas, banco?: { saldo: number; topeTota
     );
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// NOMBRES SIN EQUIPO (24-dic): un partido cuyo club escriben distinto las casas sale sin predicción. No es
+// un error (mejor ninguno que otro club), pero nadie lo sabía.
+// ---------------------------------------------------------------------------
+export interface NombreSinEquipo {
+  liga: string;
+  nombre: string;
+}
+
+/** Los nombres de fb_upcoming y bb_upcoming con cuota real y sin id, solo de ligas con partidos (con modelo). */
+export function nombresSinEquipo(db: DatabaseSync): NombreSinEquipo[] {
+  const de = (orden: number, proximos: string, partidos: string) =>
+    ['home', 'away'].map(
+      (lado) =>
+        `SELECT ${orden} AS orden, league AS liga, ${lado}_name AS nombre FROM ${proximos}
+          WHERE source = 'live' AND ${lado}_id IS NULL AND EXISTS (SELECT 1 FROM ${partidos} p WHERE p.league = ${proximos}.league)`,
+    );
+  // UNION y no UNION ALL: cada nombre, una vez.
+  const sql = [...de(1, 'fb_upcoming', 'fb_matches'), ...de(2, 'bb_upcoming', 'bb_games')].join(' UNION ');
+  return db.prepare(`SELECT liga, nombre FROM (${sql}) ORDER BY orden, liga, nombre`).all() as unknown as NombreSinEquipo[];
+}
+
+/** Con las universidades pueden ser cientos: se escriben estos, y cuántos faltan. */
+const MAX_NOMBRES = 40;
+
+export function comprobarNombresSinEquipo(filas: NombreSinEquipo[]): Hallazgo[] {
+  if (filas.length === 0) return [];
+  const porLiga = new Map<string, string[]>();
+  for (const f of filas.slice(0, MAX_NOMBRES)) porLiga.set(f.liga, [...(porLiga.get(f.liga) ?? []), f.nombre]);
+  const lista = [...porLiga].map(([liga, nombres]) => `${liga}: ${nombres.join(', ')}`).join('; ');
+  const resto = filas.length > MAX_NOMBRES ? ` y ${filas.length - MAX_NOMBRES} más` : '';
+  return [
+    h('DEPORTES', 'aviso', `${filas.length} nombre(s) de las cuotas sin equipo en el archivo; sus partidos salen sin predicción — ${lista}${resto}`, {
+      accion: ['En fútbol, si el club está en el archivo con otra grafía: añadirla a ALIAS_REVISADOS (server/src/football/ingest/teamNames.ts). Si no está, no hay historial suyo'],
+    }),
+  ];
 }

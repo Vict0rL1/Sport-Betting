@@ -9,7 +9,8 @@ import { stampPredictionVersions } from '../versions.ts';
 import { getDb } from '../db.ts';
 import type { UfcPrediction } from './predict.ts';
 import type { UfcUpcomingRow } from './repo.ts';
-import { prepartidoSql } from '../prematch/tiempo.ts';
+import { empezado, prepartidoSql } from '../prematch/tiempo.ts';
+import { deshacerAjenas } from '../emparejar.ts';
 
 /** Un evento se busca desde el día anterior (husos: Abu Dabi, Australia…) hasta dos días después. */
 const ANTES_DIAS = 1;
@@ -62,7 +63,8 @@ export function logUfcPrediction(row: UfcUpcomingRow, p: UfcPrediction): void {
 const desplazar = (ymd: string, dias: number) => new Date(Date.parse(`${ymd}T12:00:00Z`) + dias * 86_400_000).toISOString().slice(0, 10);
 
 /** Anota el resultado de las predicciones cuya pelea ya está en el archivo. */
-export function resolveUfcPredictions(): { resolved: number } {
+export function resolveUfcPredictions(ahora: Date = new Date()): { resolved: number } {
+  deshacerAjenas('ufc');
   const d = getDb();
   const pendientes = d.prepare('SELECT match_key, home_id, away_id, commence_time FROM ufc_prediction_log WHERE resolved_at IS NULL').all() as {
     match_key: string;
@@ -79,7 +81,7 @@ export function resolveUfcPredictions(): { resolved: number } {
   const anotar = d.prepare('UPDATE ufc_prediction_log SET home_score = ?, away_score = ?, outcome = ?, metodo = ?, fight_id = ?, resolved_at = ? WHERE match_key = ?');
   let resolved = 0;
   for (const p of pendientes) {
-    if (!p.commence_time || Number.isNaN(Date.parse(p.commence_time))) continue;
+    if (!p.commence_time || empezado(p.commence_time, ahora) !== true) continue;
     const dia = fechaUfc(p.commence_time);
     const f = buscar.get(p.home_id, p.away_id, p.away_id, p.home_id, desplazar(dia, -ANTES_DIAS), desplazar(dia, DESPUES_DIAS)) as
       | { id: string; luchador_a: string; resultado: 'A' | 'B' | 'EMPATE' | 'NC'; metodo: string | null }
@@ -89,7 +91,7 @@ export function resolveUfcPredictions(): { resolved: number } {
     let outcome: 'A' | 'B' | 'EMPATE' | 'NC' = f.resultado;
     if ((f.resultado === 'A' || f.resultado === 'B') && f.luchador_a !== p.home_id) outcome = f.resultado === 'A' ? 'B' : 'A';
     const [hs, as] = outcome === 'A' ? [1, 0] : outcome === 'B' ? [0, 1] : [0, 0];
-    anotar.run(hs, as, outcome, f.metodo?.trim() || null, f.id, new Date().toISOString(), p.match_key);
+    anotar.run(hs, as, outcome, f.metodo?.trim() || null, f.id, ahora.toISOString(), p.match_key);
     resolved++;
   }
   return { resolved };

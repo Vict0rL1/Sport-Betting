@@ -143,9 +143,11 @@ export interface UnlockEntry {
 
 type Entry = (Experiment & { kind?: 'experiment' }) | UnlockEntry;
 
-function append(entry: Entry): void {
-  fs.mkdirSync(path.dirname(REGISTRY_PATH), { recursive: true });
-  fs.appendFileSync(REGISTRY_PATH, JSON.stringify(entry) + '\n');
+// `ruta` existe para los tests, que escriben en una copia temporal (antes escribían en el registro real
+// y lo reponían). Por defecto, y en todo el código que no es de test, el registro versionado.
+function append(entry: Entry, ruta = REGISTRY_PATH): void {
+  fs.mkdirSync(path.dirname(ruta), { recursive: true });
+  fs.appendFileSync(ruta, JSON.stringify(entry) + '\n');
 }
 
 export function recordUnlock(reason: string): void {
@@ -160,7 +162,7 @@ export function recordUnlock(reason: string): void {
  * contar: no sirve de nada saber que el experimento 24 salió bien si los 23 fallidos
  * no están escritos en ninguna parte.
  */
-export function recordExperiment(e: Omit<Experiment, 'id' | 'date'>): Experiment {
+export function recordExperiment(e: Omit<Experiment, 'id' | 'date'>, ruta = REGISTRY_PATH): Experiment {
   const date = new Date().toISOString();
   const slug = e.hypothesis
     .toLowerCase()
@@ -170,15 +172,15 @@ export function recordExperiment(e: Omit<Experiment, 'id' | 'date'>): Experiment
     .replace(/^-|-$/g, '')
     .slice(0, 40);
   const full: Experiment = { ...e, id: `${slug}-${date.slice(0, 10)}`, date };
-  append({ ...full, kind: 'experiment' });
+  append({ ...full, kind: 'experiment' }, ruta);
   return full;
 }
 
-export function readRegistry(): { experiments: Experiment[]; unlocks: UnlockEntry[] } {
-  if (!fs.existsSync(REGISTRY_PATH)) return { experiments: [], unlocks: [] };
+export function readRegistry(ruta = REGISTRY_PATH): { experiments: Experiment[]; unlocks: UnlockEntry[] } {
+  if (!fs.existsSync(ruta)) return { experiments: [], unlocks: [] };
   const experiments: Experiment[] = [];
   const unlocks: UnlockEntry[] = [];
-  for (const line of fs.readFileSync(REGISTRY_PATH, 'utf8').split('\n')) {
+  for (const line of fs.readFileSync(ruta, 'utf8').split('\n')) {
     if (!line.trim()) continue;
     const e = JSON.parse(line) as Entry;
     if ((e as UnlockEntry).kind === 'unlock') unlocks.push(e as UnlockEntry);

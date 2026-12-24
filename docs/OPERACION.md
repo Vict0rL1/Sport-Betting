@@ -118,8 +118,8 @@ en los tres casos que las producen, y cada uno pide algo distinto:
 
 | Lo que pasa | Lo que dice | Qué hacer |
 | --- | --- | --- |
-| No hay partidos con cuotas reales | «no hay ningún partido con cuotas reales por delante» | arreglar las cuotas |
-| Los hay y se descartan todos | «se evaluaron N partidos y ninguno pasó la política de riesgo» | **nada: es el modelo decidiendo no apostar** |
+| No hay partidos con cuotas reales | «No hay ningún partido con CUOTAS REALES por delante» | arreglar las cuotas |
+| Los hay y se descartan todos | «Se evaluaron N partidos con cuotas reales y ninguno pasó la política de riesgo» | **nada: es el modelo decidiendo no apostar** |
 | Los hay y apuesta | la tabla de apuestas | seguirlo |
 
 El tercer caso —el que más despista— es el experimento funcionando perfectamente. Sin
@@ -598,8 +598,13 @@ npm run phone
 ```
 
 Imprime la dirección que hay que escribir en el navegador del móvil —algo como
-`http://192.168.1.42:7373`— y comprueba que la app y la API estén levantadas. El teléfono tiene que
-estar en **la misma red Wi-Fi**; no se publica nada en internet.
+`http://192.168.1.42:7373`— y comprueba que la app y la API estén levantadas. El ✅ de cada dirección
+sale de pedir esa misma dirección, no `localhost`. El teléfono tiene que estar en **la misma red
+Wi-Fi**; no se publica nada en internet.
+
+**Con la app en segundo plano** (`npm run servicio`) no hay dirección que dar: solo escucha en este
+ordenador, a propósito. `npm run phone` lo dice y da los pasos: `npm run servicio -- --quitar` y
+`DEV_LAN=on npm run dev`.
 
 Una vez abierta, en el menú del navegador: **«Añadir a pantalla de inicio»**. Queda con su icono, a
 pantalla completa y sin barra de navegador, porque la app trae `manifest.webmanifest`, iconos de
@@ -634,6 +639,64 @@ en un Mac— sencillamente no está en el PATH, y el doble clic abre una ventana
 (Apple Silicon e Intel) y de Volta, y si aun así no encuentra Node **lo dice, con el
 comando de la Terminal escrito**, en vez de cerrarse. La ventana tampoco se cierra sola al
 terminar: si algo falló, el motivo está justo encima.
+
+## Sin ventana abierta: `npm run servicio` (Mac)
+
+Con `npm run go` la app vive en su ventana de la Terminal: al cerrarla, se para. Con el
+servicio, macOS (launchd) la arranca al iniciar sesión y la vuelve a levantar si se cae. Se
+abre en el navegador en la dirección de siempre, `http://localhost:7373`, así que el
+navegador conserva lo guardado (idioma, selección, seguidos).
+
+```bash
+npm run servicio                 # instalarla: arranca sola al iniciar sesión
+npm run servicio -- --estado     # ¿está en marcha?, ¿contesta?, últimas líneas del log
+npm run servicio -- --reiniciar  # reconstruir la web y reiniciarla
+npm run servicio -- --parar      # pararla hasta el próximo inicio de sesión
+npm run servicio -- --quitar     # volver a usarla en una ventana
+```
+
+- **Actualizar sigue siendo `npm run go`** (o el doble clic en `abrir.command`). Trae los
+  cambios y, con el servicio puesto, reconstruye la web y lo reinicia en vez de abrir otra
+  copia sobre la misma base. Después se puede cerrar la ventana.
+- **Un solo proceso:** el servidor sirve la API y la web construida en el 7373, y **solo
+  escucha en este ordenador, siempre**. El guion fija `HOST=127.0.0.1` aunque el `.env` diga
+  `DEV_LAN=on`; si no, estaría abierta a la red sin contraseña a cada inicio de sesión. Para
+  abrirla desde el móvil hace falta la app en una ventana con `DEV_LAN=on npm run dev` (o en
+  Fly.io), así que antes hay que quitar el servicio. El resto del `.env` manda igual, y ni el
+  plist ni el guion llevan ningún secreto.
+- **El log solo apunta avisos y errores** (`LOG_LEVEL=warn`). En `info` se apuntaría cada
+  petición, y entre reinicios el log no se recorta.
+- **Con la app también abierta en una ventana** (`npm run dev`), `npm run go` y
+  `npm run servicio` se niegan a reiniciar el servicio: serían dos servidores sobre la misma
+  base. No se instala con `sudo`.
+- **Las cuotas se refrescan solas** al ritmo del plan, y los resultados de los deportes de equipo
+  se bajan cada 6 h (`RESULTS_REFRESH_HOURS`).
+- **El histórico del tenis no se baja solo.** Su fuente está parada desde enero de 2026. Para traer
+  la base publicada: `npm run servicio -- --parar`, `npm run fetch-data -- --force` y `npm run go`.
+- **`npm run auto` y el servicio no conviven, y cada uno se niega si el otro está puesto.** La
+  descarga diaria no puede reemplazar la base abierta. Si no, caía cada día a reconstruir el tenis
+  bajo el servidor en marcha, que podía registrar para siempre una predicción hecha con los
+  ratings a medio rehacer. Por lo mismo, **`npm run update-all` se salta el tenis** si el servicio
+  está en marcha, y `npm run go` ya no lo propone cuando los resultados llevan días parados.
+- **Un solo servidor por carpeta de datos.** El servidor toma un candado (`data/.servidor.lock`)
+  antes de abrir la base. Otro que arranque sobre la misma carpeta sale sin tocarla, y launchd lo
+  reintenta hasta que quede libre. `npm run restore` toma el mismo candado durante toda la
+  restauración.
+- **Antes de `npm run restore`** (o de cualquier cosa que pida parar el servidor):
+  `npm run servicio -- --parar`. Espera a que el proceso haya salido. Después, `npm run go` la
+  vuelve a arrancar.
+- **`npm run go` reinicia el servicio** si cambió el código o el `.env` (la clave, por ejemplo,
+  solo se lee al arrancar). Si la web no se construye, se devuelve la anterior. Si las dependencias
+  no se pueden instalar, se devuelven las de antes y el servicio no se reinicia. Por eso, tras
+  cambiar algo con `npm run clave`, `npm run demo` o `npm run ahorro`, el comando es `npm run go`.
+- **Una etiqueta para todas las copias del proyecto.** Si el servicio instalado es de otra
+  carpeta, `npm run go` y `npm run servicio` lo dicen y no lo tocan.
+- **Dónde está cada cosa:**
+  - el plist, en `~/Library/LaunchAgents/local.sports-predictor.app.plist`;
+  - el guion que lanza, en `data/servicio.sh`. Busca Node aunque launchd no lea tu
+    `~/.zshrc`, y pone `npm` en el PATH para las descargas de resultados;
+  - el log, en `data/servicio.log`. Al arrancar se vacía si pasa de 20 MB, guardando el
+    anterior en `servicio.log.1`.
 
 ## Ponerla en línea (Fly.io)
 
@@ -720,16 +783,24 @@ Hace los seis pasos y arranca la app:
    devuelve `package-lock.json` y `data/raw/.gitkeep` a su versión del repo si están
    tocados: son ficheros generados, y bastaba con que tu `npm` fuese de otra versión para
    que el lock cambiara y **todos** los pull se abortaran con «your local changes would be
-   overwritten by merge», dejando la app congelada. Ningún otro fichero se toca. Los fallos de red se
+   overwritten by merge», dejando la app congelada. Ningún otro fichero se toca. Si el que estorba
+   es un fichero tuyo que el proyecto no conocía, da la línea que lo aparta (`mv …`) sin perderlo:
+   ahí `git checkout` y `git stash` no sirven. Los fallos de red se
    reintentan (2s, 4s, 8s, 16s); una divergencia no, porque reintentar no la arregla.
-4. **Dependencias** — `npm install` solo si el lock ha cambiado.
+4. **Dependencias** — `npm install` solo si el **contenido** del lock ha cambiado (se guarda su
+   huella en `node_modules/.go-lock`) o si faltan paquetes. Antes de instalar guarda una copia en
+   `data/.node_modules-anterior`: npm aparta lo viejo antes de bajar lo nuevo, y sin red dejaba la
+   carpeta a medias. Si falla, prueba otra vez desde una carpeta limpia; si vuelve a fallar,
+   devuelve la copia y para. Si se cerró la ventana a medias, el siguiente `npm run go` empieza por
+   devolverla.
 5. **Base de datos** — si no hay, intenta la descarga rápida y, si la release no está
    publicada todavía, la construye desde las fuentes. Si ya hay, dice **hasta cuándo
    llegan los resultados**: una base de hace tres semanas abre igual, predice igual y no se
    queja, así que enseña partidos de hace tres semanas con la misma seguridad que los de
    ayer. La fecha se saca del último partido jugado y no del `mtime` del fichero, porque
    actualizar y no recibir nada nuevo toca el fichero sin mover los datos — y entonces el
-   `mtime` diría «hoy» de una base de hace un mes. Pasados 5 días te da el comando.
+   `mtime` diría «hoy» de una base de hace un mes. Pasados 5 días te da el comando; con el
+   servicio, te dice que los baja él.
 6. **Arranca** — y avisa si falta `ODDS_API_KEY` (la app funciona igual, con cuotas de
    demostración).
 
@@ -757,6 +828,7 @@ probar ese caso concreto, no leyendo el código.
 | `npm run deploy` | Sube la app a Fly.io, comprobando antes todo lo que fallaría al final del despliegue |
 | `npm run go` | **Todo en uno**: rama, pull, dependencias, base de datos y arranque. El único que hace falta saber |
 | `npm run auto` | Instala la actualización diaria de los datos (launchd en macOS) y deja de hacer falta acordarse |
+| `npm run servicio` | La app en segundo plano en un Mac: arranca sola al iniciar sesión, sin ventana abierta |
 | `npm run demo` | Enciende o apaga los partidos inventados. `-- --off` deja solo lo real |
 | `npm run paper` | El banco de papel del modelo: liquida lo resuelto, apuesta lo que apruebe la política y resume |
 | `npm run tokens` | Tokens que ha gastado el enrutador con modelo del asistente, y su coste si pones los precios |
@@ -770,7 +842,7 @@ probar ese caso concreto, no leyendo el código.
 | `npm run odds:retention -- --dias N` | Enseña qué snapshots de cuotas de más de N días sobrarían (se conservan apertura, T-24h, T-6h, T-1h y cierre por casa). `--confirmar` los exporta a `data/archive/` y los quita. Nunca corre sola |
 | `npm run db:explain` | `EXPLAIN QUERY PLAN` de las consultas calientes: ninguna puede recorrer su tabla entera |
 | `npm run fetch-flags` | Baja al repo los SVG de las banderas (211, ~1,4 MB). **Solo hace falta una vez**: ya están commiteadas. Se vuelve a correr al añadir un país a `config/countries.json` |
-| `npm run update-all` | **Los seis deportes de una tirada.** `-- --skip-odds` no gasta cuota; `-- --only fb,bb` limita a algunos. Un deporte que falle no para a los demás y el resumen dice cuál fue |
+| `npm run update-all` | **Los seis deportes de una tirada.** `-- --skip-odds` no gasta cuota; `-- --only fb,bb` limita a algunos. Un deporte que falle no para a los demás y el resumen dice cuál fue. Con el servicio en marcha se salta el tenis |
 | `npm run update-data` | Tenis: refresca histórico real + odds |
 | `npm run backtest` | Tenis: mide la exactitud del modelo |
 | `npm run update-data:bb` | **Baloncesto**: equipos, resultados, partidos próximos y cuotas |

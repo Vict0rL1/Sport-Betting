@@ -14,6 +14,9 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_API, DEFAULT_WEB } from './ports.mjs';
+import { copiaEnVentana, enServicio } from './servicio-lib.mjs';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 // The same names scripts/dev.mjs sets, so `npm run phone` reports the ports the
 // app is actually on rather than the ones it would have preferred. (This used to
@@ -54,7 +57,7 @@ function candidatos(envVar, guardado, porDefecto) {
 let guardados = {};
 try {
   guardados = JSON.parse(
-    readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'data', '.dev-ports.json'), 'utf8'),
+    readFileSync(join(ROOT, 'data', '.dev-ports.json'), 'utf8'),
   );
 } catch {
   // No haberlo es normal: la app nunca se arrancó, o se borró data/. Se sigue con el
@@ -94,8 +97,28 @@ async function reachable(url) {
   }
 }
 
-const addrs = lanAddresses();
 console.log('\n📱 Abrir la app en el teléfono\n' + '='.repeat(46));
+
+const apiEnSuPuerto = await primerVivo(candidatos('PORT', guardados.api, DEFAULT_API), '/api/nfl/meta');
+
+// La app en segundo plano escucha solo en 127.0.0.1, a propósito (servicio-lib.mjs): ninguna dirección
+// de la red puede cargar, y esto daba una y culpaba al cortafuegos (24-dic). Nunca usa el puerto de la
+// API, así que si ahí contesta alguien es una ventana con `npm run dev` y vale lo de siempre
+// (`copiaEnVentana` la reconoce también con contraseña, cuando /api da 401).
+if (enServicio(ROOT) && apiEnSuPuerto == null && !(await copiaEnVentana())) {
+  console.log(
+    '\nLa app en segundo plano (npm run servicio) solo escucha en este ordenador, a propósito:\n' +
+      'en el teléfono no hay ninguna dirección que pueda abrirla.\n' +
+      '\nPara verla en el teléfono, en la misma Wi-Fi, quítala y ábrela en una ventana:\n\n' +
+      '   npm run servicio -- --quitar\n' +
+      '   DEV_LAN=on npm run dev\n' +
+      '\ny vuelve a correr npm run phone. Para dejarla otra vez en segundo plano: npm run servicio\n' +
+      'Para abrirla desde cualquier sitio: Fly.io (docs/OPERACION.md).\n',
+  );
+  process.exit(0);
+}
+
+const addrs = lanAddresses();
 
 if (addrs.length === 0) {
   console.log(
@@ -115,7 +138,8 @@ async function primerVivo(puertos, ruta) {
 }
 
 const webVivo = await primerVivo(candidatos('WEB_PORT', guardados.web, DEFAULT_WEB), '/');
-const apiVivo = await primerVivo(candidatos('PORT', guardados.api, DEFAULT_API), '/api/nfl/meta');
+// Con un solo servidor (npm start) la API va en el puerto de la web.
+const apiVivo = apiEnSuPuerto ?? (webVivo != null ? await primerVivo([webVivo], '/api/nfl/meta') : null);
 // Si nada contesta, el puerto POR DEFECTO, no el guardado.
 //
 // El guardado es de la sesión anterior, y con la app parada ya no significa nada: enseñar
@@ -128,8 +152,12 @@ const webUp = webVivo != null;
 const apiUp = apiVivo != null;
 
 console.log('\nEscribe esta dirección en el navegador del teléfono:\n');
+// El ✅ es de ESA dirección, pedida tal cual: que la app conteste en localhost no dice que se vea en la red.
+let enLaRed = false;
 for (const { name, address } of addrs) {
-  console.log(`   http://${address}:${PORT}      (${name})`);
+  const llega = await reachable(`http://${address}:${PORT}/`);
+  enLaRed ||= llega;
+  console.log(`   ${webId(llega)} http://${address}:${PORT}      (${name})`);
 }
 
 console.log('\nRequisitos:');
@@ -138,17 +166,22 @@ console.log(`   ${webId(apiUp)} la API está corriendo   ${apiUp ? '' : '→ va 
 console.log('   ·  el teléfono tiene que estar en la MISMA red Wi-Fi');
 // Desde la revisión del 8 de octubre (D15), `npm run dev` sin contraseña escucha solo en este
 // ordenador: para el móvil hay que pedirlo (DEV_LAN=on) o ponerle contraseña (APP_AUTH=on).
-if (guardados.lan === false) {
+if (webUp ? !enLaRed : guardados.lan === false) {
   console.log('   ❌ la app escucha solo en este ordenador → arranca con "DEV_LAN=on npm run dev"');
   console.log('      (o con APP_AUTH=on y APP_PASSWORD, para que pida contraseña en la red)');
 }
 
+// Si no la abre ni este ordenador por esa dirección, no es el cortafuegos: es lo de arriba.
+if (!webUp || enLaRed) {
+  console.log(
+    '\nSi la dirección no carga en el teléfono pero sí en el ordenador, casi siempre\n' +
+      'es el cortafuegos del sistema bloqueando el puerto ' + PORT + '. En macOS está en\n' +
+      'Ajustes → Red → Firewall; en Windows, «Permitir una aplicación a través del\n' +
+      'Firewall de Windows» y marcar Node.js en redes privadas.',
+  );
+}
 console.log(
-  '\nSi la dirección no carga en el teléfono pero sí en el ordenador, casi siempre\n' +
-    'es el cortafuegos del sistema bloqueando el puerto ' + PORT + '. En macOS está en\n' +
-    'Ajustes → Red → Firewall; en Windows, «Permitir una aplicación a través del\n' +
-    'Firewall de Windows» y marcar Node.js en redes privadas.\n' +
-    '\nUna vez abierta, en el menú del navegador elige «Añadir a pantalla de inicio»\n' +
+  '\nUna vez abierta, en el menú del navegador elige «Añadir a pantalla de inicio»\n' +
     'y queda con su icono y a pantalla completa, como una app.\n',
 );
 

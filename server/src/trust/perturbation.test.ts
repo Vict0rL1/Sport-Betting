@@ -94,3 +94,27 @@ test('desacuerdo: ALTO cuando los componentes se separan más de 10 pp', () => {
   assert.equal(d.nivel, 'MEDIO');
   assert.equal(d.rangoPp, 9);
 });
+
+// Propuesta 3 del 30-nov: «Alcance: −24,598439455000182 pts» salía tal cual en el panel (la pasada de
+// los e2e lo vio). Los puntos se escriben con un decimal, como el resto de cifras del panel.
+test('los supuestos escriben los puntos con un decimal, no con todos los del cálculo', () => {
+  const e = ev({ factores: [
+    { clave: 'rating', etiqueta: 'Elo', puntos: 70, rango: [1, 1], porQue: 'ratings' },
+    { clave: 'alcance', etiqueta: 'Alcance', puntos: -24.598439455000182, rango: [0.5, 1.5], porQue: 'peso pequeño' },
+    { clave: 'edad', etiqueta: 'Edad', puntos: 2.657882229247901, rango: [0.5, 1.5], porQue: 'x' },
+  ] });
+  const s = estabilidad(e).supuestos;
+  assert.equal(s[0], 'Alcance: −24,6 pts, entre ×0,5 y ×1,5 (peso pequeño)');
+  assert.equal(s[1], 'Edad: +2,7 pts, entre ×0,5 y ×1,5 (x)');
+});
+
+test('un factor diminuto no se escribe como cero: conserva sus cifras', () => {
+  const e = ev({ factores: [
+    { clave: 'rating', etiqueta: 'Elo', puntos: 70, rango: [1, 1], porQue: 'ratings' },
+    { clave: 'form', etiqueta: 'Forma', puntos: 0.04, rango: [0.5, 1.5], porQue: 'x' },
+    { clave: 'h2h', etiqueta: 'H2H', puntos: -0.004, rango: [0.5, 1.5], porQue: 'y' },
+  ] });
+  const s = estabilidad(e).supuestos;
+  assert.ok(s.includes('Forma: +0,04 pts, entre ×0,5 y ×1,5 (x)'), s.join(' | '));
+  assert.ok(s.includes('H2H: −0,004 pts, entre ×0,5 y ×1,5 (y)'), s.join(' | '));
+});

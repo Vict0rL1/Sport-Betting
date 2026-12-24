@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useI18n, formato, tipoDeAviso } from '../i18n';
 import { useJson, enviarJson } from '../lib/usarJson';
+import { FalloLectura } from '../components/ui/carga';
 import { pillClass } from '../components/ui';
 import { STATUS } from '../lib/theme';
 import { EVENTO_BANDEJA } from '../components/bandeja/Campana';
@@ -34,14 +35,14 @@ export default function Bandeja() {
   const [tipo, setTipo] = useState('');
   const [sport, setSport] = useState('');
   const [limite, setLimite] = useState(50);
-  const url = useMemo(() => {
-    const q = new URLSearchParams({ limite: String(limite) });
+  const filtros = useMemo(() => {
+    const q = new URLSearchParams();
     if (soloNoLeidas) q.set('leida', '0');
     if (tipo) q.set('tipo', tipo);
     if (sport) q.set('sport', sport);
-    return `/api/bandeja?${q}`;
-  }, [soloNoLeidas, tipo, sport, limite]);
-  const { datos, error, recargar } = useJson<Respuesta>(url);
+    return q.toString();
+  }, [soloNoLeidas, tipo, sport]);
+  const { datos, error, recargar } = useJson<Respuesta>(`/api/bandeja?limite=${limite}${filtros ? `&${filtros}` : ''}`, filtros);
   const cambiar = async (cuerpo: { ids?: number[]; todas?: boolean; leida: boolean }) => {
     await enviarJson('/api/bandeja/marcar', 'POST', cuerpo).catch(() => undefined);
     window.dispatchEvent(new Event(EVENTO_BANDEJA));
@@ -55,7 +56,7 @@ export default function Bandeja() {
     <div>
       <h2 className="mb-1 text-[20px] font-semibold text-(--ink-strong)">{t('nav.bandeja')}</h2>
       <p className="mb-4 max-w-3xl text-[14px] leading-relaxed text-(--ink-soft)">{t('bandeja.intro')}</p>
-      {error && <p role="alert" className="text-[14px] text-(--ink-soft)">{error}</p>}
+      {error && <FalloLectura error={error} onReintentar={recargar} />}
       <div className="mb-3 flex flex-wrap items-center gap-1.5">
         <button className={pillClass(!soloNoLeidas)} onClick={() => setSoloNoLeidas(false)}>{t('bandeja.todas')}</button>
         <button className={pillClass(soloNoLeidas)} onClick={() => setSoloNoLeidas(true)}>
@@ -66,6 +67,8 @@ export default function Bandeja() {
           {(datos?.tipos ?? []).map((x) => (
             <option key={x.tipo} value={x.tipo}>{tipoDeAviso(t, x.tipo)} ({x.n})</option>
           ))}
+          {/* El elegido, aunque la lista no haya llegado: sin él decía «todos» con el filtro puesto. */}
+          {tipo && !datos?.tipos.some((x) => x.tipo === tipo) && <option value={tipo}>{tipoDeAviso(t, tipo)}</option>}
         </select>
         <select aria-label={t('lab.deporte')} value={sport} onChange={(e) => setSport(e.target.value)} className="rounded-full bg-(--raised) px-3 py-1.5 text-[14px] text-(--ink-body) ring-1 ring-(--line)">
           <option value="">{t('bandeja.todosDeportes')}</option>

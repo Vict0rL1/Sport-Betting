@@ -36,6 +36,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { getDb } from '../../db.ts';
 import { RAW_DIR, baseballConfig } from '../../config.ts';
+import { senalDeTiempo } from '../../oddsApi.ts';
 import type { LeagueId } from '../types.ts';
 
 export const CACHE_DIR = path.join(RAW_DIR, 'baseball', 'retrosheet');
@@ -54,6 +55,14 @@ export const TEAM_NAMES: Record<string, string> = {
   SLN: 'St. Louis Cardinals', TBA: 'Tampa Bay Rays', TEX: 'Texas Rangers',
   TOR: 'Toronto Blue Jays', WAS: 'Washington Nationals',
 };
+
+/**
+ * Los Athletics: Retrosheet los llama ATH desde 2025 (se fueron de Oakland), pero es el mismo club, y aquí, en
+ * las cuotas y en el feed de la MLB es OAK. Con dos códigos eran dos equipos, y el fichero de sus partidos de
+ * casa no se pedía nunca (24-dic).
+ */
+const ATHLETICS = { id: 'OAK', nuevo: 'ATH', desde: 2025 } as const;
+const club = (codigo: string): string => (codigo === ATHLETICS.nuevo ? ATHLETICS.id : codigo);
 
 /** Every club that has appeared, so a season's 30 files can be found by trying. */
 const ALL_TEAMS = Object.keys(TEAM_NAMES);
@@ -162,8 +171,8 @@ export function parseEventFile(text: string): ParsedGame[] {
       const f = line.split(',');
       const key = f[1];
       const value = (f[2] ?? '').trim();
-      if (key === 'visteam') cur.away = value;
-      else if (key === 'hometeam') cur.home = value;
+      if (key === 'visteam') cur.away = club(value);
+      else if (key === 'hometeam') cur.home = club(value);
       else if (key === 'date') cur.date = value.replace(/\//g, '');
       else if (key === 'number') cur.number = Number(value) || 0;
       else if (key === 'site') cur.site = value || null;
@@ -215,13 +224,14 @@ function splitCsvLine(line: string): string[] {
 // ---------------------------------------------------------------------------
 async function fetchTeamSeason(season: number, team: string, cache: boolean): Promise<string | null> {
   const base = baseballConfig.history.retrosheetBase;
+  const codigo = team === ATHLETICS.id && season >= ATHLETICS.desde ? ATHLETICS.nuevo : team;
   for (const ext of ['EVA', 'EVN'] as const) {
-    const file = `${season}${team}.${ext}`;
+    const file = `${season}${codigo}.${ext}`;
     const cached = path.join(CACHE_DIR, file);
     if (cache && fs.existsSync(cached) && fs.statSync(cached).size > 1000) {
       return fs.readFileSync(cached, 'latin1');
     }
-    const res = await fetch(`${base}/${season}/${file}`);
+    const res = await fetch(`${base}/${season}/${file}`, { signal: senalDeTiempo() });
     if (!res.ok) continue;
     const text = await res.text();
     if (text.length < 1000) continue;
@@ -232,6 +242,26 @@ async function fetchTeamSeason(season: number, team: string, cache: boolean): Pr
     return text;
   }
   return null;
+}
+
+/** Lo que guardó una versión anterior con el código nuevo pasa al de siempre; si ya estaba con él, sobra. */
+function unirAthletics(): void {
+  const db = getDb();
+  const { id, nuevo } = ATHLETICS;
+  db.exec('BEGIN');
+  try {
+    for (const lado of ['home_id', 'away_id']) {
+      db.prepare(`UPDATE OR IGNORE bsb_games SET ${lado} = ? WHERE ${lado} = ?`).run(id, nuevo);
+      db.prepare(`DELETE FROM bsb_games WHERE ${lado} = ?`).run(nuevo);
+    }
+    db.prepare('UPDATE bsb_pitchers SET team_id = ? WHERE team_id = ?').run(id, nuevo);
+    db.prepare('DELETE FROM bsb_team_ratings WHERE team_id = ?').run(nuevo);
+    db.prepare('DELETE FROM bsb_teams WHERE id = ?').run(nuevo);
+    db.exec('COMMIT');
+  } catch (e) {
+    db.exec('ROLLBACK');
+    throw e;
+  }
 }
 
 export interface IngestResult {
@@ -268,12 +298,17 @@ export async function ingestRetrosheet(
        (league, season, game_date, game_number, home_id, away_id, home_runs, away_runs,
         home_sp, away_sp, site)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT(league, game_date, game_number, home_id, away_id) DO NOTHING`,
+     -- Manda Retrosheet: lo que hubiera es del feed de la MLB, con otros ids de lanzador y otro nombre de estadio.
+     ON CONFLICT(league, game_date, game_number, home_id, away_id) DO UPDATE SET
+       home_runs = excluded.home_runs, away_runs = excluded.away_runs, site = excluded.site,
+       home_sp = COALESCE(excluded.home_sp, bsb_games.home_sp), away_sp = COALESCE(excluded.away_sp, bsb_games.away_sp)`,
   );
   const insertPitcher = db.prepare(
     `INSERT INTO bsb_pitchers (id, league, name) VALUES (?, ?, ?)
      ON CONFLICT(league, id) DO UPDATE SET name = excluded.name`,
   );
+
+  unirAthletics();
 
   let total = 0;
   const teamsSeen = new Set<string>();
@@ -330,6 +365,13 @@ export async function ingestRetrosheet(
     opts.onSeason?.(season, seasonGames);
   }
 
+  // Los del feed (`mlb<id>`) que se quedan sin partidos porque Retrosheet los ha publicado con su id: sin esto
+  // conservaban sus salidas y salían repetidos en la rotación (data-guardian, 24-dic).
+  db.prepare(
+    `UPDATE bsb_pitchers SET starts = 0 WHERE league = ? AND id LIKE 'mlb%'
+       AND id NOT IN (SELECT home_sp FROM bsb_games WHERE league = ? AND home_sp IS NOT NULL UNION SELECT away_sp FROM bsb_games WHERE league = ? AND away_sp IS NOT NULL)`,
+  ).run(league, league, league);
+
   if (total === 0) {
     throw new Error(
       `Retrosheet no devolvió ningún partido para ${seasons.join(', ')}. ` +
@@ -356,7 +398,7 @@ export async function verifyAgainstGamelog(
   season = 2011,
   league: LeagueId = 'mlb',
 ): Promise<{ checked: number; exact: number; pitchersOk: number; mismatches: string[] }> {
-  const res = await fetch(baseballConfig.history.gamelogVerifyUrl);
+  const res = await fetch(baseballConfig.history.gamelogVerifyUrl, { signal: senalDeTiempo() });
   if (!res.ok) throw new Error(`No pude bajar el gamelog de verificación: HTTP ${res.status}`);
   const truth = new Map<string, { home: number; away: number; homeSp: string; awaySp: string }>();
   for (const line of (await res.text()).split('\n')) {

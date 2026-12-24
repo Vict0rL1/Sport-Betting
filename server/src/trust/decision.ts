@@ -28,7 +28,18 @@ import type { EventoConfianza } from './types.ts';
 import type { Incertidumbre, Estabilidad, Desacuerdo } from './perturbation.ts';
 import type { CalidadDatos } from './dataQuality.ts';
 import type { CalidadMercado } from './market.ts';
-import { num, pct as pctEs } from '../numeros.ts';
+import { EXPLICACIONES, dec, exacto, explica, frases, int, porc, sinTexto, txt, type Explicacion, type ExplicacionConTexto, type ParamExp } from '../explicaciones/index.ts';
+
+/**
+ * Trozos que llegan de los adaptadores (fuera de distribución, componentes, avisos de calidad) como un
+ * parámetro: con sus códigos si todos los traen (la misma frase en español, en tu idioma en la web), y si
+ * no, el texto tal cual.
+ */
+function trozos(xs: readonly { texto: string; explicacion?: Explicacion | null }[], sep: 'pyc' | 'coma'): ParamExp {
+  return xs.length && xs.every((x) => x.explicacion)
+    ? frases(xs.map((x) => ({ ...(x.explicacion as Explicacion), texto: x.texto })), sep)
+    : txt(xs.map((x) => x.texto).join(sep === 'pyc' ? '; ' : ', '));
+}
 
 export const ABSTENCION = {
   calidadDatosMin: 60,
@@ -100,12 +111,15 @@ export function familiaDeMotivo(texto: string): { familia: string; tuberia: bool
 export interface Senal {
   ok: boolean;
   texto: string;
+  /** La misma frase como código (propuesta 3 del 30-nov); null si viene de fuera sin código todavía. */
+  explicacion?: Explicacion | null;
 }
 
 export interface Confianza {
   nivel: 'ALTA' | 'MEDIA' | 'BAJA';
   porQue: Senal[];
   criterio: string;
+  criterioExplicacion?: Explicacion;
 }
 
 export interface Decision {
@@ -113,11 +127,14 @@ export interface Decision {
   seleccion: { indice: number; nombre: string; p: number; cuota: number; edge: number } | null;
   /** Por qué NO, o las salvedades si es BET. */
   razones: string[];
+  /** Las mismas razones como códigos, en el mismo orden (propuesta 3 del 30-nov). No se guardan. */
+  razonesExplicadas?: (Explicacion | null)[];
   /** Multiplicador del importe de la política (≤ 1) y cada recorte. */
   factorStake: number;
-  recortes: { texto: string; factor: number }[];
+  recortes: { texto: string; factor: number; explicacion?: Explicacion }[];
   /** «Deja de cumplir si…» (BET) o «haría falta…» (NO BET). Calculado con las reglas de arriba. */
   contrafactual: string[];
+  contrafactualExplicado?: (Explicacion | null)[];
   /** Fracción de simulaciones en que la ventaja desaparece. */
   desaparece: number | null;
 }
@@ -140,37 +157,39 @@ export interface Contexto {
   now?: Date;
 }
 
-const pct = (x: number) => pctEs(x);
 
 export function confianza(c: Omit<Contexto, 'desapareceDe'>): Confianza {
   const s: Senal[] = [];
+  // La frase sale del catálogo (la misma de siempre) y lleva su código para escribirse en tu idioma.
+  const senal = (ok: boolean, e: ExplicacionConTexto): Senal => ({ ok, texto: e.texto, explicacion: sinTexto(e) });
+  // Un nivel que el catálogo no tuviera sale tal cual: explica() lanzaría y el partido se quedaría sin evaluación.
+  const nivel = (n: string) => (`confianza.nivel.${n}` in EXPLICACIONES ? frases([explica(`confianza.nivel.${n}` as never)], 'coma') : txt(n));
   const u = c.incertidumbre;
   s.push(
     u.sesgoCalibracionPp == null
-      ? { ok: false, texto: 'tramo de probabilidad sin calibración histórica medida' }
+      ? senal(false, explica('confianza.senal.sinCalibracion'))
       : Math.abs(u.sesgoCalibracionPp) <= 2
-        ? { ok: true, texto: `tramo histórico bien calibrado (sesgo ${num(u.sesgoCalibracionPp)} pp, n ${u.nTramo})` }
-        : { ok: false, texto: `tramo histórico descalibrado (${num(u.sesgoCalibracionPp)} pp, n ${u.nTramo})` },
+        ? senal(true, explica('confianza.senal.calibrado', { sesgo: exacto(u.sesgoCalibracionPp), n: txt(String(u.nTramo)) }))
+        : senal(false, explica('confianza.senal.descalibrado', { sesgo: exacto(u.sesgoCalibracionPp), n: txt(String(u.nTramo)) })),
   );
-  s.push(u.ruidoRatingPp <= 4 ? { ok: true, texto: `incertidumbre de rating baja (±${num(u.ruidoRatingPp)} pp)` } : { ok: false, texto: `incertidumbre de rating alta (±${num(u.ruidoRatingPp)} pp)` });
-  s.push(c.calidad.puntuacion >= 80 ? { ok: true, texto: `calidad de datos alta (${c.calidad.puntuacion}/100)` } : { ok: false, texto: `calidad de datos ${c.calidad.puntuacion}/100` });
-  s.push(c.estabilidad.nivel === 'ALTA' ? { ok: true, texto: 'predicción estable ante sus supuestos' } : { ok: false, texto: `estabilidad ${c.estabilidad.nivel} (P10–P90: ${num(c.estabilidad.anchoPp)} pp)` });
+  s.push(senal(u.ruidoRatingPp <= 4, explica(u.ruidoRatingPp <= 4 ? 'confianza.senal.ruidoBajo' : 'confianza.senal.ruidoAlto', { pp: exacto(u.ruidoRatingPp) })));
+  s.push(senal(c.calidad.puntuacion >= 80, explica(c.calidad.puntuacion >= 80 ? 'confianza.senal.calidadAlta' : 'confianza.senal.calidad', { p: int(c.calidad.puntuacion) })));
+  s.push(c.estabilidad.nivel === 'ALTA' ? senal(true, explica('confianza.senal.estable')) : senal(false, explica('confianza.senal.estabilidad', { nivel: nivel(c.estabilidad.nivel), pp: exacto(c.estabilidad.anchoPp) })));
   if (c.desacuerdo.nivel !== 'SIN COMPONENTES') {
-    s.push(c.desacuerdo.nivel === 'BAJO' ? { ok: true, texto: 'los componentes del modelo coinciden' } : { ok: false, texto: `desacuerdo ${c.desacuerdo.nivel} entre componentes (${num(c.desacuerdo.rangoPp)} pp)` });
+    s.push(c.desacuerdo.nivel === 'BAJO' ? senal(true, explica('confianza.senal.componentesCoinciden')) : senal(false, explica('confianza.senal.desacuerdo', { nivel: nivel(c.desacuerdo.nivel), pp: exacto(c.desacuerdo.rangoPp) })));
   }
-  if (c.evento.ood.length) for (const o of c.evento.ood) s.push({ ok: false, texto: o.texto });
-  else s.push({ ok: true, texto: 'sin señales de fuera de distribución' });
+  if (c.evento.ood.length) for (const o of c.evento.ood) s.push({ ok: false, texto: o.texto, explicacion: o.explicacion ?? null });
+  else s.push(senal(true, explica('confianza.senal.sinOod')));
   if (c.mercado.calidad !== 'SIN DATOS') {
-    s.push(c.mercado.dispersion === 'ALTA' ? { ok: false, texto: 'las casas discrepan mucho' } : { ok: true, texto: `mercado ${c.mercado.calidad.toLowerCase()} (${c.mercado.casas} casas)` });
+    s.push(c.mercado.dispersion === 'ALTA' ? senal(false, explica('confianza.senal.casasDiscrepan')) : senal(true, explica('confianza.senal.mercado', { calidad: frases([explica(`confianza.calidadMercado.${c.mercado.calidad}` as never)], 'coma'), n: int(c.mercado.casas) })));
   }
   const malas = s.filter((x) => !x.ok).length;
   const grave = c.evento.ood.some((o) => o.grave) || c.estabilidad.nivel === 'BAJA' || c.calidad.puntuacion < politica().abstencion.calidadDatosMin;
   return {
     nivel: grave || malas >= 3 ? 'BAJA' : malas === 0 ? 'ALTA' : 'MEDIA',
     porQue: s,
-    criterio:
-      'ALTA si no hay ningún aviso; BAJA si hay tres o más, o uno grave (OOD grave, estabilidad BAJA o calidad de datos < 60); ' +
-      'si no, MEDIA. No depende de la probabilidad: un 80 % puede ser de confianza baja y un 52 % de confianza alta.',
+    criterio: explica('confianza.criterio').texto,
+    criterioExplicacion: { codigo: 'confianza.criterio', params: {} },
   };
 }
 
@@ -180,7 +199,8 @@ export function decidir(c: Contexto): Decision {
   const minEdge = politica().staking.minEdge;
   const base: Decision = { decision: 'SIN MERCADO', seleccion: null, razones: [], factorStake: 0, recortes: [], contrafactual: [], desaparece: null };
   if (e.demo || !e.odds || e.odds.length !== e.probs.length) {
-    return { ...base, razones: [e.demo ? 'partido de demostración: no hay mercado real' : 'sin cuotas para este partido'] };
+    const r = explica(e.demo ? 'confianza.razon.demo' : 'confianza.razon.sinCuotas');
+    return { ...base, razones: [r.texto], razonesExplicadas: [sinTexto(r)], contrafactualExplicado: [] };
   }
   const opciones = e.probs.map((p, i) => ({ indice: i, p, odds: (e.odds as number[])[i] }));
   const elegida = bestSelection(opciones, politica().staking) ?? opciones[0];
@@ -189,84 +209,113 @@ export function decidir(c: Contexto): Decision {
   const u = c.incertidumbre.totalPp / 100;
   const seleccion = { indice, nombre: e.outcomes[indice], p, cuota: odds, edge };
   const razones: string[] = [];
+  const razonesExplicadas: (Explicacion | null)[] = [];
   const falta: string[] = [];
+  const faltaExplicada: (Explicacion | null)[] = [];
+  // Cada frase sale del catálogo, la misma que se guarda, con su código al lado.
+  const razon = (e: ExplicacionConTexto) => {
+    razones.push(e.texto);
+    razonesExplicadas.push(sinTexto(e));
+  };
+  const hace = (e: ExplicacionConTexto) => {
+    falta.push(e.texto);
+    faltaExplicada.push(sinTexto(e));
+  };
 
   if (edge < minEdge) {
-    razones.push(`ventaja ${pct(edge)} por debajo del mínimo de la política (${pct(minEdge)})`);
-    falta.push(`cuota ≥ ${num((1 + minEdge) / p, 2)} (hoy ${num(odds, 2)}) o probabilidad ≥ ${pct((1 + minEdge) / odds)}`);
+    razon(explica('confianza.razon.sinVentaja', { ventaja: porc(edge), minimo: porc(minEdge) }));
+    hace(explica('confianza.falta.cuotaOProb', { cuota: dec((1 + minEdge) / p, 2), hoy: dec(odds, 2), p: porc((1 + minEdge) / odds) }));
   }
   const edgeBajo = (p - u) * odds - 1;
   if (edge >= minEdge && edgeBajo < 0) {
-    razones.push(`la ventaja no sobrevive a la incertidumbre: con ${pct(p - u)} (−${num(u * 100, 1)} pp) la apuesta pierde`);
-    falta.push(`cuota ≥ ${num(1 / (p - u), 2)} o incertidumbre ≤ ±${num((p - 1 / odds) * 100, 1)} pp`);
+    razon(explica('confianza.razon.incertidumbre', { p: porc(p - u), pp: dec(u * 100, 1) }));
+    hace(explica('confianza.falta.incertidumbre', { cuota: dec(1 / (p - u), 2), pp: dec((p - 1 / odds) * 100, 1) }));
   }
   const desaparece = edge >= minEdge ? c.desapareceDe(indice, odds) : null;
   if (desaparece != null && desaparece > politica().abstencion.desapareceMax) {
-    razones.push(`la ventaja desaparece en el ${Math.round(desaparece * 100)} % de las simulaciones de sensibilidad`);
-    falta.push(`que desaparezca en menos del ${politica().abstencion.desapareceMax * 100} % (hoy ${Math.round(desaparece * 100)} %)`);
+    razon(explica('confianza.razon.desaparece', { n: int(desaparece * 100) }));
+    // Con String() y no con el formato de cifras: la frase guardada siempre lo escribió así.
+    hace(explica('confianza.falta.desaparece', { max: txt(String(politica().abstencion.desapareceMax * 100)), hoy: int(desaparece * 100) }));
   }
   if (c.calidad.puntuacion < politica().abstencion.calidadDatosMin) {
-    razones.push(`calidad de datos ${c.calidad.puntuacion}/100 (mínimo ${politica().abstencion.calidadDatosMin})`);
-    falta.push(`calidad de datos ≥ ${politica().abstencion.calidadDatosMin}: ${c.calidad.items.filter((i) => i.estado === 'aviso').map((i) => i.texto).join('; ')}`);
+    razon(explica('confianza.razon.calidad', { p: int(c.calidad.puntuacion), min: txt(String(politica().abstencion.calidadDatosMin)) }));
+    hace(explica('confianza.falta.calidad', { min: txt(String(politica().abstencion.calidadDatosMin)), avisos: trozos(c.calidad.items.filter((i) => i.estado === 'aviso'), 'pyc') }));
   }
-  for (const o of e.ood.filter((x) => x.grave)) razones.push(`fuera de distribución: ${o.texto}`);
+  for (const o of e.ood.filter((x) => x.grave)) razon(explica('confianza.razon.ood', { texto: trozos([o], 'coma') }));
   if (c.estabilidad.nivel === 'BAJA') {
-    razones.push(`predicción inestable: entre ${pct(c.estabilidad.p10)} y ${pct(c.estabilidad.p90)} según los supuestos`);
-    falta.push(`estabilidad MEDIA o ALTA (P10–P90 < ${8} pp; hoy ${num(c.estabilidad.anchoPp)} pp)`);
+    razon(explica('confianza.razon.inestable', { p10: porc(c.estabilidad.p10), p90: porc(c.estabilidad.p90) }));
+    hace(explica('confianza.falta.estabilidad', { pp: exacto(c.estabilidad.anchoPp) }));
   }
   if (c.desacuerdo.nivel === 'ALTO') {
     const niega = e.componentes.filter((k) => k.probs[indice] * odds - 1 < 0);
-    if (niega.length) razones.push(`componentes en contra: según ${niega.map((k) => k.nombre).join(', ')} no hay ventaja`);
+    if (niega.length) razon(explica('confianza.razon.componentes', { nombres: trozos(niega.map((k) => ({ texto: k.nombre, explicacion: k.nombreExplicacion })), 'coma') }));
   }
-  if (c.mercado.calidad === 'BAJA') razones.push(`mercado de calidad baja (proxy): ${c.mercado.motivos.join('; ')}`);
+  if (c.mercado.calidad === 'BAJA') razon(explica('confianza.razon.mercadoBaja', { motivos: txt(c.mercado.motivos.join('; ')) }));
   if (e.oddsAt) {
     const h = (now.getTime() - Date.parse(e.oddsAt)) / 3_600_000;
     if (h > politica().abstencion.precioViejoHoras) {
-      razones.push(`precio de hace ${h.toFixed(0)} h (máximo ${politica().abstencion.precioViejoHoras} h)`);
-      falta.push('un precio observado en las últimas 6 h');
+      razon(explica('confianza.razon.precioViejo', { h: txt(h.toFixed(0)), max: txt(String(politica().abstencion.precioViejoHoras)) }));
+      hace(explica('confianza.falta.precio'));
     }
   }
   // Con partidos ya jugados que la fuente de esta competición no tiene, sus ratings no saben lo que
   // pasó en ellos y la apuesta no se podría liquidar con esa fuente (auditoría del 17 de octubre).
   // La política lo apaga con abstencion.archivoAtrasadoHoras = 0: entonces assess.ts no lo calcula.
   if (c.archivoAtrasado) {
-    razones.push(`archivo de resultados atrasado: ${c.archivoAtrasado}`);
-    falta.push('que la fuente de resultados de esta competición se ponga al día (npm run doctor, sección OPERACIÓN)');
+    razon(explica('confianza.razon.archivo', { motivo: txt(c.archivoAtrasado) }));
+    hace(explica('confianza.falta.archivo'));
   }
   if (c.pRegistrada && Math.abs(c.pRegistrada[indice] - p) > Math.max(u, 0.01)) {
-    razones.push(`la predicción registrada (${pct(c.pRegistrada[indice])}) está desfasada de la actual (${pct(p)})`);
+    razon(explica('confianza.razon.desfasada', { p: porc(c.pRegistrada[indice]), actual: porc(p) }));
   }
 
   // Recortes del importe.
   const recortes: Decision['recortes'] = [];
-  if (c.estabilidad.nivel === 'MEDIA') recortes.push({ texto: 'estabilidad MEDIA', factor: politica().recortes.estabilidadMedia });
-  if (c.desacuerdo.nivel === 'MEDIO') recortes.push({ texto: 'desacuerdo MEDIO entre componentes', factor: politica().recortes.desacuerdoMedio });
-  if (c.desacuerdo.nivel === 'ALTO') recortes.push({ texto: 'desacuerdo ALTO entre componentes', factor: politica().recortes.desacuerdoAlto });
-  if (e.ood.some((o) => !o.grave)) recortes.push({ texto: 'señal leve de fuera de distribución', factor: politica().recortes.oodLeve });
-  if (c.mercado.dispersion === 'ALTA') recortes.push({ texto: 'casas muy dispersas', factor: politica().recortes.dispersionAlta });
-  if (c.deriva) recortes.push({ texto: `deriva reciente: ${c.deriva}`, factor: politica().recortes.deriva });
+  const recorte = (e: ExplicacionConTexto, factor: number) => recortes.push({ texto: e.texto, factor, explicacion: sinTexto(e) });
+  if (c.estabilidad.nivel === 'MEDIA') recorte(explica('confianza.recorte.estabilidadMedia'), politica().recortes.estabilidadMedia);
+  if (c.desacuerdo.nivel === 'MEDIO') recorte(explica('confianza.recorte.desacuerdoMedio'), politica().recortes.desacuerdoMedio);
+  if (c.desacuerdo.nivel === 'ALTO') recorte(explica('confianza.recorte.desacuerdoAlto'), politica().recortes.desacuerdoAlto);
+  if (e.ood.some((o) => !o.grave)) recorte(explica('confianza.recorte.oodLeve'), politica().recortes.oodLeve);
+  if (c.mercado.dispersion === 'ALTA') recorte(explica('confianza.recorte.dispersion'), politica().recortes.dispersionAlta);
+  if (c.deriva) recorte(explica('confianza.recorte.deriva', { deriva: txt(c.deriva) }), politica().recortes.deriva);
   const factor = recortes.reduce((a, r) => a * r.factor, 1);
 
   if (razones.length) {
-    return { decision: 'NO BET', seleccion, razones, factorStake: 0, recortes, contrafactual: falta.length ? falta : ['ninguna regla cuantitativa lo arreglaría: es un problema de datos o de mercado'], desaparece };
+    const ninguna = explica('confianza.falta.ninguna');
+    return {
+      decision: 'NO BET',
+      seleccion,
+      razones,
+      razonesExplicadas,
+      factorStake: 0,
+      recortes,
+      contrafactual: falta.length ? falta : [ninguna.texto],
+      contrafactualExplicado: falta.length ? faltaExplicada : [sinTexto(ninguna)],
+      desaparece,
+    };
   }
   // BET: qué tendría que cambiar para dejar de cumplir.
   const cuotaMin = Math.max((1 + minEdge) / p, 1 / (p - u));
   const pMin = Math.max((1 + minEdge) / odds, 1 / odds + u);
+  // Las salvedades: el recorte, con su factor tal cual (String: la frase guardada siempre lo escribió así).
+  const salvedades = recortes.map((r) => explica('confianza.razon.importe', { factor: txt(String(r.factor)), recorte: r.explicacion ? frases([{ ...r.explicacion, texto: r.texto }], 'coma') : txt(r.texto) }));
+  const deja = [
+    explica('confianza.si.cuota', { cuota: dec(cuotaMin, 2), hoy: dec(odds, 2) }),
+    explica('confianza.si.prob', { p: porc(pMin), hoy: porc(p) }),
+    explica('confianza.si.incertidumbre', { pp: dec((p - 1 / odds) * 100, 1), hoy: dec(u * 100, 1) }),
+    explica('confianza.si.desaparece', { max: txt(String(politica().abstencion.desapareceMax * 100)), hoy: int((desaparece ?? 0) * 100) }),
+    explica('confianza.si.calidad', { min: txt(String(politica().abstencion.calidadDatosMin)), hoy: int(c.calidad.puntuacion) }),
+    explica('confianza.si.estabilidad'),
+  ];
   return {
     decision: 'BET',
     seleccion,
-    razones: recortes.map((r) => `importe ×${r.factor}: ${r.texto}`),
+    razones: salvedades.map((x) => x.texto),
+    razonesExplicadas: salvedades.map(sinTexto),
     factorStake: factor,
     recortes,
-    contrafactual: [
-      `la cuota cae por debajo de ${num(cuotaMin, 2)} (hoy ${num(odds, 2)})`,
-      `la probabilidad del modelo cae por debajo de ${pct(pMin)} (hoy ${pct(p)})`,
-      `la incertidumbre sube por encima de ±${num((p - 1 / odds) * 100, 1)} pp (hoy ±${num(u * 100, 1)} pp)`,
-      `la ventaja desaparece en más del ${politica().abstencion.desapareceMax * 100} % de las simulaciones (hoy ${Math.round((desaparece ?? 0) * 100)} %)`,
-      `la calidad de datos baja de ${politica().abstencion.calidadDatosMin} (hoy ${c.calidad.puntuacion})`,
-      'la estabilidad pasa a BAJA, o el precio queda más de 6 h sin observarse',
-    ],
+    contrafactual: deja.map((x) => x.texto),
+    contrafactualExplicado: deja.map(sinTexto),
     desaparece,
   };
 }

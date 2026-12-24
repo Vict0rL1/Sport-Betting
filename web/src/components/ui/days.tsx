@@ -7,6 +7,7 @@ import { altoDeSeccion, recordarAltoDeSeccion } from '../../lib/desplazamiento';
 import { CheckIcon, CrossIcon } from '../icons';
 import { pillClass } from './states';
 import { useI18n } from '../../i18n';
+import { sinResultado } from '../../lib/partidos';
 
 /**
  * Un día de una lista larga. No se pinta hasta que se acerca a la pantalla (Fase 7.8,
@@ -165,8 +166,11 @@ export function ResultBanner({
   score,
   detail,
   modelCalledIt,
+  inicio,
 }: {
   started: boolean;
+  /** La hora de inicio (ISO): con ella, pasadas 12 h sin resultado no se dice «en juego». */
+  inicio?: string | null;
   /** "24-17", or "Sinner" for a sport without two scores. Null when unknown. */
   score: string | null;
   detail?: string | null;
@@ -180,7 +184,7 @@ export function ResultBanner({
     return (
       <div className="mb-3 flex items-center gap-2 rounded-lg bg-(--raised) px-3 py-2 text-[14px] text-(--ink-soft) ring-1 ring-inset ring-(--line)">
         <span aria-hidden>⏳</span>
-        <span>{t('resultado.enJuego')}</span>
+        <span>{t(sinResultado(inicio) === 'sin-descargar' ? 'resultado.sinDescargar' : 'resultado.enJuego')}</span>
       </div>
     );
   }

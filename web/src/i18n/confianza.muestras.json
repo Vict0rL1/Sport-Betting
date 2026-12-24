@@ -1,0 +1,299 @@
+[
+ {
+  "e": {
+   "codigo": "confianza.si.cuota",
+   "params": {
+    "cuota": {
+     "t": "num",
+     "v": 1.7666596000282666,
+     "d": 2
+    },
+    "hoy": {
+     "t": "num",
+     "v": 3.25,
+     "d": 2
+    }
+   }
+  },
+  "texto": "la cuota cae por debajo de 1,77 (hoy 3,25)"
+ },
+ {
+  "e": {
+   "codigo": "confianza.si.prob",
+   "params": {
+    "p": {
+     "t": "pct",
+     "v": 0.3476923076923077,
+     "d": 1
+    },
+    "hoy": {
+     "t": "pct",
+     "v": 0.60604,
+     "d": 1
+    }
+   }
+  },
+  "texto": "la probabilidad del modelo cae por debajo de 34,8 % (hoy 60,6 %)"
+ },
+ {
+  "e": {
+   "codigo": "confianza.si.incertidumbre",
+   "params": {
+    "pp": {
+     "t": "num",
+     "v": 29.834769230769233,
+     "d": 1
+    },
+    "hoy": {
+     "t": "num",
+     "v": 4,
+     "d": 1
+    }
+   }
+  },
+  "texto": "la incertidumbre sube por encima de ±29,8 pp (hoy ±4,0 pp)"
+ },
+ {
+  "e": {
+   "codigo": "confianza.si.desaparece",
+   "params": {
+    "max": {
+     "t": "txt",
+     "v": "50"
+    },
+    "hoy": {
+     "t": "int",
+     "v": 0
+    }
+   }
+  },
+  "texto": "la ventaja desaparece en más del 50 % de las simulaciones (hoy 0 %)"
+ },
+ {
+  "e": {
+   "codigo": "confianza.si.calidad",
+   "params": {
+    "min": {
+     "t": "txt",
+     "v": "60"
+    },
+    "hoy": {
+     "t": "int",
+     "v": 78
+    }
+   }
+  },
+  "texto": "la calidad de datos baja de 60 (hoy 78)"
+ },
+ {
+  "e": {
+   "codigo": "confianza.si.estabilidad",
+   "params": {}
+  },
+  "texto": "la estabilidad pasa a BAJA, o el precio queda más de 6 h sin observarse"
+ },
+ {
+  "e": {
+   "codigo": "confianza.criterio",
+   "params": {}
+  },
+  "texto": "ALTA si no hay ningún aviso; BAJA si hay tres o más, o uno grave (OOD grave, estabilidad BAJA o calidad de datos < 60); si no, MEDIA. No depende de la probabilidad: un 80 % puede ser de confianza baja y un 52 % de confianza alta."
+ },
+ {
+  "e": {
+   "codigo": "confianza.razon.importe",
+   "params": {
+    "factor": {
+     "t": "txt",
+     "v": "0.5"
+    },
+    "recorte": {
+     "t": "frases",
+     "v": [
+      {
+       "codigo": "confianza.recorte.desacuerdoAlto",
+       "params": {}
+      }
+     ],
+     "sep": "coma"
+    }
+   }
+  },
+  "texto": "importe ×0.5: desacuerdo ALTO entre componentes"
+ },
+ {
+  "e": {
+   "codigo": "confianza.razon.incertidumbre",
+   "params": {
+    "p": {
+     "t": "pct",
+     "v": 0.7298,
+     "d": 1
+    },
+    "pp": {
+     "t": "num",
+     "v": 3.2,
+     "d": 1
+    }
+   }
+  },
+  "texto": "la ventaja no sobrevive a la incertidumbre: con 73,0 % (−3,2 pp) la apuesta pierde"
+ },
+ {
+  "e": {
+   "codigo": "confianza.falta.incertidumbre",
+   "params": {
+    "cuota": {
+     "t": "num",
+     "v": 1.3702384214853385,
+     "d": 2
+    },
+    "pp": {
+     "t": "num",
+     "v": 2.1059259259259333,
+     "d": 1
+    }
+   }
+  },
+  "texto": "cuota ≥ 1,37 o incertidumbre ≤ ±2,1 pp"
+ },
+ {
+  "e": {
+   "codigo": "confianza.razon.componentes",
+   "params": {
+    "nombres": {
+     "t": "txt",
+     "v": "Elo general (sin superficie, forma ni H2H)"
+    }
+   }
+  },
+  "texto": "componentes en contra: según Elo general (sin superficie, forma ni H2H) no hay ventaja"
+ },
+ {
+  "e": {
+   "codigo": "confianza.falta.ninguna",
+   "params": {}
+  },
+  "texto": "ninguna regla cuantitativa lo arreglaría: es un problema de datos o de mercado"
+ },
+ {
+  "e": {
+   "codigo": "confianza.razon.sinVentaja",
+   "params": {
+    "ventaja": {
+     "t": "pct",
+     "v": -0.05703849999999988,
+     "d": 1
+    },
+    "minimo": {
+     "t": "pct",
+     "v": 0.02,
+     "d": 1
+    }
+   }
+  },
+  "texto": "ventaja −5,7 % por debajo del mínimo de la política (2,0 %)"
+ },
+ {
+  "e": {
+   "codigo": "confianza.falta.cuotaOProb",
+   "params": {
+    "cuota": {
+     "t": "num",
+     "v": 1.4602929175793498,
+     "d": 2
+    },
+    "hoy": {
+     "t": "num",
+     "v": 1.35,
+     "d": 2
+    },
+    "p": {
+     "t": "pct",
+     "v": 0.7555555555555555,
+     "d": 1
+    }
+   }
+  },
+  "texto": "cuota ≥ 1,46 (hoy 1,35) o probabilidad ≥ 75,6 %"
+ },
+ {
+  "e": {
+   "codigo": "confianza.razon.desaparece",
+   "params": {
+    "n": {
+     "t": "int",
+     "v": 55
+    }
+   }
+  },
+  "texto": "la ventaja desaparece en el 55 % de las simulaciones de sensibilidad"
+ },
+ {
+  "e": {
+   "codigo": "confianza.falta.desaparece",
+   "params": {
+    "max": {
+     "t": "txt",
+     "v": "50"
+    },
+    "hoy": {
+     "t": "int",
+     "v": 55
+    }
+   }
+  },
+  "texto": "que desaparezca en menos del 50 % (hoy 55 %)"
+ },
+ {
+  "e": {
+   "codigo": "confianza.razon.calidad",
+   "params": {
+    "p": {
+     "t": "int",
+     "v": 47
+    },
+    "min": {
+     "t": "txt",
+     "v": "60"
+    }
+   }
+  },
+  "texto": "calidad de datos 47/100 (mínimo 60)"
+ },
+ {
+  "e": {
+   "codigo": "confianza.razon.ood",
+   "params": {
+    "texto": {
+     "t": "txt",
+     "v": "Club NEW1 FC tiene solo 3 partidos en esta liga"
+    }
+   }
+  },
+  "texto": "fuera de distribución: Club NEW1 FC tiene solo 3 partidos en esta liga"
+ },
+ {
+  "e": {
+   "codigo": "confianza.falta.calidad",
+   "params": {
+    "min": {
+     "t": "txt",
+     "v": "60"
+    },
+    "avisos": {
+     "t": "txt",
+     "v": "3 partidos en el archivo del equipo con menos historia; Alineaciones aún sin publicar (normal hasta ~1 h antes); Sin noticias de bajas para este partido (puede no haber, o no haberse consultado); El archivo de resultados acaba el 2025-07-18 (hace 491 días)"
+    }
+   }
+  },
+  "texto": "calidad de datos ≥ 60: 3 partidos en el archivo del equipo con menos historia; Alineaciones aún sin publicar (normal hasta ~1 h antes); Sin noticias de bajas para este partido (puede no haber, o no haberse consultado); El archivo de resultados acaba el 2025-07-18 (hace 491 días)"
+ },
+ {
+  "e": {
+   "codigo": "confianza.razon.sinCuotas",
+   "params": {}
+  },
+  "texto": "sin cuotas para este partido"
+ }
+]

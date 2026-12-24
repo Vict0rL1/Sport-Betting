@@ -59,3 +59,12 @@ test('validarPatas y posicionDe: límites, lados y fechas', () => {
   assert.equal(posicionDe({ ...v, indice: 1 }).side, 'otro');
   assert.equal(posicionDe(v).day, '2026-01-01');
 });
+
+// ui-tester (4-dic): la nota de «Mi selección» llegaba en español a la web en inglés. Viaja también como
+// código del catálogo, con el mismo texto de siempre al lado.
+test('la nota de la combinada lleva su código, y el texto es el de siempre', () => {
+  const r = combinada([pata('a', 0.5, { liga: 'epl' }), pata('b', 0.5, { liga: 'laliga' })]);
+  assert.equal(r.etiquetaExplicacion.codigo, 'picks.combinada.etiqueta');
+  assert.equal(r.etiquetaExplicacion.texto, r.etiqueta);
+  assert.match(r.etiqueta, /^Aproximación: entre partidos distintos/);
+});

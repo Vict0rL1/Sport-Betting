@@ -33,3 +33,16 @@ test('G14: solo se pregunta por el resultado de un partido que ya empezó (o del
   assert.equal(puedeTenerResultado(null, ahora), true, 'un enlace con ?clave= a un partido que ya no está en la lista');
   assert.equal(puedeTenerResultado({ cuando: 'no es una fecha' }, ahora), true);
 });
+
+// Auditoría de la fase D (hallazgo 5): 19 h después del inicio la tarjeta seguía diciendo «En juego, o
+// el resultado aún no está descargado». Pasadas 12 h ningún partido de los siete deportes sigue en
+// juego: lo que falta es el resultado.
+test('sinResultado: en juego las primeras 12 h; después, el resultado no está descargado', async () => {
+  const { sinResultado } = await import('./partidos');
+  const ahora = new Date('2026-11-25T12:00:00Z');
+  assert.equal(sinResultado('2026-11-25T10:00:00Z', ahora), 'en-juego');
+  assert.equal(sinResultado('2026-11-25T00:00:01Z', ahora), 'en-juego', 'justo por debajo de 12 h');
+  assert.equal(sinResultado('2026-11-24T17:00:00Z', ahora), 'sin-descargar', '19 h');
+  assert.equal(sinResultado(null, ahora), 'en-juego', 'sin hora no se afirma que debería haber acabado');
+  assert.equal(sinResultado('no es una fecha', ahora), 'en-juego');
+});

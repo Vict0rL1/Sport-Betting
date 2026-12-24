@@ -37,3 +37,16 @@ test('seguimiento: seguir, listar, no duplicar, saber si un partido se sigue, de
   assert.equal(dejarDeSeguir(a.id), true);
   assert.equal(dejarDeSeguir(a.id), false);
 });
+
+test('EL FALLO: con lo guardado ilegible, un cambio cualquiera escribía los valores por defecto encima (el banco personal se perdía)', async () => {
+  const { getMeta, setMeta } = await import('../db.ts');
+  const { CLAVE_AJUSTES } = await import('./index.ts');
+  for (const roto of ['{"bancoPersonal": 2500, "tema"', '["bancoPersonal"]', '7']) {
+    setMeta(CLAVE_AJUSTES, roto);
+    assert.deepEqual(leerAjustes(), AJUSTES_POR_DEFECTO, 'leer sigue funcionando');
+    assert.throws(() => guardarAjustes({ tema: 'claro' }), (e: Error) => e.name === 'AjustesIlegibles', roto);
+    assert.equal(getMeta(CLAVE_AJUSTES), roto, 'lo guardado no se toca');
+  }
+  setMeta(CLAVE_AJUSTES, '{"bancoPersonal": 2500}');
+  assert.equal(guardarAjustes({ tema: 'claro' }).bancoPersonal, 2500, 'arreglado a mano, vuelve a guardar sin perder nada');
+});

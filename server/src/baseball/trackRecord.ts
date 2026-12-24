@@ -15,9 +15,7 @@ import { getDb } from '../db.ts';
 import type { BsbPrediction } from './predict.ts';
 import type { BsbUpcomingRow } from './types.ts';
 import { prepartidoSql } from '../prematch/tiempo.ts';
-
-/** Scheduled first pitch can slip a day across time zones; allow a window. */
-const RESOLVE_WINDOW_DAYS = 3;
+import { deshacerAjenas, diaEn, emparejar } from '../emparejar.ts';
 
 export interface BaseballTrackRecord {
   resolved: number;
@@ -53,16 +51,18 @@ export interface BaseballTrackRecord {
   }[];
 }
 
-const ymdOf = (iso: string | null): string => {
-  const d = iso ? new Date(iso) : new Date();
-  const use = Number.isNaN(d.getTime()) ? new Date() : d;
-  return `${use.getUTCFullYear()}${String(use.getUTCMonth() + 1).padStart(2, '0')}${String(
-    use.getUTCDate(),
-  ).padStart(2, '0')}`;
+/**
+ * El día de la clave, en Nueva York. En UTC, el partido de las 19:10 del Pacífico del sábado y el del domingo
+ * a mediodía caían el mismo día y compartían clave: el segundo no se registraba y su apuesta se liquidaba
+ * con el primero (24-dic). Cambiado con la temporada cerrada: ninguna clave pendiente cambia.
+ */
+const diaDeClave = (iso: string | null): string => {
+  const t = iso ? Date.parse(iso) : NaN;
+  return diaEn(new Date(Number.isFinite(t) ? t : Date.now()).toISOString(), 'America/New_York');
 };
 
 export function matchKey(row: BsbUpcomingRow): string {
-  return `${row.league}|${row.away_id}|${row.home_id}|${ymdOf(row.commence_time)}`;
+  return `${row.league}|${row.away_id}|${row.home_id}|${diaDeClave(row.commence_time)}`;
 }
 
 /**
@@ -107,62 +107,18 @@ export function logBaseballPrediction(row: BsbUpcomingRow, prediction: BsbPredic
 }
 
 /** Attach real results to logged predictions once the games have been ingested. */
-export function resolveBaseballPredictions(): { resolved: number } {
+export function resolveBaseballPredictions(ahora: Date = new Date()): { resolved: number } {
+  deshacerAjenas('baseball');
   const db = getDb();
   const pending = db
-    .prepare(
-      `SELECT match_key, league, home_id, away_id, commence_time
-       FROM bsb_prediction_log WHERE resolved_at IS NULL`,
-    )
-    .all() as unknown as {
-    match_key: string;
-    league: string;
-    home_id: string;
-    away_id: string;
-    commence_time: string | null;
-  }[];
-
-  const find = db.prepare(
-    `SELECT id, game_date, home_runs, away_runs FROM bsb_games
-     WHERE league = ? AND home_id = ? AND away_id = ?
-       AND game_date BETWEEN ? AND ?
-     ORDER BY game_date`,
-  );
-  const update = db.prepare(
-    `UPDATE bsb_prediction_log
-       SET home_runs = ?, away_runs = ?, game_id = ?, resolved_at = ?
-     WHERE match_key = ?`,
-  );
-
-  const shift = (ymd: string, days: number): string => {
-    const d = new Date(
-      Date.UTC(+ymd.slice(0, 4), +ymd.slice(4, 6) - 1, +ymd.slice(6, 8) + days),
-    );
-    return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(
-      d.getUTCDate(),
-    ).padStart(2, '0')}`;
-  };
-
+    .prepare('SELECT match_key, league, upcoming_id, home_id, away_id, commence_time FROM bsb_prediction_log WHERE resolved_at IS NULL')
+    .all() as unknown as { upcoming_id: string | null; match_key: string; league: string; home_id: string; away_id: string; commence_time: string | null }[];
+  const update = db.prepare('UPDATE bsb_prediction_log SET home_runs = ?, away_runs = ?, game_id = ?, resolved_at = ? WHERE match_key = ?');
   let resolved = 0;
-  const now = new Date().toISOString();
   for (const p of pending) {
-    const target = ymdOf(p.commence_time);
-    const rows = find.all(
-      p.league,
-      p.home_id,
-      p.away_id,
-      shift(target, -1),
-      shift(target, RESOLVE_WINDOW_DAYS),
-    ) as unknown as { id: number; game_date: string; home_runs: number; away_runs: number }[];
-    if (rows.length === 0) continue;
-    // Closest to the scheduled date wins — doubleheaders and postponements mean
-    // "the first row that matches" is not good enough.
-    const best = rows.reduce((a, b) =>
-      Math.abs(Number(a.game_date) - Number(target)) <= Math.abs(Number(b.game_date) - Number(target))
-        ? a
-        : b,
-    );
-    update.run(best.home_runs, best.away_runs, best.id, now, p.match_key);
+    const g = emparejar('baseball', { league: p.league, homeId: p.home_id, awayId: p.away_id, commenceTime: p.commence_time, eventId: p.upcoming_id }, ahora);
+    if (!g) continue;
+    update.run(g.local, g.visitante, g.id, ahora.toISOString(), p.match_key);
     resolved++;
   }
   return { resolved };

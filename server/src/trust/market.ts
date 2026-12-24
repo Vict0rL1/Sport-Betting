@@ -6,6 +6,7 @@
 // que no se ha movido en diez horas informa menos que uno de doce casas actualizado hace
 // cinco minutos, y el precio de mercado se interpreta con esa cautela.
 
+import { explica, int, sinTexto, txt, type Explicacion, type ExplicacionConTexto } from '../explicaciones/index.ts';
 import { getDb } from '../db.ts';
 import { quotesAt } from '../odds/snapshots.ts';
 
@@ -24,6 +25,9 @@ export type NivelMercado = 'ALTA' | 'MEDIA' | 'BAJA' | 'SIN DATOS';
 
 export interface CalidadMercado {
   etiqueta: 'proxy de calidad de mercado (no es liquidez real)';
+  etiquetaExplicacion?: Explicacion;
+  /** Los mismos motivos como códigos (propuesta 3 del 30-nov). */
+  motivosExplicados?: Explicacion[];
   calidad: NivelMercado;
   dispersion: 'BAJA' | 'MEDIA' | 'ALTA' | null;
   casas: number;
@@ -60,6 +64,7 @@ export function calidadMercado(
 ): CalidadMercado {
   const vacio: CalidadMercado = {
     etiqueta: 'proxy de calidad de mercado (no es liquidez real)',
+    etiquetaExplicacion: { codigo: 'confianza.mercado.etiqueta', params: {} },
     calidad: 'SIN DATOS',
     dispersion: null,
     casas: 0,
@@ -67,7 +72,8 @@ export function calidadMercado(
     ultimaActualizacionMin: null,
     observaciones24h: 0,
     horasAlInicio: Math.round(((Date.parse(commence) - now.getTime()) / 3_600_000) * 10) / 10,
-    motivos: ['sin cotizaciones por casa guardadas para este partido (sin cuotas reales o aún no descargadas)'],
+    motivos: [explica('confianza.mercado.sinCotizaciones').texto],
+    motivosExplicados: [{ codigo: 'confianza.mercado.sinCotizaciones', params: {} }],
   };
   if (!providerEventId || !selecciones?.length) return vacio;
   const at = now.toISOString();
@@ -110,14 +116,20 @@ export function calidadMercado(
   const U = MERCADO_UMBRALES;
   const dispersion = disp <= U.dispersionBaja ? 'BAJA' : disp <= U.dispersionMedia ? 'MEDIA' : 'ALTA';
   const motivos: string[] = [];
-  if (casas < U.casasMedia) motivos.push(`solo ${casas} casa(s) cotizan`);
-  if (dispersion === 'ALTA') motivos.push(`las casas discrepan ${disp} pp: la probabilidad «del mercado» es menos fiable`);
-  if (frescoMin > U.frescoMediaMin) motivos.push(`el precio no se ha observado en ${Math.round(frescoMin / 60)} h`);
+  const motivosExplicados: Explicacion[] = [];
+  const motivo = (e: ExplicacionConTexto) => {
+    motivos.push(e.texto);
+    motivosExplicados.push(sinTexto(e));
+  };
+  if (casas < U.casasMedia) motivo(explica('confianza.mercado.pocasCasas', { n: int(casas) }));
+  // La dispersión con String(): la frase guardada siempre la escribió así.
+  if (dispersion === 'ALTA') motivo(explica('confianza.mercado.discrepan', { pp: txt(String(disp)) }));
+  if (frescoMin > U.frescoMediaMin) motivo(explica('confianza.mercado.viejo', { h: int(frescoMin / 60) }));
   const calidad: NivelMercado =
     casas >= U.casasAlta && dispersion === 'BAJA' && frescoMin <= U.frescoAltaMin
       ? 'ALTA'
       : casas >= U.casasMedia && dispersion !== 'ALTA' && frescoMin <= U.frescoMediaMin
         ? 'MEDIA'
         : 'BAJA';
-  return { ...vacio, calidad, dispersion, casas, lineas, ultimaActualizacionMin: frescoMin, observaciones24h: obs, motivos };
+  return { ...vacio, calidad, dispersion, casas, lineas, ultimaActualizacionMin: frescoMin, observaciones24h: obs, motivos, motivosExplicados };
 }

@@ -73,6 +73,8 @@ estado=$?
 echo ""
 if [ $estado -ne 0 ]; then
   echo "La app terminó con un error (código $estado). El motivo está arriba."
+elif [ -f "$HOME/Library/LaunchAgents/local.sports-predictor.app.plist" ]; then
+  echo "La app sigue en marcha en segundo plano (npm run servicio)."
 else
   echo "App cerrada."
 fi

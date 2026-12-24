@@ -49,6 +49,10 @@ export default function FootballDashboard() {
   // llegaban las ligas, salía «No hay partidos próximos para esta liga».
   const [partidosCargados, setPartidosCargados] = useState(false);
   const [peticiones] = useState(contadorDePeticiones);
+  // La liga que hay AHORA (24-dic): «Actualizar» tarda, y al acabar escribía los partidos de la liga de
+  // cuando se pulsó debajo de la elegida mientras tanto.
+  const ligaActual = useRef(league);
+  ligaActual.current = league;
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
   // El de los partidos va aparte (N16, lote N): es de esa liga, y se borra al pedir otra. Antes se
   // quedaba encima de la liga nueva y tapaba que no tenía partidos.
@@ -146,12 +150,13 @@ export default function FootballDashboard() {
     };
   }, [fixtures]);
 
-  async function handleRefresh() {
+  // `pedir = false`: las cuotas ya se renovaron solas (al abrir la app); solo se vuelve a leer.
+  async function handleRefresh(pedir = true) {
     setRefreshing(true);
     setErrorCarga(null);
     setErrorLiga(null);
     try {
-      await fbApi.refresh();
+      if (pedir) await fbApi.refresh();
       const [m, l, f] = await Promise.all([
         fbApi.meta(),
         fbApi.leagues(),
@@ -159,7 +164,7 @@ export default function FootballDashboard() {
       ]);
       setMeta(m);
       setLeagues(l);
-      setFixtures(f);
+      if (ligaActual.current === league) setFixtures(f);
     } catch (e) {
       setErrorCarga(tr('comun.errorActualizar', { error: String(e) }));
     } finally {
@@ -203,6 +208,8 @@ export default function FootballDashboard() {
     <div>
       <DashboardHeader
         onRefresh={handleRefresh}
+        sport="football"
+        onCuotasRenovadas={() => void handleRefresh(false)}
         refreshing={refreshing}
         refreshTitle={tr('eq.refrescarTitulo')}
         chips={meta && (<>{tr('eq.chipsEquipos', { partidos: meta.counts.matches.toLocaleString(localeDe(idioma)), equipos: meta.counts.teams })}</>)}

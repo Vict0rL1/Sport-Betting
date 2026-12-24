@@ -9,8 +9,22 @@ export interface Lectura<T> {
   recargar: () => void;
 }
 
-export function useJson<T>(url: string | null): Lectura<T> {
-  const [datos, setDatos] = useState<T | null>(null);
+/**
+ * Los datos que se pueden enseñar (24-dic). Mientras llega otra dirección (un filtro nuevo, «Más») se
+ * siguen viendo los de antes, para que la página no se vacíe y salte. Pero si esa petición falla ya no
+ * son los que se han pedido: las filas de la NFL se quedaban debajo de «Tenis». Al recargar la misma
+ * dirección, un fallo deja lo último que se leyó.
+ *
+ * `que` es lo que se pide, sin contar cuánto: «Ver más» en la Bandeja cambia la dirección, no los filtros, y
+ * si falla las filas ya leídas siguen valiendo.
+ */
+export function datosVisibles<T>(leido: { que: string; datos: T } | null, que: string | null, error: string | null): T | null {
+  if (!leido || (error != null && leido.que !== que)) return null;
+  return leido.datos;
+}
+
+export function useJson<T>(url: string | null, que: string | null = url): Lectura<T> {
+  const [leido, setLeido] = useState<{ que: string; datos: T } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
   const [n, setN] = useState(0);
@@ -26,7 +40,7 @@ export function useJson<T>(url: string | null): Lectura<T> {
       })
       .then((j) => {
         if (!vivo) return;
-        setDatos(j);
+        setLeido({ que: que ?? url, datos: j });
         setError(null);
       })
       .catch((e: Error) => vivo && setError(e.message))
@@ -34,9 +48,9 @@ export function useJson<T>(url: string | null): Lectura<T> {
     return () => {
       vivo = false;
     };
-  }, [url, n]);
+  }, [url, n]); // eslint-disable-line react-hooks/exhaustive-deps -- `que` cambia siempre con la dirección
   const recargar = useCallback(() => setN((x) => x + 1), []);
-  return { datos, error, cargando, recargar };
+  return { datos: datosVisibles(leido, que, error), error, cargando, recargar };
 }
 
 /** POST/PATCH/PUT con cuerpo JSON (o sin cuerpo). Lanza con el mensaje del servidor. */

@@ -6,6 +6,7 @@ import { TeamName } from '../nfl/GameCardPartes';
 import { Detail } from './GameCardPartes';
 import { conNodos, useI18n } from '../../i18n';
 import { cifra } from '../../lib/formato';
+import { escribirTodas } from '../../lib/explicacion';
 
 /**
  * Un partido de la NHL.
@@ -15,7 +16,7 @@ import { cifra } from '../../lib/formato';
  * de goles del acta, en el que la prórroga o la tanda suman uno. Todo sale de la misma distribución.
  */
 export default function GameCard({ item, onOpenTeam }: { item: NhlGameWithPrediction; onOpenTeam: (id: string) => void }) {
-  const { t } = useI18n();
+  const { t, idioma } = useI18n();
   const { game, prediction, teams } = item;
   const probs = prediction?.final ?? null;
   const resultado = item.outcome.result;
@@ -24,11 +25,12 @@ export default function GameCard({ item, onOpenTeam }: { item: NhlGameWithPredic
     <Card as="article" className="p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[13px] text-(--ink-muted)">
         <MatchTime iso={game.commence_time} />
-        <div className="flex items-center gap-1.5">{game.source === 'schedule' && <Badge>{t('nflc.calendario')}</Badge>}</div>
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">{game.source === 'schedule' && <Badge>{t('nflc.calendario')}</Badge>}</div>
       </div>
 
       <ResultBanner
         started={item.outcome.started}
+        inicio={game.commence_time}
         score={resultado ? `${resultado.awayScore}-${resultado.homeScore}` : null}
         detail={resultado ? `${game.away_name} ${resultado.awayScore} · ${game.home_name} ${resultado.homeScore}` : null}
         modelCalledIt={prediction && resultado && resultado.homeScore !== resultado.awayScore ? resultado.homeScore > resultado.awayScore === prediction.final.home >= 0.5 : null}
@@ -76,7 +78,9 @@ export default function GameCard({ item, onOpenTeam }: { item: NhlGameWithPredic
               ]}
               marker={prediction.market.market?.away}
             />
-            <p className="mt-1 text-[12px] text-(--ink-muted)">{t('nhlc.conProrroga')}</p>
+            {/* Propuesta 7 del 30-nov: la frase entera se repetía en cada tarjeta; la cabecera de la página y el
+                titular ya la dicen. Queda corta, y entera al pasar por encima. */}
+            <p className="mt-1 text-[12px] text-(--ink-muted)" title={t('nhlc.conProrroga')}>{t('nhlc.conProrrogaCorta')}</p>
           </div>
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
@@ -96,7 +100,7 @@ export default function GameCard({ item, onOpenTeam }: { item: NhlGameWithPredic
                 level={prediction.reliability.level}
                 label={prediction.reliability.label}
                 marginPp={prediction.reliability.marginPp}
-                title={[t('eq.margenPp', { pp: prediction.reliability.marginPp }), t('nhlc.bandaJuicio'), ...prediction.reliability.reasons].join('\n')}
+                title={[t('eq.margenPp', { pp: prediction.reliability.marginPp }), t('nhlc.bandaJuicio'), ...escribirTodas(t, idioma, prediction.reliability.explicaciones, prediction.reliability.reasons)].join('\n')}
               />
             </div>
           </div>

@@ -1,7 +1,6 @@
 # Rendimiento
 
-Cómo se mide, qué se hizo en la Fase 7 y qué presupuestos vigila la CI. Plan en
-[plans/phase-7.md](plans/phase-7.md).
+Cómo se mide, qué se hizo en la Fase 7 y qué presupuestos vigila la CI.
 
 ## Medir
 

@@ -60,9 +60,28 @@ export function lineasEnIdioma(s: string, i: IdiomaFormato = activo): string {
   return s.replace(/\d+\.\d+/g, (m) => cifra(Number(m), i));
 }
 
+/**
+ * Un valor que YA está en puntos porcentuales (0–100), con el «%» del idioma: «56,8 %» (espacio duro)
+ * en español, «56.8%» en inglés; lo mismo que `pct` con la fracción. La pasada final de ui-tester
+ * vio «56.8 %» en inglés: varios componentes pegaban « %» a mano.
+ */
+export function porCiento(x: number, d = 1, i: IdiomaFormato = activo): string {
+  return `${num(x, d, i)}${i === 'en' ? '%' : '\u00a0%'}`;
+}
+
 /** Puntos porcentuales con signo: «+2,4 pp». */
 export function pp(x: number, d = 1, i: IdiomaFormato = activo): string {
   return `${x > 0 ? '+' : x < 0 ? '−' : ''}${num(Math.abs(x), d, i)} pp`;
+}
+
+/**
+ * La diferencia modelo − mercado (0–1) en puntos porcentuales. Por debajo de media décima redondea
+ * a cero y se escribe sin signo, en el idioma: «0,0 pp» o «0.0 pp» (la pasada final de ui-tester
+ * vio «0,0 pp» fijo en inglés). Sin mercado, «—».
+ */
+export function diferenciaPp(edge: number | null, i: IdiomaFormato = activo): string {
+  if (edge == null) return '—';
+  return Math.abs(edge) < 0.005 ? `${num(0, 1, i)} pp` : pp(edge * 100, 1, i);
 }
 
 /**

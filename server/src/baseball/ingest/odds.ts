@@ -14,13 +14,13 @@
 
 import { getDb, setMeta } from '../../db.ts';
 import { decideReason, recordKeyOutcomes, recordOddsReason, type OddsReason } from '../../oddsReason.ts';
-import { aggregateH2H, outcomeError, outcomeOk, requestOdds, type KeyOutcome } from '../../oddsApi.ts';
-import { pruneUpcoming } from '../../freshness.ts';
+import { aggregateH2H, outcomeError, outcomeOk, requestOdds, type KeyOutcome, senalDeTiempo } from '../../oddsApi.ts';
+import { ligasSinRenovar, podarConReales, pruneUpcoming } from '../../freshness.ts';
 import { env, baseballConfig } from '../../config.ts';
-import { listSports, OddsBudgetSkip } from '../../oddsQuota.ts';
+import { listSports, OddsBudgetSkip, type ModoGasto } from '../../oddsQuota.ts';
 import { demoKickoffs } from '../../demoSchedule.ts';
 import { eloExpectation, HOME_ADVANTAGE } from '../model.ts';
-import { findPitcherByName } from '../repo.ts';
+import { equipoRetrosheet } from './mlbStatsApi.ts';
 import type { LeagueId } from '../types.ts';
 
 
@@ -48,7 +48,7 @@ async function fetchActive(): Promise<{ key: string }[]> {
   return all.filter((s) => s.active && !s.has_outrights && known.has(s.key));
 }
 
-async function fetchLive(sportKey: string, manual: boolean): Promise<{ events: AggregatedEvent[]; outcome: KeyOutcome }> {
+async function fetchLive(sportKey: string, manual: ModoGasto): Promise<{ events: AggregatedEvent[]; outcome: KeyOutcome }> {
   // Petición y errores en oddsApi.ts, iguales para los cinco deportes.
   const r = await requestOdds(sportKey, { manual });
   const events = r.events.map((ev) => {
@@ -69,7 +69,7 @@ async function fetchLive(sportKey: string, manual: boolean): Promise<{ events: A
 // Probable starters
 // ---------------------------------------------------------------------------
 export interface Probables {
-  /** "YYYYMMDD|HOMEABBR|AWAYABBR" → { home, away } pitcher names. */
+  /** "YYYYMMDD|HOME|AWAY", with Retrosheet codes → { home, away } pitcher names. */
   byGame: Map<string, { home: string | null; away: string | null }>;
   games: number;
 }
@@ -89,8 +89,9 @@ export async function fetchProbables(daysAhead = 3): Promise<Probables> {
     const iso = (d: Date) => d.toISOString().slice(0, 10);
     const url =
       `${baseballConfig.history.mlbStatsApi}/schedule?sportId=1` +
-      `&startDate=${iso(today)}&endDate=${iso(end)}&hydrate=probablePitcher`;
-    const res = await fetch(url);
+      `&startDate=${iso(today)}&endDate=${iso(end)}&hydrate=team,probablePitcher`;
+    // Con tiempo máximo, como las cuotas: colgada, dejaba el latido y ↻ esperando (data-guardian, 6-dic).
+    const res = await fetch(url, { signal: senalDeTiempo() });
     if (!res.ok) return { byGame, games: 0 };
     const data = (await res.json()) as any;
     for (const day of data?.dates ?? []) {
@@ -98,7 +99,12 @@ export async function fetchProbables(daysAhead = 3): Promise<Probables> {
         const date = String(g?.gameDate ?? '').slice(0, 10).replace(/-/g, '');
         const home = g?.teams?.home;
         const away = g?.teams?.away;
-        const key = `${date}|${home?.team?.abbreviation ?? ''}|${away?.team?.abbreviation ?? ''}`;
+        // Con el código de Retrosheet, que es el id de los equipos en la base: con el de MLB (NYY por NYA) se
+        // perdían los abridores de 14 equipos (24-dic). Sin equipo no hay clave que valga para nadie.
+        const homeId = equipoRetrosheet(home?.team);
+        const awayId = equipoRetrosheet(away?.team);
+        if (!homeId || !awayId) continue;
+        const key = `${date}|${homeId}|${awayId}`;
         byGame.set(key, {
           home: home?.probablePitcher?.fullName ?? null,
           away: away?.probablePitcher?.fullName ?? null,
@@ -160,6 +166,25 @@ function resolve(idx: Map<string, string>, name: string): string | null {
     if (idx.has(tail)) return idx.get(tail)!;
   }
   return null;
+}
+
+/**
+ * El id del abridor anunciado, que llega por su nombre.
+ *
+ * La temporada en curso guarda a cada lanzador como `mlb<id>`, aparte de su fila de Retrosheet: con dos filas del
+ * mismo nombre no se elegía ninguna y se perdían los abridores de siempre (24-dic). Vale la de Retrosheet, que es
+ * la que tiene el historial, si es una sola; dos de verdad con el mismo nombre siguen sin adivinarse. Sin acentos:
+ * Retrosheet escribe «Pablo Lopez» y MLB «Pablo López». Aquí y no en repo.ts porque ese fichero entra en la
+ * huella del modelo (versions.ts) y esto no cambia el modelo.
+ */
+function abridorPorNombre(league: LeagueId, nombre: string): string | null {
+  const n = normalize(nombre);
+  const filas = (getDb().prepare('SELECT id, name FROM bsb_pitchers WHERE league = ?').all(league) as unknown as { id: string; name: string }[]).filter(
+    (f) => normalize(f.name) === n,
+  );
+  if (filas.length === 1) return filas[0].id;
+  const deRetrosheet = filas.filter((f) => !f.id.startsWith('mlb'));
+  return deRetrosheet.length === 1 ? deRetrosheet[0].id : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -226,10 +251,12 @@ export interface BaseballOddsResult {
   count: number;
   leagues: string[];
   withStarters: number;
+  /** Ligas cuyos partidos reales se quedaron como estaban porque esta pasada no pudo renovarlas. */
+  conservadas?: string[];
 }
 
 /** Refresh bsb_upcoming for every configured baseball league. */
-export async function refreshBaseballOdds(manual = false): Promise<BaseballOddsResult> {
+export async function refreshBaseballOdds(manual: ModoGasto = false): Promise<BaseballOddsResult> {
   const db = getDb();
   const insert = db.prepare(
     `INSERT INTO bsb_upcoming
@@ -257,6 +284,10 @@ export async function refreshBaseballOdds(manual = false): Promise<BaseballOddsR
   // La causa de la demostración, por etapas. Ver `oddsReason.ts`.
   let motivo: OddsReason = 'sin_clave';
   let detalle = '';
+  // Qué ligas tienen información nueva en esta pasada; las demás conservan sus partidos reales (4-dic,
+  // ver ligasSinRenovar en freshness.ts).
+  const renovadas = new Set<LeagueId>();
+  const sinOferta = new Set<LeagueId>();
 
   if (env.oddsApiKey) {
     motivo = 'fuente_falla';
@@ -279,6 +310,7 @@ export async function refreshBaseballOdds(manual = false): Promise<BaseballOddsR
         try {
           const { events, outcome } = await fetchLive(s.key, manual);
           outcomes.push(outcome);
+          if (outcome.ok) renovadas.add(league);
           conPrecio += events.filter((e) => e.price[e.home] != null && e.price[e.away] != null).length;
           if (events.length) perLeague.set(league, [...(perLeague.get(league) ?? []), ...events]);
         } catch (e) {
@@ -286,6 +318,8 @@ export async function refreshBaseballOdds(manual = false): Promise<BaseballOddsR
           console.warn(`⚠️  ${s.key}: ${(e as Error).message}`);
         }
       }
+      const ofrecidas = new Set(activos.map((x) => byKey.get(x.key)).filter((l): l is LeagueId => !!l));
+      for (const l of byKey.values()) if (!ofrecidas.has(l)) sinOferta.add(l);
       recordKeyOutcomes('bsb_', outcomes);
       if (conPrecio > 0) source = 'live';
       else perLeague.clear();
@@ -299,14 +333,20 @@ export async function refreshBaseballOdds(manual = false): Promise<BaseballOddsR
             : '';
     }
   }
-  if (perLeague.size === 0) {
+  // Una pasada que no pudo preguntar no cambia lo real por la demostración (4-dic).
+  const conservadas = env.oddsApiKey ? ligasSinRenovar(db, 'bsb_upcoming', new Set(byKey.values()), renovadas, sinOferta) : new Set<string>();
+  if (perLeague.size === 0 && conservadas.size === 0) {
     for (const l of baseballConfig.leagues) {
       const fx = generateFixtures(l.id);
       if (fx.length) perLeague.set(l.id, fx);
     }
+  } else if (perLeague.size === 0) {
+    source = 'live'; // nada nuevo, pero lo que hay es real
   }
 
-  const probables = source === 'live' ? await fetchProbables() : { byGame: new Map(), games: 0 };
+  // Los lanzadores probables, solo si hay partidos nuevos que escribir.
+  const pedirAbridores = source === 'live' && perLeague.size > 0;
+  const probables = pedirAbridores ? await fetchProbables() : { byGame: new Map(), games: 0 };
 
   const now = new Date().toISOString();
   let count = 0;
@@ -317,7 +357,8 @@ export async function refreshBaseballOdds(manual = false): Promise<BaseballOddsR
   try {
     // Keeps the matches that already kicked off today — see pruneUpcoming.
     // An unconditional DELETE here is what made this morning's game vanish.
-    pruneUpcoming(db, 'bsb_upcoming');
+    if (source === 'fixture') pruneUpcoming(db, 'bsb_upcoming');
+    else podarConReales(db, 'bsb_upcoming', conservadas);
     for (const [league, events] of perLeague) {
       const idx = buildNameIndex(league);
       let inserted = 0;
@@ -325,14 +366,10 @@ export async function refreshBaseballOdds(manual = false): Promise<BaseballOddsR
         const homeId = resolve(idx, ev.home);
         const awayId = resolve(idx, ev.away);
         const date = ev.commence_time.slice(0, 10).replace(/-/g, '');
-        // The probables feed keys by MLB's own abbreviations; try the team id and
-        // the resolved name, and accept a miss rather than guessing.
-        const probable =
-          probables.byGame.get(`${date}|${homeId ?? ''}|${awayId ?? ''}`) ??
-          probables.byGame.get(`${date}|${ev.home}|${ev.away}`) ??
-          null;
-        const homeSp = probable?.home ? findPitcherByName(league, probable.home)?.id ?? null : null;
-        const awaySp = probable?.away ? findPitcherByName(league, probable.away)?.id ?? null : null;
+        // Both sides key by Retrosheet code; accept a miss rather than guessing.
+        const probable = probables.byGame.get(`${date}|${homeId ?? ''}|${awayId ?? ''}`) ?? null;
+        const homeSp = probable?.home ? abridorPorNombre(league, probable.home) : null;
+        const awaySp = probable?.away ? abridorPorNombre(league, probable.away) : null;
         if (homeSp && awaySp) withStarters++;
         insert.run(
           ev.id,
@@ -365,8 +402,13 @@ export async function refreshBaseballOdds(manual = false): Promise<BaseballOddsR
   }
 
   setMeta('bsb_odds_source', source);
-  recordOddsReason('bsb_', source === 'live' ? null : motivo, detalle);
-  setMeta('bsb_odds_refreshed_at', now);
-  setMeta('bsb_probables', String(probables.games));
-  return { source, count, leagues, withStarters };
+  // La causa solo se borra si algo se renovó con precio: si todo se conservó, sigue siendo verdad.
+  recordOddsReason('bsb_', source === 'live' && perLeague.size > 0 ? null : motivo, detalle);
+  // Solo si algo se renovó de verdad: si no, diría «actualizado ahora» de cuotas de hace horas.
+  if (source === 'fixture' || renovadas.size > 0) setMeta('bsb_odds_refreshed_at', now);
+  // Solo si se pidieron: sin pedirlos no se sabe cuántos hay, y «0» haría decir a la pantalla que no hay
+  // fuente de abridores (data-guardian, 4-dic).
+  if (pedirAbridores) setMeta('bsb_probables', String(probables.games));
+  if (conservadas.size) console.warn(`⚠️  sin renovar (se quedan los partidos reales que había): ${[...conservadas].join(', ')}`);
+  return { source, count, leagues, withStarters, conservadas: [...conservadas] };
 }

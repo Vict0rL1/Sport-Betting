@@ -34,7 +34,7 @@ export const BULLPEN_SCHEMA = `
 const MLB_TO_RETROSHEET: Record<string, string> = {
   AZ: 'ARI', CWS: 'CHA', CHC: 'CHN', KC: 'KCA', LAD: 'LAN', LAA: 'ANA',
   NYY: 'NYA', NYM: 'NYN', SD: 'SDN', SF: 'SFN', STL: 'SLN', TB: 'TBA',
-  WSH: 'WAS', ATH: 'ATH',
+  WSH: 'WAS', ATH: 'OAK',
 };
 export function codigoRetrosheet(abbr: string): string {
   const a = (abbr ?? '').toUpperCase();
@@ -117,7 +117,7 @@ export async function ingestBullpen(opts: { ahora?: Date; fetch?: Fetch; dias?: 
   const hoy = ahora.toISOString().slice(0, 10).replace(/-/g, '');
   const base = baseballConfig.history.mlbStatsApi;
   const urlCal = `${base}/schedule?sportId=1&startDate=${iso(diaMenos(hoy, dias))}&endDate=${iso(diaMenos(hoy, 1))}&gameType=R`;
-  const res = await f(urlCal);
+  const res = await f(urlCal, { signal: AbortSignal.timeout(30_000) });
   if (!res.ok) throw new Error(`MLB Stats API: HTTP ${res.status} (${urlCal})`);
   const cal = (await res.json()) as { dates?: { games?: { gamePk?: number; officialDate?: string; status?: { abstractGameState?: string } }[] }[] };
   if (!Array.isArray(cal?.dates)) throw new Error('La respuesta del calendario no trae "dates"');
@@ -127,7 +127,7 @@ export async function ingestBullpen(opts: { ahora?: Date; fetch?: Fetch; dias?: 
     for (const g of d.games ?? []) {
       if (g.status?.abstractGameState !== 'Final' || !g.gamePk) continue;
       const fecha = String(g.officialDate ?? '').replace(/-/g, '');
-      const rb = await f(`${base}/game/${g.gamePk}/boxscore`);
+      const rb = await f(`${base}/game/${g.gamePk}/boxscore`, { signal: AbortSignal.timeout(30_000) });
       if (!rb.ok) continue;
       apariciones.push(...relevistasDeBoxscore(await rb.json(), fecha));
       partidos++;

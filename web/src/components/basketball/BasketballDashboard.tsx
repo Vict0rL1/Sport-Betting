@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { rutaEquipo } from '../../rutas';
 import { useLigaEnRuta, ligaRecordada, useFiltroQuery } from '../../lib/rutas';
@@ -34,6 +34,10 @@ export default function BasketballDashboard() {
   // llegaban las ligas, salía «No hay partidos próximos para esta liga».
   const [partidosCargados, setPartidosCargados] = useState(false);
   const [peticiones] = useState(contadorDePeticiones);
+  // La liga que hay AHORA (24-dic): «Actualizar» tarda, y al acabar escribía los partidos de la liga de
+  // cuando se pulsó debajo de la elegida mientras tanto.
+  const ligaActual = useRef(league);
+  ligaActual.current = league;
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
   // El de los partidos va aparte (N16, lote N): es de esa liga, y se borra al pedir otra. Antes se
   // quedaba encima de la liga nueva y tapaba que no tenía partidos.
@@ -104,12 +108,13 @@ export default function BasketballDashboard() {
       });
   }, [league]);
 
-  async function handleRefresh() {
+  // `pedir = false`: las cuotas ya se renovaron solas (al abrir la app); solo se vuelve a leer.
+  async function handleRefresh(pedir = true) {
     setRefreshing(true);
     setErrorCarga(null);
     setErrorLiga(null);
     try {
-      await bbApi.refresh();
+      if (pedir) await bbApi.refresh();
       const [m, l, g] = await Promise.all([
         bbApi.meta(),
         bbApi.leagues(),
@@ -117,7 +122,7 @@ export default function BasketballDashboard() {
       ]);
       setMeta(m);
       setLeagues(l);
-      setGames(g);
+      if (ligaActual.current === league) setGames(g);
     } catch (e) {
       setErrorCarga(tr('comun.errorActualizar', { error: String(e) }));
     } finally {
@@ -158,6 +163,8 @@ export default function BasketballDashboard() {
     <div>
       <DashboardHeader
         onRefresh={handleRefresh}
+        sport="basketball"
+        onCuotasRenovadas={() => void handleRefresh(false)}
         refreshing={refreshing}
         refreshTitle={tr('eq.refrescarTitulo')}
         chips={meta && (<>{tr('eq.chipsEquipos', { partidos: meta.counts.games.toLocaleString(localeDe(idioma)), equipos: meta.counts.teams })}</>)}

@@ -8,6 +8,7 @@ import { Flag } from '../components/ui';
 import { EstrellaSeguir } from '../components/seguimiento';
 import { rutaPartido } from '../rutas';
 import { useI18n, formato } from '../i18n';
+import { fechaCorta } from '../lib/format';
 
 export default function Jugador() {
   const { tour = 'atp', id = '0' } = useParams();
@@ -72,7 +73,7 @@ export default function Jugador() {
                   {p.recent.slice(0, 10).map((m, i) => (
                     <li key={i} className="flex flex-wrap justify-between gap-x-3">
                       <span className="min-w-0 break-words text-(--ink-body)">{t(m.won ? 'jugador.gano' : 'jugador.perdio', { rival: m.opponent_name ?? String(m.opponent_id) })}</span>
-                      <span className="text-(--ink-muted)">{m.date}{m.tourney_name ? ` · ${m.tourney_name}` : ''}{m.score ? ` · ${m.score}` : ''}</span>
+                      <span className="text-(--ink-muted)">{m.tourney_name ? `${m.tourney_name} · ` : ''}{fechaCorta(m.date, idioma)}{m.score ? ` · ${m.score}` : ''}</span>
                     </li>
                   ))}
                 </ul>

@@ -32,6 +32,9 @@ import { getDb } from './db.ts';
 import { freshSince } from './freshness.ts';
 import { reconstruirDesde } from './recent/reconstruct.ts';
 import { prepartidoSql } from './prematch/tiempo.ts';
+import { ORDEN_LIBRE, POLITICA_EVALUACION, finalDeFila, joinFinal, resolverEvaluada, type TipoEvaluacion } from './evaluation/evaluada.ts';
+import type { SportId } from './sports.ts';
+import { zonedToUtc } from './timezone.ts';
 
 /**
  * «En vivo» es lo registrado ANTES del partido (auditoría del 17 de octubre, revisión quant): una
@@ -83,6 +86,13 @@ export interface Fuente {
    */
   mostrado?: string;
   mostradoEmpate?: string;
+  /**
+   * El visitante, en los de tres resultados. Se lee de la fila (COALESCE como los otros dos) y no
+   * se arma como 1 − local − empate: así una publicación que no suma 1 se excluye aquí igual que en
+   * la evaluación en vivo (live.ts), en vez de puntuarse con un visitante inventado.
+   */
+  visitante?: string;
+  mostradoVisitante?: string;
 }
 
 /** La probabilidad a puntuar: la enseñada si existe, la cruda si no. */
@@ -94,9 +104,14 @@ export function empateSql(f: Fuente, alias = ''): string {
     ? `COALESCE(${alias}${f.mostradoEmpate}, ${alias}${f.empate})`
     : `${alias}${f.empate}`;
 }
+export function visitanteSql(f: Fuente, alias = ''): string {
+  return f.mostradoVisitante
+    ? `COALESCE(${alias}${f.mostradoVisitante}, ${alias}${f.visitante})`
+    : `${alias}${f.visitante}`;
+}
 
 export const FUENTES: Fuente[] = [
-  { deporte: 'Fútbol', log: 'fb_prediction_log', up: 'fb_upcoming', clave: 'match_key', casa: 'home_name', fuera: 'away_name', prob: 'prob_home', precio: 'odds_home', resuelto: 'resolved_at', empate: 'prob_draw', mostrado: 'shown_home', mostradoEmpate: 'shown_draw' },
+  { deporte: 'Fútbol', log: 'fb_prediction_log', up: 'fb_upcoming', clave: 'match_key', casa: 'home_name', fuera: 'away_name', prob: 'prob_home', precio: 'odds_home', resuelto: 'resolved_at', empate: 'prob_draw', mostrado: 'shown_home', mostradoEmpate: 'shown_draw', visitante: 'prob_away', mostradoVisitante: 'shown_away' },
   { deporte: 'Baloncesto', log: 'bb_prediction_log', up: 'bb_upcoming', clave: 'game_key', casa: 'home_name', fuera: 'away_name', prob: 'prob_home', precio: 'home_odds', resuelto: 'home_pts' },
   { deporte: 'Béisbol', log: 'bsb_prediction_log', up: 'bsb_upcoming', clave: 'match_key', casa: 'home_name', fuera: 'away_name', prob: 'prob_home', precio: 'odds_home', resuelto: 'resolved_at' },
   { deporte: 'NFL', log: 'naf_prediction_log', up: 'naf_upcoming', clave: 'match_key', casa: 'home_name', fuera: 'away_name', prob: 'prob_home', precio: 'odds_home', resuelto: 'home_points', mostrado: 'shown_home' },
@@ -136,6 +151,9 @@ export const CON_ARROBA = new Set<PartidoDeHoy['deporte']>(['NFL', 'NHL']);
 
 export type Origen = 'en vivo' | 'reconstruida';
 
+/** El deporte de cada fuente, con el id de la API (el de prematch_final). */
+const ID_DEPORTE: Record<PartidoDeHoy['deporte'], SportId> = { Fútbol: 'football', Baloncesto: 'basketball', Béisbol: 'baseball', NFL: 'nfl', NHL: 'nhl', UFC: 'ufc', Tenis: 'tennis' };
+
 export interface ResultadoReciente {
   deporte: PartidoDeHoy['deporte'];
   liga: string | null;
@@ -154,6 +172,20 @@ export interface ResultadoReciente {
   ganador: string;
   acerto: boolean;
   origen: Origen;
+  /**
+   * Solo «en vivo»: qué predicción se puntuó (evaluation/evaluada.ts). 'final' = la congelada antes
+   * del inicio; 'legado' = la publicación original, porque no hay final congelada.
+   */
+  evaluacion?: TipoEvaluacion;
+  /** Cuándo se capturó la predicción puntuada (solo «en vivo»). */
+  evaluadaEn?: string;
+  /** El id del deporte, para el enlace a la ficha (F1). */
+  sport: SportId;
+  /**
+   * La clave del registro, para abrir la ficha del partido (F1). null en las reconstruidas: no
+   * tienen registro y no se inventa una clave.
+   */
+  matchKey: string | null;
 }
 
 export interface ResumenAciertos {
@@ -180,6 +212,8 @@ export interface ArchivoDeporte {
 }
 
 export interface HistorialReciente {
+  /** La zona en la que se cortan los días; null = la del servidor. */
+  zona: string | null;
   dias: number;
   desde: string;
   hasta: string;
@@ -192,6 +226,10 @@ export interface HistorialReciente {
   archivo: ArchivoDeporte[];
   /** Jugados en la ventana sin reconstruir porque algún lado tenía poca historia. */
   sinHistoria: number;
+  /** Jugados en la ventana sin reconstruir porque su temporada es del holdout final (no se puntúa). */
+  reservadas: number;
+  /** Qué se puntuó en «en vivo», con la política escrita (evaluation/evaluada.ts). */
+  evaluacion: { politica: typeof POLITICA_EVALUACION; final: number; legado: number; excluidas: number };
 }
 
 interface FuenteResuelta extends Fuente {
@@ -210,14 +248,17 @@ interface FuenteResuelta extends Fuente {
 /** Ventanas que se ofrecen. Una semana por defecto; hasta un mes para tener muestra. */
 export const VENTANAS = [7, 14, 30] as const;
 
-/** Las filas registradas antes de `shown_*`, rellenadas. Vacío en cuanto se ha hecho. */
-function rellenarMostrado(): void {
-  try {
-    backfillShownFootball();
-    backfillShownNfl();
-  } catch {
-    // Sin tablas todavía: nada que rellenar.
-  }
+/**
+ * Las filas registradas antes de `shown_*`, rellenadas; devuelve cuántas. Vacío en cuanto se ha hecho.
+ *
+ * «¿Acertó?» y «Hoy» ya no lo llaman (propuesta 5 del 30-nov: escribían en la base en cada petición).
+ * Lo llaman el arranque (index.ts, que registra el resultado o el error) y el ciclo de resultados
+ * (resolveFootballPredictions / resolveNflPredictions). Otras rutas, como el historial de la NFL, lo
+ * siguen haciendo a su manera. Las filas nuevas se registran ya con `shown_*`. Un error se lanza:
+ * quien llama decide si lo registra.
+ */
+export function rellenarMostrado(): { futbol: number; nfl: number } {
+  return { futbol: backfillShownFootball(), nfl: backfillShownNfl() };
 }
 
 const p2 = (n: number) => String(n).padStart(2, '0');
@@ -270,19 +311,42 @@ const RESUELTAS = (): FuenteResuelta[] => [
 
 const RECONSTRUYE = new Set<PartidoDeHoy['deporte']>(['Fútbol', 'Baloncesto', 'Béisbol', 'NFL', 'NHL', 'UFC']);
 
-export function historialReciente(now = new Date(), dias: number = VENTANAS[0]): HistorialReciente {
-  rellenarMostrado();
+/** El día (YYYY-MM-DD) de un instante en una zona IANA. */
+const diaEnZona = (d: Date, zona: string) => new Intl.DateTimeFormat('en-CA', { timeZone: zona, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+/** YYYY-MM-DD menos `n` días de calendario. */
+const restarDias = (dia: string, n: number) => {
+  const [y, m, d] = dia.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d - n)).toISOString().slice(0, 10);
+};
+const zonaValida = (z: string | undefined): z is string => {
+  if (!z) return false;
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: z });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+export function historialReciente(now = new Date(), dias: number = VENTANAS[0], zonaPedida?: string): HistorialReciente {
   const db = getDb();
   // «Los últimos 7 días» son SIETE DÍAS NATURALES: hoy y los seis anteriores, desde la
   // medianoche local. Con «ahora − 7×24 h» la lista arrastraba la tarde del octavo día,
   // que luego no salía en ninguna barra por día.
-  const desdeD = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (dias - 1));
-  const desde = desdeD.toISOString();
-  const desdeYmd = diaLocal(desdeD).replaceAll('-', '');
+  // Local de QUIÉN: con `zona` (G1 de la revisión del PR 17), la de quien mira, como Partidos; sin
+  // ella (o con una que no vale), la del servidor, y la respuesta lo dice (`zona: null`).
+  const zona = zonaValida(zonaPedida) ? zonaPedida : null;
+  const hoy = zona ? diaEnZona(now, zona) : diaLocal(now);
+  const diaDe = (d: Date) => (zona ? diaEnZona(d, zona) : diaLocal(d));
+  const desdeDia = restarDias(hoy, dias - 1);
+  const desde = zona ? (zonedToUtc(desdeDia, '00:00', zona) ?? new Date(now.getFullYear(), now.getMonth(), now.getDate() - (dias - 1)).toISOString()) : new Date(now.getFullYear(), now.getMonth(), now.getDate() - (dias - 1)).toISOString();
+  const desdeYmd = desdeDia.replaceAll('-', '');
   const out: ResultadoReciente[] = [];
   /** Partidos del archivo ya contados en vivo: deporte|YYYYMMDD|local|visitante. */
   const vistos = new Set<string>();
   const archivo: ArchivoDeporte[] = [];
+  /** Partidos en vivo con una final congelada que no se puede leer: ni se puntúan ni se sustituyen. */
+  let excluidas = 0;
 
   for (const f of RESUELTAS()) {
     let hasta: string | null = null;
@@ -303,49 +367,73 @@ export function historialReciente(now = new Date(), dias: number = VENTANAS[0]):
     archivo.push({ deporte: f.deporte, hasta, sinResultado, comando: f.comando, reconstruye: RECONSTRUYE.has(f.deporte) });
 
     try {
+      const pf = joinFinal(ID_DEPORTE[f.deporte], 'l.', f.clave);
       const rows = f.marcador
         ? (db
             .prepare(
               `SELECT l.commence_time AS cuando, l.league AS liga, l.${f.casa} AS casa, l.${f.fuera} AS fuera,
                       l.home_id AS casaId, l.away_id AS fueraId,
-                      ${probSql(f, 'l.')} AS p ${f.empate ? `, ${empateSql(f, 'l.')} AS pEmpate` : ''},
+                      ${probSql(f, 'l.')} AS p ${f.empate ? `, ${empateSql(f, 'l.')} AS pEmpate, ${visitanteSql(f, 'l.')} AS pFuera` : ''},
                       l.${f.marcador[0]} AS gc, l.${f.marcador[1]} AS gf,
-                      g.${f.enlace!.fecha} AS gFecha, ${f.enlace!.casa ?? 'g.home_id'} AS gCasa, ${f.enlace!.fuera ?? 'g.away_id'} AS gFuera
+                      g.${f.enlace!.fecha} AS gFecha, ${f.enlace!.casa ?? 'g.home_id'} AS gCasa, ${f.enlace!.fuera ?? 'g.away_id'} AS gFuera,
+                      l.${f.clave} AS clave, l.predicted_at AS publicadaEn, l.model_version AS version, ${pf.columnas}
                  FROM ${f.log} l
                  LEFT JOIN ${f.enlace!.tabla} g ON g.id = l.${f.enlace!.col}
+                 ${pf.join}
                 WHERE l.${f.marcador[0]} IS NOT NULL AND l.commence_time >= ? AND ${PREPARTIDO}
                 ORDER BY l.commence_time DESC`,
             )
             .all(desde) as unknown as {
-            cuando: string; liga: string | null; casa: string; fuera: string; casaId: string | null; fueraId: string | null; p: number; pEmpate?: number;
+            cuando: string; liga: string | null; casa: string; fuera: string; casaId: string | null; fueraId: string | null; p: number; pEmpate?: number; clave: string | null;
             gc: number; gf: number; gFecha: string | null; gCasa: string | null; gFuera: string | null;
           }[])
         : (db
             .prepare(
               `SELECT l.commence_time AS cuando, l.tour AS liga, l.p1_name AS casa, l.p2_name AS fuera,
                       CAST(l.p1_id AS TEXT) AS casaId, CAST(l.p2_id AS TEXT) AS fueraId,
-                      l.prob1 AS p, l.winner_id, l.p1_id
+                      l.prob1 AS p, l.winner_id, l.p1_id, l.${f.clave} AS clave, l.predicted_at AS publicadaEn, l.model_version AS version, ${pf.columnas}
                  FROM prediction_log l
+                 ${pf.join}
                 WHERE l.winner_id IS NOT NULL AND l.commence_time >= ? AND ${PREPARTIDO}
                 ORDER BY l.commence_time DESC`,
             )
             .all(desde) as unknown as {
-            cuando: string; liga: string | null; casa: string; fuera: string; casaId: string | null; fueraId: string | null; p: number; winner_id: number; p1_id: number;
+            cuando: string; liga: string | null; casa: string; fuera: string; casaId: string | null; fueraId: string | null; p: number; winner_id: number; p1_id: number; clave: string | null;
           }[]);
 
       for (const r of rows as (typeof rows)[number][]) {
-        if (!r.casa || !r.fuera || typeof r.p !== 'number') continue;
-        const pEmpate = typeof (r as { pEmpate?: number }).pEmpate === 'number' ? (r as { pEmpate: number }).pEmpate : 0;
-        const probs = f.empate ? [r.p, pEmpate, 1 - r.p - pEmpate] : [r.p, 1 - r.p];
-        const fav = favoritoDe(r.casa, r.fuera, probs);
+        if (!r.casa || !r.fuera) continue;
+        // Un partido registrado en vivo se marca como visto ANTES de decidir si se puntúa: si su final
+        // es ilegible queda fuera, y no vuelve a entrar como «reconstruido» con la predicción del
+        // backtest (revisión quant de B1, hallazgo 4).
+        if (f.marcador) {
+          const g = r as { gFecha: string | null; gCasa: string | null; gFuera: string | null };
+          if (g.gFecha && g.gCasa && g.gFuera) vistos.add(`${f.deporte}|${String(g.gFecha).replace(/-/g, '')}|${g.gCasa}|${g.gFuera}`);
+        }
+        // La predicción a puntuar, con la misma regla que «¿Acertó?» y la evaluación en vivo.
+        const pEmpate = typeof (r as { pEmpate?: number }).pEmpate === 'number' ? (r as { pEmpate: number }).pEmpate : NaN;
+        // El visitante, tal como se guardó (no 1 − local − empate): lo que no se puede leer, NaN, y la
+        // política lo excluye como en vivo.
+        const pf = (r as unknown as { pFuera?: unknown }).pFuera;
+        const pFuera = typeof pf === 'number' ? pf : NaN;
+        const ev = resolverEvaluada(
+          typeof r.p === 'number' ? { probs: f.empate ? [r.p, pEmpate, pFuera] : [r.p, 1 - r.p], mercado: null, version: (r as { version?: string | null }).version ?? null, en: String((r as { publicadaEn?: string }).publicadaEn) } : null,
+          finalDeFila(r as unknown as Record<string, unknown>),
+          f.empate ? 3 : 2,
+          { nombres: [r.casa, r.fuera], ordenLibre: ORDEN_LIBRE.has(ID_DEPORTE[f.deporte]) },
+        );
+        if (!ev.ok) {
+          excluidas++;
+          continue;
+        }
+        const fav = favoritoDe(r.casa, r.fuera, ev.evaluada.probs);
         let ganador: string;
         if (f.marcador) {
-          const g = r as { gc: number; gf: number; gFecha: string | null; gCasa: string | null; gFuera: string | null };
+          const g = r as { gc: number; gf: number };
           // El empate solo existe donde el modelo lo predice. En baloncesto o béisbol un
           // marcador igualado sería dato corrupto, y llamarlo «Empate» inventaría un
           // resultado que ese deporte no tiene.
           ganador = g.gc > g.gf ? r.casa : g.gf > g.gc ? r.fuera : f.empate ? 'Empate' : '';
-          if (g.gFecha && g.gCasa && g.gFuera) vistos.add(`${f.deporte}|${String(g.gFecha).replace(/-/g, '')}|${g.gCasa}|${g.gFuera}`);
         } else {
           const w = r as { winner_id: number; p1_id: number };
           ganador = w.winner_id === w.p1_id ? r.casa : r.fuera;
@@ -354,7 +442,7 @@ export function historialReciente(now = new Date(), dias: number = VENTANAS[0]):
         out.push({
           deporte: f.deporte,
           liga: r.liga,
-          dia: diaLocal(new Date(r.cuando)),
+          dia: diaDe(new Date(r.cuando)),
           cuando: r.cuando,
           partido: CON_ARROBA.has(f.deporte) ? `${r.fuera} @ ${r.casa}` : `${r.casa} vs ${r.fuera}`,
           casa: r.casa,
@@ -366,6 +454,10 @@ export function historialReciente(now = new Date(), dias: number = VENTANAS[0]):
           ganador,
           acerto: ganador === fav.favorito,
           origen: 'en vivo',
+          evaluacion: ev.evaluada.tipo,
+          evaluadaEn: ev.evaluada.capturadaEn,
+          sport: ID_DEPORTE[f.deporte],
+          matchKey: r.clave ?? null,
         });
       }
     } catch {
@@ -376,6 +468,9 @@ export function historialReciente(now = new Date(), dias: number = VENTANAS[0]):
 
   // Lo reconstruido: todo lo jugado del archivo que el registro en vivo no tiene.
   const rec = reconstruirDesde(desdeYmd);
+  const hoyYmd = hoy.replaceAll('-', '');
+  const saltadosEnVentana = (motivo: 'reservada' | 'sin-historia') =>
+    rec.saltados.filter((x) => x.motivo === motivo && x.fecha <= hoyYmd && !vistos.has(`${x.deporte}|${x.fecha}|${x.casaId}|${x.fueraId}`)).length;
   const nombres = nombresDeEquipos();
   for (const p of rec.partidos) {
     if (vistos.has(`${p.deporte}|${p.fecha}|${p.casaId}|${p.fueraId}`)) continue;
@@ -398,6 +493,8 @@ export function historialReciente(now = new Date(), dias: number = VENTANAS[0]):
       ganador,
       acerto: fav.indice === p.y,
       origen: 'reconstruida',
+      sport: ID_DEPORTE[p.deporte],
+      matchKey: null,
     });
   }
 
@@ -408,10 +505,11 @@ export function historialReciente(now = new Date(), dias: number = VENTANAS[0]):
   for (const d of new Set(out.map((x) => x.deporte))) porDeporte[d] = resumir(out.filter((x) => x.deporte === d));
   const porDia: HistorialReciente['porDia'] = [];
   for (let i = 0; i < dias; i++) {
-    const dia = diaLocal(new Date(now.getFullYear(), now.getMonth(), now.getDate() - i));
+    const dia = restarDias(hoy, i);
     porDia.push({ dia, ...resumir(out.filter((x) => x.dia === dia)) });
   }
   return {
+    zona,
     dias,
     desde,
     hasta: now.toISOString(),
@@ -421,7 +519,16 @@ export function historialReciente(now = new Date(), dias: number = VENTANAS[0]):
     porDeporte,
     porDia,
     archivo,
-    sinHistoria: Object.values(rec.sinHistoria).reduce((a, b) => a + b, 0),
+    // Dentro de la ventana y sin los que se registraron en vivo, que se puntúan arriba (revisión de
+    // quant-reviewer, 30-nov: antes contaban también como saltados).
+    sinHistoria: saltadosEnVentana('sin-historia'),
+    reservadas: saltadosEnVentana('reservada'),
+    evaluacion: {
+      politica: POLITICA_EVALUACION,
+      final: out.filter((x) => x.evaluacion === 'final').length,
+      legado: out.filter((x) => x.evaluacion === 'legado').length,
+      excluidas,
+    },
   };
 }
 
@@ -451,7 +558,6 @@ function finDeHoy(now = new Date()): string {
 }
 
 export function partidosDeHoy(now = new Date()): { partidos: PartidoDeHoy[]; nota: string | null } {
-  rellenarMostrado();
   const db = getDb();
   // La misma ventana que usa cada pestaña: desde la medianoche local hasta la de
   // mañana. Reusar `freshSince` y no inventar un corte propio evita que esta vista
@@ -467,7 +573,7 @@ export function partidosDeHoy(now = new Date()): { partidos: PartidoDeHoy[]; not
         .prepare(
           `SELECT u.commence_time AS cuando, u.source AS fuente, u.${f.precio} AS precio,
                   l.${f.casa} AS casa, l.${f.fuera} AS fuera, ${probSql(f, 'l.')} AS p
-                  ${f.empate ? `, ${empateSql(f, 'l.')} AS pEmpate` : ''}
+                  ${f.empate ? `, ${empateSql(f, 'l.')} AS pEmpate, ${visitanteSql(f, 'l.')} AS pFuera` : ''}
              FROM ${f.up} u
              LEFT JOIN ${f.log} l ON l.upcoming_id = u.id
             WHERE u.commence_time >= ? AND u.commence_time < ?
@@ -481,6 +587,7 @@ export function partidosDeHoy(now = new Date()): { partidos: PartidoDeHoy[]; not
         fuera: string | null;
         p: number | null;
         pEmpate?: number | null;
+        pFuera?: number | null;
       }[];
 
       for (const r of rows) {
@@ -488,7 +595,8 @@ export function partidosDeHoy(now = new Date()): { partidos: PartidoDeHoy[]; not
         let favorito: string | null = null;
         let probabilidad: number | null = null;
         if (typeof r.p === 'number') {
-          const pFuera = 1 - r.p - (typeof r.pEmpate === 'number' ? r.pEmpate : 0);
+          // El visitante guardado en los de tres resultados (no 1 − local − empate).
+          const pFuera = typeof r.pFuera === 'number' ? r.pFuera : 1 - r.p - (typeof r.pEmpate === 'number' ? r.pEmpate : 0);
           const lados: [string, number][] = [
             [r.casa, r.p],
             [r.fuera, pFuera],

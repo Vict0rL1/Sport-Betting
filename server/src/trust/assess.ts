@@ -24,6 +24,7 @@ import type { EventoConfianza } from './types.ts';
 import { registrarSombras } from '../shadow/shadows.ts';
 import { emitirAlerta } from '../alerts/engine.ts';
 import { deEvaluacion } from '../alerts/detectors.ts';
+import { EXPLICACIONES, type Explicacion } from '../explicaciones/index.ts';
 
 export { ASSESSMENT_SCHEMA } from './schema.ts';
 
@@ -49,24 +50,26 @@ export interface Evaluacion {
   confianza: Confianza;
   decision: Decision;
   deriva: string;
+  derivaExplicacion?: Explicacion;
   /** Por qué no hay un «Trust Score» único: ver trust/README en docs/CONFIANZA.md. */
   nota: string;
+  notaExplicacion?: Explicacion;
 }
 
 export interface QueSi {
   pendiente: number;
   exacta: boolean;
-  factores: { clave: string; etiqueta: string; puntos: number; rango: [number, number]; porQue: string }[];
+  factores: { clave: string; etiqueta: string; puntos: number; rango: [number, number]; porQue: string; explicacion: Explicacion | null; porQueExplicacion: Explicacion | null }[];
   etiqueta: string;
 }
 
-export const ETIQUETA_QUE_SI = 'Simulación, no predicción publicada: mueve cada factor dentro de su rango plausible y recalcula con la curva del modelo. No se registra en ningún sitio.';
+export const ETIQUETA_QUE_SI: string = EXPLICACIONES['queSi.etiqueta'];
 
 export function queSi(e: EventoConfianza): QueSi {
   return {
     pendiente: e.pendiente,
     exacta: e.pendienteExacta,
-    factores: e.factores.filter((f) => f.puntos !== 0).map((f) => ({ clave: f.clave, etiqueta: f.etiqueta, puntos: f.puntos, rango: f.rango, porQue: f.porQue })),
+    factores: e.factores.filter((f) => f.puntos !== 0).map((f) => ({ clave: f.clave, etiqueta: f.etiqueta, puntos: f.puntos, rango: f.rango, porQue: f.porQue, explicacion: f.explicacion ?? null, porQueExplicacion: f.porQueExplicacion ?? null })),
     etiqueta: ETIQUETA_QUE_SI,
   };
 }
@@ -112,6 +115,8 @@ export function evaluar(e: EventoConfianza, opts: { pRegistrada?: number[] | nul
     confianza: confianza(ctx),
     decision: decidir({ ...ctx, desapareceDe: (i, cuota) => edgeDesaparece(e, i, cuota, politica().staking.minEdge) }),
     deriva: d.texto,
+    derivaExplicacion: d.explicacion,
+    notaExplicacion: { codigo: 'confianza.nota', params: {} },
     nota:
       'No hay un «Trust Score» único a propósito: sumar calidad de datos, estabilidad, calibración y mercado exigiría ' +
       'pesos que no se han medido. Cada componente se enseña por separado, con su criterio.',
@@ -151,7 +156,8 @@ export function registrarEvaluacion(e: EventoConfianza, ev: Evaluacion, now = ne
       e.sport, e.matchKey, e.eventId, e.commence, now.toISOString(), probs, dec.decision, dec.seleccion?.indice ?? null,
       dec.seleccion?.cuota ?? null, dec.seleccion?.edge ?? null, dec.factorStake, ev.confianza.nivel, ev.calidadDatos.puntuacion,
       ev.incertidumbre.totalPp, ev.estabilidad.nivel, ev.estabilidad.anchoPp, ev.desacuerdo.nivel, ev.desacuerdo.rangoPp,
-      ev.mercado.calidad, dec.desaparece, JSON.stringify(e.ood), e.regimen.etiqueta, JSON.stringify(dec.razones), versionsFor(e.sport).model_version,
+      // Lo de siempre, grave y texto: los códigos no se guardan todavía (revisión de quant-reviewer de la propuesta 3).
+      ev.mercado.calidad, dec.desaparece, JSON.stringify(e.ood.map(({ grave, texto }) => ({ grave, texto }))), e.regimen.etiqueta, JSON.stringify(dec.razones), versionsFor(e.sport).model_version,
     );
     const partido = e.outcomes.filter((o) => o !== 'Empate').join(' vs ');
     for (const a of deEvaluacion(ultima ?? null, { decision: dec.decision, data_quality: ev.calidadDatos.puntuacion, razones: dec.razones, deriva: ev.deriva.startsWith('log loss') ? ev.deriva : null, seleccion: dec.seleccion?.nombre ?? null, edge: dec.seleccion?.edge ?? null }, partido)) {

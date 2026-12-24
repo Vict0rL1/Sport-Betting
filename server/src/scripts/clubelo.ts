@@ -25,5 +25,5 @@ try {
   console.log(`${C.green}✓${C.off} Listo. El backtest de fútbol (npm run backtest:fb) enseñará «ClubElo» entre los baselines del walk-forward.`);
 } catch (e) {
   console.error(`${C.red}✗ ${(e as Error).message}${C.off}`);
-  process.exit(1);
+  process.exitCode = 1;
 }

@@ -28,7 +28,8 @@ test('D11: un PATCH rechazado devuelve el motivo del servidor para enseñarlo', 
 });
 
 test('D11: el banco acepta coma o punto, y vacío es «sin banco»', () => {
-  assert.equal(leerImporte('1.250,5'), null, 'ambiguo: no se adivina');
+  assert.equal(leerImporte('1.250,5'), 1250.5);
+  assert.equal(leerImporte('1.250'), null, '¿mil doscientos cincuenta o uno con veinticinco? No se adivina');
   assert.equal(leerImporte('1250,5'), 1250.5);
   assert.equal(leerImporte('1250.5'), 1250.5);
   assert.equal(leerImporte(''), null);

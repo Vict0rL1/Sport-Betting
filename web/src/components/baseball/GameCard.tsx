@@ -10,6 +10,7 @@ import { StadiumIcon } from '../icons';
 import { StarterChip, TeamName, MissingModel, Detail } from './GameCardPartes';
 import { conNodos, useI18n } from '../../i18n';
 import { cifra } from '../../lib/formato';
+import { escribir, escribirTodas } from '../../lib/explicacion';
 
 export default function GameCard({
   item,
@@ -18,7 +19,7 @@ export default function GameCard({
   item: BsbGameWithPrediction;
   onOpenTeam: (league: string, id: string) => void;
 }) {
-  const { t } = useI18n();
+  const { t, idioma } = useI18n();
   // The starting pitchers the user has chosen, and the prediction the server
   // returns for them. Held here because EVERYTHING on the card comes out of the
   // same run distribution: change a starter and the winner, the total, the run
@@ -59,7 +60,7 @@ export default function GameCard({
     <Card as="article" className="p-4">
       <div className="mb-3 flex items-center justify-between gap-2 text-[13px] text-(--ink-muted)">
         <MatchTime iso={game.commence_time} />
-        <div className="flex items-center gap-1.5">
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
           {dirty && <Badge tone="accent">{adjusting ? t('eq.recalculando') : t('bsc.conAbridor')}</Badge>}
           {!startersAnnounced && prediction && (
             <Badge title={t('bsc.estimadosTitulo')}>
@@ -87,6 +88,7 @@ export default function GameCard({
           history — see ResultBanner for the three states it distinguishes. */}
       <ResultBanner
         started={item.outcome.started}
+        inicio={game.commence_time}
         score={
           item.outcome.result
             ? `${item.outcome.result.awayScore}-${item.outcome.result.homeScore}`
@@ -217,7 +219,7 @@ export default function GameCard({
                       {conNodos(t('bsc.igualado'), {
                         cual: (
                           <strong className="font-semibold text-(--ink-strong)">
-                            {prediction.verdict.label}
+                            {escribir(t, idioma, prediction.verdict.explicacion, prediction.verdict.label)}
                           </strong>
                         ),
                       })}
@@ -227,7 +229,7 @@ export default function GameCard({
                       {conNodos(t('fbc.loMasProbable'), {
                         cual: (
                           <strong className="font-semibold text-(--ink-strong)">
-                            {prediction.verdict.label}
+                            {escribir(t, idioma, prediction.verdict.explicacion, prediction.verdict.label)}
                           </strong>
                         ),
                       })}
@@ -260,7 +262,7 @@ export default function GameCard({
                     title={[
                       t('eq.margenPp', { pp: prediction.reliability.marginPp }),
                       t('eq.trasCadaElo', { a: prediction.reliability.gamesBehind.home, b: prediction.reliability.gamesBehind.away }),
-                      ...prediction.reliability.reasons,
+                      ...escribirTodas(t, idioma, prediction.reliability.explicaciones, prediction.reliability.reasons),
                     ].join('\n')}
                   />
                 </div>

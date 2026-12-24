@@ -29,6 +29,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { rutas as rutasServicio } from './servicio-lib.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const C = { bold: '\x1b[1m', dim: '\x1b[2m', red: '\x1b[31m', green: '\x1b[32m', amber: '\x1b[33m', off: '\x1b[0m' };
@@ -167,6 +168,18 @@ if (quitar) {
   if (fs.existsSync(GUION)) fs.unlinkSync(GUION);
   console.log(`\n  ${C.green}✓${C.off} quitado. Los datos ya no se actualizarán solos.\n`);
   process.exit(0);
+}
+
+// Con la app en segundo plano (npm run servicio) la descarga diaria no puede reemplazar la base abierta y
+// caía cada día a reconstruir el tenis bajo el servidor en marcha (data-guardian, 4-dic). No conviven.
+if (fs.existsSync(rutasServicio(os.homedir(), ROOT).agente)) {
+  console.error(
+    `\n${C.red}✗ La app está en segundo plano (npm run servicio), y esto no puede convivir con ella.${C.off}\n\n` +
+      `  El servidor ya baja los resultados de los deportes de equipo cada 6 h. Para traer la base publicada\n` +
+      `  (el histórico del tenis), párala antes: npm run servicio -- --parar, npm run fetch-data -- --force\n` +
+      `  y npm run go.\n`,
+  );
+  process.exit(1);
 }
 
 if (!Number.isInteger(HORA) || HORA < 0 || HORA > 23) {

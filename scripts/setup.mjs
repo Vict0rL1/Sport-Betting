@@ -7,6 +7,7 @@ import readline from 'node:readline/promises';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { hayHistoria } from './datos-estado.mjs';
+import { tieneClaveCuotas } from './go-lib.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const C = { bold: '\x1b[1m', dim: '\x1b[2m', red: '\x1b[31m', green: '\x1b[32m', amber: '\x1b[33m', off: '\x1b[0m' };
@@ -54,8 +55,7 @@ if (!fs.existsSync(env)) {
 // 2b. La clave: con `npm run clave` (sin eco, una sola línea, comprobada gratis) en vez de
 // «abre el .env y escríbela», que es donde se rompía la mitad de las instalaciones.
 if (fs.existsSync(env)) {
-  const tieneClave = fs.readFileSync(env, 'utf8').split(/\r?\n/).some((l) => /^\s*(export\s+)?(THE_)?ODDS_API_KEY\s*=\s*\S/.test(l));
-  if (tieneClave) console.log(`${C.green}✓${C.off} El .env ya tiene una clave de cuotas (npm run doctor dice si funciona).`);
+  if (tieneClaveCuotas(fs.readFileSync(env, 'utf8'))) console.log(`${C.green}✓${C.off} El .env ya tiene una clave de cuotas (npm run doctor dice si funciona).`);
   else if (await pregunta('¿Pones ahora tu clave de The Odds API? (sin ella, la app enseña partidos sin cuotas reales)')) correInteractivo(['run', 'clave']);
 }
 

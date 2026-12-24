@@ -167,7 +167,8 @@ export function normalizarFila(r: Cruda): Omit<FilaArchivo, 'confianza' | 'decis
 
 export function buscarEnArchivo(f: FiltroArchivo = {}): Archivo {
   const db = getDb();
-  const deportes = f.sport && CONSULTAS[f.sport] ? [f.sport] : Object.keys(CONSULTAS);
+  // Object.hasOwn: «constructor» o «__proto__» pasaban por deportes y rompían el SQL (24-dic).
+  const deportes = f.sport && Object.hasOwn(CONSULTAS, f.sport) ? [f.sport] : Object.keys(CONSULTAS);
   const where: string[] = [];
   const args: string[] = [];
   if (f.liga) {

@@ -72,7 +72,7 @@ if (args[0] === 'ingestar') {
     }
   } catch (e) {
     console.error(`✗ ${(e as Error).message}`);
-    process.exit(1);
+    process.exitCode = 1; // sin process.exit: cortaría el aviso del fallo antes de que salga
   }
 } else if (args.includes('--ajustar')) {
   const partidos = leerPartidos();

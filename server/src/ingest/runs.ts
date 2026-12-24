@@ -61,7 +61,7 @@ export function ultimasEjecuciones(): Ejecucion[] {
   return getDb()
     .prepare(
       `SELECT r.* FROM ingestion_runs r
-        WHERE r.id = (SELECT MAX(x.id) FROM ingestion_runs x WHERE x.source = r.source)
+        WHERE r.id IN (SELECT MAX(id) FROM ingestion_runs GROUP BY source)
         ORDER BY r.source`,
     )
     .all() as unknown as Ejecucion[];

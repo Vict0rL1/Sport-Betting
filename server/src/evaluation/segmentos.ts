@@ -140,7 +140,8 @@ export function celdaPrediccion(xs: PrediccionEnVivo[]): CeldaPrediccion {
 
 export function celdaApuestas(xs: ApuestaFila[]): CeldaApuestas {
   const conClv = xs.filter((a) => a.clv != null);
-  const liquidadas = xs.filter((a) => a.status !== 'pending' && a.profit != null);
+  // Solo lo ganado o perdido: lo devuelto no se arriesgó, como en el banco y las estrategias.
+  const liquidadas = xs.filter((a) => (a.status === 'won' || a.status === 'lost') && a.profit != null);
   const publicada = conClv.length >= MIN_CELDA_APUESTAS;
   const stake = liquidadas.reduce((s, a) => s + a.stake, 0);
   return {

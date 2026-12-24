@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import '../test/setup.ts';
 
@@ -10,26 +11,28 @@ const { walkForward, SEGMENTOS_GENERICOS, bandaDe, guardarWalkForward, WALKFORWA
 
 const wfFalso = (modelo: number[], recal: number[]) => ({ sport: 'basketball', model_version: 'basketball-test', pares: { modelo, recalibrado: recal } }) as never;
 
+// Antes este test escribía en el experiments/registry.jsonl REAL y lo reponía con writeFileSync, que
+// lo vacía antes de escribirlo: registry.test.ts, en otro proceso, podía leerlo vacío (fallo
+// intermitente del 24-nov), y un corte a medias dejaba experimentos de prueba en el registro.
+// Ahora escribe en una copia temporal y comprueba que el real no cambia ni un byte.
 test('registrarRecalibracion: sin muestra no escribe; con mejora clara escribe inconclusive/accepted:false con la nota del holdout; no repite el mismo día', () => {
-  const antes = fs.existsSync(REGISTRY_PATH) ? fs.readFileSync(REGISTRY_PATH, 'utf8') : null;
-  try {
-    assert.equal(registrarRecalibracion('basketball', wfFalso([0.7, 0.6], [0.6, 0.5])), null);
-    const modelo = Array.from({ length: MIN_PARES + 50 }, (_, i) => 0.6 + ((i * 7919) % 100) / 1000);
-    const recal = modelo.map((x) => x - 0.02);
-    const e = registrarRecalibracion('basketball', wfFalso(modelo, recal))!;
-    assert.ok(e);
-    assert.equal(e.accepted, false);
-    assert.equal(e.verdict, 'inconclusive');
-    assert.ok(e.result.delta < 0 && e.result.ciHi < 0);
-    assert.match(e.reason ?? '', new RegExp(NOTA_HOLDOUT.slice(0, 30)));
-    assert.equal(registrarRecalibracion('basketball', wfFalso(modelo, recal)), null, 'ya está hoy');
-    const peor = registrarRecalibracion('nfl', wfFalso(modelo, modelo.map((x) => x + 0.03)))!;
-    assert.equal(peor.verdict, 'rejected');
-    assert.ok(readRegistry().experiments.some((x) => x.id === e.id));
-  } finally {
-    if (antes == null) fs.rmSync(REGISTRY_PATH, { force: true });
-    else fs.writeFileSync(REGISTRY_PATH, antes);
-  }
+  const real = fs.existsSync(REGISTRY_PATH) ? fs.readFileSync(REGISTRY_PATH, 'utf8') : null;
+  const ruta = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'registro-test-')), 'registry.jsonl');
+  assert.equal(registrarRecalibracion('basketball', wfFalso([0.7, 0.6], [0.6, 0.5]), new Date(), ruta), null);
+  const modelo = Array.from({ length: MIN_PARES + 50 }, (_, i) => 0.6 + ((i * 7919) % 100) / 1000);
+  const recal = modelo.map((x) => x - 0.02);
+  const e = registrarRecalibracion('basketball', wfFalso(modelo, recal), new Date(), ruta)!;
+  assert.ok(e);
+  assert.equal(e.accepted, false);
+  assert.equal(e.verdict, 'inconclusive');
+  assert.ok(e.result.delta < 0 && e.result.ciHi < 0);
+  assert.match(e.reason ?? '', new RegExp(NOTA_HOLDOUT.slice(0, 30)));
+  assert.equal(registrarRecalibracion('basketball', wfFalso(modelo, recal), new Date(), ruta), null, 'ya está hoy');
+  const peor = registrarRecalibracion('nfl', wfFalso(modelo, modelo.map((x) => x + 0.03)), new Date(), ruta)!;
+  assert.equal(peor.verdict, 'rejected');
+  assert.ok(readRegistry(ruta).experiments.some((x) => x.id === e.id));
+  assert.equal(readRegistry(ruta).experiments.length, 2);
+  assert.equal(fs.existsSync(REGISTRY_PATH) ? fs.readFileSync(REGISTRY_PATH, 'utf8') : null, real, 'el registro real no se toca');
 });
 
 test('walk-forward: devuelve pares por partido, segmentos genéricos, y el JSON guardado no lleva los pares', () => {
@@ -48,15 +51,13 @@ test('walk-forward: devuelve pares por partido, segmentos genéricos, y el JSON 
   assert.equal(bandaDe([0.95, 0.05]), '90 %+');
   assert.equal(SEGMENTOS_GENERICOS['día de la semana']({ fecha: '20241006' } as never), 'domingo');
   assert.equal(SEGMENTOS_GENERICOS.favorito({ modelo: [0.3, 0.7], local: true } as never), 'visitante favorito');
-  // El fichero de referencia del baloncesto está versionado: se guarda antes y se repone después.
-  const ruta = path.join(WALKFORWARD_DIR, 'basketball.json');
-  const antes = fs.existsSync(ruta) ? fs.readFileSync(ruta, 'utf8') : null;
-  try {
-    const f = guardarWalkForward({ ...wf, sport: 'basketball' });
-    assert.equal(f, ruta);
-    assert.ok(!fs.readFileSync(f, 'utf8').includes('"pares"'));
-  } finally {
-    if (antes == null) fs.rmSync(ruta, { force: true });
-    else fs.writeFileSync(ruta, antes);
-  }
+  // El fichero de referencia del baloncesto está versionado: el test escribe en una carpeta temporal
+  // y comprueba que el real no cambia (antes lo sobrescribía y lo reponía).
+  const real = path.join(WALKFORWARD_DIR, 'basketball.json');
+  const antes = fs.existsSync(real) ? fs.readFileSync(real, 'utf8') : null;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'walkforward-test-'));
+  const f = guardarWalkForward({ ...wf, sport: 'basketball' }, dir);
+  assert.equal(f, path.join(dir, 'basketball.json'));
+  assert.ok(!fs.readFileSync(f, 'utf8').includes('"pares"'));
+  assert.equal(fs.existsSync(real) ? fs.readFileSync(real, 'utf8') : null, antes, 'el fichero versionado no se toca');
 });

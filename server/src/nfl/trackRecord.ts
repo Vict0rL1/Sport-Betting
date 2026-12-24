@@ -18,9 +18,8 @@ import { postprocess } from '../postprocess/apply.ts';
 import type { NafPrediction } from './predict.ts';
 import type { NafUpcomingRow } from './types.ts';
 import { prepartidoSql } from '../prematch/tiempo.ts';
+import { deshacerAjenas, emparejar } from '../emparejar.ts';
 
-/** Kick-off can slip across time zones and weeks; allow a window. */
-const RESOLVE_WINDOW_DAYS = 4;
 
 export interface NflTrackRecord {
   resolved: number;
@@ -126,49 +125,19 @@ export function backfillShownNfl(): number {
 }
 
 /** Match logged predictions to results that have since arrived. */
-export function resolveNflPredictions(): { resolved: number } {
+export function resolveNflPredictions(ahora: Date = new Date()): { resolved: number } {
   backfillShownNfl();
+  deshacerAjenas('nfl');
   const db = getDb();
   const pending = db
-    .prepare(
-      `SELECT match_key, league, home_id, away_id, commence_time
-       FROM naf_prediction_log WHERE resolved_at IS NULL`,
-    )
-    .all() as unknown as {
-    match_key: string;
-    league: string;
-    home_id: string;
-    away_id: string;
-    commence_time: string | null;
-  }[];
-  if (pending.length === 0) return { resolved: 0 };
-
-  const find = db.prepare(
-    `SELECT id, home_points, away_points, game_date
-     FROM naf_games
-     WHERE league = ? AND home_id = ? AND away_id = ? AND game_date BETWEEN ? AND ?
-     ORDER BY game_date LIMIT 1`,
-  );
-  const mark = db.prepare(
-    `UPDATE naf_prediction_log
-     SET home_points = ?, away_points = ?, game_id = ?, resolved_at = ?
-     WHERE match_key = ?`,
-  );
-
-  const ymd = (d: Date) =>
-    `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(d.getUTCDate()).padStart(2, '0')}`;
-
+    .prepare('SELECT match_key, league, upcoming_id, home_id, away_id, commence_time FROM naf_prediction_log WHERE resolved_at IS NULL')
+    .all() as unknown as { upcoming_id: string | null; match_key: string; league: string; home_id: string; away_id: string; commence_time: string | null }[];
+  const mark = db.prepare('UPDATE naf_prediction_log SET home_points = ?, away_points = ?, game_id = ?, resolved_at = ? WHERE match_key = ?');
   let resolved = 0;
   for (const p of pending) {
-    const base = p.commence_time ? new Date(p.commence_time) : new Date();
-    if (Number.isNaN(base.getTime())) continue;
-    const from = new Date(base.getTime() - 24 * 3600_000);
-    const to = new Date(base.getTime() + RESOLVE_WINDOW_DAYS * 24 * 3600_000);
-    const row = find.get(p.league, p.home_id, p.away_id, ymd(from), ymd(to)) as unknown as
-      | { id: number; home_points: number; away_points: number }
-      | undefined;
-    if (!row) continue;
-    mark.run(row.home_points, row.away_points, row.id, new Date().toISOString(), p.match_key);
+    const g = emparejar('nfl', { league: p.league, homeId: p.home_id, awayId: p.away_id, commenceTime: p.commence_time, eventId: p.upcoming_id }, ahora);
+    if (!g) continue;
+    mark.run(g.local, g.visitante, g.id, ahora.toISOString(), p.match_key);
     resolved++;
   }
   return { resolved };

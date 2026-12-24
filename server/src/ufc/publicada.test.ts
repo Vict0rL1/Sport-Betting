@@ -124,9 +124,11 @@ test('cartelera: solo la UFC (por los luchadores conocidos alrededor), el debuta
   assert.equal(listUpcoming().length, 4);
 });
 
-test('la predicción: suma 1, es simétrica, los aportes suman el logit y el récord cuadra', () => {
+test('la predicción: suma 1, es simétrica, los aportes suman el logit y el récord cuadra', async () => {
   cargar();
   const p = buildPrediction({ homeId: L.pereira.id, awayId: L.hill.id, oddsHome: 1.5, oddsAway: 2.6 })!;
+  // Fase C: las frases y sus códigos dicen lo mismo.
+  assert.deepEqual((await import('../explicaciones/coherencia.ts')).incoherencias(p), []);
   assert.ok(Math.abs(p.model.home + p.model.away - 1) < 1e-9);
   assert.deepEqual(p.final, p.model, 'sin post-proceso medido, lo publicado es el modelo');
   assert.ok(p.model.home > 0.5, `el más fuerte del archivo es favorito: ${p.model.home}`);
@@ -181,12 +183,13 @@ test('registro: la primera predicción manda, el puntero sigue a la pelea y el r
   a.peleas.push({ id: 'peleareal0000001', evento_id: 'eventoreal000001', fecha: fechaUfc(cuando), orden: 0, luchador_a: L.hill.id, luchador_b: L.pereira.id, nombre_a: 'Jamahal Hill', nombre_b: 'Alex Pereira', resultado: 'B', categoria: 'Light Heavyweight Title Bout', metodo: 'KO/TKO', asalto: 1, tiempo: '3:14', ambigua: false, sin_ficha: false });
   guardarArchivo(a);
   olvidarEstado();
-  assert.ok(resolveUfcPredictions().resolved >= 1);
+  const despuesDeLaPelea = dia(2);
+  assert.ok(resolveUfcPredictions(despuesDeLaPelea).resolved >= 1);
   const r = d.prepare('SELECT home_score, away_score, outcome, metodo FROM ufc_prediction_log WHERE match_key = ?').get(matchKey(primera)) as { home_score: number; away_score: number; outcome: string; metodo: string };
   assert.deepEqual([r.home_score, r.away_score, r.outcome, r.metodo], [1, 0, 'A', 'KO/TKO'], 'desde el lado de la predicción: A (Pereira) ganó');
   assert.deepEqual(liquidador()({ sport: 'ufc', match_key: matchKey(primera), selection: 'Alex Pereira' }), { status: 'won', resultado: 'ganó Alex Pereira (KO/TKO)' });
   assert.equal(liquidador()({ sport: 'ufc', match_key: matchKey(primera), selection: 'Jamahal Hill' })?.status, 'lost');
-  assert.deepEqual(findGameResult('ufc', { league: 'ufc', homeId: L.pereira.id, awayId: L.hill.id, commenceTime: cuando }), { homeScore: 1, awayScore: 0, playedOn: fechaUfc(cuando).replace(/-/g, '') });
+  assert.deepEqual(findGameResult('ufc', { league: 'ufc', homeId: L.pereira.id, awayId: L.hill.id, commenceTime: cuando }, despuesDeLaPelea), { homeScore: 1, awayScore: 0, playedOn: fechaUfc(cuando).replace(/-/g, '') });
   const tr = getUfcTrackRecord();
   assert.equal(tr.resolved, 1);
   assert.equal(tr.recent[0].method, 'KO/TKO');
@@ -210,12 +213,13 @@ test('banco: el empate devuelve la apuesta y el «sin resultado» la anula; ¿Ac
   assert.equal(tr.resolved, 3, 'resueltas: la de Pereira y las dos sin ganador');
 });
 
-test('reconstrucción: las peleas recientes del archivo, con lo sabido antes de cada una', () => {
+// Desde el 30-nov la reconstrucción no puntúa el holdout final, y las peleas recientes son de 2026, el
+// año reservado de la UFC: se cuentan como reservadas, no se reconstruyen.
+test('reconstrucción: las peleas recientes de un año reservado se cuentan, no se puntúan', () => {
   cargar();
   const r = reconstruirDesde(ymd(dia(-200)).replace(/-/g, ''));
-  const ufc = r.partidos.filter((p) => p.deporte === 'UFC');
-  assert.ok(ufc.length > 0);
-  assert.ok(ufc.every((p) => /^\d{8}$/.test(p.fecha) && Math.abs(p.probs[0] + p.probs[1] - 1) < 1e-9 && p.casaId < p.fueraId));
+  assert.equal(r.partidos.filter((p) => p.deporte === 'UFC').length, 0);
+  assert.ok(r.reservadas.UFC > 0);
 });
 
 test('rutas: próximas con predicción y confianza, el debut sin número y dicho, ficha del luchador y errores claros', async () => {

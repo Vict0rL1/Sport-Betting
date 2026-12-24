@@ -23,8 +23,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run fetch-data
-      - name: Referencia (lo commiteado)
-        run: cp experiments/backtest_metrics.json /tmp/backtest_metrics.referencia.json
       - name: Backtests
         run: |
           npm run backtest:fb
@@ -35,4 +33,4 @@ jobs:
           npm run backtest:ufc
           npm run backtest
       - name: ¿Regresión?
-        run: node scripts/regresion-backtests.mjs /tmp/backtest_metrics.referencia.json experiments/backtest_metrics.json
+        run: node scripts/regresion-backtests.mjs experiments/backtest_publicada.json experiments/backtest_metrics.json

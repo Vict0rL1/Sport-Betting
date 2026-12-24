@@ -4,6 +4,7 @@
 // basketball game or a tennis match, which is what keeps the four tabs genuinely
 // independent of one another.
 
+import { refrescarAMano } from '../odds/deportesCuotas.ts';
 import { cacheado, firmaDe, registrarCalentador } from '../cache/respuestas.ts';
 import { aplicarPublicada } from '../prediction/publicada.ts';
 import { versionsFor } from '../versions.ts';
@@ -271,7 +272,9 @@ export async function registerBaseballRoutes(app: FastifyInstance): Promise<void
     // `true` = refresco MANUAL: alguien ha pulsado el botón. Sin esa marca, el guardia
     // de ritmo mensual —que existe para frenar el TIMER de fondo— frenaba también lo
     // que una persona acababa de pedir, y encima lo reportaba como «no hay partidos».
-    return { ok: true, ...(await refreshBaseballOdds(true)) };
+    // Por el programador (odds/programador.ts): manual, y una sola petición por deporte aunque
+    // pulsen dos pestañas a la vez o coincida con el ciclo de fondo.
+    return { ok: true, ...(await refrescarAMano<Awaited<ReturnType<typeof refreshBaseballOdds>>>('baseball')) };
   });
 }
 

@@ -12,6 +12,9 @@ const {
   comprobarAlmacenamiento,
   comprobarAperturaBase,
   comprobarVencidas,
+  comprobarNombresSinEquipo,
+  nombresSinEquipo,
+  conReinicio,
   resultado,
   enmascarar,
 } = await import('./checks.ts');
@@ -85,7 +88,7 @@ const listadoOk = {
   status: 200, cuerpo: '', restantes: 463, usados: 37, ms: 120, errorRed: null,
   deportes: [{ key: 'basketball_nba', active: true }, { key: 'baseball_mlb', active: false }],
 };
-const apiBase = { hayClave: true, sinRed: false, listado: listadoOk, plan: 500, ritmo: { ok: true } as const, gastoPorCiclo: 5, minutosEntreCiclos: 720 };
+const apiBase = { hayClave: true, sinRed: false, listado: listadoOk, plan: 500, ritmo: { ok: true } as const, gastoPorCiclo: 5, minutosEntreCiclos: 720, intervaloFijado: false, recomendado: 720, alUsar: { minutos: 60, topeDia: 30, gastadoHoy: 0 } };
 
 test('API sana: clave válida, responde, créditos y presupuesto', () => {
   const hs = interpretarApi(apiBase);
@@ -106,9 +109,27 @@ test('sin red y créditos agotados', () => {
   assert.equal(buscar(interpretarApi({ ...apiBase, listado: { ...listadoOk, restantes: 0 } }), /Créditos restantes/)?.nivel, 'error');
 });
 
-test('el freno de ritmo se enseña como advertencia, con la salida manual', () => {
+test('el freno de ritmo se enseña como advertencia: frena el FONDO, y abrir la app las pide igual (6-dic)', () => {
   const hs = interpretarApi({ ...apiBase, ritmo: { ok: false, reason: 'vas por delante' } });
-  assert.match(buscar(hs, /freno de ritmo/)!.accion![0], /npm run odds/);
+  const f = buscar(hs, /freno de ritmo/)!;
+  assert.equal(f.nivel, 'aviso');
+  assert.match(f.texto, /FONDO/);
+  assert.match(f.accion![0], /abre la app/);
+  assert.ok(f.detalle!.some((d) => /al abrir la app/i.test(d)));
+});
+
+test('AUTO_REFRESH_MINUTES fijado por encima de lo que permite el plan: aviso con la línea que quitar (6-dic)', () => {
+  const fijado = buscar(interpretarApi({ ...apiBase, plan: 20000, intervaloFijado: true, minutosEntreCiclos: 720, recomendado: 104 }), /AUTO_REFRESH_MINUTES/)!;
+  assert.equal(fijado.nivel, 'aviso');
+  assert.match(fijado.texto, /720/);
+  assert.match(fijado.accion!.join(' '), /quita la línea AUTO_REFRESH_MINUTES/);
+  assert.equal(buscar(interpretarApi({ ...apiBase, intervaloFijado: true, minutosEntreCiclos: 60, recomendado: 104 }), /AUTO_REFRESH_MINUTES/)?.nivel, 'info');
+  assert.equal(buscar(interpretarApi(apiBase), /AUTO_REFRESH_MINUTES/), undefined, 'sin fijar, nada que decir');
+});
+
+test('al usar la app: umbral y tope diario a la vista; apagado se dice', () => {
+  assert.match(buscar(interpretarApi(apiBase), /Al abrir la app/)!.texto, /más de 60 min.*30 créditos al día.*hoy 0/);
+  assert.match(buscar(interpretarApi({ ...apiBase, alUsar: { minutos: 0, topeDia: 30, gastadoHoy: 0 } }), /Al abrir la app/)!.texto, /apagado/);
 });
 
 // ---------------------------------------------------------------------------
@@ -154,6 +175,22 @@ test('frescura: cuotas de más de 6 h avisan; solo demo no da ✓', () => {
   assert.equal(buscar(viejas, /puede que ya no valgan/)?.nivel, 'aviso');
   const demo = comprobarFrescura([{ nombre: 'NBA', ultimoRefresco: '2026-10-01T11:56:00Z', precioMasNuevo: null }], ahora, true);
   assert.equal(demo[0].nivel, 'aviso');
+});
+
+test('con la app en segundo plano, los consejos no dicen `npm run dev` (se niega) sino `npm run go` (24-dic)', () => {
+  const hallazgos = [
+    ...comprobarConfiguracion({ ...base, envCrudo: '', valoresFichero: {}, valoresProceso: {}, clave: { value: '', name: null } }),
+    ...comprobarServidor({ puertoApi: 7374, puertoWeb: 7373, api: { ok: false, error: 'no está arrancado' }, web: null, hoy: null }),
+  ];
+  const lineas = (hs: { accion?: string[] }[]) => hs.flatMap((x) => x.accion ?? []);
+  assert.ok(lineas(hallazgos).filter((l) => l.includes('npm run dev')).length >= 2, 'sin él, como siempre');
+  assert.deepEqual(conReinicio(hallazgos, 'npm run dev'), hallazgos);
+  const con = lineas(conReinicio(hallazgos, 'npm run go'));
+  assert.deepEqual(con.filter((l) => l.includes('npm run dev')), []);
+  assert.ok(con.includes('# y reinicia el servidor: npm run go'));
+  // Esa variable se pone en la Terminal, y launchd no la ve: con npm run go no serviría.
+  const nuevo = [{ seccion: 'DATOS Y COPIAS' as const, nivel: 'error' as const, texto: 'x', accion: ['Para empezar uno nuevo:  LEDGER_NUEVO=si npm run dev'] }];
+  assert.deepEqual(conReinicio(nuevo, 'npm run go'), nuevo);
 });
 
 test('servidor: apagado es advertencia con `npm run dev`; encendido cuenta lo visible', () => {
@@ -670,4 +707,59 @@ test('vencidas: lo que lleva más de 48 h sin resultado, por competición y con 
   const e = conBanco.find((x) => x.nivel === 'error')!;
   assert.match(e.texto, /100\.00 en apuestas vencidas sin resultado: 100 % de su tope de exposición/);
   assert.equal(comprobarVencidas({ ...vacio, apuestas: [{ banco: 'papel', sport: 'baseball', competicion: 'mlb', n: 1, fuenteAtrasada: 1, sinEmparejar: 0, sinHora: 0, sinRegistro: 0, porLiquidar: 0, masAntigua: '2026-09-30T23:00:00Z', importe: 10 }], total: { predicciones: 0, apuestas: 1 } }, { saldo: 1000, topeTotal: 0.1 }).some((x) => x.nivel === 'error'), false, '10 de 100: aviso, no error');
+});
+
+test('APP_TIMEZONE mal escrita: error, porque los límites de pérdida quedan sin evaluar (revisión quant)', () => {
+  const mal = comprobarConfiguracion({ ...base, valoresProceso: { ...base.valoresProceso, APP_TIMEZONE: 'Europe/Madird' } });
+  const e = buscar(mal, /APP_TIMEZONE/);
+  assert.equal(e?.nivel, 'error');
+  assert.match(e!.texto, /Europe\/Madird/);
+  assert.match(e!.texto, /sin evaluar/);
+  const bien = comprobarConfiguracion({ ...base, valoresProceso: { ...base.valoresProceso, APP_TIMEZONE: 'Europe/Madrid' } });
+  assert.equal(buscar(bien, /APP_TIMEZONE/)?.nivel ?? 'ok', 'ok');
+  assert.equal(buscar(comprobarConfiguracion(base), /APP_TIMEZONE.*no es una zona/), undefined);
+});
+
+test('almacenamiento: avisa si no cabe la próxima copia y si hay apuestas liquidadas con otro partido (24-dic)', () => {
+  const base = {
+    layout: 'split' as const, history: { ruta: '/d/history.db', mb: 40 }, ledger: { ruta: '/d/ledger.db', mb: 1200 }, preSplit: [], legacySinPartir: null, legadoFaltan: [], migracionesFallidas: [],
+    backup: null, copiasLocales: 0, backupHoras: 24, s3: false, apuestasRegistradas: 0, retencion: null, snapshots: 0, ejecuciones: [], muertas: 0,
+  };
+  const ahora = new Date('2026-12-24T10:00:00Z');
+  const de = (x: object) => comprobarAlmacenamiento({ ...base, ...x }, ahora).map((y) => `${y.nivel}: ${y.texto}`).join('\n');
+  assert.doesNotMatch(de({}), /No hay sitio|otro partido/);
+  assert.doesNotMatch(de({ libre: { copiasMb: 9000, temporalMb: 9000, mismoDisco: true } }), /No hay sitio/);
+  assert.match(de({ libre: { copiasMb: 4000, temporalMb: 4000, mismoDisco: true } }), /error: No hay sitio.*4800 MB/);
+  assert.match(de({ libre: { copiasMb: 90_000, temporalMb: 2000, mismoDisco: false } }), /No hay sitio.*temporal/);
+  assert.match(de({ liquidadasMal: { papel: 3, estrategias: 2 } }), /aviso: 5 apuesta\(s\).*3 del banco, 2 de estrategias/);
+  assert.doesNotMatch(de({ liquidadasMal: { papel: 0, estrategias: 0 } }), /otro partido/);
+});
+
+test('las cuotas reales cuyo equipo no está en el archivo se listan por liga, una vez, y solo donde hay modelo (24-dic)', async () => {
+  const { getDb } = await import('../db.ts');
+  const db = getDb();
+  // Hay modelo donde hay partidos: bundesliga y ncaab sí; la Champions y la Euroliga, no.
+  db.exec("INSERT INTO fb_matches (league, season, match_date, home_id, away_id, home_goals, away_goals, result) VALUES ('bundesliga', 2027, '20261205', 'a', 'b', 1, 0, 'H')");
+  db.exec("INSERT INTO bb_games (league, season, game_date, home_id, away_id, home_pts, away_pts) VALUES ('ncaab', 2027, '20261205', 'a', 'b', 70, 60)");
+  const fb = db.prepare("INSERT INTO fb_upcoming (id, league, commence_time, home_name, away_name, home_id, away_id, source) VALUES (?, ?, '2026-12-28T15:00:00Z', ?, ?, ?, ?, ?)");
+  fb.run('f1', 'bundesliga', 'TSG Nueva', 'FC Conocido', null, 'fc-conocido', 'live');
+  fb.run('f2', 'bundesliga', 'Otro Nuevo', 'TSG Nueva', null, null, 'live');
+  fb.run('f3', 'bundesliga', 'Inventado', 'FC Conocido', null, 'fc-conocido', 'fixture');
+  fb.run('f4', 'ucl', 'Sin Modelo', 'Tampoco', null, null, 'live');
+  const bb = db.prepare("INSERT INTO bb_upcoming (id, league, commence_time, home_name, away_name, home_id, away_id, source) VALUES (?, ?, '2026-12-28T15:00:00Z', ?, ?, ?, ?, 'live')");
+  bb.run('b1', 'ncaab', 'Colegio Perdido', 'Colegio Bueno', null, 'colegio-bueno');
+  bb.run('b2', 'euroleague', 'Club Europeo', 'Otro Europeo', null, null);
+  const filas = nombresSinEquipo(db);
+  assert.deepEqual(filas.map((f) => `${f.liga}: ${f.nombre}`), ['bundesliga: Otro Nuevo', 'bundesliga: TSG Nueva', 'ncaab: Colegio Perdido']);
+
+  const [uno, ...resto] = comprobarNombresSinEquipo(filas);
+  assert.equal(resto.length, 0, 'una sola línea');
+  assert.equal(uno.nivel, 'aviso');
+  assert.match(uno.texto, /^3 nombre\(s\).*bundesliga: Otro Nuevo, TSG Nueva; ncaab: Colegio Perdido$/);
+  assert.ok(uno.accion?.length);
+  assert.deepEqual(comprobarNombresSinEquipo([]), []);
+  // Con cientos de universidades no se imprime todo, y se dice cuántos faltan.
+  const muchos = comprobarNombresSinEquipo(Array.from({ length: 60 }, (_, i) => ({ liga: 'ncaab', nombre: `Colegio ${i}` })))[0].texto;
+  assert.match(muchos, /^60 nombre/);
+  assert.match(muchos, /Colegio 39 y 20 más$/);
 });

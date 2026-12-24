@@ -29,6 +29,9 @@ data/*.export.db.*
 # Y los directorios temporales de cualquier script (exportador, fetch-data): <nombre>.tmp-XXXXXX.
 data/*.tmp-*
 data/backups
+# La copia de trabajo de una restauración interrumpida: es el libro mayor entero.
+data/.restaurar-*
+data/.node_modules-anterior*
 data/archive
 *.log
 .DS_Store

@@ -14,7 +14,7 @@
 // Nada de esto cambia una probabilidad del modelo.
 
 import { getDb } from '../db.ts';
-import { quotesAt, history, selectionsOf, type BookQuote } from './snapshots.ts';
+import { quotesAt, historyReciente, selectionsOf, type BookQuote } from './snapshots.ts';
 
 export const VENTANA_HORAS = 48;
 export const STEAM_MIN_PP = 2;
@@ -88,7 +88,7 @@ export function eventosRecientes(now = new Date(), horas = VENTANA_HORAS): Event
         .prepare(
           `SELECT event_id AS eventId, sport, league, market, home_team, away_team, commence_time AS cuando
              FROM odds_snapshots WHERE observed_at >= ? AND is_live = 0 AND (commence_time IS NULL OR commence_time > ?)
-            GROUP BY event_id, market ORDER BY commence_time, event_id`,
+            GROUP BY +event_id, market ORDER BY commence_time, event_id`, // con el «+» usa el índice de la hora, no recorre toda la tabla
         )
         .all(desde, now.toISOString()) as unknown as (EventoMercado & { home_team: string | null; away_team: string | null })[]
     ).map((e) => ({ eventId: e.eventId, sport: e.sport, league: e.league, market: e.market, partido: e.home_team && e.away_team ? `${e.home_team} vs ${e.away_team}` : e.eventId, cuando: e.cuando }));
@@ -320,7 +320,7 @@ export function inteligenciaMercado(now = new Date()): Inteligencia {
     }
     const porSeleccion = selecciones.map((s) => ({ seleccion: s, cuotas: quotesAt(e.eventId, e.market, s, at) }));
     for (const s of selecciones) {
-      const st = steamDe(history(e.eventId, e.market, s));
+      const st = steamDe(historyReciente(e.eventId, e.market, s, STEAM_MIN_MINUTOS));
       if (st) steam.push({ ...e, seleccion: s, ...st });
     }
     const sb = surebetDe(e.market, e.sport, porSeleccion);

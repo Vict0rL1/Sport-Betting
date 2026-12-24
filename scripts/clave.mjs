@@ -26,6 +26,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pareceEstaApp } from './otra-copia.mjs';
 import { DEFAULT_API } from './ports.mjs';
+import { enServicio } from './servicio-lib.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LINEA_CLAVE = /^\s*(export\s+)?ODDS_API_KEY\s*=/;
@@ -213,9 +214,12 @@ async function main() {
   }
 
   const abierta = await pareceEstaApp(Number(process.env.PORT) || DEFAULT_API, { timeoutMs: 500 });
+  // Con la app en segundo plano, `npm run dev` se niega; `npm run go` la reinicia al ver el .env cambiado.
   console.log(
     `\n${C.bold}Siguiente:${C.off} ` +
-      (abierta ? 'la app está abierta y solo lee el .env al arrancar: ciérrala (Ctrl+C) y vuelve a  npm run dev' : 'npm run dev') +
+      (enServicio(ROOT)
+        ? 'la app está en segundo plano y solo lee el .env al arrancar: npm run go la reinicia'
+        : abierta ? 'la app está abierta y solo lee el .env al arrancar: ciérrala (Ctrl+C) y vuelve a  npm run dev' : 'npm run dev') +
       `\n${C.dim}Cuotas al momento:  npm run odds  ·  diagnóstico completo:  npm run doctor${C.off}`,
   );
 }

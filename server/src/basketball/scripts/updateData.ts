@@ -23,7 +23,7 @@ import { refreshBasketballOdds } from '../ingest/odds.ts';
 import { actualizarHistoriaBaloncesto, type FuenteHistoria } from './actualizar.ts';
 import { countGames, countTeams, getLeagueLatestDate } from '../repo.ts';
 import { getBasketballTrackRecord, resolveGamePredictions } from '../trackRecord.ts';
-import { conRegistro } from '../../ingest/runs.ts';
+import { conRegistro, type ResultadoIngesta } from '../../ingest/runs.ts';
 
 function parseArgs(argv: string[]) {
   const args: Record<string, string | boolean> = {};
@@ -60,7 +60,7 @@ function seasonsToFetch(count: number): number[] {
   return out.reverse();
 }
 
-async function main() {
+async function main(): Promise<ResultadoIngesta | void> {
   const args = parseArgs(process.argv.slice(2));
   const onlyLeague = typeof args.league === 'string' ? args.league : null;
   const seasonCount = Number(args.seasons) || basketballConfig.history.seasons;
@@ -92,7 +92,7 @@ async function main() {
     );
   }
   if (failed.length) {
-    console.warn(`\n⚠️  Ligas sin datos: ${failed.join(', ')}. El resto funciona con normalidad.`);
+    console.warn(`\n⚠️  Ligas sin renovar: ${failed.join(', ')}. Conservan los partidos que ya tenían. El resto funciona con normalidad.`);
   }
 
   console.log(`\n▸ Elo recalculado · equipos con rating: ${JSON.stringify(historia.ratings)}`);
@@ -137,16 +137,22 @@ async function main() {
     );
   }
 
-  setMeta('bb_data_source', source === '538' ? 'fivethirtyeight' : 'espn');
-  setMeta('bb_updated_at', new Date().toISOString());
+  // Solo si algo se renovó (24-dic): si no, la pestaña diría «actualizado ahora» de datos de hace días.
+  if (total > 0) {
+    setMeta('bb_data_source', source === '538' ? 'fivethirtyeight' : 'espn');
+    setMeta('bb_updated_at', new Date().toISOString());
+  }
   console.log(
     `\n✅ Listo. ${countTeams()} equipos y ${countGames()} partidos en la base.` +
       `\n   Arranca con:  npm run dev   → pestaña 🏀 Baloncesto\n`,
   );
+  // Y que quede en ingestion_runs: una liga que ESPN no dio no es una pasada como las demás.
+  if (failed.length) return { detail: `sin renovar: ${failed.join(', ')}` };
 }
 
 // Cada ejecución queda en ingestion_runs (ok o error con su mensaje): ver ingest/runs.ts.
 conRegistro('update-data:bb', main).catch((err) => {
   console.error('\n❌ update-data:bb falló:', err.message);
-  process.exit(1);
+  // Sin cortar: el aviso del fallo (Telegram, correo, webhook) todavía se está enviando (24-dic).
+  process.exitCode = 1;
 });

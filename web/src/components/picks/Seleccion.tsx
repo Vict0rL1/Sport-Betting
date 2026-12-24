@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router';
 import { borradorDe, comoIcs, comoTexto, descargar, imagenPng, patasDe, CLAVE_BORRADOR } from './acciones';
 import { conNodos, useI18n } from '../../i18n';
 import { num as numF } from '../../lib/formato';
+import { escribir } from '../../lib/explicacion';
 
 function useCombinada(elegidos: Pick[]): Combinada | null {
   const [c, setC] = useState<Combinada | null>(null);
@@ -120,7 +121,7 @@ export function Seleccion({ elegidos, quitar, vaciar }: { elegidos: Pick[]; quit
       )}
       <p className="text-[11.5px] leading-relaxed text-(--ink-muted)">
         {comb
-          ? comb.etiqueta
+          ? escribir(t, idioma, comb.etiquetaExplicacion, comb.etiqueta)
           : t('sel.multiplica')}{' '}
         {t('sel.estimaciones')}
       </p>

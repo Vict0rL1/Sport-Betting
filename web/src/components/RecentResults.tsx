@@ -19,7 +19,10 @@ import { DeporteIcono, Verdict } from './icons';
 export { DeporteIcono };
 import { TeamCrest } from './ui';
 import { conNodos, localeDe, useI18n, type Clave, type Traducir } from '../i18n';
-import { num as numF } from '../lib/formato';
+import { num as numF, porCiento } from '../lib/formato';
+import { leerZona, formatearInstante } from '../lib/zona';
+import { Link } from 'react-router';
+import { rutaPartido } from '../rutas';
 
 /** El servidor manda el nombre del deporte en español: se pasa al catálogo si se conoce. */
 
@@ -42,6 +45,12 @@ interface Resultado {
   ganador: string;
   acerto: boolean;
   origen: Origen;
+  /** Solo «en vivo»: qué se puntuó (la final congelada, o la publicación si no hay final: legado). */
+  evaluacion?: 'final' | 'legado';
+  evaluadaEn?: string;
+  /** F1: el deporte y la clave del registro, para abrir la ficha. Las reconstruidas no tienen (null). */
+  sport?: string;
+  matchKey?: string | null;
 }
 
 export interface Resumen {
@@ -71,6 +80,10 @@ export interface Historial {
   porDia: (Resumen & { dia: string })[];
   archivo: Archivo[];
   sinHistoria: number;
+  /** No reconstruidos por ser de una temporada del holdout final. */
+  reservadas?: number;
+  /** La política de evaluación y cuántas partidas cayeron en cada caso (falta en respuestas viejas). */
+  evaluacion?: { politica: string; final: number; legado: number; excluidas: number };
 }
 
 
@@ -78,7 +91,7 @@ const CLAVE_VENTANA = 'predictor.results.window';
 
 /** 'YYYY-MM-DD' → fecha LOCAL (new Date('2026-10-05') sería medianoche UTC). */
 const fechaDe = (dia: string) => new Date(Number(dia.slice(0, 4)), Number(dia.slice(5, 7)) - 1, Number(dia.slice(8, 10)));
-const pctTxt = (x: number | null) => (x == null ? '—' : `${Math.round(x * 100)} %`);
+const pctTxt = (x: number | null) => (x == null ? '—' : porCiento(x * 100, 0));
 
 function veredicto(t: Traducir, r: Resumen): { texto: string; color: string } | null {
   if (!r.rangoNormal || r.esperado == null) return null;
@@ -112,7 +125,7 @@ export function useHistorial(): { h: Historial | null; cargando: boolean; error:
   useEffect(() => {
     let vivo = true;
     setCargando(true);
-    fetch(`/api/recent-results?dias=${dias}`)
+    fetch(`/api/recent-results?dias=${dias}&zona=${encodeURIComponent(leerZona())}`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((j: Historial) => {
         if (!vivo) return;
@@ -253,7 +266,7 @@ function Fila({ r }: { r: Resultado }) {
           <span>
             {conNodos(t('acerto.dijo'), {
               favorito: <span className="text-(--ink-body)">{r.favorito}</span>,
-              pct: <span className="font-semibold tabular-nums text-(--ink-strong)">{Math.round(r.probabilidad * 100)} %</span>,
+              pct: <span className="font-semibold tabular-nums text-(--ink-strong)">{porCiento(r.probabilidad * 100, 0)}</span>,
             })}
           </span>
           {empate && <span className="text-(--ink-body)">{t('acerto.empate')}</span>}
@@ -268,8 +281,24 @@ function Fila({ r }: { r: Resultado }) {
           {r.origen === 'en vivo' && (
             <span className="rounded px-1.5 py-px text-[11px]" style={{ color: STATUS.good, background: 'rgba(25,158,112,0.1)' }}>
               {t('acerto.enVivo')}
-              {r.cuando ? ` · ${new Date(r.cuando).toLocaleTimeString(localeDe(idioma), { hour: '2-digit', minute: '2-digit' })}` : ''}
+              {r.cuando ? ` · ${formatearInstante(r.cuando, localeDe(idioma), { hour: '2-digit', minute: '2-digit' })}` : ''}
             </span>
+          )}
+          {r.evaluacion === 'legado' && (
+            <span className="rounded px-1.5 py-px text-[11px] text-(--ink-soft) ring-1 ring-(--line)" title={t('acerto.legadoNota')}>
+              {t('acerto.legado')}
+            </span>
+          )}
+          {/* F1: lo registrado antes se puede abrir (resultado, predicción evaluada e historial); lo
+              reconstruido no tiene registro que abrir y no lleva enlace. */}
+          {r.origen === 'en vivo' && r.sport && r.matchKey && (
+            <Link
+              to={`${rutaPartido(r.sport, r.matchKey)}?clave=${encodeURIComponent(r.matchKey)}`}
+              aria-label={t('acerto.abrirFicha', { partido: r.partido })}
+              className="toque [--toque-y:6px] text-(--ink-soft) underline-offset-2 hover:text-(--ink-strong) hover:underline"
+            >
+              {t('enlace.abrirPartido')}
+            </Link>
           )}
         </div>
       </div>
@@ -381,6 +410,14 @@ export default function RecentResults({ estado, deporteInicial = null }: { estad
               {t('acerto.reconstruidosChip', { a: h.porOrigen.reconstruida.aciertos, n: h.porOrigen.reconstruida.total })}
             </Chip>
           </div>
+          {/* Qué se puntúa (B1): la misma regla que «¿Acertó?» en la ficha y que la evaluación en vivo. */}
+          {origen === 'en vivo' && h.evaluacion && (
+            <p className="mt-2 text-[12px] text-(--ink-muted)">
+              {t('acerto.politica')}
+              {h.evaluacion.legado > 0 && ` ${t('acerto.politicaLegado', { n: h.evaluacion.legado })}`}
+              {h.evaluacion.excluidas > 0 && ` ${t('acerto.politicaExcluidas', { n: h.evaluacion.excluidas })}`}
+            </p>
+          )}
         </div>
       </div>
 
@@ -454,7 +491,7 @@ export default function RecentResults({ estado, deporteInicial = null }: { estad
       )}
 
       <p className="border-t border-(--line) px-4 py-2.5 text-[12px] leading-relaxed text-(--ink-muted)">
-        {conNodos(t('acerto.pie', { sinHistoria: h.sinHistoria > 0 ? t('acerto.sinHistoria', { n: h.sinHistoria }) : '' }), {
+        {conNodos(t('acerto.pie', { sinHistoria: `${h.sinHistoria > 0 ? t('acerto.sinHistoria', { n: h.sinHistoria }) : ''}${(h.reservadas ?? 0) > 0 ? t('acerto.reservadas', { n: h.reservadas ?? 0 }) : ''}` }), {
           enVivo: <strong className="font-medium text-(--ink-soft)">{t('acerto.enVivoMayus')}</strong>,
           reconstruidos: <strong className="font-medium text-(--ink-soft)">{t('acerto.reconstruidos')}</strong>,
         })}

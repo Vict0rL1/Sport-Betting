@@ -16,6 +16,7 @@
 // puede encadenar: `npm run doctor && npm run dev`.
 
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import {
   ROOT,
@@ -32,7 +33,7 @@ import {
 } from '../config.ts';
 import { getDb, getMeta, MIGRACIONES } from '../db.ts';
 import { ODDS_API_BASE, requestOdds, summarizeEvents, OddsApiError } from '../oddsApi.ts';
-import { recordQuota, planTotal, withinMonthlyPace, lastCycleCredits, OddsBudgetSkip, creditCost } from '../oddsQuota.ts';
+import { recordQuota, planTotal, withinMonthlyPace, lastCycleCredits, OddsBudgetSkip, creditCost, recommendedRefreshMinutes, topeUsoDia, gastoUsoHoy } from '../oddsQuota.ts';
 import { readKeyOutcomes, type SportPrefix } from '../oddsReason.ts';
 import {
   comprobarConfiguracion,
@@ -49,10 +50,13 @@ import {
   comprobarProducto,
   comprobarOperacion,
   comprobarVencidas,
+  comprobarNombresSinEquipo,
+  nombresSinEquipo,
   type EstadoOperacion,
   type EstadoProducto,
   type EstadoAlmacenamiento,
   comprobarServidor,
+  conReinicio,
   resultado,
   type Hallazgo,
   type Listado,
@@ -84,14 +88,14 @@ import { monitorizacion as monitorizacionDe } from '../monitoring/series.ts';
 import { predicciones as prediccionesEnVivo } from '../evaluation/live.ts';
 import { HORAS_GRACIA, vencidas } from '../monitoring/vencidas.ts';
 import { horasArchivoAtrasado } from '../trust/decision.ts';
-import { bancoActual } from '../paper/bankroll.ts';
+import { liquidadasConOtroPartido, bancoActual } from '../paper/bankroll.ts';
 import { politica } from '../staking/policyStore.ts';
 import { leerDiagramasBacktest } from '../evaluation/reliability.ts';
 import { CLAVE_ANULACIONES } from '../features.ts';
 import { SPORT_IDS } from '../sports.ts';
 import { chatsPermitidos, CLAVE_OFFSET } from '../telegram/asistente.ts';
 import { contarErrores } from '../security/errors.ts';
-import { canales as canalesDeAviso } from '../notifications/index.ts';
+import { canales as canalesDeAviso, resumenEnvios } from '../notifications/index.ts';
 
 const SIN_RED = process.argv.includes('--sin-red') || process.argv.includes('--no-net');
 const PROBAR = process.argv.includes('--probar') || process.argv.includes('--probe');
@@ -176,7 +180,7 @@ let listado: Listado | null = null;
 if (env.oddsApiKey && !SIN_RED) {
   const t0 = Date.now();
   try {
-    const res = await fetch(`${ODDS_API_BASE}/sports/?apiKey=${encodeURIComponent(env.oddsApiKey)}`);
+    const res = await fetch(`${ODDS_API_BASE}/sports/?apiKey=${encodeURIComponent(env.oddsApiKey)}`, { signal: AbortSignal.timeout(15_000) });
     const ms = Date.now() - t0;
     if (baseAbre) recordQuota(res);
     const cuerpo = res.ok ? '' : await res.text().catch(() => '');
@@ -205,7 +209,10 @@ hallazgos.push(
     plan: conBase(() => planTotal(), null),
     ritmo: conBase(() => withinMonthlyPace(1), { ok: true } as const),
     gastoPorCiclo: conBase(() => lastCycleCredits(), null),
-    minutosEntreCiclos: env.autoRefreshMinutes,
+    minutosEntreCiclos: env.autoRefreshMinutesExplicit ? env.autoRefreshMinutes : (conBase(() => recommendedRefreshMinutes(), null) ?? env.autoRefreshMinutes),
+    intervaloFijado: env.autoRefreshMinutesExplicit,
+    recomendado: conBase(() => recommendedRefreshMinutes(), null),
+    alUsar: { minutos: env.cuotasAlUsarMinutos, topeDia: conBase(() => topeUsoDia(), 0), gastadoHoy: conBase(() => gastoUsoHoy(), 0) },
   }),
 );
 
@@ -243,6 +250,7 @@ for (const d of DEPORTES) {
   deportesConfig.push(conf);
 }
 hallazgos.push(...comprobarDeportes(deportesConfig, listado?.status === 200 ? listado.deportes : null, !!env.oddsApiKey));
+hallazgos.push(...comprobarNombresSinEquipo(conBase(() => nombresSinEquipo(getDb()), [])));
 
 // ---------------------------------------------------------------------------
 // BASE DE DATOS y ACTUALIZACIÓN
@@ -432,6 +440,17 @@ if (baseAbre) {
     snapshots: uno(() => (db.prepare('SELECT COUNT(*) AS n FROM odds_snapshots').get() as { n: number }).n, 0),
     ejecuciones: uno(() => ultimasEjecuciones(), []),
     muertas: uno(() => marcarMuertas(ahora), 0),
+    libre: uno(() => {
+      // La carpeta de copias puede no existir todavía: se mira el disco de la primera que exista por encima.
+      let dir = path.resolve(directorioCopias());
+      while (!fs.existsSync(dir) && path.dirname(dir) !== dir) dir = path.dirname(dir);
+      const mbLibres = (d: string) => {
+        const x = fs.statfsSync(d);
+        return (x.bavail * x.bsize) / 1048576;
+      };
+      return { copiasMb: mbLibres(dir), temporalMb: mbLibres(os.tmpdir()), mismoDisco: fs.statSync(dir).dev === fs.statSync(os.tmpdir()).dev };
+    }, null),
+    liquidadasMal: uno(() => liquidadasConOtroPartido(), null),
   };
   hallazgos.push(...comprobarAlmacenamiento(estado, ahora));
 }
@@ -468,11 +487,8 @@ if (baseAbre) {
     ),
     canalesOn: featureEncendida('notificaciones.canales'),
     canales: uno(() => canalesDeAviso().map((c) => ({ nombre: c.nombre, configurado: c.configurado, falta: c.falta })), []),
-    envios24h: uno(() => {
-      const r = db.prepare('SELECT SUM(ok = 1) AS bien, SUM(ok = 0) AS mal FROM notification_log WHERE created_at >= ?').get(desde24h) as { bien: number | null; mal: number | null };
-      const u = db.prepare('SELECT channel, error FROM notification_log WHERE ok = 0 AND created_at >= ? ORDER BY created_at DESC LIMIT 1').get(desde24h) as { channel: string; error: string | null } | undefined;
-      return { ok: r.bien ?? 0, fallidos: r.mal ?? 0, ultimoError: u ? { canal: u.channel, error: u.error ?? 'sin detalle' } : null };
-    }, { ok: 0, fallidos: 0, ultimoError: null }),
+    // Lo silenciado (suprimido, aplazado, caducado) no es un envío fallido (revisión data-guardian de G3).
+    envios24h: uno(() => resumenEnvios(new Date(desde24h)), { ok: 0, fallidos: 0, ultimoError: null }),
     interruptores: {
       total: Object.keys(feats).length,
       encendidos: Object.values(feats).filter((f) => f.on).length,
@@ -744,7 +760,13 @@ for (const s of orden) {
   }
 }
 
-const r = resultado(hallazgos);
+// Con la app en segundo plano (solo macOS), `npm run dev` se niega. scripts/ se carga solo ahí: en la
+// imagen de Docker no está.
+const reiniciar =
+  process.platform === 'darwin'
+    ? ((await import(path.join(ROOT, 'scripts', 'servicio-lib.mjs'))) as { comandoReiniciar: (root: string) => string }).comandoReiniciar(ROOT)
+    : 'npm run dev';
+const r = resultado(conReinicio(hallazgos, reiniciar));
 console.log(`\n${C.bold}RESULTADO${C.off}`);
 console.log(r.nivel === 'ok' ? `${C.green}${r.texto}${C.off}` : r.nivel === 'aviso' ? `${C.amber}${r.texto}${C.off}` : `${C.red}${r.texto}${C.off}`);
 if (r.acciones.length > 0) {
@@ -754,7 +776,7 @@ if (r.acciones.length > 0) {
     console.log('   Solución:');
     for (const l of a.accion) console.log(`     ${l}`);
   });
-  console.log(`\n${C.dim}Tras tocar el .env, reinicia el servidor: el .env solo se lee al arrancar (npm run dev).${C.off}`);
+  console.log(`\n${C.dim}Tras tocar el .env, reinicia el servidor: el .env solo se lee al arrancar (${reiniciar}).${C.off}`);
 }
 if (!PROBAR && env.oddsApiKey && !SIN_RED) {
   console.log(`\n${C.dim}Para ver eventos, mercados y casas reales de cada deporte: npm run doctor -- --probar (1 crédito por deporte).${C.off}`);

@@ -24,10 +24,8 @@ import { getDb } from './db.ts';
 import type { Prediction } from './model/predict.ts';
 import type { TourId, UpcomingRow } from './types.ts';
 import { prepartidoSql } from './prematch/tiempo.ts';
+import { deshacerAjenas, emparejarTenis, esWalkover } from './emparejar.ts';
 
-/** Tournament dates are START dates, so a match can be played weeks later. */
-const RESOLVE_WINDOW_BEFORE_DAYS = 10; // fixture listed before the event's start date
-const RESOLVE_WINDOW_AFTER_DAYS = 30; // match played this long after the start date
 
 export interface TrackRecordBand {
   label: string;
@@ -101,18 +99,6 @@ function ymdOf(iso: string | null): string {
   );
 }
 
-function shiftYmd(ymd: string, days: number): string {
-  const d = new Date(
-    Date.UTC(Number(ymd.slice(0, 4)), Number(ymd.slice(4, 6)) - 1, Number(ymd.slice(6, 8))),
-  );
-  d.setUTCDate(d.getUTCDate() + days);
-  return (
-    `${d.getUTCFullYear()}` +
-    `${String(d.getUTCMonth() + 1).padStart(2, '0')}` +
-    `${String(d.getUTCDate()).padStart(2, '0')}`
-  );
-}
-
 /**
  * Record a prediction the app is about to show. Idempotent, and deliberately
  * write-once: the first probability served for a fixture is the one scored, so
@@ -162,53 +148,19 @@ export function logPrediction(row: UpcomingRow, prediction: Prediction): void {
  * differ by up to a couple of weeks at a Slam. Hence the asymmetric window plus
  * "closest date wins" rather than an exact-date join.
  */
-export function resolvePredictions(): { resolved: number } {
+export function resolvePredictions(ahora: Date = new Date()): { resolved: number } {
+  deshacerAjenas('tennis');
   const db = getDb();
   const pending = db
-    .prepare(
-      `SELECT match_key, tour, p1_id, p2_id, commence_time
-       FROM prediction_log WHERE resolved_at IS NULL`,
-    )
-    .all() as unknown as {
-    match_key: string;
-    tour: string;
-    p1_id: number;
-    p2_id: number;
-    commence_time: string | null;
-  }[];
-
-  if (pending.length === 0) return { resolved: 0 };
-
-  const find = db.prepare(
-    `SELECT id, winner_id, tourney_date FROM matches
-     WHERE tour = ?
-       AND ((winner_id = ? AND loser_id = ?) OR (winner_id = ? AND loser_id = ?))
-       AND tourney_date >= ? AND tourney_date <= ?
-     ORDER BY ABS(CAST(tourney_date AS INTEGER) - CAST(? AS INTEGER)) ASC
-     LIMIT 1`,
-  );
-  const update = db.prepare(
-    `UPDATE prediction_log
-     SET winner_id = ?, match_id = ?, resolved_at = ?
-     WHERE match_key = ?`,
-  );
-
+    .prepare('SELECT match_key, tour, p1_id, p2_id, commence_time, tournament_name FROM prediction_log WHERE resolved_at IS NULL')
+    .all() as unknown as { match_key: string; tour: string; p1_id: number; p2_id: number; commence_time: string | null; tournament_name: string | null }[];
+  const update = db.prepare('UPDATE prediction_log SET winner_id = ?, match_id = ?, resolved_at = ? WHERE match_key = ?');
   let resolved = 0;
-  const now = new Date().toISOString();
   for (const p of pending) {
-    const target = ymdOf(p.commence_time);
-    const hit = find.get(
-      p.tour,
-      p.p1_id,
-      p.p2_id,
-      p.p2_id,
-      p.p1_id,
-      shiftYmd(target, -RESOLVE_WINDOW_AFTER_DAYS),
-      shiftYmd(target, RESOLVE_WINDOW_BEFORE_DAYS),
-      target,
-    ) as unknown as { id: number; winner_id: number } | undefined;
-    if (!hit) continue;
-    update.run(hit.winner_id, hit.id, now, p.match_key);
+    const m = emparejarTenis({ tour: p.tour, p1Id: p.p1_id, p2Id: p.p2_id, commenceTime: p.commence_time, torneo: p.tournament_name }, ahora);
+    if (!m) continue;
+    // Un walkover no se jugó: queda resuelto sin ganador. No puntúa, y la apuesta se anula (paper/bankroll.ts).
+    update.run(esWalkover(m.marcador) ? null : m.ganador, m.id, ahora.toISOString(), p.match_key);
     resolved++;
   }
   return { resolved };
@@ -262,7 +214,7 @@ export function getTrackRecord(tour?: string): TrackRecord {
       `SELECT prob1, market_prob1, reliability, winner_id, p1_id, p2_id, p1_name, p2_name,
               tournament_name, surface, commence_time
        FROM prediction_log
-       WHERE resolved_at IS NOT NULL AND ${prepartidoSql()} ${where}
+       WHERE resolved_at IS NOT NULL AND winner_id IS NOT NULL AND ${prepartidoSql()} ${where}
        ORDER BY commence_time DESC`,
     )
     .all(...params) as unknown as ScoredRow[];

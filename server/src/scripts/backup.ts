@@ -21,5 +21,6 @@ try {
   console.log(`${C.dim}· ${copiasLocales().length} copia(s) en ${directorioCopias()}${C.off}`);
 } catch (e) {
   console.error(`${C.red}✗ ${(e as Error).message}${C.off}`);
-  process.exit(1);
+  // Sin cortar: el aviso del fallo (Telegram, correo, webhook) todavía se está enviando (data-guardian, 24-dic).
+  process.exitCode = 1;
 }

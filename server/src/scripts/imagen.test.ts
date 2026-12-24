@@ -42,6 +42,8 @@ test('B5: la semilla de la imagen es una exportación (VACUUM INTO), no el fiche
   const ignore = leer('.dockerignore').split('\n').map((l) => l.trim());
   assert.ok(!ignore.includes('data/*.db-wal'), 'history.db-wal tiene que entrar en el contexto para que la exportación vea sus páginas');
   assert.ok(ignore.some((l) => /^data\/ledger\.db\*?$/.test(l)), 'el libro mayor no viaja al contexto de construcción');
+  // Una restauración interrumpida deja data/.restaurar-XXXX/origen.db, que ES el libro mayor (24-dic).
+  assert.ok(ignore.includes('data/.restaurar-*'), 'ni la copia que deja una restauración a medias');
 });
 
 test('B5: check-publishable usa la lista de tablas del libro mayor del servidor, y el workflow comprueba lo que exporta', () => {

@@ -4,6 +4,7 @@
 // a tennis match and nothing there can return a game, so the two sports cannot be
 // mixed up by a client — which is the whole point of the separate tab.
 
+import { refrescarAMano } from '../odds/deportesCuotas.ts';
 import { cacheado, firmaDe, registrarCalentador } from '../cache/respuestas.ts';
 import { aplicarPublicada } from '../prediction/publicada.ts';
 import { versionsFor } from '../versions.ts';
@@ -18,6 +19,7 @@ import {
   getLeagueLatestDate,
   getLeaguesWithUpcoming,
   getPowerRanking,
+  getTeam,
   getTeamInfo,
   getUpcomingById,
   listTeams,
@@ -38,6 +40,8 @@ import { readCalibration } from '../staking/calibration.ts';
 /** Attach a prediction to an upcoming game (null when a team is unknown). */
 function predictRow(row: UpcomingGameRow): GamePrediction | null {
   if (!row.home_id || !row.away_id) return null;
+  // Un id que ya no está en la liga daría 1500 contra 1500, con cara de predicción (data-guardian, 24-dic).
+  if (!getTeam(row.league, row.home_id) || !getTeam(row.league, row.away_id)) return null;
   return buildGamePrediction(
     row.league,
     row.home_id,
@@ -244,7 +248,9 @@ export async function registerBasketballRoutes(app: FastifyInstance): Promise<vo
     // `true` = refresco MANUAL: alguien ha pulsado el botón. Sin esa marca, el guardia
     // de ritmo mensual —que existe para frenar el TIMER de fondo— frenaba también lo
     // que una persona acababa de pedir, y encima lo reportaba como «no hay partidos».
-    const result = await refreshBasketballOdds(true);
+    // Por el programador (odds/programador.ts): manual, y una sola petición por deporte aunque
+    // pulsen dos pestañas a la vez o coincida con el ciclo de fondo.
+    const result = await refrescarAMano<Awaited<ReturnType<typeof refreshBasketballOdds>>>('basketball');
     return { ok: true, ...result };
   });
 }
