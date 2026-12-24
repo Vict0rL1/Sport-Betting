@@ -68,6 +68,24 @@ test('D6: la navegación solo guarda como armazón una página HTML buena', asyn
   assert.equal(sw.almacen.get('predictor-armazon-v1')?.size, 1);
 });
 
+// Revisión de seguridad (24-dic): el visor de la API (Swagger, en /docs) también es HTML bueno; se guardaba
+// como armazón y, con el servidor parado, la app abría Swagger.
+test('/docs no sustituye el armazón de la app: sin red, / sigue siendo la app', async () => {
+  let enLinea = true;
+  const sw = cargar(async (req) => {
+    if (!enLinea) throw new TypeError('Failed to fetch');
+    const deDocs = /^\/docs(\/|$)/.test(new URL(req.url).pathname);
+    return new Response(deDocs ? '<title>Swagger UI</title>' : '<title>APP</title>', { headers: { 'content-type': 'text/html; charset=utf-8' } });
+  });
+  await sw.pedir('/', { mode: 'navigate' });
+  for (const visor of ['/docs', '/docs/', '/docs/static/index.html']) {
+    const enPantalla = await sw.pedir(visor, { mode: 'navigate' });
+    assert.match(await enPantalla!.text(), /Swagger/, `${visor} se sigue viendo con red`);
+  }
+  enLinea = false;
+  assert.match(await (await sw.pedir('/', { mode: 'navigate' }))!.text(), /APP/);
+});
+
 test('D6: apuestas y búsqueda no se guardan; lo demás sí, y sin red sale marcado como de la caché', async () => {
   let enLinea = true;
   const sw = cargar(async () => {

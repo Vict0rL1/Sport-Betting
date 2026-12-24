@@ -189,5 +189,6 @@ async function main() {
 // Cada ejecución queda en ingestion_runs (ok o error con su mensaje): ver ingest/runs.ts.
 conRegistro('update-data:bsb', main).catch((err) => {
   console.error('\n❌ update-data:bsb falló:', err.message);
-  process.exit(1);
+  // Sin cortar: el aviso del fallo (Telegram, correo, webhook) todavía se está enviando (24-dic).
+  process.exitCode = 1;
 });

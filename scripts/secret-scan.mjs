@@ -28,7 +28,7 @@ const ROOT = iRoot >= 0 && argv[iRoot + 1] ? path.resolve(argv[iRoot + 1]) : pat
 
 /** Patrones. Cada uno con el contexto que evita falsos positivos. */
 const PATRONES = [
-  { nombre: 'The Odds API (32 hex junto a su variable)', re: /(ODDS_API_KEY|THE_ODDS_API_KEY|apiKey)\s*[=:]\s*["']?[0-9a-f]{32}\b/g },
+  { nombre: 'The Odds API (32 hex junto a su variable)', re: /(ODDS_API_KEY|THE_ODDS_API_KEY|apiKey)["']?\s*[=:]\s*["']?[0-9a-f]{32}\b/g },
   { nombre: 'Anthropic', re: /sk-ant-[A-Za-z0-9_-]{20,}/g },
   { nombre: 'Telegram bot', re: /\b\d{8,10}:AA[A-Za-z0-9_-]{30,}\b/g },
   { nombre: 'AWS access key', re: /\bAKIA[0-9A-Z]{16}\b/g },
@@ -42,10 +42,12 @@ const PATRONES = [
 /** Ficheros que legítimamente parecen tener claves (ejemplos, tests con valores falsos). */
 const EXCLUIR = [/^\.env\.example$/, /^web\/public\/flags\//, /^data\/seed\//, /\.(png|jpg|jpeg|gif|webp|ico|woff2?|ttf|db|zip|gz)$/i, /^package-lock\.json$/, /^scripts\/secret-scan\.mjs$/, /^\.gitleaks\.toml$/];
 
+// Con -z: sin él, git entrecomilla los nombres con tildes o ñ («docs/a\303\261o.md»), el fichero no se
+// encontraba y se saltaba en silencio (revisión de seguridad, 24-dic).
 function listar() {
-  const cmd = MODO === 'staged' ? 'git diff --cached --name-only --diff-filter=ACMR' : 'git ls-files';
+  const cmd = MODO === 'staged' ? 'git diff --cached --name-only -z --diff-filter=ACMR' : 'git ls-files -z';
   try {
-    return execSync(cmd, { cwd: ROOT, encoding: 'utf8' }).split('\n').map((s) => s.trim()).filter(Boolean);
+    return execSync(cmd, { cwd: ROOT, encoding: 'utf8' }).split('\0').filter(Boolean);
   } catch {
     return [];
   }

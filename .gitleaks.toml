@@ -7,7 +7,7 @@ useDefault = true
 [[rules]]
 id = "the-odds-api-key"
 description = "Clave de The Odds API (32 hex junto a su variable)"
-regex = '''(?i)(ODDS_API_KEY|THE_ODDS_API_KEY|apiKey)\s*[=:]\s*["']?([0-9a-f]{32})\b'''
+regex = '''(?i)(ODDS_API_KEY|THE_ODDS_API_KEY|apiKey)["']?\s*[=:]\s*["']?([0-9a-f]{32})\b'''
 secretGroup = 2
 
 [allowlist]

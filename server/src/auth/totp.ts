@@ -56,14 +56,19 @@ export function totp(secretoBase32: string, ahoraMs = Date.now(), pasoS = 30, di
   return hotp(base32Decode(secretoBase32), Math.floor(ahoraMs / 1000 / pasoS), digitos);
 }
 
-/** ¿Vale el código ahora, con una ventana de ±1 paso? */
-export function verificarTotp(secretoBase32: string, codigo: string, ahoraMs = Date.now()): boolean {
+/** El paso al que corresponde un código que vale ahora (ventana de ±1 paso), o null si no vale. */
+export function pasoTotp(secretoBase32: string, codigo: string, ahoraMs = Date.now()): number | null {
   const limpio = codigo.replace(/\s/g, '');
-  if (!/^\d{6}$/.test(limpio)) return false;
+  if (!/^\d{6}$/.test(limpio)) return null;
   const secreto = base32Decode(secretoBase32);
   const paso = Math.floor(ahoraMs / 1000 / 30);
-  for (const d of [0, -1, 1]) if (hotp(secreto, paso + d) === limpio) return true;
-  return false;
+  for (const d of [0, -1, 1]) if (hotp(secreto, paso + d) === limpio) return paso + d;
+  return null;
+}
+
+/** ¿Vale el código ahora, con una ventana de ±1 paso? */
+export function verificarTotp(secretoBase32: string, codigo: string, ahoraMs = Date.now()): boolean {
+  return pasoTotp(secretoBase32, codigo, ahoraMs) !== null;
 }
 
 /** Un secreto nuevo (20 bytes, lo habitual) y la URL `otpauth://` para el QR. */

@@ -509,3 +509,60 @@ test('I4: «cerrar las demás» no reescribe las sesiones ya caducadas ni las cu
   assert.equal(ultima().revoked_at, null, 'la caducada se queda como estaba');
   await app.close();
 });
+
+// ---------------------------------------------------------------------------
+// Revisión de seguridad (24-dic)
+// ---------------------------------------------------------------------------
+test('límite por red: en Fly, las direcciones de un mismo /64 de IPv6 cuentan juntas, y las de otro no', async () => {
+  const app = await appConAuth({ NODE_ENV: 'production' });
+  const intento = async (ip: string) => (await app.inject({ method: 'POST', url: '/api/auth/login', payload: { password: 'mal' }, headers: { 'fly-client-ip': ip } })).statusCode;
+  const mismas = ['2001:db8:1:1::1', '2001:DB8:1:1::2', '2001:0db8:0001:0001:0000:0000:0000:0003', '2001:db8:1:1:aaaa:bbbb:cccc:dddd', '2001:db8:1:1::5'];
+  const codigos = [];
+  for (const ip of mismas) codigos.push(await intento(ip));
+  assert.deepEqual(codigos, [401, 401, 401, 401, 429], 'a la quinta, bloqueada aunque cada intento venga de otra dirección');
+  assert.equal(await intento('2001:db8:1:1::99'), 429);
+  assert.equal(await intento('2001:db8:1:2::1'), 401, 'otro /64 no está bloqueado');
+  await app.close();
+});
+
+test('límite por red: expande «::», pasa ::ffff:a.b.c.d a su IPv4, y no toca una IPv4 ni la dirección del socket', async () => {
+  const { direccionDe } = await import('../auth.ts');
+  const de = (fly: string, produccion = true) => direccionDe({ headers: { 'fly-client-ip': fly }, socket: { remoteAddress: '2001:db8:1:1::7' } } as never, produccion);
+  for (const [ip, clave] of [
+    ['2001:db8:1:1::7', '2001:db8:1:1::/64'],
+    ['2001:db8::7', '2001:db8:0:0::/64'],
+    ['::1', '0:0:0:0::/64'],
+    ['1:2:3:4:5:6:7:8', '1:2:3:4::/64'],
+    ['1::4:5:6:7:8', '1:0:0:4::/64'],
+    ['::ffff:203.0.113.9', '203.0.113.9'],
+    ['::FFFF:cb00:7109', '203.0.113.9'],
+    ['203.0.113.9', '203.0.113.9'],
+    ['no-es-una-ip', 'no-es-una-ip'],
+  ]) assert.equal(de(ip), clave, ip);
+  assert.equal(de('203.0.113.9', false), '2001:db8:1:1::7', 'fuera de producción cuenta el socket, tal cual');
+  assert.equal(de(''), '2001:db8:1:1::7', 'sin la cabecera de Fly, también');
+});
+
+test('TOTP: un código abre una sola sesión; el siguiente vale; equivocarse de contraseña no lo gasta', async () => {
+  const app = await appConAuth({ TOTP_SECRET: SECRETO });
+  const login = (codigo: string, password = PASSWORD) => app.inject({ method: 'POST', url: '/api/auth/login', payload: { password, codigo } });
+  const t = Date.now();
+  const codigo = totp(SECRETO, t);
+  const malaClave = await login(codigo, 'no-es-esta-frase');
+  assert.equal(malaClave.statusCode, 401);
+  // Dos a la vez con el mismo código: entra una.
+  const estados = (await Promise.all([login(codigo), login(codigo)])).map((r) => r.statusCode).sort();
+  assert.deepEqual(estados, [200, 401]);
+  const repetido = await login(codigo);
+  assert.deepEqual([repetido.statusCode, repetido.json()], [401, malaClave.json()], 'la misma respuesta de siempre: no dice que el código era bueno (H3)');
+  assert.equal((await login(totp(SECRETO, t + 30_000))).statusCode, 200, 'el código siguiente entra');
+  assert.equal((await login(codigo)).statusCode, 401, 'y uno anterior al último aceptado, tampoco');
+  await app.close();
+});
+
+test('TOTP por Basic Auth: el código vale para varias peticiones, porque cada una lo lleva (no hay sesión)', async () => {
+  const app = await appConAuth({ TOTP_SECRET: SECRETO });
+  const h = { authorization: basic(), 'x-totp-code': totp(SECRETO) };
+  for (let i = 0; i < 3; i++) assert.equal((await app.inject({ method: 'GET', url: '/api/health', headers: h })).statusCode, 200, `petición ${i + 1}`);
+  await app.close();
+});

@@ -83,3 +83,10 @@ test('filtros: texto sin tildes, deporte, liga, confianza, banda, resultado y fe
 test('bandas de la probabilidad del favorito', () => {
   assert.deepEqual([bandaDe(0.55), bandaDe(0.6), bandaDe(0.8)], ['50–60 %', '60–75 %', '≥ 75 %']);
 });
+
+// Revisión de seguridad (24-dic): `CONSULTAS[deporte]` aceptaba los nombres heredados de Object.prototype,
+// y lo heredado acababa dentro del SQL: un 500.
+test('un deporte que es un nombre heredado de Object.prototype se trata como cualquier desconocido', () => {
+  const desconocido = buscarEnArchivo({ sport: 'xyz' }).total;
+  for (const sport of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) assert.equal(buscarEnArchivo({ sport }).total, desconocido, sport);
+});

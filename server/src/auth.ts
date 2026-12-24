@@ -48,7 +48,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { configAuth, type ConfigAuth } from './auth/mode.ts';
 import { igual } from './auth/compare.ts';
-import { LimiteDeIntentos } from './auth/rateLimit.ts';
+import { LimiteDeIntentos, redDe } from './auth/rateLimit.ts';
 import { materialDeEntrada, sesionDe } from './auth/sessions.ts';
 import { tokenDeSesion } from './auth/cookies.ts';
 import { verificarTotp } from './auth/totp.ts';
@@ -74,12 +74,14 @@ export function rutaExenta(url: string): boolean {
  * esa cabecera, cuenta la dirección del socket. Detrás de otro proxy sin esa cabecera todas las
  * peticiones comparten dirección —un atacante puede bloquear a todos—, pero ya no puede
  * saltarse el límite; y la sesión válida se mira ANTES del bloqueo, así que el dueño entra.
+ *
+ * De una IPv6 de Fly cuenta su red /64, no la dirección (ver `redDe`).
  */
 export function direccionDe(req: FastifyRequest, produccion = false): string {
   if (produccion) {
     const fly = req.headers['fly-client-ip'];
     const valor = (Array.isArray(fly) ? fly[0] : fly)?.trim();
-    if (valor) return valor;
+    if (valor) return redDe(valor);
   }
   return req.socket?.remoteAddress || 'desconocida';
 }
@@ -146,7 +148,9 @@ export function registerAuth(app: FastifyInstance, runtime: AuthRuntime): void {
 
     const basic = basicAuthValido(req.headers.authorization, config);
     if (basic !== null) {
-      // Con TOTP, las dos comprobaciones siempre (sin cortocircuito), como en el login.
+      // Con TOTP, las dos comprobaciones siempre (sin cortocircuito), como en el login. El código NO se gasta
+      // aquí, al revés que en el login: sin sesión, cada petición lo lleva, y un script que hace dos en el
+      // mismo medio minuto se quedaría fuera y bloqueado (24-dic).
       const codigo = req.headers['x-totp-code'];
       const okTotp = totpActivo ? verificarTotp(config.totpSecret, String(Array.isArray(codigo) ? codigo[0] : (codigo ?? ''))) : true;
       if (basic && okTotp) return;

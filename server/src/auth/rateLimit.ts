@@ -8,6 +8,26 @@
 // reinicio también corta al atacante), y escribir en la base por cada intento fallido
 // sería darle a quien ataca una forma de llenar el disco.
 
+import { isIPv6 } from 'node:net';
+
+/**
+ * Una IPv6 como clave del límite: su red /64. Una conexión corriente tiene 2^64 direcciones, y cambiando
+ * de una a otra en cada intento nunca llegaba a cinco fallos (24-dic). Una IPv4 escrita como IPv6
+ * (::ffff:a.b.c.d) vuelve a ser IPv4. Una IPv4, o lo que no sea una dirección, queda como está.
+ */
+export function redDe(ip: string): string {
+  if (!isIPv6(ip)) return ip;
+  // URL la deja en su forma única: minúsculas, sin ceros de más y sin puntos. Falta expandir «::».
+  const [izquierda, derecha = ''] = new URL(`http://[${ip.split('%')[0]}]`).hostname.slice(1, -1).split('::');
+  const antes = izquierda ? izquierda.split(':') : [];
+  const despues = derecha ? derecha.split(':') : [];
+  const grupos = [...antes, ...Array<string>(8 - antes.length - despues.length).fill('0'), ...despues];
+  if (grupos.slice(0, 6).join(':') === '0:0:0:0:0:ffff') {
+    return grupos.slice(6).flatMap((g) => [parseInt(g, 16) >> 8, parseInt(g, 16) & 0xff]).join('.');
+  }
+  return `${grupos.slice(0, 4).join(':')}::/64`;
+}
+
 export interface OpcionesLimite {
   maxFallos: number;
   ventanaMs: number;

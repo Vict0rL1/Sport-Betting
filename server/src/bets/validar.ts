@@ -54,7 +54,8 @@ export interface Problem {
  * `{status:'won'}` has to be legal.
  */
 export function parseBet(body: unknown, partial: boolean): { input: Partial<BetInput> } | { errors: Problem[] } {
-  const b = (body ?? {}) as Record<string, unknown>;
+  // Un cuerpo JSON puede ser un texto o un número, y con ellos `in` lanza (un 500): valen como {} (24-dic).
+  const b = (typeof body === 'object' && body !== null ? body : {}) as Record<string, unknown>;
   const errors: Problem[] = [];
   const out: Partial<BetInput> = {};
 
