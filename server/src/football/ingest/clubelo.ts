@@ -18,6 +18,7 @@
 import { getDb } from '../../db.ts';
 import { buildTeamIndex, resolveTeam } from './teamNames.ts';
 import type { LeagueId } from '../types.ts';
+import { senalDeTiempo } from '../../oddsApi.ts';
 
 export const EXTERNAL_ELO_SCHEMA = `
   CREATE TABLE IF NOT EXISTS fb_external_elo (
@@ -167,7 +168,7 @@ export async function ingestClubElo(opts: { desde: string; hasta?: string; cadaD
   const r: ResultadoClubElo = { fechas: fechas.length, fallidas: [], nuevas: 0, emparejadas: 0 };
   for (const fecha of fechas) {
     try {
-      const res = await f(`${CLUBELO_BASE}/${fecha}`);
+      const res = await f(`${CLUBELO_BASE}/${fecha}`, { signal: senalDeTiempo() });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const g = guardarClubElo(parseClubElo(await res.text()));
       r.nuevas += g.nuevas;

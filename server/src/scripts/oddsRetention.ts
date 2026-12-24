@@ -37,5 +37,5 @@ try {
   console.log(`${C.dim}· ledger.db no encoge: el hueco se queda dentro y lo ocupan las cuotas nuevas. La próxima copia de seguridad sí sale más pequeña.${C.off}`);
 } catch (e) {
   console.error(`${C.red}✗ ${(e as Error).message}${C.off}`);
-  process.exit(1);
+  process.exitCode = 1;
 }

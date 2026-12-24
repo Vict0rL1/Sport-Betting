@@ -180,7 +180,7 @@ let listado: Listado | null = null;
 if (env.oddsApiKey && !SIN_RED) {
   const t0 = Date.now();
   try {
-    const res = await fetch(`${ODDS_API_BASE}/sports/?apiKey=${encodeURIComponent(env.oddsApiKey)}`);
+    const res = await fetch(`${ODDS_API_BASE}/sports/?apiKey=${encodeURIComponent(env.oddsApiKey)}`, { signal: AbortSignal.timeout(15_000) });
     const ms = Date.now() - t0;
     if (baseAbre) recordQuota(res);
     const cuerpo = res.ok ? '' : await res.text().catch(() => '');

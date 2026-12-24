@@ -124,7 +124,7 @@ for (const [nombre, sinEmpezar] of [
     const r = await actualizarHistoriaBaloncesto({ leagues: [liga('ncaab')], seasons: [...TEMPORADAS, 2028], source: 'espn', fetch: muchos, esperar, log: () => undefined });
     assert.deepEqual(r.fallidas, []);
     assert.equal(r.total, 40);
-    assert.ok(de2028 < 36, `${de2028} peticiones de una temporada sin calendario`);
+    assert.ok(de2028 <= 36, `${de2028} peticiones de una temporada sin calendario`);
   });
 }
 

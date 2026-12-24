@@ -53,6 +53,7 @@ import { slugify } from './footballcsv.ts';
 import { buildTeamIndex, normalizeTeamName } from './teamNames.ts';
 import { txtToJson } from './openfootballTxt.ts';
 import type { LeagueConfig } from '../types.ts';
+import { senalDeTiempo } from '../../oddsApi.ts';
 
 export const CACHE_DIR = path.join(RAW_DIR, 'football', 'openfootball');
 
@@ -260,7 +261,7 @@ async function fetchSeason(league: LeagueConfig, label: string): Promise<string 
 
   const url = `${footballConfig.history.openfootballBase}/${label}/${key}.json`;
   try {
-    const res = await fetch(url);
+    const res = await fetch(url, { signal: senalDeTiempo(4) });
     if (res.ok) {
       const body = await res.text();
       if (body.length >= 100) {
@@ -300,7 +301,7 @@ async function fetchSeasonFromTxt(
   const url =
     `${footballConfig.history.openfootballTxtBase}/${txt.repo}/master/${label}/${txt.file}.txt`;
   try {
-    const res = await fetch(url);
+    const res = await fetch(url, { signal: senalDeTiempo(4) });
     if (!res.ok) return null;
     const body = await res.text();
     if (body.length < 100) return null;

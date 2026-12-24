@@ -36,10 +36,10 @@ if (args[0] === 'ingestar') {
     console.log(`UFC: ${r.rowsAdded} peleas guardadas, ${r.detail}.`);
   } catch (e) {
     console.error(`✗ ${(e as Error).message}`);
-    process.exit(1);
+    process.exitCode = 1; // sin process.exit: cortaría el aviso del fallo antes de que salga
   }
   // Las peleas que vienen solo llegan con las cuotas (la fuente del archivo trae las ya disputadas).
-  if (!args.includes('--skip-odds')) {
+  if (!process.exitCode && !args.includes('--skip-odds')) {
     if (!env.oddsApiKey) console.log('UFC: sin ODDS_API_KEY no hay cartelera (las peleas que vienen llegan con las cuotas): npm run clave');
     else {
       try {

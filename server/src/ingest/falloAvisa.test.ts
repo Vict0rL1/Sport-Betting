@@ -13,9 +13,18 @@ import { pathToFileURL } from 'node:url';
 import '../test/setup.ts';
 
 const SERVER = path.join(import.meta.dirname, '..', '..');
-const GUIONES = { football: 'update-data:fb', basketball: 'update-data:bb', baseball: 'update-data:bsb' };
+const POR_DEPORTE = ['--skip-odds', '--seasons', '1'];
+/** [fuente en ingestion_runs, guion, argumentos, lo que dice por la salida de errores] */
+const GUIONES: [string, string, string[], RegExp][] = [
+  ['update-data:fb', 'football/scripts/updateData.ts', POR_DEPORTE, /update-data:fb falló/],
+  ['update-data:bb', 'basketball/scripts/updateData.ts', POR_DEPORTE, /update-data:bb falló/],
+  ['update-data:bsb', 'baseball/scripts/updateData.ts', POR_DEPORTE, /update-data:bsb falló/],
+  ['update-data', 'scripts/update-data.ts', ['--skip-odds'], /update-data failed/],
+  ['nhl-sportsdataverse', 'scripts/nhl.ts', ['ingestar', '--skip-odds'], /✗ /],
+  ['ufc-greco1899', 'scripts/ufc.ts', ['ingestar', '--skip-odds'], /✗ /],
+];
 
-for (const [deporte, fuente] of Object.entries(GUIONES)) {
+for (const [fuente, guion, args, dice] of GUIONES) {
   test(`${fuente}: si falla, el aviso llega a los canales de fuera y el proceso acaba solo con código 1`, async () => {
     const avisos: { titulo: string }[] = [];
     const receptor = http.createServer((req, res) => {
@@ -33,7 +42,7 @@ for (const [deporte, fuente] of Object.entries(GUIONES)) {
     // Cada canal, dicho aquí: lo que falte lo pondría el .env de la raíz, y una prueba avisaría de verdad.
     const canales = { WEBHOOK_URL: `http://127.0.0.1:${(receptor.address() as AddressInfo).port}/aviso`, TELEGRAM_BOT_TOKEN: '', TELEGRAM_CHAT_ID: '', SMTP_HOST: '', SMTP_FROM: '', SMTP_TO: '', VAPID_PUBLIC_KEY: '', VAPID_PRIVATE_KEY: '', VAPID_SUBJECT: '' };
     try {
-      const hijo = spawn(process.execPath, ['--import', 'tsx', '--import', pathToFileURL(sinRed).href, path.join(SERVER, 'src', deporte, 'scripts', 'updateData.ts'), '--skip-odds', '--seasons', '1'], {
+      const hijo = spawn(process.execPath, ['--import', 'tsx', '--import', pathToFileURL(sinRed).href, path.join(SERVER, 'src', guion), ...args], {
         cwd: SERVER,
         env: { ...process.env, NODE_OPTIONS: '--experimental-sqlite --disable-warning=ExperimentalWarning', DATA_DIR: dir, BACKUP_DIR: path.join(dir, 'backups'), ...canales },
         stdio: ['ignore', 'ignore', 'pipe'],
@@ -43,7 +52,7 @@ for (const [deporte, fuente] of Object.entries(GUIONES)) {
       hijo.stderr.on('data', (d) => (errores += d));
       const codigo = await new Promise((ok) => hijo.on('close', ok));
       assert.equal(codigo, 1, errores);
-      assert.match(errores, new RegExp(`${fuente} falló`));
+      assert.match(errores, dice);
       assert.deepEqual(avisos.map((a) => a.titulo), [`Trabajo de datos fallido: ${fuente}`]);
     } finally {
       receptor.closeAllConnections();

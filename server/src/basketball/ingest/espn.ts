@@ -43,6 +43,12 @@ const ESPERAS_MS = [1_000, 3_000];
  */
 const MAX_SEGUIDOS = 5;
 
+/**
+ * Equipos que se piden a la vez. Con la postemporada son unas 2.300 peticiones por pasada, y de una en una
+ * bastaba con que ESPN tardara 0,65 s para que el planificador matara la pasada a los 25 minutos (24-dic).
+ */
+const A_LA_VEZ = 4;
+
 const dormir = (ms: number): Promise<void> => new Promise((listo) => setTimeout(listo, ms));
 
 class EspnHttpError extends Error {
@@ -319,11 +325,14 @@ export async function descargarEspn(league: LeagueConfig, seasons: number[], opt
     }
   };
   for (const season of seasons) {
-    for (const team of teams) {
-      const captura = `${league.id}-schedule-${team.espnId}-${season}`;
-      const url = `${root}/teams/${team.espnId}/schedule?season=${season}&seasontype=`;
-      const aMano = manualPayload(captura);
-      apuntar(aMano ?? (await calendario(`${url}${TEMPORADA_REGULAR}`, regular)), season, TEMPORADA_REGULAR);
+    for (let i = 0; i < teams.length; i += A_LA_VEZ) {
+      const grupo = teams.slice(i, i + A_LA_VEZ).map((team) => {
+        const captura = `${league.id}-schedule-${team.espnId}-${season}`;
+        return { captura, aMano: manualPayload(captura), url: `${root}/teams/${team.espnId}/schedule?season=${season}&seasontype=` };
+      });
+      // A la vez se piden; se apuntan siempre en el orden de los equipos.
+      const deRegular = await Promise.all(grupo.map((g) => g.aMano ?? calendario(`${g.url}${TEMPORADA_REGULAR}`, regular)));
+      for (const p of deRegular) apuntar(p, season, TEMPORADA_REGULAR);
       if (regular.seguidos >= MAX_SEGUIDOS) {
         const motivo = `${regular.seguidos} calendarios seguidos sin respuesta; el último: ${regular.ultimo}`;
         // La más nueva puede no existir todavía (la WNBA de 2027 en diciembre): se deja de preguntar por
@@ -334,7 +343,8 @@ export async function descargarEspn(league: LeagueConfig, seasons: number[], opt
         break;
       }
       // Quien deja el calendario a mano está sin red: su postemporada, también a mano o ninguna.
-      apuntar(manualPayload(`${captura}-post`) ?? (aMano ? null : await calendario(`${url}${POSTEMPORADA}`, post)), season, POSTEMPORADA);
+      const dePost = await Promise.all(grupo.map((g) => manualPayload(`${g.captura}-post`) ?? (g.aMano ? null : calendario(`${g.url}${POSTEMPORADA}`, post))));
+      for (const p of dePost) apuntar(p, season, POSTEMPORADA);
     }
     log(`  ${league.name} ${season}: ${games.length} partidos acumulados`);
   }

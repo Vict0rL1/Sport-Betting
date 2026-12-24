@@ -92,7 +92,6 @@ test('antes del primer partido y en el parón no falla: sale bien y deja dicho l
     ['2027-03-27T12:00:00Z', { 2027: [juego('2027-03-26', 'Final', BUENOS, { detailedState: 'Postponed' })].map((g) => ({ ...g, teams: { home: { team: BUENOS[0] }, away: { team: BUENOS[1] } } })) }],
     // El parón: la temporada acabó y Retrosheet todavía no la ha publicado.
     ['2026-12-24T12:00:00Z', { 2026: 503 }, 2025],
-    ['2026-12-24T12:00:00Z', { 2026: [juego('2026-04-10', 'Final', ILEGIBLES)] }, 2025],
     ['2027-01-15T12:00:00Z', { 2027: [] }],
   ];
   for (const [ahora, mlb, archivada] of casos) {
@@ -101,6 +100,13 @@ test('antes del primer partido y en el parón no falla: sale bien y deja dicho l
     assert.equal(r.run.status, 'ok', ahora);
     assert.match(r.run.detail ?? '', new RegExp(`MLB ${ahora.slice(0, 4)}`), ahora);
   }
+});
+
+test('partidos terminados que no se saben guardar son un fallo en cualquier mes: la temporada entera faltaría sin decirlo', () => {
+  const r = correr('2026-12-24T12:00:00Z', { 2026: [juego('2026-04-10', 'Final', ILEGIBLES)] }, 2025);
+  assert.equal(r.codigo, 1, r.salida);
+  assert.equal(r.run.status, 'error');
+  assert.equal(r.ratings, 2);
 });
 
 test('con la fuente sana, los partidos entran y la pasada queda bien', () => {

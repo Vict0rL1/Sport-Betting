@@ -198,6 +198,25 @@ test('24-dic: con una estimación enlazada, elegir otro partido suelta el enlace
   expect(enviadas[0]).toMatchObject({ snapshot_id: null, match_key: 'nhl|e2e|B', event: 'Partido B', commence_time: HORA_B });
 });
 
+test('24-dic: escribir otro partido a mano sobre una estimación no guarda la apuesta atada al primero', async ({ page }) => {
+  const enviadas = await formulario(page, (r) => r.fulfill({ status: 201, json: { id: 1 } }), { 'predictor.borradorApuesta': BORRADOR });
+  await page.goto('/apuestas?borrador=1');
+  const enlace = page.getByText(/Con la estimación del .*Local A/);
+  await expect(enlace).toBeVisible();
+  await page.getByLabel('Partido o evento').fill('Otro partido a mano');
+  await expect(enlace).toHaveCount(0);
+  // Volver al nombre del partido devuelve el enlace: no se había quitado, es que no era suyo.
+  await page.getByLabel('Partido o evento').fill('Partido A');
+  await expect(enlace).toBeVisible();
+  await page.getByLabel('Partido o evento').fill('Otro partido a mano');
+  await page.getByLabel('Selección').fill('Otro local');
+  await page.getByLabel(/^Cuota/).fill('1,85');
+  await page.getByLabel('Cantidad').fill('5');
+  await page.getByRole('button', { name: 'Registrar apuesta', exact: true }).click();
+  await expect.poll(() => enviadas.length).toBe(1);
+  expect(enviadas[0]).toMatchObject({ snapshot_id: null, match_key: null, model_prob: null, event: 'Otro partido a mano' });
+});
+
 test('24-dic: un error de un campo que no está a la vista sale junto al botón, traducido', async ({ page }) => {
   const errors = [
     { field: 'snapshot_id', code: 'apuesta.enlace-otro-partido', message: 'La estimación es de otro partido.' },

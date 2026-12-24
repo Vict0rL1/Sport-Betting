@@ -119,6 +119,16 @@ export default function BetForm({
     [candidates, pickedKey],
   );
 
+  // ¿De qué partido es lo que se va a guardar? Si el nombre del borrador o del elegido de la lista se
+  // cambió a mano, ya no es de ninguno de los dos: guardarlo con su clave, su hora y su estimación ataba
+  // la apuesta a otro partido sin decirlo (24-dic).
+  const elegido = picked && form.event === picked.event ? picked : null;
+  const delBorrador = !editing && !!borrador && form.event === b('event') && form.sport === (b('sport') || 'nfl');
+  const claveBorrador = b('match_key') || null;
+  const clavePartido = elegido?.matchKey ?? editing?.match_key ?? (delBorrador ? claveBorrador : null);
+  const conModelo = !!editing || !!elegido || delBorrador;
+  const enlaceVigente = editing || delBorrador || (clavePartido != null && clavePartido === claveBorrador) ? enlace : null;
+
   // G2: el error en el idioma de la pantalla por su código; si el código no se conoce, el texto del servidor.
   const textoDe = (e: FieldError) => {
     const clave = `apiError.${e.code}` as Clave;
@@ -147,14 +157,14 @@ export default function BetForm({
       stake: form.stake as unknown as number,
       placed_on: form.placed_on,
       notes: form.notes || null,
-      model_prob: probs.model,
-      market_prob: probs.market,
-      match_key: picked?.matchKey ?? editing?.match_key ?? (b('match_key') || null),
+      model_prob: conModelo ? probs.model : null,
+      market_prob: conModelo ? probs.market : null,
+      match_key: clavePartido,
       tags: tags.split(',').map((t) => t.trim()).filter(Boolean),
       currency: form.currency || null,
-      snapshot_id: enlace?.id ?? null,
+      snapshot_id: enlaceVigente?.id ?? null,
       // Escrita a mano manda; si no, la del partido elegido de la lista; si no, ninguna.
-      commence_time: form.commence_time ? instanteDeHoraLocal(form.commence_time) : (picked?.commenceTime ?? null),
+      commence_time: form.commence_time ? instanteDeHoraLocal(form.commence_time) : (elegido?.commenceTime ?? null),
     };
     if (form.commence_time && !input.commence_time) {
       setErrors([{ field: 'commence_time', message: t('form.horaPartidoInvalida') }]);
@@ -190,11 +200,11 @@ export default function BetForm({
       </div>
 
       {/* E5: con qué estimación se hace la apuesta, tal como se guardó. */}
-      {enlace && (
+      {enlaceVigente && (
         <p className="mb-3 flex flex-wrap items-baseline gap-x-2 rounded-lg bg-(--raised) px-3 py-2 text-[13px] text-(--ink-body)">
           <span>
-            {enlace.estimacion
-              ? t('form.enlazada', { cuando: formatearInstante(enlace.estimacion.captured_at, localeDe(idioma), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), probs: enlace.estimacion.outcomes.map((o, i) => `${o} ${porCiento(enlace.estimacion!.probs[i] * 100, 1)}`).join(' · ') })
+            {enlaceVigente.estimacion
+              ? t('form.enlazada', { cuando: formatearInstante(enlaceVigente.estimacion.captured_at, localeDe(idioma), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), probs: enlaceVigente.estimacion.outcomes.map((o, i) => `${o} ${porCiento(enlaceVigente.estimacion!.probs[i] * 100, 1)}`).join(' · ') })
               : t('form.enlazadaSinDatos')}
           </span>
           <button type="button" onClick={() => setEnlace(null)} className="underline underline-offset-2 text-(--ink-soft) hover:text-(--ink-strong)">{t('form.quitarEnlace')}</button>

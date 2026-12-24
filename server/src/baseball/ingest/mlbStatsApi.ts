@@ -87,10 +87,10 @@ class SinPartidosMlb extends Error {
  */
 export function esFalloSinPartidos(season: number, error: unknown, ahora: Date = new Date()): boolean {
   if (season !== ahora.getUTCFullYear()) return false;
-  const enFechas = diasDeTemporada('Béisbol', ahora) != null;
   const debidos = error instanceof SinPartidosMlb ? error.debidos : null;
-  if (debidos == null) return enFechas;
-  return debidos > 0 && (enFechas || ahora.getUTCMonth() < 6); // julio parte el año: antes, una apertura adelantada; después, el parón
+  // Partidos que ya se jugaron y no se han podido guardar: un fallo en cualquier mes. Si la fuente no contesta o
+  // viene vacía, solo en las fechas de la temporada.
+  return debidos == null ? diasDeTemporada('Béisbol', ahora) != null : debidos > 0;
 }
 
 export interface LiveIngestResult {
@@ -120,7 +120,7 @@ export async function ingestMlbSeason(
     `&startDate=${season}-02-01&endDate=${season}-12-01` +
     `&gameType=R&hydrate=team,probablePitcher,linescore,decisions`;
 
-  const res = await fetch(url, { signal: senalDeTiempo() });
+  const res = await fetch(url, { signal: senalDeTiempo(4) }); // la temporada entera en una respuesta
   if (!res.ok) throw new Error(`MLB Stats API: HTTP ${res.status} (${url})`);
   const data = (await res.json()) as any;
   const dates = data?.dates;

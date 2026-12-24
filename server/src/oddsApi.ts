@@ -117,7 +117,8 @@ export interface OddsEvent {
  */
 const TIEMPO_PETICION_MS = 30_000;
 let tiempoPeticionMs = TIEMPO_PETICION_MS;
-export const senalDeTiempo = (): AbortSignal => AbortSignal.timeout(tiempoPeticionMs);
+/** `veces`: más margen para lo que trae una temporada o un archivo entero en una respuesta. */
+export const senalDeTiempo = (veces = 1): AbortSignal => AbortSignal.timeout(tiempoPeticionMs * veces);
 /** Para los tests: otro tiempo máximo (null vuelve al de siempre). */
 export function fijarTiempoPeticion(ms: number | null): void {
   tiempoPeticionMs = ms ?? TIEMPO_PETICION_MS;

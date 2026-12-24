@@ -85,7 +85,8 @@ test('si fallan varios calendarios seguidos se deja la liga: no se insiste con l
     return new Response('x', { status: 503 });
   }) as unknown as typeof fetch;
   await assert.rejects(descargarEspn(nba, [2025, 2026, 2027], { fetch: f, esperar: async () => undefined, log: () => undefined }), /seguidos.*503/);
-  assert.ok(peticiones <= 30, `${peticiones} peticiones de las 360 posibles`);
+  // Dos grupos de cuatro (con sus reintentos) y la postemporada del primero.
+  assert.ok(peticiones <= 36, `${peticiones} peticiones de las 360 posibles`);
 });
 
 test('cada petición lleva un tiempo máximo: una conexión colgada no retiene la pasada', async () => {
@@ -127,7 +128,7 @@ test('se piden la temporada regular y la postemporada de cada equipo, y se junta
     respuesta({ events: tipo === '3' ? [conTipo('2026-04-20T00:00Z', 'Equipo 1', 'Equipo 2', 3), conTipo('2026-04-22T00:00Z', 'Equipo 2', 'Equipo 1', 3)] : [conTipo('2026-01-10T00:00Z', 'Equipo 1', 'Equipo 2', 2)] }),
   );
   const d = await descargarEspn(nba, [2026], { fetch: f, esperar: async () => undefined, log: () => undefined });
-  assert.deepEqual(pedidas, ['1:2026:2', '1:2026:3', '2:2026:2', '2:2026:3']);
+  assert.deepEqual(pedidas, ['1:2026:2', '2:2026:2', '1:2026:3', '2:2026:3']);
   assert.deepEqual(d.games.map((g) => [g.date, g.isPlayoff]), [['20260110', false], ['20260420', true], ['20260422', true]]);
   assert.equal(d.fallidos, 0);
 });
@@ -156,7 +157,24 @@ test('una postemporada que no contesta se cuenta aparte: no es un calendario fal
   assert.equal(d.fallidos, 0);
   assert.equal(d.fallidosPostemporada, 20);
   assert.equal(new Set(pedidas).size, 40, 'se pregunta por todos: el siguiente puede tenerla');
-  assert.equal(esperas.length, 10, 'reintenta los cinco primeros y después pregunta una sola vez');
+  assert.equal(esperas.length, 16, 'reintenta los dos primeros grupos de cuatro y después pregunta una sola vez');
   assert.ok(lineas.some((l) => /20 calendario\(s\) de postemporada sin respuesta/.test(l)), lineas.join('\n'));
   assert.ok(!lineas.some((l) => /\d calendario\(s\) sin respuesta/.test(l)));
+});
+
+test('los equipos se piden de cuatro en cuatro, y el resultado no depende de quién conteste antes (24-dic)', async () => {
+  let enVuelo = 0;
+  let maximo = 0;
+  const { f } = espn(10, (equipo) => respuesta({ events: [conTipo('2026-12-10T00:00Z', `Equipo ${equipo}`, 'Equipo 21', 2)] }));
+  const lento = (async (u: string) => {
+    if (String(u).endsWith('/teams')) return f(u);
+    maximo = Math.max(maximo, ++enVuelo);
+    const equipo = Number(/\/teams\/(\d+)\//.exec(String(u))![1]);
+    await new Promise((ok) => setTimeout(ok, (11 - equipo) * 2)); // el primero, el más lento
+    enVuelo--;
+    return f(u);
+  }) as unknown as typeof fetch;
+  const d = await descargarEspn(nba, [2027], { fetch: lento, esperar: async () => undefined, log: () => undefined });
+  assert.equal(maximo, 4);
+  assert.deepEqual(d.games.map((g) => g.homeName), Array.from({ length: 10 }, (_, i) => `Equipo ${i + 1}`));
 });
