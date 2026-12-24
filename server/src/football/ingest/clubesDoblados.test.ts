@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import '../../test/setup.ts';
 
 const { getDb } = await import('../../db.ts');
-const { clubesDoblados, unificarClubesDoblados, partidosDoblados } = await import('./clubesDoblados.ts');
+const { clubesDoblados, crucesContradictorios, parejasDudosas, unificarClubesDoblados, partidosDoblados } = await import('./clubesDoblados.ts');
 const { buildTeamIndex, normalizeTeamName } = await import('./teamNames.ts');
 
 const db = getDb();
@@ -71,4 +71,29 @@ test('dos clubes parecidos no se unen: ni con media temporada igual, ni si se ha
   meter(pocos, 2026, calendario('uno').slice(0, 5), 'of');
   meter(pocos, 2026, calendario('dos', 1).slice(0, 5), 'fd');
   assert.deepEqual(clubesDoblados(pocos), [], 'con cinco partidos no se decide');
+});
+
+test('el id que queda es el de football-data (con cuotas), acabe donde acabe el calendario', () => {
+  // Con «el más reciente», al ir las dos fuentes al día el id cambiaba de una noche a otra (data-guardian).
+  for (const jornadas of [9, 10]) {
+    const L = `t_cd_estable_${jornadas}`;
+    meter(L, 2026, calendario('deportivo-toluca').slice(0, 10), 'of');
+    meter(L, 2026, calendario('toluca', 1).slice(0, jornadas), 'fd');
+    assert.deepEqual(clubesDoblados(L).map((f) => f.nuevo), ['toluca'], `${jornadas} jornadas`);
+  }
+});
+
+test('tres ids con el mismo calendario no se unen, pero se dicen; y el mismo cruce con dos marcadores, también', () => {
+  const L = 't_cd_tres';
+  meter(L, 2026, calendario('uno'), 'of');
+  meter(L, 2026, calendario('dos', 1), 'fd');
+  meter(L, 2026, calendario('tres', 1), 'fd');
+  assert.deepEqual(clubesDoblados(L), []);
+  assert.equal(parejasDudosas(L).length, 3);
+
+  const M = 't_cd_marcador';
+  meter(M, 2026, [[1, 'a', 'b', 3, 0], [50, 'b', 'a', 1, 1]], 'of');
+  meter(M, 2026, [[2, 'a', 'b', 0, 2]], 'fd');
+  assert.equal(partidosDoblados(M), 0);
+  assert.deepEqual(crucesContradictorios(M), [`${fecha(1)} a–b 3-0 y ${fecha(2)} 0-2`]);
 });

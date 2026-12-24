@@ -1,5 +1,6 @@
 // Seguimiento: lo que la persona quiere ver primero y de lo que quiere enterarse.
 import { getDb } from '../db.ts';
+import { idActual } from '../football/ingest/teamNames.ts';
 import { SPORT_IDS, type SportId } from '../sports.ts';
 
 export type TipoSeguido = 'equipo' | 'jugador' | 'partido';
@@ -15,8 +16,12 @@ export interface Seguido {
   created_at: string;
 }
 
+/** Un club de fútbol puede haber cambiado de id al unir sus dos nombres (24-dic): se lee con el de ahora. */
+const alDia = (s: Seguido): Seguido => (s.kind === 'equipo' && s.sport === 'football' && s.league ? { ...s, ref_id: idActual(s.league as never, s.ref_id) } : s);
+
 export function listarSeguidos(): Seguido[] {
-  return getDb().prepare('SELECT id, kind, sport, league, ref_id, label, created_at FROM watchlist ORDER BY created_at DESC, id DESC').all() as unknown as Seguido[];
+  const filas = getDb().prepare('SELECT id, kind, sport, league, ref_id, label, created_at FROM watchlist ORDER BY created_at DESC, id DESC').all() as unknown as Seguido[];
+  return filas.map(alDia);
 }
 
 export function validarSeguido(x: unknown): Omit<Seguido, 'id' | 'created_at'> {
@@ -49,7 +54,8 @@ export function seguido(sport: string, matchKey: string, participantes: string[]
   if (partido) return true;
   if (!participantes.length) return false;
   const q = db.prepare("SELECT 1 FROM watchlist WHERE kind IN ('equipo', 'jugador') AND sport = ? AND ref_id = ? LIMIT 1");
-  return participantes.some((p) => !!q.get(sport, p));
+  if (participantes.some((p) => !!q.get(sport, p))) return true;
+  return sport === 'football' && listarSeguidos().some((s) => s.kind === 'equipo' && s.sport === 'football' && participantes.includes(s.ref_id));
 }
 
 export function haySeguidos(): boolean {

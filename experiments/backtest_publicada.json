@@ -1,24 +1,24 @@
 {
-  "$comment": "Referencia del trabajo «Backtests nocturnos»: los mismos backtests, medidos sobre la base publicada (npm run fetch-data), que es la que mide ese trabajo. La ficha de cada modelo sigue en backtest_metrics.json. Se renueva a mano al publicar un modelo o si el trabajo avisa de que la muestra ha cambiado.",
+  "$comment": "Referencia del trabajo «Backtests nocturnos»: los mismos backtests, medidos sobre la base publicada (npm run fetch-data), que es la que mide ese trabajo. La ficha de cada modelo sigue en backtest_metrics.json. Se renueva a mano al publicar un modelo o si el trabajo avisa de que la muestra ha cambiado. Fútbol, baloncesto y béisbol: del ensayo 51660234174, con cuatro decimales; los tres cambian de muestra (Argentina, los playoffs de la NBA y la temporada 2026 de la MLB), no de modelo.",
   "tennis": {
     "n": 22055,
     "logLoss": 0.6131976020032375,
     "medidoEn": "2026-12-24T09:12:25.028Z"
   },
   "football": {
-    "n": 28164,
-    "logLoss": 1.0200531787490623,
-    "medidoEn": "2026-12-24T09:08:56.520Z"
+    "n": 30101,
+    "logLoss": 1.0239,
+    "medidoEn": "2026-12-24T21:00:00.000Z"
   },
   "basketball": {
-    "n": 8346,
-    "logLoss": 0.6246328663402669,
-    "medidoEn": "2026-12-24T09:11:00.866Z"
+    "n": 9025,
+    "logLoss": 0.6271,
+    "medidoEn": "2026-12-24T21:00:00.000Z"
   },
   "baseball": {
-    "n": 14428,
-    "logLoss": 0.6756246104888524,
-    "medidoEn": "2026-12-24T09:11:22.440Z"
+    "n": 16998,
+    "logLoss": 0.6771,
+    "medidoEn": "2026-12-24T21:00:00.000Z"
   },
   "nfl": {
     "n": 3781,

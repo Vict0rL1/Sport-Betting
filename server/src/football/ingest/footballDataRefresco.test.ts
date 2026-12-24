@@ -225,3 +225,24 @@ test('un club escrito de dos formas en la misma temporada («Colon Santa FE», �
     simularFetch(null);
   }
 });
+
+test('si la pareja se repite en la temporada, el partido fechado un día después actualiza el suyo en vez de entrar otra vez', async () => {
+  // Entraba en cada pasada y se juntaba después: una cuota que la fuente corregía no llegaba nunca (data-guardian).
+  const db = getDb();
+  const liga = 't_ref_repite';
+  const L = { id: liga, footballData: { kind: 'extra', file: 'T_REPITE.csv', league: 'Liga' } } as never;
+  for (const t of ['uno', 'dos']) db.prepare('INSERT INTO fb_teams (id, league, name) VALUES (?, ?, ?)').run(t, liga, t);
+  const of = db.prepare("INSERT INTO fb_matches (league, season, match_date, home_id, away_id, home_goals, away_goals, result) VALUES (?, 2027, ?, 'uno', 'dos', 1, 0, 'H')");
+  of.run(liga, '20260905');
+  of.run(liga, '20261205');
+  const filas = (cuota: string) => extra('Liga', [['06/09/2026', 'uno', 'dos', 1, 0], ['06/12/2026', 'uno', 'dos', 1, 0]]).replaceAll('2.10', cuota);
+  try {
+    for (const cuota of ['2.10', '2.55']) {
+      simularFetch(() => new Response(filas(cuota)));
+      await ingestFootballData(L, [2027]);
+      assert.deepEqual(db.prepare('SELECT match_date AS f, odds_home AS o FROM fb_matches WHERE league = ? ORDER BY 1').all(liga).map((x) => [x.f, x.o]), [['20260905', Number(cuota)], ['20261205', Number(cuota)]]);
+    }
+  } finally {
+    simularFetch(null);
+  }
+});

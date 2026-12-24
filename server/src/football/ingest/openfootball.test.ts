@@ -85,3 +85,21 @@ test('en una base que ya existe, el partido movido no deja su copia en la fecha 
   const filas = db.prepare("SELECT match_date d FROM fb_matches WHERE league = ? AND home_id = 'aaa' AND away_id = 'bbb'").all(L) as { d: string }[];
   assert.deepEqual(filas.map((f) => f.d), ['20200719'], 'una fila, en la fecha corregida');
 });
+
+test('un club encontrado por su alias conserva su nombre: Querétaro no pasa a llamarse «Gallos Blancos» (24-dic)', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { getDb } = await import('../../db.ts');
+  const { ingestOpenFootball, CACHE_DIR } = await import('./openfootball.ts');
+  const L = 't_of_alias';
+  const db = getDb();
+  for (const [id, n] of [['queretaro', 'Queretaro'], ['rival', 'Rival']]) db.prepare('INSERT INTO fb_teams (id, league, name) VALUES (?, ?, ?)').run(id, L, n);
+  db.prepare("INSERT INTO fb_team_aliases (league, alias, team_id, fuente, season, updated_at) VALUES (?, 'Gallos Blancos', 'queretaro', 'openfootball', NULL, '2026-12-24')").run(L);
+  fs.mkdirSync(CACHE_DIR, { recursive: true });
+  fs.writeFileSync(path.join(CACHE_DIR, 'ta.1_2019-20.json'), fichero([1, 8, 15].map((d) => partido('Matchday 1', `2019-09-${String(d).padStart(2, '0')}`, 'Gallos Blancos', 'Rival FC', [1, 0]))));
+  await ingestOpenFootball({ id: L, openfootball: { key: 'ta.1' } } as never, ['2019-20']);
+  assert.deepEqual(db.prepare('SELECT id, name FROM fb_teams WHERE league = ? ORDER BY id').all(L).map((x) => ({ ...x })), [
+    { id: 'queretaro', name: 'Queretaro' },
+    { id: 'rival', name: 'Rival FC' }, // la misma grafía con su forma legal sí: es el nombre oficial
+  ]);
+});

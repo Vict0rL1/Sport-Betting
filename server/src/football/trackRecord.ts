@@ -13,7 +13,7 @@ import type { FbPrediction } from './predict.ts';
 import type { FbUpcomingRow } from './types.ts';
 import { prepartidoSql } from '../prematch/tiempo.ts';
 import { deshacerAjenas, emparejar } from '../emparejar.ts';
-import { buildTeamIndex, normalizeTeamName } from './ingest/teamNames.ts';
+import { buildTeamIndex, idActual } from './ingest/teamNames.ts';
 
 
 export interface FootballTrackRecord {
@@ -150,16 +150,14 @@ export function resolveFootballPredictions(ahora: Date = new Date()): { resolved
   // (football/ingest/clubesPartidos.ts), o uno que football-data dio de alta aparte («napoli»). Se
   // traduce por el índice de nombres, con los alias, solo por coincidencia exacta; la fila del libro
   // mayor no cambia de ids, solo se le pone el resultado.
-  const esEquipo = db.prepare('SELECT 1 FROM fb_teams WHERE league = ? AND id = ?');
   const indices = new Map<string, Map<string, string>>();
   const actual = (league: string, id: string): string => {
-    if (esEquipo.get(league, id)) return id;
     let idx = indices.get(league);
     if (!idx) {
       idx = buildTeamIndex(league as never);
       indices.set(league, idx);
     }
-    return idx.get(normalizeTeamName(id.replace(/-/g, ' '))) ?? id;
+    return idActual(league as never, id, idx);
   };
 
   let resolved = 0;

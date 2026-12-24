@@ -409,6 +409,10 @@ export function historialReciente(now = new Date(), dias: number = VENTANAS[0], 
         if (f.marcador) {
           const g = r as { gFecha: string | null; gCasa: string | null; gFuera: string | null };
           if (g.gFecha && g.gCasa && g.gFuera) vistos.add(`${f.deporte}|${String(g.gFecha).replace(/-/g, '')}|${g.gCasa}|${g.gFuera}`);
+          else if (r.casaId && r.fueraId && r.cuando) {
+            // Su fila del archivo ya no está (dos copias de un partido, juntadas): por sus propios datos, a un día.
+            for (const d of [-1, 0, 1]) vistos.add(`${f.deporte}|${new Date(Date.parse(r.cuando) + d * 86_400_000).toISOString().slice(0, 10).replace(/-/g, '')}|${r.casaId}|${r.fueraId}`);
+          }
         }
         // La predicción a puntuar, con la misma regla que «¿Acertó?» y la evaluación en vivo.
         const pEmpate = typeof (r as { pEmpate?: number }).pEmpate === 'number' ? (r as { pEmpate: number }).pEmpate : NaN;

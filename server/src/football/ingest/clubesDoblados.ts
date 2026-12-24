@@ -10,8 +10,8 @@
 // partidos de uno están en el otro (mismo lado, mismo marcador, un día de diferencia como mucho), son al menos
 // ocho, y no se han enfrentado nunca. Dos clubes distintos coinciden así en uno de cada veinte partidos.
 //
-// Se queda el id más reciente, por lo mismo que en clubesPartidos.ts: es el que usan los partidos de ahora, las
-// predicciones y el libro mayor. De un partido repetido se queda la fila de openfootball (la fecha del estadio)
+// Se queda el id de football-data, el que tiene las cuotas: es el de los partidos de ahora, las predicciones y el
+// libro mayor. No «el más reciente»: con las dos fuentes al día cambiaría de una noche a otra. De un partido repetido se queda la fila de openfootball (la fecha del estadio)
 // con lo que solo tenía la otra.
 
 import { getDb } from '../../db.ts';
@@ -44,13 +44,14 @@ function partidosDe(league: string): Partido[] {
   ).map((m) => ({ ...m, dia: Date.UTC(Number(m.f.slice(0, 4)), Number(m.f.slice(4, 6)) - 1, Number(m.f.slice(6, 8))) / 86_400_000 }));
 }
 
-/** Las parejas de ids de la liga con el mismo calendario (sin tocar nada). */
-export function clubesDoblados(league: string): Omit<Fusion, 'hueco'>[] {
+/** Todas las parejas de ids con el mismo calendario; una dudosa es la que comparte id con otra. */
+function parejas(league: string): (Omit<Fusion, 'hueco'> & { dudosa: boolean })[] {
   const partidos = partidosDe(league);
   /** Por club y temporada: sus partidos, y los mismos por «lado|marcador» para buscar gemelos. */
   const suyos = new Map<string, Map<number, { dia: number; que: string }[]>>();
   const rivales = new Set<string>();
   const ultimo = new Map<string, number>();
+  const conCuotas = new Map<string, number>();
   for (const m of partidos) {
     rivales.add(`${m.h}|${m.a}`).add(`${m.a}|${m.h}`);
     for (const [t, lado] of [[m.h, 'L'], [m.a, 'V']] as const) {
@@ -58,10 +59,11 @@ export function clubesDoblados(league: string): Omit<Fusion, 'hueco'>[] {
       porTemporada.set(m.season, [...(porTemporada.get(m.season) ?? []), { dia: m.dia, que: `${lado}|${m.gl}|${m.gv}` }]);
       suyos.set(t, porTemporada);
       ultimo.set(t, m.dia);
+      conCuotas.set(t, (conCuotas.get(t) ?? 0) + m.cuotas);
     }
   }
   const ids = [...suyos.keys()].sort();
-  const parejas: { x: string; y: string }[] = [];
+  const vistas: { x: string; y: string }[] = [];
   for (let i = 0; i < ids.length; i++) {
     for (let j = i + 1; j < ids.length; j++) {
       const [x, y] = [ids[i], ids[j]];
@@ -80,18 +82,27 @@ export function clubesDoblados(league: string): Omit<Fusion, 'hueco'>[] {
           }
         }
       }
-      if (iguales >= MINIMO && iguales >= COINCIDEN * posibles) parejas.push({ x, y });
+      if (iguales >= MINIMO && iguales >= COINCIDEN * posibles) vistas.push({ x, y });
     }
   }
   const nombres = new Map((getDb().prepare('SELECT id, name FROM fb_teams WHERE league = ?').all(league) as { id: string; name: string }[]).map((t) => [t.id, t.name]));
-  const veces = (t: string) => parejas.filter((p) => p.x === t || p.y === t).length;
-  return parejas
-    .filter((p) => veces(p.x) === 1 && veces(p.y) === 1) // con tres candidatos no se decide
-    .map(({ x, y }) => {
-      const [viejo, nuevo] = ultimo.get(x)! < ultimo.get(y)! ? [x, y] : [y, x];
-      return { league, viejo, nuevo, nombreViejo: nombres.get(viejo) ?? viejo, nombreNuevo: nombres.get(nuevo) ?? nuevo };
-    });
+  const veces = (t: string) => vistas.filter((p) => p.x === t || p.y === t).length;
+  return vistas.map(({ x, y }) => {
+    const [viejo, nuevo] = (conCuotas.get(x)! - conCuotas.get(y)! || ultimo.get(x)! - ultimo.get(y)!) < 0 ? [x, y] : [y, x];
+    return { league, viejo, nuevo, nombreViejo: nombres.get(viejo) ?? viejo, nombreNuevo: nombres.get(nuevo) ?? nuevo, dudosa: veces(x) > 1 || veces(y) > 1 };
+  });
 }
+
+/** Las que se unen (sin tocar nada). Con tres candidatos no se decide. */
+export const clubesDoblados = (league: string): Omit<Fusion, 'hueco'>[] =>
+  parejas(league)
+    .filter((p) => !p.dudosa)
+    .map(({ dudosa: _, ...f }) => f);
+/** Las que no se deciden solas: verify:data las dice. */
+export const parejasDudosas = (league: string): string[] =>
+  parejas(league)
+    .filter((p) => p.dudosa)
+    .map((p) => `${p.viejo} y ${p.nuevo}`);
 
 /** [el que se queda, el que sobra] de cada partido repetido, leyendo los ids viejos como los nuevos. */
 function repetidos(league: string, ids: Map<string, string> = new Map()): [Partido, Partido][] {
@@ -113,6 +124,20 @@ function repetidos(league: string, ids: Map<string, string> = new Map()): [Parti
 
 /** Cuántos partidos de la liga están dos veces. */
 export const partidosDoblados = (league: string): number => repetidos(league).length;
+
+/** El mismo cruce y campo a tres días o menos con OTRO marcador: las fuentes no coinciden, y no se elige una. */
+export function crucesContradictorios(league: string): string[] {
+  const dia = (m: Partido) => new Date(m.dia * 86_400_000).toISOString().slice(0, 10).replace(/-/g, '');
+  const antes = new Map<string, Partido>();
+  const out: string[] = [];
+  for (const m of partidosDe(league)) {
+    const k = `${m.h}|${m.a}`;
+    const p = antes.get(k);
+    if (p && m.dia - p.dia <= DIAS_MISMO_PARTIDO && (p.gl !== m.gl || p.gv !== m.gv)) out.push(`${dia(p)} ${m.h}–${m.a} ${p.gl}-${p.gv} y ${dia(m)} ${m.gl}-${m.gv}`);
+    antes.set(k, m);
+  }
+  return out;
+}
 
 /** Une los clubes dobles y junta sus partidos repetidos, en una transacción. */
 export function unificarClubesDoblados(league: string): { clubes: Omit<Fusion, 'hueco'>[]; partidos: number } {

@@ -550,9 +550,12 @@ export async function ingestFootballData(
         if (!yaExiste.get(league.id, homeId)) insertTeam.run(homeId, league.id, m.homeName);
         if (!yaExiste.get(league.id, awayId)) insertTeam.run(awayId, league.id, m.awayName);
         let fecha = m.date;
-        if (!enSuFecha.get(league.id, m.date, homeId, awayId) && vecesPareja.get(`${s}|${homeId}|${awayId}`) === 1) {
+        if (!enSuFecha.get(league.id, m.date, homeId, awayId)) {
+          // Si la pareja se repite (liga y liguilla), solo a tres días: ahí no cabe otro. Antes entraba otra vez en
+          // cada pasada, y una cuota corregida por la fuente no llegaba (24-dic).
+          const margen = vecesPareja.get(`${s}|${homeId}|${awayId}`) === 1 ? 45 : 3;
           const cerca = (mismaPareja.all(league.id, s, homeId, awayId, m.homeGoals, m.awayGoals, m.date) as { d: string }[]).filter(
-            (x) => Math.abs(dia(x.d) - dia(m.date)) <= 45,
+            (x) => Math.abs(dia(x.d) - dia(m.date)) <= margen,
           );
           if (cerca.length === 1) {
             fecha = cerca[0].d;

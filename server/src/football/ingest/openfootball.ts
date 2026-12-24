@@ -406,6 +406,13 @@ export async function ingestOpenFootball(
    * so the id keeps whichever came first while the label stays the formal one.
    */
   const index = buildTeamIndex(league.id);
+  // Encontrado por un alias («Gallos Blancos» → Querétaro), el club conserva el nombre que tiene: solo cambia por
+  // otra grafía del mismo («Manchester City» → «Manchester City FC»).
+  const nombreActual = db.prepare('SELECT name FROM fb_teams WHERE league = ? AND id = ?');
+  const nombreDe = (id: string, nombre: string): string => {
+    const tiene = (nombreActual.get(league.id, id) as { name: string } | undefined)?.name;
+    return tiene && normalizeTeamName(tiene) !== normalizeTeamName(nombre) ? tiene : nombre;
+  };
   const clubId = (name: string): string => {
     // EXACT normalised match only — no prefix matching. This is the difference
     // between merging a club with itself and merging it with its neighbour:
@@ -455,8 +462,8 @@ export async function ingestOpenFootball(
         const awayId = clubId(m.awayName);
         teams.set(homeId, m.homeName);
         teams.set(awayId, m.awayName);
-        insertTeam.run(homeId, league.id, m.homeName);
-        insertTeam.run(awayId, league.id, m.awayName);
+        insertTeam.run(homeId, league.id, nombreDe(homeId, m.homeName));
+        insertTeam.run(awayId, league.id, nombreDe(awayId, m.awayName));
         // Un partido movido de año (corregirAnio) no deja atrás la fila que una ingesta anterior guardó en
         // la fecha vieja (revisión data-guardian, B1): se lleva a la nueva, y si ahí ya hay una (la de
         // football-data), la vieja sobra y el upsert de abajo completa la de la fecha buena.

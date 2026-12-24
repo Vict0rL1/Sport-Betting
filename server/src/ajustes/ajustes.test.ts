@@ -38,6 +38,17 @@ test('seguimiento: seguir, listar, no duplicar, saber si un partido se sigue, de
   assert.equal(dejarDeSeguir(a.id), false);
 });
 
+test('un club seguido cuyo id se retiró al unir sus dos nombres se sigue siguiendo', async () => {
+  const { getDb } = await import('../db.ts');
+  const db = getDb();
+  const x = seguir(validarSeguido({ kind: 'equipo', sport: 'football', league: 'ligamx', ref_id: 'atletico-san-luis', label: 'Atlético San Luis' }));
+  db.exec("INSERT INTO fb_teams (id, league, name) VALUES ('atl-san-luis', 'ligamx', 'Atl. San Luis'); INSERT INTO fb_team_aliases (league, alias, team_id, fuente, season, updated_at) VALUES ('ligamx', 'Atlético San Luis', 'atl-san-luis', 'openfootball', NULL, '2026-12-24')");
+  assert.equal(seguido('football', 'x', ['atl-san-luis', 'toluca']), true);
+  assert.equal(listarSeguidos().find((s) => s.id === x.id)?.ref_id, 'atl-san-luis', 'la pantalla compara con el id de ahora');
+  assert.equal(seguido('nfl', 'x', ['atl-san-luis']), false);
+  assert.equal(dejarDeSeguir(x.id), true);
+});
+
 test('EL FALLO: con lo guardado ilegible, un cambio cualquiera escribía los valores por defecto encima (el banco personal se perdía)', async () => {
   const { getMeta, setMeta } = await import('../db.ts');
   const { CLAVE_AJUSTES } = await import('./index.ts');
