@@ -52,6 +52,9 @@ Cada punto dice qué pasa hoy. Lo que se cierra se quita de aquí y se cuenta en
   la MLB de 2026, si llegan los playoffs de la NBA y cuánto tarda el baloncesto (tiene 25 minutos).
 - **La ATP está parada desde el 17 de enero de 2026** y no hay otra fuente gratuita que la app pruebe sola
   ([FUENTES.md](FUENTES.md)). Tampoco se sabe por qué no llegan resultados de Argentina.
+- **La NBA de la fuente de reserva usa otros ids** («celtics» por «boston-celtics»). Solo pasa en una base creada sin
+  acceso a ESPN: cuando ESPN vuelve, un partido ya registrado queda dos veces y la primera fila no se resuelve. Lo
+  arreglaría una tabla fija de los 30 equipos en la reserva.
 - **El abridor de la MLB usa su historial de Retrosheet**, y sus salidas de la temporada en curso se guardan en
   otra fila: su nota no aprende de este año hasta que Retrosheet publica la temporada.
 - **En una doble jornada de la MLB**, los dos partidos reciben los abridores del segundo: el feed los da con la

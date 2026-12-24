@@ -51,7 +51,8 @@ export function registerAuthRoutes(runtime: AuthRuntime) {
       const paso = totpActivo() ? pasoTotp(config.totpSecret, codigo) : null;
       const okTotp = totpActivo() ? paso !== null && paso > (runtime.ultimoPaso ?? -1) : true;
       if (!(okClave && okTotp)) {
-        const bloqueo = limite.fallo(ip);
+        // Gastado, pero bueno y con la contraseña buena: el segundo dispositivo del dueño. No cuenta (ver auth.ts).
+        const bloqueo = okClave && paso !== null ? 0 : limite.fallo(ip);
         if (bloqueo > 0) return reply.code(429).header('retry-after', String(bloqueo)).send({ error: `Demasiados intentos. Espera ${bloqueo} s.` });
         // Con TOTP, un solo mensaje (lote H, H3): «Código incorrecto» decía que la contraseña era buena.
         return reply.code(401).send({ error: totpActivo() ? 'Contraseña o código incorrectos' : 'Contraseña incorrecta', totp: totpActivo() });

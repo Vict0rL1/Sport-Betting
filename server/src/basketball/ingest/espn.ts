@@ -267,6 +267,8 @@ export interface DescargaEspn {
   fallidos: number;
   /** Lo mismo de la postemporada, aparte: una que aún no ha empezado puede contestar con un error. */
   fallidosPostemporada: number;
+  /** Temporadas cuya postemporada se dejó de pedir a medias porque no contestaba. */
+  postemporadasDejadas: number[];
 }
 
 export interface OpcionesDescarga {
@@ -299,6 +301,7 @@ export async function descargarEspn(league: LeagueConfig, seasons: number[], opt
   const forfaits = new Set<string>();
   const regular = { fallidos: 0, seguidos: 0, ultimo: '' };
   const post = { fallidos: 0, seguidos: 0, ultimo: '' };
+  const dejadas = new Set<number>();
   /** Un calendario, o null si no contestó (contado: antes un fallo era «sin partidos»). */
   const calendario = async (url: string, cuenta: typeof regular): Promise<unknown | null> => {
     try {
@@ -347,6 +350,7 @@ export async function descargarEspn(league: LeagueConfig, seasons: number[], opt
       // 30 s, y con todos la pasada se pasaba de los 25 minutos sin renovar ninguna liga (data-guardian, 24-dic).
       if (i > 0 && post.seguidos >= MAX_SEGUIDOS) {
         post.fallidos += grupo.length;
+        dejadas.add(season);
         continue;
       }
       const dePost = await Promise.all(grupo.map((g) => manualPayload(`${g.captura}-post`) ?? (g.aMano ? null : calendario(`${g.url}${POSTEMPORADA}`, post))));
@@ -357,7 +361,7 @@ export async function descargarEspn(league: LeagueConfig, seasons: number[], opt
   if (forfaits.size) log(`  ${league.name}: ${forfaits.size} forfait(s) (un equipo con 0 puntos): no se guardan como partidos`);
   if (regular.fallidos) log(`  ⚠️  ${league.name}: ${regular.fallidos} calendario(s) sin respuesta de ESPN`);
   if (post.fallidos) log(`  ${league.name}: ${post.fallidos} calendario(s) de postemporada sin respuesta (normal si la temporada aún no la tiene)`);
-  return { teams, games, seasons, forfaits: forfaits.size, fallidos: regular.fallidos, fallidosPostemporada: post.fallidos };
+  return { teams, games, seasons, forfaits: forfaits.size, fallidos: regular.fallidos, fallidosPostemporada: post.fallidos, postemporadasDejadas: [...dejadas] };
 }
 
 /**

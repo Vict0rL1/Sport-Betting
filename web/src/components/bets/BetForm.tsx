@@ -57,11 +57,14 @@ function recordarMoneda(m: string): void {
 
 export default function BetForm({
   editing,
+  cashout = false,
   borrador,
   onDone,
   onCancel,
 }: {
   editing?: Bet | null;
+  /** Se edita para apuntar un cashout: pide lo que devolvieron. */
+  cashout?: boolean;
   /** Un borrador que llega de «Mi selección» (Fase 5.15). */
   borrador?: Record<string, unknown> | null;
   onDone: () => void;
@@ -93,9 +96,9 @@ export default function BetForm({
   // De dónde salió lo que hay escrito, para no guardarlo con otro partido u otra selección (lib/origenApuesta).
   const [origen, setOrigen] = useState<Origen | null>(() =>
     editing
-      ? { sport: editing.sport, event: editing.event, matchKey: editing.match_key ?? null, hora: horaLocalDe(editing.commence_time ?? null), horaDeLaLista: null }
+      ? { sport: editing.sport, event: editing.event, matchKey: editing.match_key ?? null, horaDeLaLista: null }
       : borrador
-        ? { sport: b('sport') || 'nfl', event: b('event'), matchKey: b('match_key') || null, hora: horaLocalDe(b('commence_time') || null), horaDeLaLista: null }
+        ? { sport: b('sport') || 'nfl', event: b('event'), matchKey: b('match_key') || null, horaDeLaLista: null }
         : null,
   );
   const [probs, setProbs] = useState<Probabilidades | null>(() =>
@@ -108,6 +111,10 @@ export default function BetForm({
         }
       : null,
   );
+  const [horaEscrita, setHoraEscrita] = useState(false);
+  // Lo que devolvieron: solo un cashout lo pide, porque no sale de la cuota.
+  const conRetorno = cashout || editing?.status === 'cashout';
+  const [retorno, setRetorno] = useState(editing?.payout != null ? String(editing.payout) : '');
   const [errors, setErrors] = useState<FieldError[]>([]);
   const [busy, setBusy] = useState(false);
   // E5: la estimación con la que se hace la apuesta (desde la ficha, «Apuntar una apuesta con esta
@@ -134,7 +141,7 @@ export default function BetForm({
     [candidates, pickedKey],
   );
 
-  const vale = loQueVale(origen, probs, form);
+  const vale = loQueVale(origen, probs, form, horaEscrita);
   const enlaceVigente = vale.vale ? enlace : null;
 
   // G2: el error en el idioma de la pantalla por su código; si el código no se conoce, el texto del servidor.
@@ -148,7 +155,7 @@ export default function BetForm({
   };
   // Los que no tienen campo a la vista (la estimación enlazada, la probabilidad…) van junto al botón
   // (24-dic): el servidor rechazaba la apuesta y nada en la pantalla decía por qué.
-  const sinCampo = errors.filter((e) => !(CON_CAMPO.includes(e.field) || (e.field === 'sport' && (manual || editing))));
+  const sinCampo = errors.filter((e) => !(CON_CAMPO.includes(e.field) || (e.field === 'sport' && (manual || editing)) || (e.field === 'payout' && conRetorno)));
 
   const submit = async () => {
     setBusy(true);
@@ -173,6 +180,7 @@ export default function BetForm({
       snapshot_id: enlaceVigente?.id ?? null,
       // Escrita a mano manda; si no, la del partido elegido de la lista; si no, ninguna.
       commence_time: vale.hora ? instanteDeHoraLocal(vale.hora) : vale.horaDeLaLista,
+      ...(conRetorno ? { status: 'cashout' as const, payout: retorno.trim() === '' ? null : (retorno as unknown as number) } : {}),
     };
     if (vale.hora && !input.commence_time) {
       setErrors([{ field: 'commence_time', message: t('form.horaPartidoInvalida') }]);
@@ -250,7 +258,6 @@ export default function BetForm({
                         // Otro partido que el del borrador (24-dic): ni su estimación, que el servidor
                         // rechaza, ni su hora valen para este.
                         const otro = key !== origen?.matchKey;
-                        const heredada = origen?.hora ?? '';
                         setForm((f) => ({
                           ...f,
                           sport: c.sport,
@@ -258,14 +265,14 @@ export default function BetForm({
                           event: c.event,
                           selection: '',
                           odds: '',
-                          commence_time: otro && f.commence_time === heredada ? '' : f.commence_time,
+                          commence_time: otro && !horaEscrita ? '' : f.commence_time,
                         }));
-                        setOrigen({ sport: c.sport, event: c.event, matchKey: c.matchKey, hora: otro ? '' : heredada, horaDeLaLista: c.commenceTime });
+                        setOrigen({ sport: c.sport, event: c.event, matchKey: c.matchKey, horaDeLaLista: c.commenceTime });
                         setProbs(null);
                         if (otro) setEnlace(null);
                       } else {
                         // «Elige un partido…» otra vez: lo del que se había elegido se va con él.
-                        setForm((f) => ({ ...f, league: '', event: '', selection: '', odds: '', commence_time: f.commence_time === (origen?.hora ?? '') ? '' : f.commence_time }));
+                        setForm((f) => ({ ...f, league: '', event: '', selection: '', odds: '', commence_time: horaEscrita ? f.commence_time : '' }));
                         setOrigen(null);
                         setProbs(null);
                         setEnlace(null);
@@ -300,14 +307,21 @@ export default function BetForm({
                             key={s.label}
                             type="button"
                             onClick={() => {
+                              // Todo lo del partido que se ve en la lista, por si entretanto se escribió otro a mano. Y el
+                              // mercado: estos precios son siempre de «ganador».
                               setForm((f) => ({
                                 ...f,
+                                sport: picked.sport,
+                                league: picked.league ?? '',
+                                event: picked.event,
+                                market: 'moneyline',
                                 selection: s.label,
                                 // The market's price is a suggestion, not a
                                 // commitment: it is only pre-filled when we have
                                 // one, and it stays editable.
                                 odds: s.odds ? String(s.odds) : f.odds,
                               }));
+                              setOrigen({ sport: picked.sport, event: picked.event, matchKey: picked.matchKey, horaDeLaLista: picked.commenceTime });
                               setProbs({ model: s.modelProb, market: s.marketProb, selection: s.label, mercado: 'moneyline' });
                             }}
                             className={`rounded-lg px-3 py-2 text-left text-[14px] ring-1 ring-inset transition ${
@@ -331,7 +345,7 @@ export default function BetForm({
                         );
                       })}
                     </div>
-                    {vale.model == null && form.selection && (
+                    {picked.sides.some((s) => s.label === form.selection && s.modelProb == null) && (
                       <p className="mt-1.5 text-[11px] leading-relaxed text-(--ink-muted)">
                         {t('form.sinProbModelo')}
                       </p>
@@ -414,6 +428,12 @@ export default function BetForm({
             />
           </Field>
 
+          {conRetorno && (
+            <Field label={t('form.retorno')} error={errorFor('payout')}>
+              <input className={inputClass} value={retorno} inputMode="decimal" autoFocus={cashout} onChange={(e) => setRetorno(e.target.value)} />
+            </Field>
+          )}
+
           <Field label={t('form.fecha')} error={errorFor('placed_on')}>
             <input
               type="date"
@@ -428,7 +448,10 @@ export default function BetForm({
               type="datetime-local"
               className={inputClass}
               value={vale.hora}
-              onChange={(e) => setForm({ ...form, commence_time: e.target.value })}
+              onChange={(e) => {
+                setHoraEscrita(true);
+                setForm({ ...form, commence_time: e.target.value });
+              }}
             />
             <span className="mt-1 block text-[12px] text-(--ink-muted)">{t('form.horaPartidoNota', { zona: leerZona() })}</span>
           </Field>

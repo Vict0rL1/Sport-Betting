@@ -38,8 +38,9 @@ const PATRONES = [
   { nombre: 'Discord webhook', re: /https:\/\/discord(app)?\.com\/api\/webhooks\/\d+\/[A-Za-z0-9_-]+/g },
   {
     nombre: 'Contraseña en claro junto a su variable',
-    // Con «:», solo como en un JSON (la clave entre comillas) o un YAML (la línea entera): en el código es un objeto de prueba.
-    re: /\b(APP_PASSWORD|SMTP_PASS|BACKUP_S3_SECRET_KEY|TOTP_SECRET)(\s*=\s*["']?|["']\s*:\s*["'])[^\s"'#]{8,}|^\s*(-\s+)?(APP_PASSWORD|SMTP_PASS|BACKUP_S3_SECRET_KEY|TOTP_SECRET):\s+["']?[^\s"'#{(,]{8,}["']?\s*(#.*)?$/g,
+    // Con «:», solo como en un JSON (la clave entre comillas) o un YAML (la línea entera): en el código es un objeto
+    // de prueba. Un valor entre comillas puede llevar espacios.
+    re: /(APP_PASSWORD|SMTP_PASS|BACKUP_S3_SECRET_KEY|TOTP_SECRET)(\s*=\s*|["']\s*:\s*)("[^"]{8,}"|'[^']{8,}'|[^\s"'#]{8,})|^\s*(-\s+)?\w*(APP_PASSWORD|SMTP_PASS|BACKUP_S3_SECRET_KEY|TOTP_SECRET):\s+("[^"]{8,}"|'[^']{8,}'|[^\s"'#{][^\s"'#]{7,})\s*(#.*)?$/g,
   },
 ];
 

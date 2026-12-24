@@ -571,3 +571,16 @@ test('TOTP por Basic Auth: el código vale para varias peticiones, porque cada u
   assert.equal((await app.inject({ method: 'GET', url: '/api/health', headers: { ...h, 'x-totp-code': totp(SECRETO, t + 30_000) } })).statusCode, 200);
   await app.close();
 });
+
+test('TOTP: repetir un código gastado con la contraseña buena no cuenta para el bloqueo; con la mala, sí', async () => {
+  const app = await appConAuth({ TOTP_SECRET: SECRETO });
+  const codigo = totp(SECRETO);
+  const login = (password = PASSWORD) => app.inject({ method: 'POST', url: '/api/auth/login', payload: { password, codigo } });
+  assert.equal((await login()).statusCode, 200);
+  // Un guion del dueño, o su segundo dispositivo, con el código que aún se ve.
+  const guion = () => app.inject({ method: 'GET', url: '/api/health', headers: { authorization: basic(), 'x-totp-code': codigo } });
+  for (let i = 0; i < 6; i++) assert.deepEqual([(await guion()).statusCode, (await login()).statusCode], [401, 401], `intento ${i + 1}`);
+  for (let i = 0; i < 4; i++) assert.equal((await login('no-es-esta-frase')).statusCode, 401);
+  assert.equal((await login('no-es-esta-frase')).statusCode, 429, 'la contraseña mala se sigue contando');
+  await app.close();
+});

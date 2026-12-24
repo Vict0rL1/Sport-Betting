@@ -32,6 +32,7 @@ export default function BetsDashboard() {
   const [summary, setSummary] = useState<BetSummary | null>(null);
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Bet | null>(null);
+  const [cashout, setCashout] = useState(false);
   // Los dos paneles del banco avisan cuando ya han cargado (L5, lote L).
   const [carteraLista, setCarteraLista] = useState(false);
   const [papelListo, setPapelListo] = useState(false);
@@ -130,10 +131,16 @@ export default function BetsDashboard() {
     load();
   };
 
+  const editar = (b: Bet) => {
+    setCashout(false);
+    setEditing(b);
+  };
+
   const settle = async (b: Bet, status: BetStatus) => {
     // A cashout needs an amount the odds cannot supply, so it is only settable
     // from the edit form — see the note in bets.ts.
     if (status === 'cashout') {
+      setCashout(true);
       setEditing(b);
       return;
     }
@@ -153,11 +160,16 @@ export default function BetsDashboard() {
   const panelesListos = carteraLista && papelListo;
   const formulario = (adding || editing) && (
     <BetForm
+      // Otra apuesta es otro formulario: sin esto, «Editar» en la segunda con la primera abierta guardaba los datos de
+      // la primera encima de la segunda (revisión quant, 24-dic).
+      key={editing ? `${editing.id}${cashout ? '-cashout' : ''}` : borrador ? 'borrador' : 'nueva'}
       editing={editing}
+      cashout={cashout}
       borrador={editing ? null : borrador}
       onDone={() => {
         setAdding(false);
         setEditing(null);
+        setCashout(false);
         setFormArriba(false);
         setBorrador(null);
         load();
@@ -165,6 +177,7 @@ export default function BetsDashboard() {
       onCancel={() => {
         setAdding(false);
         setEditing(null);
+        setCashout(false);
         setFormArriba(false);
         // Sin esto, la siguiente apuesta nueva salía con el partido del borrador cancelado (24-dic).
         setBorrador(null);
@@ -303,7 +316,7 @@ export default function BetsDashboard() {
             />
             <div className="space-y-2">
               {g.items.map((b) => (
-                <BetRow key={b.id} bet={b} minEdge={minEdge} error={fallos[b.id]} onSettle={settle} onEdit={setEditing} onDelete={remove} />
+                <BetRow key={b.id} bet={b} minEdge={minEdge} error={fallos[b.id]} onSettle={settle} onEdit={editar} onDelete={remove} />
               ))}
             </div>
           </SeccionDia>

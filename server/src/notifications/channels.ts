@@ -115,18 +115,10 @@ export const email: Canal = {
     try {
       const { default: nodemailer } = await import('nodemailer');
       // Los límites de nodemailer son de hasta diez minutos, y un servidor que saluda y calla retenía al guion que ya
-      // había fallado (revisión de seguridad, 24-dic). El reloj cuenta el envío entero, como en Web Push.
+      // había fallado (revisión de seguridad, 24-dic). La señal cuenta el envío entero y lo corta de verdad: solo con
+      // dejar de esperar, un servidor lento entregaba igual lo que se daba por fallido, y cada reintento era otro correo.
       const transporte = nodemailer.createTransport({ ...opcionesSmtp(e), connectionTimeout: tiempoEnvioMs, greetingTimeout: tiempoEnvioMs, socketTimeout: tiempoEnvioMs });
-      let reloj: NodeJS.Timeout | undefined;
-      try {
-        const tarde = new Promise<never>((_, no) => (reloj = setTimeout(() => no(new Error('timeout')), tiempoEnvioMs)));
-        const envio = transporte.sendMail({ from: e.SMTP_FROM, to: e.SMTP_TO, subject: m.titulo, text: m.cuerpo + (m.url ? `\n\n${m.url}` : '') });
-        envio.catch(() => undefined); // si gana el reloj, su fallo posterior ya no le importa a nadie
-        await Promise.race([envio, tarde]);
-      } finally {
-        clearTimeout(reloj);
-        transporte.close();
-      }
+      await transporte.sendMail({ from: e.SMTP_FROM, to: e.SMTP_TO, subject: m.titulo, text: m.cuerpo + (m.url ? `\n\n${m.url}` : ''), signal: AbortSignal.timeout(tiempoEnvioMs) });
       return { ok: true, error: null };
     } catch (err) {
       return { ok: false, error: (err as Error).message };

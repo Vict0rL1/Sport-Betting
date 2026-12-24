@@ -865,6 +865,7 @@ export const es = {
   'form.seleccion': 'Selección',
   'form.cuotaDecimal': 'Cuota (decimal)',
   'form.cantidad': 'Cantidad',
+  'form.retorno': 'Importe que te devolvieron',
   'form.fecha': 'Fecha',
   'form.horaPartido': 'Hora del partido (opcional)',
   'form.horaPartidoNota': 'En tu zona ({zona}). Sin ella, lo pendiente cuenta en el tope de cada día.',

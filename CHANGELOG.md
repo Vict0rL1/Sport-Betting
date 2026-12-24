@@ -99,6 +99,9 @@ La web:
 - **Una apuesta podía quedar atada a otro partido** al escribirlo a mano o al editarla, y con la probabilidad de la
   otra selección. Ahora solo lleva la clave, la hora, la probabilidad y la estimación de lo que dice
   (`web/src/lib/origenApuesta.ts`).
+- **«Editar» con otra apuesta abierta guardaba los datos de la primera encima de la segunda.** Ahora carga la que se
+  pulsa.
+- **«Cashout» no se podía registrar:** el formulario no tenía dónde poner lo que devolvieron. Ya lo pide.
 - «Reintentar» en Líneas, Archivo, Bandeja e Informes; si falla «Ver más», se quedan los avisos que ya se leían.
 - Si el servidor rechaza una apuesta, no la liquida o no la borra, se dice por qué, al lado.
 - Cambiar de liga mientras se actualiza ya no trae los partidos de la anterior.

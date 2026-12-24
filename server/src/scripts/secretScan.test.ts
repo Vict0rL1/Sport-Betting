@@ -94,7 +94,7 @@ test('un nombre que git leería como una etapa del índice («1:notas.json») no
 
 test('una contraseña en JSON o en YAML se encuentra como en un .env', () => {
   const frase = 'una-frase-secreta-larga';
-  const formas = [['{"APP_', `PASSWORD": "${frase}"}`], ['APP_', `PASSWORD: ${frase}`], ['SMTP_', `PASS = ${frase}`]].map((t) => t.join(''));
+  const formas = [['{"APP_', `PASSWORD": "${frase}"}`], ['APP_', `PASSWORD: ${frase}`], ['SMTP_', `PASS = ${frase}`], ['PROD_APP_', `PASSWORD=${frase}`], ['export STAGING_SMTP_', `PASS=${frase}`], ['  APP_', 'PASSWORD: "una frase secreta larga"'], ['  - "APP_', `PASSWORD": una,frase(secreta)larga`], ['APP_', `PASSWORD="una frase secreta larga"`]].map((t) => t.join(''));
   const dir = repoCon(Object.fromEntries(formas.map((t, i) => [`f${i}.txt`, `${t}\n`])));
   assert.equal(escanear(dir, '--staged').con.length, formas.length);
 });

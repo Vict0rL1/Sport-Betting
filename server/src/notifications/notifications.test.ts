@@ -158,3 +158,36 @@ for (const [caso, saludo] of [['no dice nada', ''], ['saluda y calla', '220 prue
     }
   });
 }
+
+test('correo: lo que se da por no enviado no se entrega después (si no, cada reintento es otro correo)', async () => {
+  // Contesta bien, pero despacio: cada respuesta tarda, y el envío entero pasa del límite.
+  let entregados = 0;
+  const lento = net.createServer((s) => {
+    let datos = false;
+    const di = (t: string) => setTimeout(() => s.writable && s.write(t), 120);
+    s.on('error', () => undefined);
+    di('220 lento ESMTP\r\n');
+    s.on('data', (d) => {
+      const t = String(d);
+      if (datos) {
+        if (t.endsWith('\r\n.\r\n')) { entregados++; datos = false; di('250 ok\r\n'); }
+        return;
+      }
+      if (/^DATA/i.test(t)) { datos = true; di('354 venga\r\n'); } else if (/^QUIT/i.test(t)) s.end('221 adios\r\n'); else di('250 ok\r\n');
+    });
+  });
+  await new Promise<void>((ok) => lento.listen(0, '127.0.0.1', ok));
+  configurarNotificaciones({ entorno: { SMTP_HOST: '127.0.0.1', SMTP_PORT: String((lento.address() as AddressInfo).port), SMTP_TLS: 'off', SMTP_FROM: 'a@example.invalid', SMTP_TO: 'b@example.invalid' } as NodeJS.ProcessEnv });
+  try {
+    fijarTiempoEnvio(300);
+    assert.deepEqual((await notificar('trabajo_fallido', { titulo: 'x', cuerpo: 'y' })).map((x) => [x.canal, x.ok]), [['email', false]]);
+    await new Promise((ok) => setTimeout(ok, 1_000));
+    assert.equal(entregados, 0);
+    fijarTiempoEnvio(5_000);
+    assert.deepEqual((await notificar('trabajo_fallido', { titulo: 'x2', cuerpo: 'y' })).map((x) => [x.canal, x.ok]), [['email', true]], 'con tiempo, llega');
+    assert.equal(entregados, 1);
+  } finally {
+    fijarTiempoEnvio(null);
+    lento.close();
+  }
+});

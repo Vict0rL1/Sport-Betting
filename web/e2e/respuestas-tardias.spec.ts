@@ -311,6 +311,61 @@ test('24-dic: al editar, cambiar de partido suelta su clave, su probabilidad y s
   expect(cambios[1]).toMatchObject({ event: 'River vs Racing', match_key: null, snapshot_id: null, model_prob: null, commence_time: null });
 });
 
+test('24-dic: «Editar» en otra apuesta con el formulario abierto carga esa, y no la pisa con la primera', async ({ page }) => {
+  await preparar(page);
+  const cambios: { url: string; cuerpo: Json }[] = [];
+  await page.route((u) => u.pathname === '/api/bets', (r) => r.fulfill({ json: { bets: [{ ...apuesta(1, 'nhl'), stake: 10 }, { ...apuesta(2, 'nhl'), stake: 100 }] } }));
+  await page.route(/\/api\/bets\/\d+$/, (r) => {
+    cambios.push({ url: new URL(r.request().url()).pathname, cuerpo: r.request().postDataJSON() as Json });
+    return r.fulfill({ json: apuesta(2, 'nhl') });
+  });
+  await page.goto('/apuestas');
+  await fila(page, 1).getByRole('button', { name: 'Editar', exact: true }).click();
+  await expect(page.getByLabel('Partido o evento')).toHaveValue('Evento Sintético 1');
+  await fila(page, 2).getByRole('button', { name: 'Editar', exact: true }).click();
+  await expect(page.getByLabel('Partido o evento')).toHaveValue('Evento Sintético 2');
+  await page.getByRole('button', { name: 'Guardar cambios', exact: true }).click();
+  await expect.poll(() => cambios.length).toBe(1);
+  expect(cambios[0]).toMatchObject({ url: '/api/bets/2', cuerpo: { event: 'Evento Sintético 2', stake: '100' } });
+});
+
+test('24-dic: «Cashout» pide lo que devolvieron, y se guarda', async ({ page }) => {
+  await preparar(page);
+  const cambios: Json[] = [];
+  await page.route((u) => u.pathname === '/api/bets', (r) => r.fulfill({ json: { bets: [apuesta(1, 'nhl')] } }));
+  await page.route(/\/api\/bets\/1$/, (r) => {
+    const c = r.request().postDataJSON() as Json;
+    cambios.push(c);
+    return c.payout == null ? r.fulfill({ status: 400, json: { errors: [{ field: 'payout', code: 'apuesta.cashout-sin-importe', message: 'x' }] } }) : r.fulfill({ json: apuesta(1, 'nhl') });
+  });
+  await page.goto('/apuestas');
+  await fila(page, 1).getByRole('button', { name: 'Cashout', exact: true }).click();
+  await page.getByRole('button', { name: 'Guardar cambios', exact: true }).click();
+  await expect(page.getByText('Un cashout necesita el importe que te devolvieron.')).toHaveCount(1);
+  await page.getByLabel('Importe que te devolvieron').fill('7,5');
+  await page.getByRole('button', { name: 'Guardar cambios', exact: true }).click();
+  await expect(page.getByLabel('Importe que te devolvieron')).toHaveCount(0);
+  expect(cambios.at(-1)).toMatchObject({ status: 'cashout', payout: '7,5' });
+  // Y «Editar» a secas no lo pide ni toca el estado.
+  await fila(page, 1).getByRole('button', { name: 'Editar', exact: true }).click();
+  await expect(page.getByLabel('Importe que te devolvieron')).toHaveCount(0);
+});
+
+test('24-dic: al volver a la lista tras escribir otro a mano, la apuesta es del partido que se ve y de «ganador»', async ({ page }) => {
+  const enviadas = await formulario(page, (r) => r.fulfill({ status: 201, json: { id: 1 } }), { 'predictor.borradorApuesta': JSON.stringify({ ...JSON.parse(BORRADOR), market: 'other' }) });
+  await page.goto('/apuestas?borrador=1');
+  await page.getByRole('button', { name: 'Desde un partido' }).click();
+  await elegirPartido(page).selectOption('nhl|e2e|B');
+  await page.getByRole('button', { name: 'A mano' }).click();
+  await page.getByLabel('Partido o evento').fill('Otro partido a mano');
+  await page.getByRole('button', { name: 'Desde un partido' }).click();
+  await page.getByRole('button', { name: /^Local B/ }).click();
+  await page.getByLabel('Cantidad').fill('5');
+  await page.getByRole('button', { name: 'Registrar apuesta', exact: true }).click();
+  await expect.poll(() => enviadas.length).toBe(1);
+  expect(enviadas[0]).toMatchObject({ event: 'Partido B', selection: 'Local B', market: 'moneyline', match_key: 'nhl|e2e|B', model_prob: 0.55, market_prob: 0.54, commence_time: HORA_B });
+});
+
 test('24-dic: si una apuesta no se puede liquidar, su fila dice por qué, y al conseguirlo se quita', async ({ page }) => {
   const errores = await lista(page);
   let respuesta: (r: Route) => Promise<void> = (r) => r.fulfill({ status: 500, json: { error: 'Error interno del servidor' } });

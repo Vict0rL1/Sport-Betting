@@ -59,7 +59,7 @@ const MINIMO_DE_POSTEMPORADA = 0.5;
  * del 10 % del total y se perderían sin que se notara. Solo las temporadas pedidas: las demás se van
  * de la ventana a propósito.
  */
-function descargaCorta(league: string, seasons: number[], partidos: PartidoBajado[]): string | null {
+function descargaCorta(league: string, seasons: number[], partidos: PartidoBajado[], postDejadas: number[] = []): string | null {
   if (partidos.length === 0) return 'la descarga no trae ningún partido';
   const guardados = getDb().prepare('SELECT COUNT(*) AS total, COALESCE(SUM(is_playoff), 0) AS post FROM bb_games WHERE league = ? AND season = ?');
   for (const season of seasons) {
@@ -67,7 +67,8 @@ function descargaCorta(league: string, seasons: number[], partidos: PartidoBajad
     const trae = partidos.filter((p) => p.season === season);
     const post = trae.filter((p) => p.isPlayoff).length;
     if (trae.length < hay.total * MINIMO_DE_LO_GUARDADO) return `la descarga trae ${trae.length} partidos de ${season} y hay ${hay.total} guardados`;
-    if (post < hay.post * MINIMO_DE_POSTEMPORADA) return `la descarga trae ${post} partidos de postemporada de ${season} y hay ${hay.post} guardados`;
+    // Si se dejó de preguntar a media postemporada, lo que falta no son fallos sueltos.
+    if (post < hay.post * (postDejadas.includes(season) ? 1 : MINIMO_DE_POSTEMPORADA)) return `la descarga trae ${post} partidos de postemporada de ${season} y hay ${hay.post} guardados`;
   }
   return null;
 }
@@ -108,7 +109,7 @@ export async function actualizarHistoriaBaloncesto(o: OpcionesHistoria): Promise
     } else {
       try {
         const d = await descargarEspn(league, o.seasons, { fetch: o.fetch, esperar: o.esperar, log });
-        const corta = descargaCorta(league.id, o.seasons, d.games);
+        const corta = descargaCorta(league.id, o.seasons, d.games, d.postemporadasDejadas);
         if (corta) throw new Error(`${corta}; no se sustituye lo que hay`);
         plan.push({ fuente: 'espn', partidos: d.games, guardar: () => guardarEspn(league, d) });
       } catch (e) {
@@ -189,8 +190,9 @@ export async function actualizarHistoriaBaloncesto(o: OpcionesHistoria): Promise
       // próximos partidos apuntando a equipos que ya no existen, y sus predicciones, a 1500 contra 1500, entraban en
       // el libro mayor, que no se corrige (data-guardian, 24-dic). A mano (`--source 538`) sí se puede.
       if (o.source !== '538' && plan[0].fuente !== 'espn') {
-        const ahora = equiposDeLaUltima(league.id);
-        const perdidos = [...antes].filter((id) => !ahora.has(id));
+        // Contra todas las temporadas: en la última pueden no haber jugado los treinta todavía.
+        const sigue = db.prepare('SELECT 1 FROM bb_games WHERE league = ? AND (home_id = ? OR away_id = ?) LIMIT 1');
+        const perdidos = [...antes].filter((id) => !sigue.get(league.id, id, id));
         if (perdidos.length > 0) throw new OtrosIds(`la reserva trae otros ids de equipo (falta ${perdidos.slice(0, 3).join(', ')}); no se sustituye lo que hay`);
       }
       const ratings = recomputeBasketballRatings({ leagues: [league.id], enTransaccion: true });

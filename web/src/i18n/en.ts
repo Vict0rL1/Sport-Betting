@@ -865,6 +865,7 @@ export const en: Partial<Record<Clave, string>> = {
   'form.seleccion': 'Selection',
   'form.cuotaDecimal': 'Odds (decimal)',
   'form.cantidad': 'Stake',
+  'form.retorno': 'Amount you got back',
   'form.fecha': 'Date',
   'form.horaPartido': 'Match time (optional)',
   'form.horaPartidoNota': 'In your time zone ({zona}). Without it, a pending bet counts towards every day’s limit.',

@@ -157,7 +157,10 @@ export function registerAuth(app: FastifyInstance, runtime: AuthRuntime): void {
       const paso = totpActivo ? pasoTotp(config.totpSecret, String(Array.isArray(codigo) ? codigo[0] : (codigo ?? ''))) : null;
       const okTotp = totpActivo ? paso !== null && paso > (runtime.ultimoPaso ?? -1) : true;
       if (basic && okTotp) return;
-      const bloqueo = limite.fallo(ip);
+      // Un código bueno pero gastado, con la contraseña buena, no es alguien probando: es un guion del dueño que
+      // coincide con su entrada. Se rechaza igual, pero sin acercarlo al bloqueo.
+      const gastado = basic && paso !== null;
+      const bloqueo = gastado ? 0 : limite.fallo(ip);
       if (bloqueo > 0) return reply.code(429).header('retry-after', String(bloqueo)).send({ error: `Demasiados intentos. Espera ${bloqueo} s.` });
     }
 

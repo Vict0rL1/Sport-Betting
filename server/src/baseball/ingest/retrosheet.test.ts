@@ -60,3 +60,14 @@ test('cuando Retrosheet publica un partido que ya trajo el feed de la MLB, manda
   await ingestRetrosheet([2025]);
   assert.deepEqual({ ...db.prepare("SELECT home_runs AS h, away_runs AS a, home_sp AS hs, away_sp AS vs, site FROM bsb_games WHERE game_date = '20250510'").get() }, { h: 1, a: 0, hs: 'loca001', vs: 'visi001', site: 'SAC01' });
 });
+
+test('el lanzador del feed que se queda sin partidos deja de contar en la rotación', async () => {
+  const db = getDb();
+  db.exec("DELETE FROM bsb_games; INSERT OR REPLACE INTO bsb_pitchers (id, league, name, team_id, starts, rating) VALUES ('mlb1', 'mlb', 'Pitcher Local', 'BOS', 33, 1.12), ('mlb9', 'mlb', 'Sigue En El Feed', 'SEA', 12, 1)");
+  const meter = db.prepare("INSERT INTO bsb_games (league, season, game_date, game_number, home_id, away_id, home_runs, away_runs, home_sp, away_sp) VALUES ('mlb', ?, ?, 0, ?, ?, 9, 8, ?, NULL)");
+  meter.run(2025, '20250510', 'BOS', 'OAK', 'mlb1');
+  meter.run(2026, '20260510', 'SEA', 'OAK', 'mlb9');
+  await ingestRetrosheet([2025]);
+  const salidas = Object.fromEntries(db.prepare("SELECT id, starts FROM bsb_pitchers WHERE id LIKE 'mlb%'").all().map((x) => [x.id, x.starts]));
+  assert.deepEqual(salidas, { mlb1: 0, mlb9: 12 });
+});

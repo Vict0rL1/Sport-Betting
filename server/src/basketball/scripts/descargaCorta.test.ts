@@ -4,6 +4,8 @@
 // hay guardado de las mismas temporadas no lo sustituye: es un fallo de ESPN, con su reserva y su aviso.
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { simularFetch } from '../../test/setup.ts';
 
 const { getDb } = await import('../../db.ts');
@@ -176,4 +178,40 @@ test('NBA: la reserva no sustituye a lo guardado si llama de otra forma a los eq
   assert.deepEqual(r.fallidas, ['nba']);
   assert.deepEqual(foto('nba'), antes);
   assert.ok(lineas.some((l) => /otros ids/.test(l)), lineas.join('\n'));
+});
+
+test('NBA: una base de la reserva sí se renueva con ella, aunque la última temporada tenga otros equipos o acabe de empezar', async () => {
+  // Solo 538 (hasta 2015, con un club que ya no se llama así), y luego la reserva entera.
+  db.exec("DELETE FROM bb_games WHERE league = 'nba'; DELETE FROM bb_teams WHERE league = 'nba'");
+  simularFetch((url) => (url.includes('fivethirtyeight') ? new Response(CSV_538, { status: 200 }) : new Response(csvHoopr(REALES), { status: 200 })));
+  const caida = { leagues: [liga('nba')], seasons: TEMPORADAS, fetch: espn(() => new Response('x', { status: 503 })), esperar, log: () => undefined };
+  assert.equal((await actualizarHistoriaBaloncesto({ ...caida, source: '538' })).total, 1);
+  assert.deepEqual((await actualizarHistoriaBaloncesto({ ...caida, source: 'auto' })).fallidas, []);
+  assert.equal(foto('nba').partidos.length, 41);
+  // Empieza otra temporada y solo han jugado dos: los demás siguen estando.
+  const estreno = [...REALES, { season: 2028, dia: '20271020', local: EQUIPOS[0], visitante: EQUIPOS[1], playoff: false }];
+  const { RAW_DIR } = await import('../../config.ts');
+  fs.rmSync(path.join(RAW_DIR, 'basketball'), { recursive: true, force: true }); // hoopR guarda lo bajado un día
+  simularFetch((url) => (url.includes('fivethirtyeight') ? new Response(CSV_538, { status: 200 }) : new Response(csvHoopr(estreno), { status: 200 })));
+  assert.deepEqual((await actualizarHistoriaBaloncesto({ ...caida, source: 'auto' })).fallidas, []);
+  assert.equal(foto('nba').partidos.length, 42);
+});
+
+test('si se dejó de preguntar por la postemporada, no se aceptan menos partidos de los que había', async () => {
+  // Con 20 equipos, los del segundo grupo en adelante no contestan: llega más de la mitad, pero falta uno.
+  const muchos = Array.from({ length: 20 }, (_, i) => ({ team: { id: String((i % 4) + 1), displayName: EQUIPOS[i % 4] } }));
+  let post = 0;
+  const f = (async (url: string) => {
+    const u = String(url);
+    if (u.endsWith('/teams')) return json({ sports: [{ leagues: [{ teams: muchos }] }] });
+    if (!u.includes('seasontype=3') || !u.includes('season=2026')) return calendario(u);
+    const oculto = REALES.find((p) => p.playoff)!;
+    if (++post > 4) return new Response('x', { status: 503 });
+    const nombre = EQUIPOS[Number(/\/teams\/(\d+)/.exec(u)![1]) - 1];
+    return json({ events: REALES.filter((p) => p.playoff && p !== oculto && (p.local === nombre || p.visitante === nombre)).map(evento) });
+  }) as unknown as typeof fetch;
+  const antes = foto('ncaab');
+  const r = await actualizarHistoriaBaloncesto({ leagues: [liga('ncaab')], seasons: TEMPORADAS, source: 'espn', fetch: f, esperar, log: () => undefined });
+  assert.deepEqual(r.fallidas, ['ncaab']);
+  assert.deepEqual(foto('ncaab'), antes);
 });

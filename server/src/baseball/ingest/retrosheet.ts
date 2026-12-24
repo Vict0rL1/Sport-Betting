@@ -365,6 +365,13 @@ export async function ingestRetrosheet(
     opts.onSeason?.(season, seasonGames);
   }
 
+  // Los del feed (`mlb<id>`) que se quedan sin partidos porque Retrosheet los ha publicado con su id: sin esto
+  // conservaban sus salidas y salían repetidos en la rotación (data-guardian, 24-dic).
+  db.prepare(
+    `UPDATE bsb_pitchers SET starts = 0 WHERE league = ? AND id LIKE 'mlb%'
+       AND id NOT IN (SELECT home_sp FROM bsb_games WHERE league = ? AND home_sp IS NOT NULL UNION SELECT away_sp FROM bsb_games WHERE league = ? AND away_sp IS NOT NULL)`,
+  ).run(league, league, league);
+
   if (total === 0) {
     throw new Error(
       `Retrosheet no devolvió ningún partido para ${seasons.join(', ')}. ` +
