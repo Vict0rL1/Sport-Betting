@@ -13,7 +13,7 @@ import { conNodos, localeDe, useI18n, type Clave, type Idioma, type Traducir } f
 import { useDialogo } from '../components/ui/useDialogo';
 import { FalloCarga, useCarga } from '../components/ui/carga';
 import { datosDe, pedirJson } from '../lib/remoto';
-import { borradorTrasAplicar, CADENCIA_MAX, claveDeFuncion, claveDeTrabajo, CADENCIA_MIN, errorDeRespuesta, leerImporte, validarCadencia } from '../lib/ajustes';
+import { borradorTrasAplicar, CADENCIA_MAX, claveDeFuncion, claveDeTrabajo, CADENCIA_MIN, errorDeRespuesta, EVENTO_AJUSTES, leerImporte, validarCadencia } from '../lib/ajustes';
 
 interface Version { id: number; created_at: string; parent_id: number | null; hash: string; nota: string | null; origen: string; config: Record<string, Record<string, number>> }
 interface Feature { on: boolean; activa: boolean; descripcion: string; falta: string | null; anulada: boolean; soloArranque?: boolean }
@@ -26,14 +26,23 @@ interface Ajustes { deportesOcultos: string[]; tema: Tema; idioma: Idioma; banco
  * Horas de silencio (G3): opcionales. Solo callan los canales externos; la bandeja lo recibe todo.
  * Desde = hasta no es una ventana y no se deja guardar (el servidor tampoco lo acepta).
  */
-function HorasDeSilencio({ actual, guardar }: { actual: Silencio | null; guardar: (c: Partial<Ajustes>) => Promise<void> }) {
+function HorasDeSilencio({ actual, guardar }: { actual: Silencio | null; guardar: (c: Partial<Ajustes>, alFallar: (motivo: string) => void) => Promise<boolean> }) {
   const { t } = useI18n();
   const [s, setS] = useState<Silencio>(actual ?? { activo: false, desde: '23:00', hasta: '07:00', zona: leerZona(), modo: 'aplazar', caducaHoras: 12 });
   const [guardado, setGuardado] = useState(false);
+  // Aquí y no arriba de la página (24-dic): a dos pantallas de distancia no se veía, y junto al botón
+  // decía «Guardado.» aunque el servidor lo hubiera rechazado.
+  const [fallo, setFallo] = useState<string | null>(null);
   const iguales = s.desde === s.hasta;
   const cambiar = (c: Partial<Silencio>) => {
     setS({ ...s, ...c });
     setGuardado(false);
+    setFallo(null);
+  };
+  const enviar = async () => {
+    setGuardado(false);
+    setFallo(null);
+    setGuardado(await guardar({ silencio: s.activo ? { ...s, caducaHoras: Math.min(72, Math.max(1, Math.round(s.caducaHoras) || 12)) } : null }, setFallo));
   };
   return (
     <div className="mt-4 border-t border-(--line) pt-3">
@@ -72,12 +81,13 @@ function HorasDeSilencio({ actual, guardar }: { actual: Silencio | null; guardar
         <button
           type="button"
           disabled={iguales}
-          onClick={() => void guardar({ silencio: s.activo ? { ...s, caducaHoras: Math.min(72, Math.max(1, Math.round(s.caducaHoras) || 12)) } : null }).then(() => setGuardado(true))}
+          onClick={() => void enviar()}
           className="rounded-lg px-3 py-1.5 text-[13px] text-(--ink-body) ring-1 ring-(--line-strong) hover:bg-(--raised) disabled:opacity-50"
         >
           {t('silencio.guardar')}
         </button>
         {guardado && <span className="text-[12px] text-(--ink-muted)" role="status">{t('silencio.guardado')}</span>}
+        {fallo && <span className="text-[12px] text-(--status-critical)" role="alert">{fallo}</span>}
       </p>
     </div>
   );
@@ -157,17 +167,25 @@ const fmt = (v: unknown, idioma: Idioma) => (typeof v === 'number' ? (idioma ===
 
 function Politica() {
   const { t, idioma } = useI18n();
-  const [v, setV] = useState<{ vigente: Version; historial: Version[] } | null>(null);
   const [borrador, setBorrador] = useState<Record<string, string>>({});
   const [confirmar, setConfirmar] = useState(false);
   const [ocupado, setOcupado] = useState(false);
+  // Solo el de guardar (24-dic): era el mismo que el de leer, y un valor rechazado se llevaba el
+  // formulario entero con lo escrito.
   const [error, setError] = useState<string | null>(null);
-  const cargar = () => fetch('/api/policy').then((r) => (r.ok ? r.json() : Promise.reject())).then(setV).catch(() => setError(t('aj.errorPolitica')));
-  useEffect(() => {
-    void cargar();
-  }, []);
-  if (error) return <p>{error}</p>;
-  if (!v) return <p>{t('comun.cargando')}</p>;
+  const { estado, recargar: cargar } = useCarga(() => pedirJson('/api/policy', (j) => {
+    const x = j as { vigente: Version; historial: Version[] };
+    if (!x.vigente?.config) throw new Error('forma');
+    return x;
+  }), []);
+  const v = datosDe(estado);
+  const noSeLee = (
+    <p role="alert" className="mb-2 flex flex-wrap items-baseline gap-x-2 rounded-lg border border-(--line-strong) px-3 py-2 text-[13px] text-(--status-critical)">
+      <span>{t('aj.errorPolitica')}</span>
+      <button type="button" onClick={cargar} className="toque underline underline-offset-2 [--toque-y:6px]">{t('carga.reintentar')}</button>
+    </p>
+  );
+  if (!v) return estado.fase === 'error' || estado.fase === 'apagado' ? noSeLee : <p>{t('comun.cargando')}</p>;
   const campos = Object.entries(v.vigente.config).flatMap(([grupo, obj]) => Object.entries(obj).filter(([, x]) => typeof x === 'number').map(([k, x]) => ({ clave: `${grupo}.${k}`, grupo, k, actual: x as number })));
   const cambios = campos
     .filter((c) => borrador[c.clave] != null && borrador[c.clave] !== '' && Number(borrador[c.clave].replace(',', '.')) !== c.actual)
@@ -177,19 +195,17 @@ function Politica() {
     setOcupado(true);
     const body: Record<string, Record<string, number>> = {};
     for (const c of cambios) (body[c.grupo] ??= {})[c.k] = c.nuevo;
-    const r = await fetch('/api/policy', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ cambios: body, nota: 'desde Ajustes' }) });
+    const r = await fetch('/api/policy', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ cambios: body, nota: 'desde Ajustes' }) }).catch(() => null);
+    const e = r ? await errorDeRespuesta(r) : t('aj.sinRed');
     setOcupado(false);
     setConfirmar(false);
-    if (!r.ok) {
-      setError(t('aj.noAplico', { error: ((await r.json().catch(() => ({}))) as { error?: string }).error ?? r.status }));
-      return;
-    }
-    setBorrador({});
-    setError(null);
-    void cargar();
+    setError(e ? t('aj.noAplico', { error: e }) : null);
+    if (!e) setBorrador({});
+    cargar();
   };
   return (
     <>
+      {error ? <p role="alert" className="mb-2 rounded-lg border border-[#e66767]/40 px-3 py-2 text-[13px] text-(--status-critical)">{error}</p> : estado.fase === 'error-refresco' && noSeLee}
       <p className="mb-2">{t('aj.version', { id: v.vigente.id, origen: v.vigente.origen, fecha: formatearInstante(v.vigente.created_at, localeDe(idioma), { day: 'numeric', month: 'numeric', year: 'numeric' }), sig: v.vigente.id + 1 })}</p>
       <div className="grid gap-2 sm:grid-cols-2">
         {campos.map((c) => (
@@ -342,14 +358,21 @@ export default function Ajustes() {
   useEffect(() => {
     fetch('/api/ajustes').then((r) => (r.ok ? r.json() : Promise.reject())).then((j: { ajustes: Ajustes }) => setA(j.ajustes)).catch(() => setError(t('aj.errorAjustes')));
   }, []);
-  const guardar = async (cambios: Partial<Ajustes>) => {
-    const r = await fetch('/api/ajustes', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(cambios) });
-    if (!r.ok) {
-      setError(t('aj.noGuardo', { error: ((await r.json().catch(() => ({}))) as { error?: string }).error ?? r.status }));
-      return;
+  /** true solo si el servidor lo guardó (24-dic); si no, o sin conexión, el motivo va a `alFallar`. */
+  const guardar = async (cambios: Partial<Ajustes>, alFallar: (motivo: string) => void = setError): Promise<boolean> => {
+    const r = await fetch('/api/ajustes', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(cambios) }).catch(() => null);
+    const e = r && (await errorDeRespuesta(r));
+    if (!r || e) {
+      alFallar(t('aj.noGuardo', { error: e ?? t('aj.sinRed') }));
+      return false;
     }
     setError(null);
-    setA(((await r.json()) as { ajustes: Ajustes }).ajustes);
+    const j = (await r.json().catch(() => null)) as { ajustes: Ajustes } | null;
+    if (j) {
+      setA(j.ajustes);
+      window.dispatchEvent(new CustomEvent(EVENTO_AJUSTES, { detail: j.ajustes }));
+    }
+    return true;
   };
   return (
     <div>
@@ -398,7 +421,7 @@ export default function Ajustes() {
           <button onClick={() => setConfirmarBanco(true)} disabled={banco == null || (banco.trim() !== '' && leerImporte(banco) == null)} className="rounded-lg bg-(--raised-2) px-3 py-1.5 font-medium text-(--ink-strong) disabled:opacity-40">{t('ajustes.cambiar')}</button>
         </div>
         {confirmarBanco && a && (
-          <Confirmar ocupado={false} onNo={() => setConfirmarBanco(false)} onOk={() => { void guardar({ bancoPersonal: leerImporte(banco ?? '') }); setConfirmarBanco(false); setBanco(null); }} cambios={[{ etiqueta: t('ajustes.banco'), antes: a.bancoPersonal == null ? '—' : fmt(a.bancoPersonal, idioma), despues: leerImporte(banco ?? '') == null ? '—' : fmt(leerImporte(banco ?? ''), idioma) }]} />
+          <Confirmar ocupado={false} onNo={() => setConfirmarBanco(false)} onOk={() => { void guardar({ bancoPersonal: leerImporte(banco ?? '') }).then((ok) => ok && setBanco((b) => (b === banco ? null : b))); setConfirmarBanco(false); }} cambios={[{ etiqueta: t('ajustes.banco'), antes: a.bancoPersonal == null ? '—' : fmt(a.bancoPersonal, idioma), despues: leerImporte(banco ?? '') == null ? '—' : fmt(leerImporte(banco ?? ''), idioma) }]} />
         )}
       </Seccion>
 

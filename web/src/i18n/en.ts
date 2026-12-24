@@ -2521,6 +2521,7 @@ export const en: Partial<Record<Clave, string>> = {
   'ajustes.zonaFijar': "Use this zone",
   'ajustes.zonaVolver': "Back to the browser's",
   'ajustes.zonaInvalida': "Not a valid IANA zone (e.g. Europe/Madrid, America/Vancouver).",
+  'fecha.sinAplicar': 'Date not applied: type it in full, with a four-digit year (2000 or later).',
   'seguimiento.error': "Could not save; tap again to retry",
   'partido.guardar': "Save this estimate",
   'partido.guardadaQuitar': "Saved · remove",

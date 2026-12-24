@@ -9,8 +9,19 @@ export interface Lectura<T> {
   recargar: () => void;
 }
 
+/**
+ * Los datos que se pueden enseñar (24-dic). Mientras llega otra dirección (un filtro nuevo, «Más») se
+ * siguen viendo los de antes, para que la página no se vacíe y salte. Pero si esa petición falla ya no
+ * son los que se han pedido: las filas de la NFL se quedaban debajo de «Tenis». Al recargar la misma
+ * dirección, un fallo deja lo último que se leyó.
+ */
+export function datosVisibles<T>(leido: { url: string; datos: T } | null, url: string | null, error: string | null): T | null {
+  if (!leido || (error != null && leido.url !== url)) return null;
+  return leido.datos;
+}
+
 export function useJson<T>(url: string | null): Lectura<T> {
-  const [datos, setDatos] = useState<T | null>(null);
+  const [leido, setLeido] = useState<{ url: string; datos: T } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
   const [n, setN] = useState(0);
@@ -26,7 +37,7 @@ export function useJson<T>(url: string | null): Lectura<T> {
       })
       .then((j) => {
         if (!vivo) return;
-        setDatos(j);
+        setLeido({ url, datos: j });
         setError(null);
       })
       .catch((e: Error) => vivo && setError(e.message))
@@ -36,7 +47,7 @@ export function useJson<T>(url: string | null): Lectura<T> {
     };
   }, [url, n]);
   const recargar = useCallback(() => setN((x) => x + 1), []);
-  return { datos, error, cargando, recargar };
+  return { datos: datosVisibles(leido, url, error), error, cargando, recargar };
 }
 
 /** POST/PATCH/PUT con cuerpo JSON (o sin cuerpo). Lanza con el mensaje del servidor. */

@@ -71,6 +71,7 @@ import { I18nProvider, idiomaGuardado, localeDe, useI18n, type Clave } from './i
 import { aplicarTema, temaGuardado, type Tema } from './lib/tema';
 import { atajoPermitido } from './lib/dialogo';
 import { formatearInstante } from './lib/zona';
+import { EVENTO_AJUSTES } from './lib/ajustes';
 
 /**
  * Ancho máximo del armazón: 80rem (1280px), con las listas de tarjetas a dos columnas en
@@ -162,6 +163,12 @@ function Armazon() {
       vivo = false;
     };
   }, [dentro, setIdioma]);
+  // Lo guardado en Ajustes se nota al momento (24-dic). El tema y el idioma ya los aplica esa página.
+  useEffect(() => {
+    const alGuardar = (e: Event) => setAjustes((e as CustomEvent<AjustesUsuario>).detail);
+    window.addEventListener(EVENTO_AJUSTES, alGuardar);
+    return () => window.removeEventListener(EVENTO_AJUSTES, alGuardar);
+  }, []);
   const headerRef = useRef<HTMLElement>(null);
 
   // La altura de la barra superior, para que los encabezados pegajosos se coloquen debajo.

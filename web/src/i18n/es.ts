@@ -2521,6 +2521,7 @@ export const es = {
   'ajustes.zonaFijar': "Usar esta zona",
   'ajustes.zonaVolver': "Volver a la del navegador",
   'ajustes.zonaInvalida': "No es una zona IANA válida (ej. Europe/Madrid, America/Vancouver).",
+  'fecha.sinAplicar': 'Fecha sin aplicar: escríbela entera, con el año en cuatro cifras (del 2000 en adelante).',
   'seguimiento.error': "No se pudo guardar; toca otra vez para reintentar",
   'partido.guardar': "Guardar esta estimación",
   'partido.guardadaQuitar': "Guardada · quitar",

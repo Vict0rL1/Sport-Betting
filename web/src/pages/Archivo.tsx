@@ -1,10 +1,10 @@
 // Archivo de predicciones (Fase 6.6): todo lo que dijo el modelo, con el resultado, la confianza de
 // entonces, el CLV y la versión de política. Búsqueda y filtros en la URL, para poder compartirlos.
-import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useI18n, formato } from '../i18n';
 import { useJson } from '../lib/usarJson';
 import { SubNav } from '../components/nav/SubNav';
+import { CampoBusqueda, CampoFecha } from '../components/ui';
 import { COLOR_BENEFICIO, COLOR_PERDIDA } from '../components/charts';
 import { useSubnavConfianza } from './subnav';
 
@@ -24,13 +24,6 @@ export default function Archivo() {
   const f = formato(idioma);
   const subnav = useSubnavConfianza();
   const [q, setQ] = useSearchParams();
-  const [texto, setTexto] = useState(q.get('q') ?? '');
-  // El texto se aplica al dejar de escribir; el resto, al momento.
-  useEffect(() => {
-    if (texto === (q.get('q') ?? '')) return;
-    const id = setTimeout(() => cambiar('q', texto), 300);
-    return () => clearTimeout(id);
-  }, [texto]); // eslint-disable-line react-hooks/exhaustive-deps
   const cambiar = (k: string, v: string) =>
     setQ((prev) => {
       const n = new URLSearchParams(prev);
@@ -54,7 +47,7 @@ export default function Archivo() {
       <h2 className="mb-1 text-[20px] font-semibold text-(--ink-strong)">{t('archivo.titulo')}</h2>
       <p className="mb-4 max-w-3xl text-[14px] leading-relaxed text-(--ink-soft)">{t('archivo.intro')}</p>
       <div className="mb-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={t('archivo.buscar')} aria-label={t('archivo.buscar')} className={`${sel} sm:col-span-2`} />
+        <CampoBusqueda valor={q.get('q') ?? ''} onCambio={(v) => cambiar('q', v)} etiqueta={t('archivo.buscar')} className={`${sel} sm:col-span-2`} />
         <select aria-label={t('lab.deporte')} value={q.get('sport') ?? ''} onChange={(e) => cambiar('sport', e.target.value)} className={sel}>
           <option value="">{t('bandeja.todosDeportes')}</option>
           {DEPORTES.map((d) => (
@@ -66,6 +59,8 @@ export default function Archivo() {
           {(datos?.ligas ?? []).filter((l) => !q.get('sport') || l.sport === q.get('sport')).map((l) => (
             <option key={`${l.sport}|${l.liga}`} value={l.liga}>{l.liga}</option>
           ))}
+          {/* La elegida, aunque la lista no haya llegado: sin ella decía «todas» con el filtro puesto. */}
+          {q.get('liga') && !datos?.ligas.some((l) => l.liga === q.get('liga')) && <option value={q.get('liga')!}>{q.get('liga')}</option>}
         </select>
         <select aria-label={t('archivo.confianza')} value={q.get('confianza') ?? ''} onChange={(e) => cambiar('confianza', e.target.value)} className={sel}>
           <option value="">{t('archivo.todaConfianza')}</option>
@@ -87,8 +82,8 @@ export default function Archivo() {
           ))}
         </select>
         <span className="flex gap-2">
-          <input type="date" aria-label={t('archivo.desde')} value={q.get('desde') ?? ''} onChange={(e) => cambiar('desde', e.target.value)} className={`${sel} flex-1`} />
-          <input type="date" aria-label={t('archivo.hasta')} value={q.get('hasta') ?? ''} onChange={(e) => cambiar('hasta', e.target.value)} className={`${sel} flex-1`} />
+          <CampoFecha valor={q.get('desde') ?? ''} onCambio={(v) => cambiar('desde', v)} etiqueta={t('archivo.desde')} className={`${sel} flex-1`} />
+          <CampoFecha valor={q.get('hasta') ?? ''} onCambio={(v) => cambiar('hasta', v)} etiqueta={t('archivo.hasta')} className={`${sel} flex-1`} />
         </span>
       </div>
       {error && <p role="alert" className="text-[14px] text-(--ink-soft)">{error}</p>}

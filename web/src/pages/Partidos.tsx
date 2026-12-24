@@ -9,7 +9,7 @@ import { porCiento } from '../lib/formato';
 import { useFiltrosQuery } from '../lib/rutas';
 import { RUTA_AJUSTES, RUTA_DE_PESTANA, RUTA_GUARDADAS, rutaPartido } from '../rutas';
 import { SportIcon } from '../components/icons';
-import { SkeletonList } from '../components/ui';
+import { CampoBusqueda, CampoFecha, SkeletonList } from '../components/ui';
 import { useSeguimiento } from '../components/seguimiento';
 import { useGuardadas } from '../components/guardadas';
 import { conProblema, datosDe as datosRemotos } from '../lib/remoto';
@@ -201,28 +201,21 @@ export default function Partidos() {
           <Chip activo={dia === hoy} onClick={() => set({ dia: 'hoy' })}>{t('partidos.hoy')}</Chip>
           <Chip activo={dia === manana} onClick={() => set({ dia: 'manana' })}>{t('partidos.manana')}</Chip>
           <Chip activo={dia == null} onClick={() => set({ dia: null })}>{t('partidos.proximos')}</Chip>
-          <label className="flex items-center gap-2 text-[14px] text-(--ink-muted)">
-            <span className="sr-only">{t('partidos.fecha')}</span>
-            <input
-              type="date"
-              value={dia ?? ''}
-              onChange={(e) => set({ dia: e.target.value || null })}
-              className="h-10 rounded-lg border border-(--line-strong) bg-(--surface-card) px-2 text-[14px] text-(--ink-body) [color-scheme:inherit]"
-            />
-          </label>
+          <CampoFecha
+            valor={dia ?? ''}
+            onCambio={(v) => set({ dia: v || null })}
+            etiqueta={t('partidos.fecha')}
+            className="h-10 rounded-lg border border-(--line-strong) bg-(--surface-card) px-2 text-[14px] text-(--ink-body) [color-scheme:inherit]"
+          />
         </div>
         {/* Búsqueda, competición, guardados y orden. */}
         <div className="flex flex-wrap items-center gap-2">
-          <label className="min-w-[12rem] flex-1">
-            <span className="sr-only">{t('partidos.buscar')}</span>
-            <input
-              type="search"
-              value={filtros.q}
-              onChange={(e) => setBusqueda(e.target.value || null)}
-              placeholder={t('partidos.buscar')}
-              className="h-10 w-full rounded-lg border border-(--line-strong) bg-(--surface-card) px-3 text-[15px] text-(--ink-body) placeholder:text-(--ink-faint)"
-            />
-          </label>
+          <CampoBusqueda
+            valor={filtros.q}
+            onCambio={(v) => setBusqueda(v || null)}
+            etiqueta={t('partidos.buscar')}
+            className="h-10 min-w-[12rem] flex-1 rounded-lg border border-(--line-strong) bg-(--surface-card) px-3 text-[15px] text-(--ink-body) placeholder:text-(--ink-faint)"
+          />
           {(ligas.length > 1 || (filtros.liga != null && filtros.deporte != null)) && (
             <label className="flex items-center gap-2 text-[14px] text-(--ink-muted)">
               <span className="sr-only">{t('partidos.liga')}</span>

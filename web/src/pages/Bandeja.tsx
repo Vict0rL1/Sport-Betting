@@ -66,6 +66,8 @@ export default function Bandeja() {
           {(datos?.tipos ?? []).map((x) => (
             <option key={x.tipo} value={x.tipo}>{tipoDeAviso(t, x.tipo)} ({x.n})</option>
           ))}
+          {/* El elegido, aunque la lista no haya llegado: sin él decía «todos» con el filtro puesto. */}
+          {tipo && !datos?.tipos.some((x) => x.tipo === tipo) && <option value={tipo}>{tipoDeAviso(t, tipo)}</option>}
         </select>
         <select aria-label={t('lab.deporte')} value={sport} onChange={(e) => setSport(e.target.value)} className="rounded-full bg-(--raised) px-3 py-1.5 text-[14px] text-(--ink-body) ring-1 ring-(--line)">
           <option value="">{t('bandeja.todosDeportes')}</option>

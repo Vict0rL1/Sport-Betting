@@ -19,6 +19,12 @@ export function claveDeTrabajo(nombre: string): Clave | null {
   return Object.prototype.hasOwnProperty.call(es, clave) ? (clave as Clave) : null;
 }
 
+/**
+ * Se guardaron ajustes (24-dic): el detalle son los que devolvió el servidor. El armazón lee los suyos
+ * una sola vez, y un deporte ocultado seguía en la navegación hasta recargar.
+ */
+export const EVENTO_AJUSTES = 'predictor:ajustes';
+
 /** El mismo rango que el servidor (scheduler/registry.ts → configurar). */
 export const CADENCIA_MIN = 1;
 export const CADENCIA_MAX = 7 * 24 * 60;
