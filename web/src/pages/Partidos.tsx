@@ -139,7 +139,12 @@ export default function Partidos() {
   // Los cambios discretos se apilan en el historial (atrás los deshace); la búsqueda reemplaza.
   const set = (cambios: Record<string, string | null>) => setQ(cambios, { apilar: true });
   const setBusqueda = (q: string | null) => setQ({ q });
-  const quitarFiltros = () => set({ deporte: null, liga: null, q: null, guardados: null, seguidos: null, minimo: null, orden: null });
+  // Lo que se estuviera escribiendo también se quita: con la caja nueva, su espera no llega a la URL (24-dic).
+  const [cajaNueva, setCajaNueva] = useState(0);
+  const quitarFiltros = () => {
+    setCajaNueva((n) => n + 1);
+    set({ deporte: null, liga: null, q: null, guardados: null, seguidos: null, minimo: null, orden: null });
+  };
 
   // El primer render con datos de otro día enseña el esqueleto, no la lista vieja.
   const inicial = vigentes == null && !error;
@@ -211,6 +216,7 @@ export default function Partidos() {
         {/* Búsqueda, competición, guardados y orden. */}
         <div className="flex flex-wrap items-center gap-2">
           <CampoBusqueda
+            key={cajaNueva}
             valor={filtros.q}
             onCambio={(v) => setBusqueda(v || null)}
             etiqueta={t('partidos.buscar')}

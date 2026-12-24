@@ -378,6 +378,11 @@ async function downloadSeason(tour: TourId, year: number): Promise<string | null
         motivo = 'no es un .xlsx';
         continue;
       }
+      // Un .xlsx es un ZIP, y su índice va al final: sin él llegó cortado y no se podría abrir (24-dic).
+      if (buf.lastIndexOf(Buffer.from([0x50, 0x4b, 5, 6])) < Math.max(0, buf.length - 65_557)) {
+        motivo = 'llegó cortado';
+        continue;
+      }
       // El fichero del año solo crece: menos de la mitad de la copia es una respuesta cortada.
       if (hayCopia && buf.length < copia / 2) {
         motivo = `solo ${buf.length} bytes`;

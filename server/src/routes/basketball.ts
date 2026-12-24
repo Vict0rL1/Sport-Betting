@@ -19,6 +19,7 @@ import {
   getLeagueLatestDate,
   getLeaguesWithUpcoming,
   getPowerRanking,
+  getTeam,
   getTeamInfo,
   getUpcomingById,
   listTeams,
@@ -39,6 +40,8 @@ import { readCalibration } from '../staking/calibration.ts';
 /** Attach a prediction to an upcoming game (null when a team is unknown). */
 function predictRow(row: UpcomingGameRow): GamePrediction | null {
   if (!row.home_id || !row.away_id) return null;
+  // Un id que ya no está en la liga daría 1500 contra 1500, con cara de predicción (data-guardian, 24-dic).
+  if (!getTeam(row.league, row.home_id) || !getTeam(row.league, row.away_id)) return null;
   return buildGamePrediction(
     row.league,
     row.home_id,

@@ -73,8 +73,9 @@ test('el año en curso se vuelve a pedir en cada pasada; uno cerrado, una vez; y
   const { temporadaTenisViva } = await import('./tennisData.ts');
   const cache = path.join(RAW_DIR, 'tennis-data-cache');
   const actual = new Date().getUTCFullYear();
-  // Solo se mira si es un .xlsx («PK» y más de 1000 bytes): el contenido no se lee aquí.
-  const xlsx = (letra: string, n = 3000) => new Response('PK' + letra.repeat(n));
+  // Se mira que sea un .xlsx entero («PK», más de 1000 bytes y el final de un ZIP): el contenido no se lee aquí.
+  const xlsx = (letra: string, n = 3000) => new Response('PK' + letra.repeat(n) + 'PK\x05\x06' + '\0'.repeat(18));
+  const cortado = () => new Response('PK' + 'd'.repeat(2900)); // sin el final: más de la mitad de la copia
   const pedidas: string[] = [];
   let responder: () => Response | Promise<Response> = () => xlsx('a');
   let sinLimite = 0;
@@ -95,7 +96,7 @@ test('el año en curso se vuelve a pedir en cada pasada; uno cerrado, una vez; y
     const copia = path.join(cache, `wta-${actual}.xlsx`);
     assert.equal(fs.readFileSync(copia, 'utf8').slice(0, 3), 'PKb', 'la del año en curso, renovada');
     assert.deepEqual(errores, []);
-    for (const f of [() => new Response('no', { status: 503 }), () => new Response('<html>bloqueado</html>'.repeat(100)), () => xlsx('c', 1200), () => Promise.reject(new Error('ECONNRESET'))]) {
+    for (const f of [() => new Response('no', { status: 503 }), () => new Response('<html>bloqueado</html>'.repeat(100)), () => xlsx('c', 1200), cortado, () => Promise.reject(new Error('ECONNRESET'))]) {
       responder = f;
       errores.length = 0;
       assert.deepEqual(await preflightTennisData('wta', actual), { ok: true, fichero: copia });

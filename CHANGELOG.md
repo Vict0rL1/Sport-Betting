@@ -76,14 +76,16 @@ De dónde salen los datos:
 - **Baloncesto universitario: otra universidad con el mismo apodo.** Texas A&M se leía como New Mexico State y
   Jackson State como Auburn. Si el nombre no se reconoce con seguridad, el partido se queda sin predicción.
 - **Baloncesto: si ESPN fallaba a medias, se borraba el historial de la liga** y la pasada se daba por buena.
-  Ahora conserva lo guardado y lo anota. También se piden los playoffs y el torneo universitario, que faltaban;
+  Ahora conserva lo guardado y lo anota. La NBA tampoco pasa a la fuente de reserva si llama a los equipos de otra
+  forma: quedaban predicciones de 50 % en el libro mayor. También se piden los playoffs y el torneo universitario, que faltaban;
   de cuatro en cuatro equipos.
 - **MLB: ni un partido de 2026 en la base publicada.** La petición no traía la abreviatura del equipo (la causa
   más probable: esa fuente no se alcanza desde aquí). Se pide el equipo y, si falta, vale su número. Si llegan
   partidos acabados y no se puede guardar ninguno, la actualización falla a la vista.
 - **MLB: abridores anunciados que se perdían** en 14 equipos y con cualquier acento en el nombre.
 - **Los Athletics eran dos equipos** desde que Retrosheet les cambió el código en 2025, y faltaban sus 81 partidos
-  de casa. Vuelven a ser uno; lo guardado se une solo en la siguiente pasada.
+  de casa. Vuelven a ser uno; lo guardado se une solo en la siguiente pasada. Cuando Retrosheet publica una
+  temporada, sustituye a lo que trajo la MLB durante el año.
 - **La MLS, el Brasileirão y las cuotas de cierre de la temporada en curso** se quedaban congelados en la primera
   descarga. Se vuelven a pedir en cada pasada; si la web falla, sigue la última copia buena.
 - Hoffenheim, Mainz, Elversberg, LA Galaxy, D.C. United, Sporting, Braga y Atlético Mineiro se reconocen con la
@@ -94,8 +96,10 @@ La web:
 
 - **Partidos y Archivo:** se puede corregir la búsqueda por el medio y escribir deprisa sin perder letras, y se
   puede escribir una fecha con el teclado (antes el campo se borraba solo).
-- **Una apuesta escrita a mano podía quedar atada a otro partido** y a su estimación. Ahora solo lleva la clave,
-  la hora y la estimación del partido que dice.
+- **Una apuesta podía quedar atada a otro partido** al escribirlo a mano o al editarla, y con la probabilidad de la
+  otra selección. Ahora solo lleva la clave, la hora, la probabilidad y la estimación de lo que dice
+  (`web/src/lib/origenApuesta.ts`).
+- «Reintentar» en Líneas, Archivo, Bandeja e Informes; si falla «Ver más», se quedan los avisos que ya se leían.
 - Si el servidor rechaza una apuesta, no la liquida o no la borra, se dice por qué, al lado.
 - Cambiar de liga mientras se actualiza ya no trae los partidos de la anterior.
 - Ajustes: un valor rechazado no borra el formulario; «Guardado.» sale solo si se guardó; ocultar un deporte
@@ -108,7 +112,9 @@ Uso diario y seguridad:
 - Con la app en segundo plano, `go`, `phone`, `demo`, `ahorro`, `update-all` y el doctor dan el comando que
   funciona. Fuera `npm run seed:bb`, que apuntaba a un fichero que no existe.
 - **Los avisos de un trabajo fallido no salían** (Telegram, webhook, correo): el programa se cerraba antes. Y
-  Telegram va en texto plano, porque un guion bajo en el error hacía que lo rechazara.
+  Telegram va en texto plano, porque un guion bajo en el error hacía que lo rechazara. Todos los canales tienen un
+  límite de 15 segundos.
+- **Las pruebas podían mandar correos de verdad** si el `.env` tenía el correo configurado. Ya no usan ningún canal.
 - Cada código del segundo factor abre una sola sesión; el límite de intentos cuenta la red IPv6 entera, no cada
   dirección; el escáner de secretos lee los ficheros con ñ o tildes y las claves en JSON.
 - La publicación diaria tiene 60 minutos en vez de 30.

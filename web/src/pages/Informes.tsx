@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useI18n, formato } from '../i18n';
 import { useJson, enviarJson } from '../lib/usarJson';
+import { FalloLectura } from '../components/ui/carga';
 import { pillClass } from '../components/ui';
 
 interface ResumenInforme { id: number; tipo: 'diario' | 'semanal'; periodo: string; created_at: string; titulo: string; resumen: string }
@@ -14,7 +15,7 @@ export default function Informes() {
   const f = formato(idioma);
   const navigate = useNavigate();
   const [tipo, setTipo] = useState<'' | 'diario' | 'semanal'>('');
-  const { datos, error } = useJson<Respuesta>(`/api/informes${tipo ? `?tipo=${tipo}` : ''}`);
+  const { datos, error, recargar } = useJson<Respuesta>(`/api/informes${tipo ? `?tipo=${tipo}` : ''}`);
   const [generando, setGenerando] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
   const generar = async (que: 'diario' | 'semanal') => {
@@ -33,7 +34,7 @@ export default function Informes() {
     <div>
       <h2 className="mb-1 text-[20px] font-semibold text-(--ink-strong)">{t('nav.informes')}</h2>
       <p className="mb-4 max-w-3xl text-[14px] leading-relaxed text-(--ink-soft)">{t('informes.intro', { zona: datos?.zona ?? '—' })}</p>
-      {error && <p role="alert" className="text-[14px] text-(--ink-soft)">{error}</p>}
+      {error && <FalloLectura error={error} onReintentar={recargar} />}
       <div className="mb-4 flex flex-wrap items-center gap-1.5">
         <button className={pillClass(tipo === '')} onClick={() => setTipo('')}>{t('informes.todos')}</button>
         <button className={pillClass(tipo === 'diario')} onClick={() => setTipo('diario')}>{t('informes.diarios')}</button>

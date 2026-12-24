@@ -45,14 +45,17 @@ export function ultimoResultadoDe(sport: SportId, competicion: string, desdeElFi
 const ASENTADOS = 20;
 
 const MARGEN_DIAS = 30;
-/** La pausa más larga observada (días), 2021-2026. Las del fútbol europeo van de 75 a 105. */
+/**
+ * La pausa más larga observada (días), 2021-2026. Las del fútbol europeo van de 75 a 105. En la NFL, la NHL y la
+ * WNBA, algo más: en su estreno el vigésimo desde el final aún es de antes de las eliminatorias (revisión quant).
+ */
 const PAUSA: Record<SportId, { normal: number; competicion?: Record<string, number> }> = {
   tennis: { normal: 36 },
   football: { normal: 112, competicion: { brasileirao: 153 } },
-  basketball: { normal: 240, competicion: { nba: 198, wnba: 230, ncaaw: 224 } },
+  basketball: { normal: 240, competicion: { nba: 198, wnba: 235, ncaaw: 224 } },
   baseball: { normal: 186 },
-  nfl: { normal: 214 },
-  nhl: { normal: 118 },
+  nfl: { normal: 225 },
+  nhl: { normal: 125 },
   ufc: { normal: 42 },
 };
 

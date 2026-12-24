@@ -163,3 +163,17 @@ test('NBA: con la reserva completa, la liga se renueva con ella y no queda como 
   assert.equal(r.porLiga.nba.fuente, 'fivethirtyeight+hoopr');
   assert.equal(foto('nba').partidos.length, 41);
 });
+
+test('NBA: la reserva no sustituye a lo guardado si llama de otra forma a los equipos (revisión de data-guardian)', async () => {
+  // ESPN: «oklahoma-city-thunder»; la reserva: «thunder». Con el cambio, los próximos partidos se quedaban con ids
+  // que ya no existen, el modelo los calculaba con 1500 contra 1500 y esa predicción entraba en el libro mayor.
+  db.exec("UPDATE bb_games SET home_id = 'ciudad-' || home_id, away_id = 'ciudad-' || away_id WHERE league = 'nba'; UPDATE bb_teams SET id = 'ciudad-' || id WHERE league = 'nba'");
+  recomputeBasketballRatings();
+  simularFetch((url) => (url.includes('fivethirtyeight') ? new Response(CSV_538, { status: 200 }) : new Response(csvHoopr(REALES), { status: 200 })));
+  const antes = foto('nba');
+  const lineas: string[] = [];
+  const r = await actualizarHistoriaBaloncesto({ leagues: [liga('nba')], seasons: TEMPORADAS, source: 'auto', fetch: espn(() => new Response('x', { status: 503 })), esperar, log: (l) => lineas.push(l) });
+  assert.deepEqual(r.fallidas, ['nba']);
+  assert.deepEqual(foto('nba'), antes);
+  assert.ok(lineas.some((l) => /otros ids/.test(l)), lineas.join('\n'));
+});

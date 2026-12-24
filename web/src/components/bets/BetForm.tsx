@@ -17,6 +17,7 @@ import { Payout, ModeTab, Field, inputClass, selectClass, todayLocal } from './B
 import { conNodos, existeClave, localeDe, useI18n, type Clave } from '../../i18n';
 import { num as numF, porCiento } from '../../lib/formato';
 import { formatearInstante, horaLocalDe, instanteDeHoraLocal, leerZona } from '../../lib/zona';
+import { loQueVale, type Origen, type Probabilidades } from '../../lib/origenApuesta';
 
 const MARKETS = ['moneyline', 'spread', 'total', 'btts', 'score', 'other'];
 /** Los campos con su error debajo; `sport` solo tiene el suyo al escribir a mano o editar. */
@@ -89,10 +90,24 @@ export default function BetForm({
     // tiene), o la última que se usó en este navegador, o EUR.
     currency: editing ? (editing.currency ?? '') : monedaRecordada(),
   });
-  const [probs, setProbs] = useState<{ model: number | null; market: number | null }>({
-    model: editing?.model_prob ?? (borrador && typeof borrador.model_prob === 'number' ? borrador.model_prob : null),
-    market: editing?.market_prob ?? null,
-  });
+  // De dónde salió lo que hay escrito, para no guardarlo con otro partido u otra selección (lib/origenApuesta).
+  const [origen, setOrigen] = useState<Origen | null>(() =>
+    editing
+      ? { sport: editing.sport, event: editing.event, matchKey: editing.match_key ?? null, hora: horaLocalDe(editing.commence_time ?? null), horaDeLaLista: null }
+      : borrador
+        ? { sport: b('sport') || 'nfl', event: b('event'), matchKey: b('match_key') || null, hora: horaLocalDe(b('commence_time') || null), horaDeLaLista: null }
+        : null,
+  );
+  const [probs, setProbs] = useState<Probabilidades | null>(() =>
+    editing || borrador
+      ? {
+          model: editing?.model_prob ?? (borrador && typeof borrador.model_prob === 'number' ? borrador.model_prob : null),
+          market: editing?.market_prob ?? null,
+          selection: editing?.selection ?? b('selection'),
+          mercado: editing?.market ?? (b('market') || 'moneyline'),
+        }
+      : null,
+  );
   const [errors, setErrors] = useState<FieldError[]>([]);
   const [busy, setBusy] = useState(false);
   // E5: la estimación con la que se hace la apuesta (desde la ficha, «Apuntar una apuesta con esta
@@ -119,15 +134,8 @@ export default function BetForm({
     [candidates, pickedKey],
   );
 
-  // ¿De qué partido es lo que se va a guardar? Si el nombre del borrador o del elegido de la lista se
-  // cambió a mano, ya no es de ninguno de los dos: guardarlo con su clave, su hora y su estimación ataba
-  // la apuesta a otro partido sin decirlo (24-dic).
-  const elegido = picked && form.event === picked.event ? picked : null;
-  const delBorrador = !editing && !!borrador && form.event === b('event') && form.sport === (b('sport') || 'nfl');
-  const claveBorrador = b('match_key') || null;
-  const clavePartido = elegido?.matchKey ?? editing?.match_key ?? (delBorrador ? claveBorrador : null);
-  const conModelo = !!editing || !!elegido || delBorrador;
-  const enlaceVigente = editing || delBorrador || (clavePartido != null && clavePartido === claveBorrador) ? enlace : null;
+  const vale = loQueVale(origen, probs, form);
+  const enlaceVigente = vale.vale ? enlace : null;
 
   // G2: el error en el idioma de la pantalla por su código; si el código no se conoce, el texto del servidor.
   const textoDe = (e: FieldError) => {
@@ -147,7 +155,7 @@ export default function BetForm({
     setErrors([]);
     const input: BetInput = {
       sport: form.sport,
-      league: form.league || null,
+      league: vale.vale ? form.league || null : null, // sin campo a la vista: la de otro partido no se vería
       event: form.event,
       market: form.market,
       selection: form.selection,
@@ -157,16 +165,16 @@ export default function BetForm({
       stake: form.stake as unknown as number,
       placed_on: form.placed_on,
       notes: form.notes || null,
-      model_prob: conModelo ? probs.model : null,
-      market_prob: conModelo ? probs.market : null,
-      match_key: clavePartido,
+      model_prob: vale.model,
+      market_prob: vale.market,
+      match_key: vale.matchKey,
       tags: tags.split(',').map((t) => t.trim()).filter(Boolean),
       currency: form.currency || null,
       snapshot_id: enlaceVigente?.id ?? null,
       // Escrita a mano manda; si no, la del partido elegido de la lista; si no, ninguna.
-      commence_time: form.commence_time ? instanteDeHoraLocal(form.commence_time) : (elegido?.commenceTime ?? null),
+      commence_time: vale.hora ? instanteDeHoraLocal(vale.hora) : vale.horaDeLaLista,
     };
-    if (form.commence_time && !input.commence_time) {
+    if (vale.hora && !input.commence_time) {
       setErrors([{ field: 'commence_time', message: t('form.horaPartidoInvalida') }]);
       // Sin esto el botón se quedaba en «Guardando…» y no se podía reenviar (ui-tester, 1-dic).
       setBusy(false);
@@ -174,7 +182,7 @@ export default function BetForm({
     }
     // Al editar, la hora solo viaja si se cambió: rehecha desde el minuto local perdería los segundos y,
     // en el cambio de hora de otoño, podría caer en la otra 02:30 (revisión de data-guardian).
-    if (editing && form.commence_time === horaLocalDe(editing.commence_time ?? null)) delete input.commence_time;
+    if (editing && vale.hora === horaLocalDe(editing.commence_time ?? null)) delete input.commence_time;
     if (form.currency) recordarMoneda(form.currency);
     try {
       if (editing) await patchBet(editing.id, input);
@@ -241,8 +249,8 @@ export default function BetForm({
                       if (c) {
                         // Otro partido que el del borrador (24-dic): ni su estimación, que el servidor
                         // rechaza, ni su hora valen para este.
-                        const otro = key !== b('match_key');
-                        const horaBorrador = horaLocalDe(b('commence_time') || null);
+                        const otro = key !== origen?.matchKey;
+                        const heredada = origen?.hora ?? '';
                         setForm((f) => ({
                           ...f,
                           sport: c.sport,
@@ -250,10 +258,17 @@ export default function BetForm({
                           event: c.event,
                           selection: '',
                           odds: '',
-                          commence_time: otro && f.commence_time === horaBorrador ? '' : f.commence_time,
+                          commence_time: otro && f.commence_time === heredada ? '' : f.commence_time,
                         }));
-                        setProbs({ model: null, market: null });
+                        setOrigen({ sport: c.sport, event: c.event, matchKey: c.matchKey, hora: otro ? '' : heredada, horaDeLaLista: c.commenceTime });
+                        setProbs(null);
                         if (otro) setEnlace(null);
+                      } else {
+                        // «Elige un partido…» otra vez: lo del que se había elegido se va con él.
+                        setForm((f) => ({ ...f, league: '', event: '', selection: '', odds: '', commence_time: f.commence_time === (origen?.hora ?? '') ? '' : f.commence_time }));
+                        setOrigen(null);
+                        setProbs(null);
+                        setEnlace(null);
                       }
                     }}
                   >
@@ -293,7 +308,7 @@ export default function BetForm({
                                 // one, and it stays editable.
                                 odds: s.odds ? String(s.odds) : f.odds,
                               }));
-                              setProbs({ model: s.modelProb, market: s.marketProb });
+                              setProbs({ model: s.modelProb, market: s.marketProb, selection: s.label, mercado: 'moneyline' });
                             }}
                             className={`rounded-lg px-3 py-2 text-left text-[14px] ring-1 ring-inset transition ${
                               on
@@ -316,7 +331,7 @@ export default function BetForm({
                         );
                       })}
                     </div>
-                    {probs.model == null && form.selection && (
+                    {vale.model == null && form.selection && (
                       <p className="mt-1.5 text-[11px] leading-relaxed text-(--ink-muted)">
                         {t('form.sinProbModelo')}
                       </p>
@@ -412,7 +427,7 @@ export default function BetForm({
             <input
               type="datetime-local"
               className={inputClass}
-              value={form.commence_time}
+              value={vale.hora}
               onChange={(e) => setForm({ ...form, commence_time: e.target.value })}
             />
             <span className="mt-1 block text-[12px] text-(--ink-muted)">{t('form.horaPartidoNota', { zona: leerZona() })}</span>
@@ -444,7 +459,7 @@ export default function BetForm({
 
           <Payout odds={form.odds} stake={form.stake} moneda={form.currency || null} />
           <div className="sm:col-span-2">
-            <Sugerencia odds={Number(String(form.odds).replace(',', '.'))} prob={probs.model} />
+            <Sugerencia odds={Number(String(form.odds).replace(',', '.'))} prob={vale.model} />
           </div>
 
           <div className="sm:col-span-2">

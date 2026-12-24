@@ -52,3 +52,11 @@ test('hasta 2024 el fichero sigue siendo el de Oakland', async () => {
   assert.ok(!pedidos.includes('2024ATH.EVA'));
   assert.equal(parseEventFile(partido('ATH', 'BOS', '04/10'))[0].home, 'OAK');
 });
+
+test('cuando Retrosheet publica un partido que ya trajo el feed de la MLB, manda Retrosheet (revisión de data-guardian)', async () => {
+  const db = getDb();
+  db.exec('DELETE FROM bsb_games');
+  db.prepare("INSERT INTO bsb_games (league, season, game_date, game_number, home_id, away_id, home_runs, away_runs, home_sp, away_sp, site) VALUES ('mlb', 2025, '20250510', 0, 'BOS', 'OAK', 9, 9, 'mlb1', 'mlb2', 'Fenway Park')").run();
+  await ingestRetrosheet([2025]);
+  assert.deepEqual({ ...db.prepare("SELECT home_runs AS h, away_runs AS a, home_sp AS hs, away_sp AS vs, site FROM bsb_games WHERE game_date = '20250510'").get() }, { h: 1, a: 0, hs: 'loca001', vs: 'visi001', site: 'SAC01' });
+});

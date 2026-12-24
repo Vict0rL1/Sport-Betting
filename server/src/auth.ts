@@ -51,7 +51,7 @@ import { igual } from './auth/compare.ts';
 import { LimiteDeIntentos, redDe } from './auth/rateLimit.ts';
 import { materialDeEntrada, sesionDe } from './auth/sessions.ts';
 import { tokenDeSesion } from './auth/cookies.ts';
-import { verificarTotp } from './auth/totp.ts';
+import { pasoTotp } from './auth/totp.ts';
 import { featureEncendida } from './features.ts';
 
 export { isProduction } from './auth/mode.ts';
@@ -75,7 +75,7 @@ export function rutaExenta(url: string): boolean {
  * peticiones comparten dirección —un atacante puede bloquear a todos—, pero ya no puede
  * saltarse el límite; y la sesión válida se mira ANTES del bloqueo, así que el dueño entra.
  *
- * De una IPv6 de Fly cuenta su red /64, no la dirección (ver `redDe`).
+ * De una IPv6 cuenta su red /64, no la dirección (ver `redDe`): venga de Fly o del socket.
  */
 export function direccionDe(req: FastifyRequest, produccion = false): string {
   if (produccion) {
@@ -83,7 +83,7 @@ export function direccionDe(req: FastifyRequest, produccion = false): string {
     const valor = (Array.isArray(fly) ? fly[0] : fly)?.trim();
     if (valor) return redDe(valor);
   }
-  return req.socket?.remoteAddress || 'desconocida';
+  return redDe(req.socket?.remoteAddress || 'desconocida');
 }
 
 /**
@@ -115,6 +115,8 @@ export function basicAuthValido(header: string | undefined, c: ConfigAuth): bool
 export interface AuthRuntime {
   config: ConfigAuth;
   limite: LimiteDeIntentos;
+  /** El paso del último código TOTP que abrió una sesión: ese y los anteriores ya no valen. En memoria, como el límite. */
+  ultimoPaso?: number;
 }
 
 /**
@@ -150,9 +152,10 @@ export function registerAuth(app: FastifyInstance, runtime: AuthRuntime): void {
     if (basic !== null) {
       // Con TOTP, las dos comprobaciones siempre (sin cortocircuito), como en el login. El código NO se gasta
       // aquí, al revés que en el login: sin sesión, cada petición lo lleva, y un script que hace dos en el
-      // mismo medio minuto se quedaría fuera y bloqueado (24-dic).
+      // mismo medio minuto se quedaría fuera y bloqueado (24-dic). Pero uno que ya abrió una sesión no vale.
       const codigo = req.headers['x-totp-code'];
-      const okTotp = totpActivo ? verificarTotp(config.totpSecret, String(Array.isArray(codigo) ? codigo[0] : (codigo ?? ''))) : true;
+      const paso = totpActivo ? pasoTotp(config.totpSecret, String(Array.isArray(codigo) ? codigo[0] : (codigo ?? ''))) : null;
+      const okTotp = totpActivo ? paso !== null && paso > (runtime.ultimoPaso ?? -1) : true;
       if (basic && okTotp) return;
       const bloqueo = limite.fallo(ip);
       if (bloqueo > 0) return reply.code(429).header('retry-after', String(bloqueo)).send({ error: `Demasiados intentos. Espera ${bloqueo} s.` });

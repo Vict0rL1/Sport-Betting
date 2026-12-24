@@ -343,6 +343,12 @@ export async function descargarEspn(league: LeagueConfig, seasons: number[], opt
         break;
       }
       // Quien deja el calendario a mano está sin red: su postemporada, también a mano o ninguna.
+      // Si la postemporada no contesta, se pregunta solo al primer grupo de cada temporada: colgada, cada grupo son
+      // 30 s, y con todos la pasada se pasaba de los 25 minutos sin renovar ninguna liga (data-guardian, 24-dic).
+      if (i > 0 && post.seguidos >= MAX_SEGUIDOS) {
+        post.fallidos += grupo.length;
+        continue;
+      }
       const dePost = await Promise.all(grupo.map((g) => manualPayload(`${g.captura}-post`) ?? (g.aMano ? null : calendario(`${g.url}${POSTEMPORADA}`, post))));
       for (const p of dePost) apuntar(p, season, POSTEMPORADA);
     }

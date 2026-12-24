@@ -33,6 +33,17 @@ export function FalloCarga({ que, onReintentar }: { que: string; onReintentar: (
   );
 }
 
+/** El motivo tal como lo da el servidor, con «Reintentar» (las páginas que leen con useJson). */
+export function FalloLectura({ error, onReintentar }: { error: string; onReintentar: () => void }) {
+  const { t } = useI18n();
+  return (
+    <p role="alert" className="mb-2 flex flex-wrap items-baseline gap-x-2 text-[14px] text-(--ink-soft)">
+      <span>{error}</span>
+      <button type="button" onClick={onReintentar} className="toque underline underline-offset-2 [--toque-y:6px]">{t('carga.reintentar')}</button>
+    </p>
+  );
+}
+
 /** Tras un refresco fallido: se siguen viendo los datos de antes, y se dice. */
 export function AvisoRefresco({ que, onReintentar }: { que: string; onReintentar: () => void }) {
   const { t } = useI18n();

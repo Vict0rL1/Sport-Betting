@@ -70,7 +70,7 @@ test('un fichero rastreado que ya no está en el disco no es un error', () => {
 // Por trozos, como SECRETO: 32 hex junto a su variable, en las formas en que se escribe una clave.
 const HEX = 'c0ffee12'.repeat(4);
 const CLAVES_JSON = [['{"apiKey"', `: "${HEX}"}`], ['{"ODDS_API_KEY"', `:"${HEX}"}`], ["{ 'apiKey'", ` : '${HEX}' }`]].map((t) => t.join(''));
-const CLAVES_SIN_COMILLAS = [['ODDS_API_KEY', `=${HEX}`], ['apiKey', `: "${HEX}"`]].map((t) => t.join(''));
+const CLAVES_SIN_COMILLAS = [['ODDS_API_KEY', `=${HEX}`], ['apiKey', `: "${HEX}"`], ['odds_api_key', `=${HEX}`], ['oddsApiKey', `: "${HEX}"`]].map((t) => t.join(''));
 
 test('una clave escrita en JSON (con comillas antes de los dos puntos) se encuentra', () => {
   const todas = [...CLAVES_JSON, ...CLAVES_SIN_COMILLAS];
@@ -85,4 +85,16 @@ test('la regla de gitleaks (.gitleaks.toml) reconoce las mismas formas que el es
   const regla = /id = "the-odds-api-key"[\s\S]*?regex = '''\(\?i\)([\s\S]*?)'''/.exec(toml)?.[1];
   assert.ok(regla, 'la regla de The Odds API está en el fichero');
   for (const t of [...CLAVES_JSON, ...CLAVES_SIN_COMILLAS]) assert.equal(new RegExp(regla, 'i').exec(t)?.[2], HEX, `secretGroup 2 de: ${t.replace(HEX, '…')}`);
+});
+
+test('un nombre que git leería como una etapa del índice («1:notas.json») no se salta', () => {
+  const dir = repoCon({ '1:notas.json': `${CLAVES_JSON[0]}\n`, '0:x.json': `${CLAVES_JSON[0]}\n`, 'año ñ.json': `${CLAVES_JSON[0]}\n` });
+  assert.equal(escanear(dir, '--staged').con.length, 3);
+});
+
+test('una contraseña en JSON o en YAML se encuentra como en un .env', () => {
+  const frase = 'una-frase-secreta-larga';
+  const formas = [['{"APP_', `PASSWORD": "${frase}"}`], ['APP_', `PASSWORD: ${frase}`], ['SMTP_', `PASS = ${frase}`]].map((t) => t.join(''));
+  const dir = repoCon(Object.fromEntries(formas.map((t, i) => [`f${i}.txt`, `${t}\n`])));
+  assert.equal(escanear(dir, '--staged').con.length, formas.length);
 });

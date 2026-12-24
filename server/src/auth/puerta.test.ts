@@ -525,7 +525,7 @@ test('límite por red: en Fly, las direcciones de un mismo /64 de IPv6 cuentan j
   await app.close();
 });
 
-test('límite por red: expande «::», pasa ::ffff:a.b.c.d a su IPv4, y no toca una IPv4 ni la dirección del socket', async () => {
+test('límite por red: expande «::», pasa ::ffff:a.b.c.d a su IPv4 y no toca una IPv4; en el socket, igual', async () => {
   const { direccionDe } = await import('../auth.ts');
   const de = (fly: string, produccion = true) => direccionDe({ headers: { 'fly-client-ip': fly }, socket: { remoteAddress: '2001:db8:1:1::7' } } as never, produccion);
   for (const [ip, clave] of [
@@ -539,8 +539,8 @@ test('límite por red: expande «::», pasa ::ffff:a.b.c.d a su IPv4, y no toca 
     ['203.0.113.9', '203.0.113.9'],
     ['no-es-una-ip', 'no-es-una-ip'],
   ]) assert.equal(de(ip), clave, ip);
-  assert.equal(de('203.0.113.9', false), '2001:db8:1:1::7', 'fuera de producción cuenta el socket, tal cual');
-  assert.equal(de(''), '2001:db8:1:1::7', 'sin la cabecera de Fly, también');
+  assert.equal(de('203.0.113.9', false), '2001:db8:1:1::/64', 'fuera de producción cuenta el socket');
+  assert.equal(de(''), '2001:db8:1:1::/64', 'sin la cabecera de Fly, también');
 });
 
 test('TOTP: un código abre una sola sesión; el siguiente vale; equivocarse de contraseña no lo gasta', async () => {
@@ -564,5 +564,10 @@ test('TOTP por Basic Auth: el código vale para varias peticiones, porque cada u
   const app = await appConAuth({ TOTP_SECRET: SECRETO });
   const h = { authorization: basic(), 'x-totp-code': totp(SECRETO) };
   for (let i = 0; i < 3; i++) assert.equal((await app.inject({ method: 'GET', url: '/api/health', headers: h })).statusCode, 200, `petición ${i + 1}`);
+  // Pero uno que ya abrió una sesión no vale tampoco aquí: se vio, y se gastó. El siguiente, sí.
+  const t = Date.now();
+  assert.equal((await app.inject({ method: 'POST', url: '/api/auth/login', payload: { password: PASSWORD, codigo: totp(SECRETO, t) } })).statusCode, 200);
+  assert.equal((await app.inject({ method: 'GET', url: '/api/health', headers: { ...h, 'x-totp-code': totp(SECRETO, t) } })).statusCode, 401);
+  assert.equal((await app.inject({ method: 'GET', url: '/api/health', headers: { ...h, 'x-totp-code': totp(SECRETO, t + 30_000) } })).statusCode, 200);
   await app.close();
 });

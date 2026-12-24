@@ -203,8 +203,11 @@ test('24-dic: escribir otro partido a mano sobre una estimación no guarda la ap
   await page.goto('/apuestas?borrador=1');
   const enlace = page.getByText(/Con la estimación del .*Local A/);
   await expect(enlace).toBeVisible();
+  const hora = page.getByLabel(/^Hora del partido/);
+  await expect(hora).not.toHaveValue('');
   await page.getByLabel('Partido o evento').fill('Otro partido a mano');
   await expect(enlace).toHaveCount(0);
+  await expect(hora, 'ni su hora').toHaveValue('');
   // Volver al nombre del partido devuelve el enlace: no se había quitado, es que no era suyo.
   await page.getByLabel('Partido o evento').fill('Partido A');
   await expect(enlace).toBeVisible();
@@ -214,7 +217,7 @@ test('24-dic: escribir otro partido a mano sobre una estimación no guarda la ap
   await page.getByLabel('Cantidad').fill('5');
   await page.getByRole('button', { name: 'Registrar apuesta', exact: true }).click();
   await expect.poll(() => enviadas.length).toBe(1);
-  expect(enviadas[0]).toMatchObject({ snapshot_id: null, match_key: null, model_prob: null, event: 'Otro partido a mano' });
+  expect(enviadas[0]).toMatchObject({ snapshot_id: null, match_key: null, model_prob: null, league: null, commence_time: null, event: 'Otro partido a mano' });
 });
 
 test('24-dic: un error de un campo que no está a la vista sale junto al botón, traducido', async ({ page }) => {
@@ -283,6 +286,30 @@ async function lista(page: Page, alPedir: (r: Route, sport: string | null) => Pr
 /** La fila de una apuesta: el antepasado más cercano de su partido que ya tiene sus botones. */
 const fila = (page: Page, id: number) => page.getByText(`Evento Sintético ${id}`).locator('xpath=ancestor::div[.//button][1]');
 const pastilla = (page: Page, nombre: RegExp) => page.getByRole('button', { name: nombre }).first();
+
+test('24-dic: al editar, cambiar de partido suelta su clave, su probabilidad y su estimación; cambiar de selección, la probabilidad', async ({ page }) => {
+  await preparar(page);
+  const cambios: Json[] = [];
+  const guardada = { ...apuesta(1, 'football'), event: 'Boca vs Aldosivi', selection: 'Boca', match_key: 'argentina|boc|ald', model_prob: 0.54, market_prob: 0.4, snapshotId: 7, commence_time: HORA_A };
+  await page.route((u) => u.pathname === '/api/bets', (r) => r.fulfill({ json: { bets: [guardada] } }));
+  await page.route(/\/api\/bets\/1$/, (r) => {
+    cambios.push(r.request().postDataJSON() as Json);
+    return r.fulfill({ json: guardada });
+  });
+  await page.goto('/apuestas');
+  const editar = async (campo: string, texto: string) => {
+    await page.getByRole('button', { name: 'Editar', exact: true }).first().click();
+    await page.getByLabel(campo).fill(texto);
+    await page.getByRole('button', { name: 'Guardar cambios', exact: true }).click();
+  };
+  await editar('Selección', 'Aldosivi');
+  await expect.poll(() => cambios.length).toBe(1);
+  expect(cambios[0]).toMatchObject({ match_key: 'argentina|boc|ald', snapshot_id: 7, model_prob: null, market_prob: null });
+  expect(cambios[0]).not.toHaveProperty('commence_time');
+  await editar('Partido o evento', 'River vs Racing');
+  await expect.poll(() => cambios.length).toBe(2);
+  expect(cambios[1]).toMatchObject({ event: 'River vs Racing', match_key: null, snapshot_id: null, model_prob: null, commence_time: null });
+});
 
 test('24-dic: si una apuesta no se puede liquidar, su fila dice por qué, y al conseguirlo se quita', async ({ page }) => {
   const errores = await lista(page);

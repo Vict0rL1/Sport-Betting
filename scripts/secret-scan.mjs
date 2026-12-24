@@ -28,7 +28,7 @@ const ROOT = iRoot >= 0 && argv[iRoot + 1] ? path.resolve(argv[iRoot + 1]) : pat
 
 /** Patrones. Cada uno con el contexto que evita falsos positivos. */
 const PATRONES = [
-  { nombre: 'The Odds API (32 hex junto a su variable)', re: /(ODDS_API_KEY|THE_ODDS_API_KEY|apiKey)["']?\s*[=:]\s*["']?[0-9a-f]{32}\b/g },
+  { nombre: 'The Odds API (32 hex junto a su variable)', re: /(ODDS_?API_?KEY|apiKey)["']?\s*[=:]\s*["']?[0-9a-f]{32}\b/gi },
   { nombre: 'Anthropic', re: /sk-ant-[A-Za-z0-9_-]{20,}/g },
   { nombre: 'Telegram bot', re: /\b\d{8,10}:AA[A-Za-z0-9_-]{30,}\b/g },
   { nombre: 'AWS access key', re: /\bAKIA[0-9A-Z]{16}\b/g },
@@ -36,7 +36,11 @@ const PATRONES = [
   { nombre: 'Token GitHub', re: /\bgh[pousr]_[A-Za-z0-9]{36,}\b/g },
   { nombre: 'Slack webhook', re: /https:\/\/hooks\.slack\.com\/services\/T[A-Za-z0-9]+\/B[A-Za-z0-9]+\/[A-Za-z0-9]+/g },
   { nombre: 'Discord webhook', re: /https:\/\/discord(app)?\.com\/api\/webhooks\/\d+\/[A-Za-z0-9_-]+/g },
-  { nombre: 'Contraseña en claro junto a su variable', re: /(APP_PASSWORD|SMTP_PASS|BACKUP_S3_SECRET_KEY|TOTP_SECRET)\s*=\s*["']?[^\s"'#]{8,}/g },
+  {
+    nombre: 'Contraseña en claro junto a su variable',
+    // Con «:», solo como en un JSON (la clave entre comillas) o un YAML (la línea entera): en el código es un objeto de prueba.
+    re: /\b(APP_PASSWORD|SMTP_PASS|BACKUP_S3_SECRET_KEY|TOTP_SECRET)(\s*=\s*["']?|["']\s*:\s*["'])[^\s"'#]{8,}|^\s*(-\s+)?(APP_PASSWORD|SMTP_PASS|BACKUP_S3_SECRET_KEY|TOTP_SECRET):\s+["']?[^\s"'#{(,]{8,}["']?\s*(#.*)?$/g,
+  },
 ];
 
 /** Ficheros que legítimamente parecen tener claves (ejemplos, tests con valores falsos). */
@@ -71,8 +75,8 @@ for (const f of ficheros) {
   try {
     if (MODO === 'staged') {
       // Lo que va al commit: el contenido del índice.
-      // Sin shell: el nombre del fichero va como argumento, tal cual.
-      texto = execFileSync('git', ['show', `:${f}`], { cwd: ROOT, encoding: 'utf8', maxBuffer: 4_000_000, stdio: ['ignore', 'pipe', 'ignore'] });
+      // Sin shell: el nombre del fichero va como argumento, tal cual. Con «:0:»: «1:notas.json» sería otra etapa.
+      texto = execFileSync('git', ['show', `:0:${f}`], { cwd: ROOT, encoding: 'utf8', maxBuffer: 4_000_000, stdio: ['ignore', 'pipe', 'ignore'] });
       if (texto.length > 2_000_000) continue;
     } else {
       const st = fs.statSync(ruta);

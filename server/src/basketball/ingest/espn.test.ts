@@ -155,9 +155,9 @@ test('una postemporada que no contesta se cuenta aparte: no es un calendario fal
   const d = await descargarEspn(nba, [2027], { fetch: f, esperar: async (ms) => void esperas.push(ms), log: (l) => lineas.push(l) });
   assert.equal(d.games.length, 20);
   assert.equal(d.fallidos, 0);
-  assert.equal(d.fallidosPostemporada, 20);
-  assert.equal(new Set(pedidas).size, 40, 'se pregunta por todos: el siguiente puede tenerla');
-  assert.equal(esperas.length, 16, 'reintenta los dos primeros grupos de cuatro y después pregunta una sola vez');
+  assert.equal(d.fallidosPostemporada, 20, 'los que ya no se preguntan también faltan');
+  assert.equal(pedidas.filter((p) => p.endsWith(':2')).length, 20, 'la temporada regular, de todos');
+  assert.equal(new Set(pedidas.filter((p) => p.endsWith(':3'))).size, 8, 'dos grupos de cuatro y se deja: colgada, cada grupo son 30 s');
   assert.ok(lineas.some((l) => /20 calendario\(s\) de postemporada sin respuesta/.test(l)), lineas.join('\n'));
   assert.ok(!lineas.some((l) => /\d calendario\(s\) sin respuesta/.test(l)));
 });

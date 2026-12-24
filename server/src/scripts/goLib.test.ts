@@ -234,7 +234,7 @@ test('sin seguir y cambiado a la vez: primero el que git no sabe apartar; otro f
   const cambiado = 'error: Your local changes to the following files would be overwritten by merge:\n\tREADME.md\nPlease commit your changes or stash them before you merge.\n';
   const sinSeguir = "error: The following untracked working tree files would be overwritten by merge:\n\tdocs/it's.md\n\tb.md\nPlease move or remove them before you merge.\nAborting\n";
   const a = lib.avisoDePull(cambiado + sinSeguir, root)!;
-  assert.match(a.arreglo, /mv 'docs\/it'\\''s\.md' 'docs\/it'\\''s\.md\.mio' && mv 'b\.md' 'b\.md\.mio' && npm run go$/);
+  assert.match(a.arreglo, /mv -- 'docs\/it'\\''s\.md' 'docs\/it'\\''s\.md\.mio' && mv -- 'b\.md' 'b\.md\.mio' && npm run go$/);
   assert.doesNotMatch(a.texto, /README/);
   assert.match(lib.avisoDePull(cambiado, root)!.arreglo, /git checkout -- 'README\.md'\n/);
   assert.equal(lib.avisoDePull("fatal: unable to access 'https://…': Could not resolve host: github.com", root), null);

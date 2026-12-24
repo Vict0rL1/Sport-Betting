@@ -101,6 +101,13 @@ test.describe('Búsqueda', () => {
     await page.waitForTimeout(500);
     await expect(caja).toHaveValue('');
     expect(new URL(page.url()).search).toBe('?dia=manana');
+    // Y aunque la búsqueda aún no hubiera llegado a la URL ni una vez (revisión de la interfaz).
+    await page.goto('/partidos?deporte=nhl');
+    await caja.pressSequentially('zz', { delay: 10 });
+    await page.getByRole('button', { name: 'Quitar filtros' }).first().click();
+    await page.waitForTimeout(500);
+    await expect(caja).toHaveValue('');
+    expect(new URL(page.url()).search).toBe('');
   });
 
   test('Archivo: al quitar el filtro de la URL la caja se vacía, y al escribir se conserva el resto', async ({ page }) => {
@@ -172,7 +179,7 @@ test.describe('Fechas', () => {
     await teclearFecha(page, campo, '1111');
     await expect(page).toHaveURL(/dia=2026-11-11/);
     await expect(campo).toHaveValue('2026-11-11');
-    expect(dias).toEqual(['2026-11-11']);
+    await expect.poll(() => dias).toEqual(['2026-11-11']); // la petición sale después de cambiar la dirección
     expect((await historial(page)) - antes).toBe(1);
     // Con Intro también vale, y sigue siendo un paso.
     await teclearFecha(page, campo, '1010');
@@ -393,4 +400,24 @@ test('Archivo y Bandeja: si el filtro nuevo falla, los desplegables siguen dicie
   await page.getByLabel('Deporte', { exact: true }).selectOption('nhl');
   await expect(page.locator('main').getByRole('alert')).toContainText('fallo de prueba');
   await expect(page.getByLabel('Tipo', { exact: true })).toHaveValue('informe');
+});
+
+test('Bandeja: si falla «Más», se quedan los avisos que ya se leían, y «Reintentar» los trae', async ({ page }) => {
+  let caido = true;
+  const aviso = (id: number) => ({ id, tipo: 'informe', titulo: `Aviso ${id}`, texto: '', sport: null, url: null, created_at: '2026-12-24T10:00:00Z', leida_at: '2026-12-24T10:00:00Z' });
+  await page.route(/\/api\/bandeja\?limite=\d+.*/, (r) => {
+    const limite = Number(new URL(r.request().url()).searchParams.get('limite'));
+    if (limite > 50 && caido) return r.fulfill({ status: 500, json: { error: 'fallo de prueba' } });
+    return r.fulfill({ json: { avisos: Array.from({ length: limite > 50 ? 60 : 50 }, (_, i) => aviso(i + 1)), noLeidas: 0, tipos: [{ tipo: 'informe', n: 60 }], hayMas: limite <= 50 } });
+  });
+  await page.goto('/bandeja');
+  await expect(page.getByText('Aviso 50', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Ver más' }).click();
+  const alerta = page.locator('main').getByRole('alert');
+  await expect(alerta).toContainText('fallo de prueba');
+  await expect(page.getByText('Aviso 50', { exact: true })).toBeVisible();
+  caido = false;
+  await alerta.getByRole('button', { name: 'Reintentar' }).click();
+  await expect(page.getByText('Aviso 60', { exact: true })).toBeVisible();
+  await expect(alerta).toHaveCount(0);
 });

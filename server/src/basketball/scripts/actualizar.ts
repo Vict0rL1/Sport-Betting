@@ -72,6 +72,20 @@ function descargaCorta(league: string, seasons: number[], partidos: PartidoBajad
   return null;
 }
 
+/** Los equipos que jugaron la última temporada guardada de una liga. */
+function equiposDeLaUltima(league: string): Set<string> {
+  const filas = getDb()
+    .prepare(
+      `WITH u AS (SELECT league, home_id, away_id FROM bb_games WHERE league = ? AND season = (SELECT MAX(season) FROM bb_games WHERE league = ?))
+       SELECT home_id AS id FROM u UNION SELECT away_id FROM u`,
+    )
+    .all(league, league) as { id: string }[];
+  return new Set(filas.map((x) => x.id));
+}
+
+/** La reserva llama a los equipos de otra forma que lo guardado: se deshace, no es un fallo de la base. */
+class OtrosIds extends Error {}
+
 export async function actualizarHistoriaBaloncesto(o: OpcionesHistoria): Promise<ResultadoHistoria> {
   const log = o.log ?? ((l: string) => console.log(l));
   const db = getDb();
@@ -158,6 +172,7 @@ export async function actualizarHistoriaBaloncesto(o: OpcionesHistoria): Promise
 
     // 2. UNA transacción por liga: borrar, guardar y recalcular sus ratings. Entre el BEGIN y el
     // COMMIT nadie ve la liga vacía; si algo falla, se deshace todo.
+    const antes = equiposDeLaUltima(league.id);
     db.exec('BEGIN');
     try {
       db.prepare('DELETE FROM bb_games WHERE league = ?').run(league.id);
@@ -170,6 +185,14 @@ export async function actualizarHistoriaBaloncesto(o: OpcionesHistoria): Promise
         games += r.games;
         teams = Math.max(teams, r.teams);
       }
+      // La reserva de la NBA no usa los ids de ESPN («thunder» por «oklahoma-city-thunder»). Cambiarlos dejaba los
+      // próximos partidos apuntando a equipos que ya no existen, y sus predicciones, a 1500 contra 1500, entraban en
+      // el libro mayor, que no se corrige (data-guardian, 24-dic). A mano (`--source 538`) sí se puede.
+      if (o.source !== '538' && plan[0].fuente !== 'espn') {
+        const ahora = equiposDeLaUltima(league.id);
+        const perdidos = [...antes].filter((id) => !ahora.has(id));
+        if (perdidos.length > 0) throw new OtrosIds(`la reserva trae otros ids de equipo (falta ${perdidos.slice(0, 3).join(', ')}); no se sustituye lo que hay`);
+      }
       const ratings = recomputeBasketballRatings({ leagues: [league.id], enTransaccion: true });
       db.exec('COMMIT');
       out.ratings[league.id] = ratings[league.id] ?? 0;
@@ -178,7 +201,9 @@ export async function actualizarHistoriaBaloncesto(o: OpcionesHistoria): Promise
       log(`  equipos: ${teams}, partidos: ${games}, con rating: ${out.ratings[league.id]} (${out.porLiga[league.id].fuente})`);
     } catch (e) {
       db.exec('ROLLBACK');
-      throw e;
+      if (!(e instanceof OtrosIds)) throw e;
+      log(`  ⚠️  ${e.message}`);
+      out.fallidas.push(league.id);
     }
   }
   return out;

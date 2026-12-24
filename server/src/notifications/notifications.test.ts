@@ -134,3 +134,27 @@ test('web push: un servicio que acepta la conexión y no habla se corta al llega
     mudo.close();
   }
 });
+
+for (const [caso, saludo] of [['no dice nada', ''], ['saluda y calla', '220 prueba ESMTP\r\n']] as const) {
+  test(`correo: un servidor que ${caso} se corta al llegar al límite, y la conexión se cierra`, async () => {
+    const conexiones: net.Socket[] = [];
+    const mudo = net.createServer((s) => {
+      conexiones.push(s.on('error', () => undefined).resume());
+      if (saludo) s.write(saludo);
+    });
+    await new Promise<void>((ok) => mudo.listen(0, '127.0.0.1', ok));
+    configurarNotificaciones({ entorno: { SMTP_HOST: '127.0.0.1', SMTP_PORT: String((mudo.address() as AddressInfo).port), SMTP_TLS: 'off', SMTP_FROM: 'a@example.invalid', SMTP_TO: 'b@example.invalid' } as NodeJS.ProcessEnv });
+    fijarTiempoEnvio(500);
+    try {
+      const r = await enPlazo(notificar('trabajo_fallido', { titulo: 'x', cuerpo: 'y' }));
+      assert.deepEqual(r.map((x) => [x.canal, x.ok]), [['email', false]]);
+      assert.equal(conexiones.length, 1, 'llegó a conectar');
+      // Una conexión abierta mantendría vivo a un guion que ya ha fallado.
+      if (!conexiones[0].closed) await enPlazo(new Promise((ok) => conexiones[0].once('close', ok)), 500);
+    } finally {
+      fijarTiempoEnvio(null);
+      for (const s of conexiones) s.destroy();
+      mudo.close();
+    }
+  });
+}

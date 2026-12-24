@@ -1984,6 +1984,7 @@ export const en: Partial<Record<Clave, string>> = {
   'login.pide': 'This installation requires a password.',
   'login.contrasena': 'Password',
   'login.codigo': 'Authenticator app code',
+  'login.codigoNota': 'Each code opens a single session. If you have just used it, wait for the next one.',
   'login.espera': ' · you can try again in {s} s',
   'login.entrando': 'Signing in…',
   'login.entrar': 'Sign in',

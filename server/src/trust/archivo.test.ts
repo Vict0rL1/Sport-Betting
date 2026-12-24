@@ -51,3 +51,15 @@ test('un resultado suelto no levanta el freno, y una pausa de selecciones no es 
   assert.equal(archivoAlDia('2025-11-09', hoy, 28).estado, 'ok');
   assert.equal(archivoAlDia('2025-11-09', hoy).estado, 'aviso');
 });
+
+test('el primer domingo de la NFL no se para: la pausa se mide como la mira el freno (revisión quant)', () => {
+  const meter = db.prepare("INSERT INTO naf_games (league, season, week, game_date, home_id, away_id, home_points, away_points) VALUES ('nfl', ?, ?, ?, ?, 'x', 20, 10)");
+  const jornada = (dia: string, n: number, temporada: number) => {
+    for (let i = 0; i < n; i++) meter.run(temporada, Number(dia.slice(4)), dia, `t${i}`);
+  };
+  jornada('20260104', 16, 2025);
+  jornada('20260118', 13, 2025); // las eliminatorias
+  jornada('20260910', 3, 2026);
+  assert.equal(archivoCaducado('nfl', 'nfl', new Date('2026-09-13T17:00:00Z')), null);
+  assert.ok(archivoCaducado('nfl', 'nfl', new Date('2026-10-13T17:00:00Z')), 'un mes después sin nada nuevo, sí');
+});

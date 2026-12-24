@@ -222,7 +222,7 @@ function nombreLibre(root, f) {
 export function avisoDePull(err, root) {
   const sinSeguir = ficherosBajo(err, /untracked working tree files would be overwritten by (?:merge|checkout)/);
   if (sinSeguir?.length) {
-    const mover = sinSeguir.map((f) => `mv ${entreComillas(f)} ${entreComillas(nombreLibre(root, f))}`);
+    const mover = sinSeguir.map((f) => `mv -- ${entreComillas(f)} ${entreComillas(nombreLibre(root, f))}`);
     return {
       texto: `el proyecto trae ahora un fichero que tú ya tenías por tu cuenta (${sinSeguir.join(', ')}), y el pull no puede pisarlo`,
       arreglo: `Aparta el tuyo y vuelve a correrlo, con esta línea:\n        ${[...mover, 'npm run go'].join(' && ')}`,

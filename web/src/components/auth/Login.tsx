@@ -74,11 +74,13 @@ export default function Login({ totp, onEntrar }: { totp: boolean; onEntrar: () 
               inputMode="numeric"
               pattern="[0-9 ]*"
               autoComplete="one-time-code"
+              aria-describedby="login-codigo-nota"
               placeholder="123 456"
               value={codigo}
               onChange={(e) => setCodigo(e.target.value)}
               className="mt-1 w-full rounded-lg border border-(--line) bg-(--surface-page) px-3 py-2 text-[15px] tabular-nums text-(--ink-strong) outline-none focus:border-[#3987e5]"
             />
+            <p id="login-codigo-nota" className="mt-1 text-[12px] text-(--ink-muted)">{t('login.codigoNota')}</p>
           </>
         )}
         {error && (

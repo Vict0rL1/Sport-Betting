@@ -1984,6 +1984,7 @@ export const es = {
   'login.pide': 'Esta instalación pide contraseña.',
   'login.contrasena': 'Contraseña',
   'login.codigo': 'Código de la app de autenticación',
+  'login.codigoNota': 'Cada código abre una sola sesión. Si acabas de usarlo, espera al siguiente.',
   'login.espera': ' · puedes volver a intentarlo en {s} s',
   'login.entrando': 'Entrando…',
   'login.entrar': 'Entrar',

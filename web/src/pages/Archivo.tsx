@@ -3,6 +3,7 @@
 import { Link, useSearchParams } from 'react-router';
 import { useI18n, formato } from '../i18n';
 import { useJson } from '../lib/usarJson';
+import { FalloLectura } from '../components/ui/carga';
 import { SubNav } from '../components/nav/SubNav';
 import { CampoBusqueda, CampoFecha } from '../components/ui';
 import { COLOR_BENEFICIO, COLOR_PERDIDA } from '../components/charts';
@@ -37,7 +38,7 @@ export default function Archivo() {
     const v = q.get(k);
     if (v) api.set(k, v);
   }
-  const { datos, error } = useJson<Respuesta>(`/api/archivo?${api}`);
+  const { datos, error, recargar } = useJson<Respuesta>(`/api/archivo?${api}`);
   const pagina = Number(q.get('pagina') ?? 1);
   const paginas = datos ? Math.max(1, Math.ceil(datos.total / datos.porPagina)) : 1;
   const colorResultado = (r: Fila['resultado']) => (r === 'acierto' ? COLOR_BENEFICIO : r === 'fallo' ? COLOR_PERDIDA : undefined);
@@ -86,7 +87,7 @@ export default function Archivo() {
           <CampoFecha valor={q.get('hasta') ?? ''} onCambio={(v) => cambiar('hasta', v)} etiqueta={t('archivo.hasta')} className={`${sel} flex-1`} />
         </span>
       </div>
-      {error && <p role="alert" className="text-[14px] text-(--ink-soft)">{error}</p>}
+      {error && <FalloLectura error={error} onReintentar={recargar} />}
       {datos && (
         <p className="mb-3 text-[13px] text-(--ink-body)" data-testid="resumen-archivo">
           {t('archivo.resumen', { total: f.numero(datos.total), aciertos: datos.resumen.aciertos, resueltas: datos.resumen.resueltas, pendientes: datos.resumen.pendientes })}

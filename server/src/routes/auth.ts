@@ -26,9 +26,8 @@ export function registerAuthRoutes(runtime: AuthRuntime) {
     const totpActivo = () => featureEncendida('auth.totp') && !!config.totpSecret;
     // Con qué se entra ahora: una sesión vale solo para la entrada con la que se abrió (lote H, H2).
     const entrada = () => materialDeEntrada(config, totpActivo());
-    // El paso del último código TOTP que abrió una sesión: ese y los anteriores ya no abren otra. Sin esto,
-    // un código visto por encima del hombro valía unos 90 s más (24-dic). En memoria, como el límite.
-    let ultimoPaso = -1;
+    // `runtime.ultimoPaso`: un código que abrió una sesión, y los anteriores, ya no abren otra. Sin esto, uno
+    // visto por encima del hombro valía unos 90 s más (24-dic).
 
     app.get('/me', async (req) => {
       if (!config.activa) return { auth: false, dentro: true, totp: false, sesiones: false };
@@ -50,7 +49,7 @@ export function registerAuthRoutes(runtime: AuthRuntime) {
       // Las dos comprobaciones siempre, por el mismo motivo que en Basic Auth.
       const okClave = igual(password, config.password);
       const paso = totpActivo() ? pasoTotp(config.totpSecret, codigo) : null;
-      const okTotp = totpActivo() ? paso !== null && paso > ultimoPaso : true;
+      const okTotp = totpActivo() ? paso !== null && paso > (runtime.ultimoPaso ?? -1) : true;
       if (!(okClave && okTotp)) {
         const bloqueo = limite.fallo(ip);
         if (bloqueo > 0) return reply.code(429).header('retry-after', String(bloqueo)).send({ error: `Demasiados intentos. Espera ${bloqueo} s.` });
@@ -58,7 +57,7 @@ export function registerAuthRoutes(runtime: AuthRuntime) {
         return reply.code(401).send({ error: totpActivo() ? 'Contraseña o código incorrectos' : 'Contraseña incorrecta', totp: totpActivo() });
       }
       // Solo se gasta al entrar: con la contraseña mal escrita, el mismo código vale para corregirla.
-      if (paso !== null) ultimoPaso = paso;
+      if (paso !== null) runtime.ultimoPaso = paso;
       limite.acierto(ip);
       const { token, id } = crearSesion({ userAgent: req.headers['user-agent'], ip }, entrada());
       ponerCookieSesion(req, reply, token, SESION_DIAS * 86_400, config.produccion);

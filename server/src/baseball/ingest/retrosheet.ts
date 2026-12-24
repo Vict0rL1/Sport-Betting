@@ -298,7 +298,10 @@ export async function ingestRetrosheet(
        (league, season, game_date, game_number, home_id, away_id, home_runs, away_runs,
         home_sp, away_sp, site)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT(league, game_date, game_number, home_id, away_id) DO NOTHING`,
+     -- Manda Retrosheet: lo que hubiera es del feed de la MLB, con otros ids de lanzador y otro nombre de estadio.
+     ON CONFLICT(league, game_date, game_number, home_id, away_id) DO UPDATE SET
+       home_runs = excluded.home_runs, away_runs = excluded.away_runs, site = excluded.site,
+       home_sp = COALESCE(excluded.home_sp, bsb_games.home_sp), away_sp = COALESCE(excluded.away_sp, bsb_games.away_sp)`,
   );
   const insertPitcher = db.prepare(
     `INSERT INTO bsb_pitchers (id, league, name) VALUES (?, ?, ?)
