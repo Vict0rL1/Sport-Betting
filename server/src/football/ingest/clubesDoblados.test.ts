@@ -97,3 +97,11 @@ test('tres ids con el mismo calendario no se unen, pero se dicen; y el mismo cru
   assert.equal(partidosDoblados(M), 0);
   assert.deepEqual(crucesContradictorios(M), [`${fecha(1)} a–b 3-0 y ${fecha(2)} 0-2`]);
 });
+
+test('dos partidos de la misma fuente a tres días son dos, aunque acaben igual (MLS de 2020: Toronto–Vancouver)', () => {
+  const L = 't_cd_mls';
+  meter(L, 2021, [[1, 'toronto', 'vancouver', 3, 0], [4, 'toronto', 'vancouver', 1, 0], [30, 'san-jose', 'portland', 1, 1], [33, 'san-jose', 'portland', 1, 1]], 'fd');
+  assert.equal(partidosDoblados(L), 0);
+  assert.deepEqual(crucesContradictorios(L), []);
+  assert.deepEqual(unificarClubesDoblados(L), { clubes: [], partidos: 0 });
+});

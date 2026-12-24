@@ -35,6 +35,8 @@ import { prepartidoSql } from './prematch/tiempo.ts';
 import { ORDEN_LIBRE, POLITICA_EVALUACION, finalDeFila, joinFinal, resolverEvaluada, type TipoEvaluacion } from './evaluation/evaluada.ts';
 import type { SportId } from './sports.ts';
 import { zonedToUtc } from './timezone.ts';
+import { diaDelArchivo, masDias } from './emparejar.ts';
+import { idActual } from './football/ingest/teamNames.ts';
 
 /**
  * «En vivo» es lo registrado ANTES del partido (auditoría del 17 de octubre, revisión quant): una
@@ -410,8 +412,12 @@ export function historialReciente(now = new Date(), dias: number = VENTANAS[0], 
           const g = r as { gFecha: string | null; gCasa: string | null; gFuera: string | null };
           if (g.gFecha && g.gCasa && g.gFuera) vistos.add(`${f.deporte}|${String(g.gFecha).replace(/-/g, '')}|${g.gCasa}|${g.gFuera}`);
           else if (r.casaId && r.fueraId && r.cuando) {
-            // Su fila del archivo ya no está (dos copias de un partido, juntadas): por sus propios datos, a un día.
-            for (const d of [-1, 0, 1]) vistos.add(`${f.deporte}|${new Date(Date.parse(r.cuando) + d * 86_400_000).toISOString().slice(0, 10).replace(/-/g, '')}|${r.casaId}|${r.fueraId}`);
+            // Su fila del archivo ya no está (se rehízo la liga, o eran dos copias juntadas): por sus propios datos. El
+            // fútbol, a un día, porque sus fuentes no fechan igual; en los demás, la misma pareja puede jugar al siguiente.
+            const sport = ID_DEPORTE[f.deporte];
+            const dia = diaDelArchivo(sport, r.cuando);
+            const [casa, fuera] = sport === 'football' && r.liga ? [r.casaId, r.fueraId].map((id) => idActual(r.liga as never, id)) : [r.casaId, r.fueraId];
+            if (dia) for (const d of sport === 'football' ? [-1, 0, 1] : [0]) vistos.add(`${f.deporte}|${masDias(dia, d)}|${casa}|${fuera}`);
           }
         }
         // La predicción a puntuar, con la misma regla que «¿Acertó?» y la evaluación en vivo.

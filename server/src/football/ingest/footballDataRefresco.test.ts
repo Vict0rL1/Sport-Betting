@@ -246,3 +246,14 @@ test('si la pareja se repite en la temporada, el partido fechado un día despué
     simularFetch(null);
   }
 });
+
+test('dos partidos seguidos de la misma pareja y con el mismo marcador, los dos en el fichero, son dos', async () => {
+  const L = { id: 't_ref_seguidos', footballData: { kind: 'extra', file: 'T_SEGUIDOS.csv', league: 'Liga' } } as never;
+  simularFetch(() => new Response(extra('Liga', [['17/09/2026', 'Uno', 'Dos', 1, 1], ['20/09/2026', 'Uno', 'Dos', 1, 1]])));
+  try {
+    for (let i = 0; i < 2; i++) await ingestFootballData(L, [2027]);
+    assert.equal(partidos('t_ref_seguidos'), 2);
+  } finally {
+    simularFetch(null);
+  }
+});

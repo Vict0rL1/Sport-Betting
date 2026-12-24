@@ -100,6 +100,9 @@ function horaVigente(registro: string, eventId: string | null | undefined, comme
   return u?.c ?? commence;
 }
 
+/** El día con el que el archivo de un deporte guardaría un partido que empieza a esa hora; null si no tiene regla. */
+export const diaDelArchivo = (deporte: string, iso: string): string | null => (REGLAS[deporte] ? diaEn(iso, REGLAS[deporte].zona) : null);
+
 export function emparejar(deporte: string, q: Consulta, ahora: Date = new Date()): PartidoArchivo | null {
   const r = REGLAS[deporte];
   if (!r || !q.homeId || !q.awayId || !q.commenceTime) return null;

@@ -20,7 +20,9 @@ después van aquí cuando cambian. Los planes que citan las entradas antiguas (`
   descartan entre sí.
 - Un club que se sigue se sigue siguiendo aunque cambie de id al unir sus dos nombres.
 - `npm run verify:data` avisa de clubes dobles, partidos repetidos y cruces en los que las fuentes no dan el mismo
-  marcador (hay uno: Atlas–América, febrero de 2021).
+  marcador (hay dos, de la Liga MX: Monarcas–América de 2019 y Atlas–América de 2021).
+- «¿Acertó?» enseñaba dos veces un partido si su fila del archivo se había rehecho, que en el baloncesto pasa en cada
+  actualización. Ahora sale una.
 - **El flujo de datos se puede ensayar entero:** lanzado sin publicar, deja la base para mirarla (también si una
   comprobación falla) y mide los modelos con ella. El primer ensayo evitó parar otra vez la publicación.
 - Referencias de «Backtests nocturnos» renovadas para el fútbol, el baloncesto y el béisbol: cambia la muestra

@@ -19,7 +19,11 @@ import { unirClubes, type Fusion } from './clubesPartidos.ts';
 
 const COINCIDEN = 0.8;
 const MINIMO = 8;
-/** El mismo cruce, en el mismo campo y con el mismo marcador, a esta distancia, es el mismo partido. */
+/**
+ * El mismo cruce, en el mismo campo y con el mismo marcador, a esta distancia, es el mismo partido contado por las dos
+ * fuentes. Dos filas de football-data (con cuotas las dos) son dos partidos: en la MLS de 2020, sin viajes, varias
+ * parejas jugaron dos veces en tres días en el mismo campo.
+ */
 const DIAS_MISMO_PARTIDO = 3;
 
 interface Partido {
@@ -111,7 +115,7 @@ function repetidos(league: string, ids: Map<string, string> = new Map()): [Parti
   for (const m of partidosDe(league)) {
     const k = `${ids.get(m.h) ?? m.h}|${ids.get(m.a) ?? m.a}|${m.gl}|${m.gv}`;
     const antes = vistos.get(k);
-    if (!antes || m.dia - antes.dia > DIAS_MISMO_PARTIDO) {
+    if (!antes || m.dia - antes.dia > DIAS_MISMO_PARTIDO || (antes.cuotas && m.cuotas)) {
       vistos.set(k, m);
       continue;
     }
@@ -133,7 +137,7 @@ export function crucesContradictorios(league: string): string[] {
   for (const m of partidosDe(league)) {
     const k = `${m.h}|${m.a}`;
     const p = antes.get(k);
-    if (p && m.dia - p.dia <= DIAS_MISMO_PARTIDO && (p.gl !== m.gl || p.gv !== m.gv)) out.push(`${dia(p)} ${m.h}–${m.a} ${p.gl}-${p.gv} y ${dia(m)} ${m.gl}-${m.gv}`);
+    if (p && m.dia - p.dia <= DIAS_MISMO_PARTIDO && p.cuotas !== m.cuotas && (p.gl !== m.gl || p.gv !== m.gv)) out.push(`${dia(p)} ${m.h}–${m.a} ${p.gl}-${p.gv} y ${dia(m)} ${m.gl}-${m.gv}`);
     antes.set(k, m);
   }
   return out;

@@ -530,9 +530,11 @@ export async function ingestFootballData(
   );
   const dia = (d: string) => Date.UTC(Number(d.slice(0, 4)), Number(d.slice(4, 6)) - 1, Number(d.slice(6, 8))) / 86_400_000;
   const vecesPareja = new Map<string, number>();
+  const delFichero = new Set<string>();
   for (const { m, s } of leidos.flat()) {
     const k = `${s}|${ids.idDe(m.homeName, s)}|${ids.idDe(m.awayName, s)}`;
     vecesPareja.set(k, (vecesPareja.get(k) ?? 0) + 1);
+    delFichero.add(`${m.date}|${ids.idDe(m.homeName, s)}|${ids.idDe(m.awayName, s)}`);
   }
   let porFecha = 0;
 
@@ -551,11 +553,11 @@ export async function ingestFootballData(
         if (!yaExiste.get(league.id, awayId)) insertTeam.run(awayId, league.id, m.awayName);
         let fecha = m.date;
         if (!enSuFecha.get(league.id, m.date, homeId, awayId)) {
-          // Si la pareja se repite (liga y liguilla), solo a tres días: ahí no cabe otro. Antes entraba otra vez en
-          // cada pasada, y una cuota corregida por la fuente no llegaba (24-dic).
+          // Si la pareja se repite (liga y liguilla), solo a tres días. Antes entraba otra vez en cada pasada, y una
+          // cuota corregida por la fuente no llegaba (24-dic). Nunca sobre otro partido de este mismo fichero.
           const margen = vecesPareja.get(`${s}|${homeId}|${awayId}`) === 1 ? 45 : 3;
           const cerca = (mismaPareja.all(league.id, s, homeId, awayId, m.homeGoals, m.awayGoals, m.date) as { d: string }[]).filter(
-            (x) => Math.abs(dia(x.d) - dia(m.date)) <= margen,
+            (x) => Math.abs(dia(x.d) - dia(m.date)) <= margen && !delFichero.has(`${x.d}|${homeId}|${awayId}`),
           );
           if (cerca.length === 1) {
             fecha = cerca[0].d;

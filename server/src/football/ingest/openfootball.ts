@@ -407,11 +407,11 @@ export async function ingestOpenFootball(
    */
   const index = buildTeamIndex(league.id);
   // Encontrado por un alias («Gallos Blancos» → Querétaro), el club conserva el nombre que tiene: solo cambia por
-  // otra grafía del mismo («Manchester City» → «Manchester City FC»).
+  // otra grafía del mismo («Manchester City» → «Manchester City FC», «1899 Hoffenheim» → «TSG 1899 Hoffenheim»).
   const nombreActual = db.prepare('SELECT name FROM fb_teams WHERE league = ? AND id = ?');
   const nombreDe = (id: string, nombre: string): string => {
     const tiene = (nombreActual.get(league.id, id) as { name: string } | undefined)?.name;
-    return tiene && normalizeTeamName(tiene) !== normalizeTeamName(nombre) ? tiene : nombre;
+    return tiene && normalizeTeamName(tiene) !== normalizeTeamName(nombre) && slugify(nombre) !== id ? tiene : nombre;
   };
   const clubId = (name: string): string => {
     // EXACT normalised match only — no prefix matching. This is the difference
