@@ -241,7 +241,7 @@
       "footballData": {
         "kind": "extra",
         "file": "ARG.csv",
-        "league": "Primera División"
+        "league": ["Liga Profesional", "Copa De La Liga Profesional"]
       },
       "footballcsv": null,
       "openfootball": {

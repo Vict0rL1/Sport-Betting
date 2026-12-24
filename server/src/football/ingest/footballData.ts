@@ -105,11 +105,25 @@ const leerFilas = (csv: string) =>
     bom: true,
   }) as Record<string, string>[];
 
-/** Los nombres de liga que trae un fichero «extra», para decirlos cuando ninguno es el que se busca. */
-function ligasDelFichero(csv: string): string[] {
+/** Un torneo de un fichero «extra» y sus partidos con marcador, se lean o no. */
+export interface TorneoDelFichero {
+  nombre: string;
+  partidos: number;
+  desde: string;
+  hasta: string;
+  leido: boolean;
+}
+
+/** Los torneos que trae un fichero «extra»: la fuente les cambia el nombre sin avisar (Argentina, 24-dic). */
+function torneosDelFichero(csv: string, fichero: string, pedidos: string[]): TorneoDelFichero[] {
   const filas = leerFilas(csv);
   const col = pick(Object.keys(filas[0] ?? {}), ['league']);
-  return col ? [...new Set(filas.map((f) => (f[col] ?? '').trim()).filter(Boolean))].sort() : [];
+  if (!col) return [];
+  const nombres = [...new Set(filas.map((f) => (f[col] ?? '').trim()).filter(Boolean))].sort();
+  return nombres.map((nombre) => {
+    const dias = parseFootballData(csv, fichero, [nombre]).map((m) => m.date).sort();
+    return { nombre, partidos: dias.length, desde: dias[0] ?? '', hasta: dias.at(-1) ?? '', leido: pedidos.includes(nombre) };
+  });
 }
 
 /**
@@ -119,7 +133,7 @@ function ligasDelFichero(csv: string): string[] {
 export function parseFootballData(
   csv: string,
   source: string,
-  leagueFilter?: string,
+  leagueFilter?: string[],
 ): ParsedFdMatch[] {
   const rows = leerFilas(csv);
   if (rows.length === 0) return [];
@@ -165,7 +179,7 @@ export function parseFootballData(
 
   const out: ParsedFdMatch[] = [];
   for (const r of rows) {
-    if (leagueFilter && leagueCol && (r[leagueCol] ?? '').trim() !== leagueFilter) continue;
+    if (leagueFilter && leagueCol && !leagueFilter.includes((r[leagueCol] ?? '').trim())) continue;
     const date = parseUkDate(r[dateCol]);
     const home = (r[homeCol] ?? '').trim();
     const away = (r[awayCol] ?? '').trim();
@@ -269,6 +283,8 @@ export interface FootballDataResult {
   descartados?: number;
   /** Partidos que openfootball tiene en otra fecha (1–3 días, o aplazado): se juntan con ese, no se duplican. */
   porFecha?: number;
+  /** Los torneos de un fichero «extra», leídos o no. */
+  torneos?: TorneoDelFichero[];
 }
 
 /** Un partido de football-data con su temporada, lo justo para emparejar nombres. */
@@ -460,16 +476,18 @@ export async function ingestFootballData(
 
   // Todo leído antes de escribir nada: los ids salen de todas las temporadas a la vez.
   const leidos: { m: ParsedFdMatch; s: number }[][] = [];
+  let torneos: TorneoDelFichero[] = [];
   for (const { file, season } of files) {
     const csv = fs.readFileSync(file, 'utf8');
-    const liga = league.footballData.kind === 'extra' ? league.footballData.league : undefined;
-    const parsed = parseFootballData(csv, path.basename(file), liga);
-    // Con filas y ninguna de la liga pedida, la fuente pudo cambiarle el nombre: se dice cuáles trae, en
-    // vez de sumar 0 en silencio (24-dic).
-    if (liga && parsed.length === 0) {
-      const vistas = ligasDelFichero(csv);
-      if (vistas.length && !vistas.includes(liga)) {
-        process.stderr.write(`  ⚠️  ${path.basename(file)}: ninguna fila es de «${liga}»; ligas en el fichero: ${vistas.join(', ')}\n`);
+    const pedidos = league.footballData.kind === 'extra' ? [league.footballData.league].flat() : undefined;
+    const parsed = parseFootballData(csv, path.basename(file), pedidos);
+    // Con filas y ninguna de lo pedido, la fuente pudo cambiarle el nombre: se dice cuáles trae, en vez de
+    // sumar 0 en silencio (24-dic).
+    if (pedidos) {
+      torneos = torneosDelFichero(csv, path.basename(file), pedidos);
+      const vistos = torneos.map((t) => t.nombre);
+      for (const p of vistos.length ? pedidos.filter((x) => !vistos.includes(x)) : []) {
+        process.stderr.write(`  ⚠️  ${path.basename(file)}: ninguna fila es de «${p}»; ligas en el fichero: ${vistos.join(', ')}\n`);
       }
     }
     const filas: { m: ParsedFdMatch; s: number }[] = [];
@@ -578,5 +596,5 @@ export async function ingestFootballData(
   // Con los equipos ya dados de alta, y aunque hoy no haya llegado ningún fichero.
   sembrarAliasRevisados(league.id);
 
-  return { league: league.id, matches, withOdds, seasons: used.sort(), aprendidos: ids.aprendidos, creados: ids.creados, descartados, porFecha };
+  return { league: league.id, matches, withOdds, seasons: used.sort(), aprendidos: ids.aprendidos, creados: ids.creados, descartados, porFecha, torneos };
 }

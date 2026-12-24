@@ -146,6 +146,10 @@ async function main() {
           if (r.descartados) console.warn(`    ⚠️  ${r.descartados} partido(s) de football-data quedaban de un club contra sí mismo y no se guardan`);
           got += r.matches;
         }
+        // Con más de un torneo en el fichero, cuál se lee y cuál no: así se ve un cambio de nombre.
+        if ((r.torneos?.length ?? 0) > 1) {
+          console.log(`    torneos en el fichero: ${r.torneos!.map((x) => `${x.nombre} ${x.partidos} (${x.desde}–${x.hasta}${x.leido ? '' : ', sin leer'})`).join(' · ')}`);
+        }
       } catch (e) {
         console.warn(`  ⚠️  football-data.co.uk falló: ${(e as Error).message}`);
       }

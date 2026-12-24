@@ -107,6 +107,17 @@ jobs:
           echo "size=$(du -h history.db.gz | cut -f1)" >> "$GITHUB_OUTPUT"
           echo "sha=$(cat history.db.gz.sha256)" >> "$GITHUB_OUTPUT"
 
+      - name: Guardar el ensayo para revisarlo
+        # Sin publicar no quedaba nada que mirar: así se comprueba un cambio de ingesta con las fuentes reales
+        # antes de fusionarlo. Es el mismo fichero que se publicaría, ya comprobado arriba.
+        if: github.event_name == 'workflow_dispatch' && !inputs.publish
+        uses: actions/upload-artifact@v4
+        with:
+          name: base-ensayo
+          path: history.db.gz
+          retention-days: 3
+          compression-level: 0
+
       - name: Publicar en la release rodante
         if: github.event_name == 'schedule' || inputs.publish
         env:
@@ -133,7 +144,7 @@ jobs:
       - name: Resumen
         run: |
           {
-            echo "### Base publicada"
+            echo "### ${{ (github.event_name == 'schedule' || inputs.publish) && 'Base publicada' || 'Ensayo: no se ha publicado nada' }}"
             echo ""
             echo "- Tamaño comprimido: ${{ steps.pack.outputs.size }}"
             echo "- SHA-256: \`${{ steps.pack.outputs.sha }}\`"

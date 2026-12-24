@@ -157,3 +157,45 @@ test('un fichero con filas pero ninguna de la liga pedida dice qué ligas trae',
     simularFetch(null);
   }
 });
+
+test('Argentina: se leen los dos torneos de primera, con el nombre que la fuente les da ahora (24-dic)', async () => {
+  // Visto en el ensayo con la fuente real: «Primera División» ya no está en ARG.csv, y la liga llevaba sin un solo
+  // resultado desde marzo de 2020. Media temporada de 2021 a 2024 fue la «Copa de la Liga», con los mismos clubes.
+  const { footballConfig } = await import('../../config.ts');
+  const argentina = footballConfig.leagues.find((l) => l.id === 'argentina')!;
+  const csv = (liga: string, filas: Parameters<typeof extra>[1]) => extra(liga, filas).split('\n').slice(1).join('\n');
+  simularFetch(
+    () =>
+      new Response(
+        extra('Liga Profesional', [['20/07/2026', 'Uno', 'Dos', 1, 0], ['21/07/2026', 'Tres', 'Cuatro', 2, 1]]) +
+          csv('Copa De La Liga Profesional', [['10/02/2026', 'Dos', 'Uno', 1, 0]]) +
+          csv('Primera Nacional', [['11/02/2026', 'Cinco', 'Seis', 3, 0]]),
+      ),
+  );
+  try {
+    let r!: Awaited<ReturnType<typeof ingestFootballData>>;
+    const dicho = await conStderr(async () => (r = await ingestFootballData(argentina, [2026, 2027])));
+    assert.equal(r.matches, 3);
+    assert.equal(dicho, '');
+    // Lo que hay en el fichero y no se lee queda dicho: así se ve el próximo cambio de nombre.
+    assert.deepEqual(r.torneos, [
+      { nombre: 'Copa De La Liga Profesional', partidos: 1, desde: '20260210', hasta: '20260210', leido: true },
+      { nombre: 'Liga Profesional', partidos: 2, desde: '20260720', hasta: '20260721', leido: true },
+      { nombre: 'Primera Nacional', partidos: 1, desde: '20260211', hasta: '20260211', leido: false },
+    ]);
+  } finally {
+    simularFetch(null);
+  }
+});
+
+test('si uno de los dos torneos pedidos desaparece del fichero, se dice aunque el otro siga', async () => {
+  const L = { id: 't_ref_dos', footballData: { kind: 'extra', file: 'T_DOS.csv', league: ['Liga', 'Copa'] } } as never;
+  simularFetch(() => new Response(extra('Liga', [['05/12/2026', 'Uno', 'Dos', 1, 0]])));
+  try {
+    let r!: Awaited<ReturnType<typeof ingestFootballData>>;
+    assert.match(await conStderr(async () => (r = await ingestFootballData(L, [2027]))), /T_DOS\.csv: ninguna fila es de «Copa»; ligas en el fichero: Liga/);
+    assert.equal(r.matches, 1);
+  } finally {
+    simularFetch(null);
+  }
+});
