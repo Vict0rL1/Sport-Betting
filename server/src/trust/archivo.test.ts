@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../test/setup.ts';
 
-const { archivoCaducado, pausaMaxima } = await import('./archivo.ts');
-const { ultimoResultadoDe } = await import('../monitoring/vencidas.ts');
+const { archivoCaducado, pausaMaxima, ultimoResultadoDe } = await import('./archivo.ts');
+const { archivoAlDia } = await import('./dataQuality.ts');
 const { getDb } = await import('../db.ts');
 const { SPORT_IDS } = await import('../sports.ts');
 const db = getDb();
@@ -39,4 +39,15 @@ test('una pausa normal no es un archivo caducado: el primer día de cada tempora
 test('sin archivo no hay nada que juzgar, y todos los deportes tienen límite', () => {
   assert.equal(archivoCaducado('football', 'no-existe', new Date()), null);
   for (const s of SPORT_IDS) assert.ok(pausaMaxima(s, 'x') > 60 && pausaMaxima(s, 'x') < 300, s);
+});
+
+test('un resultado suelto no levanta el freno, y una pausa de selecciones no es un archivo viejo (revisión quant)', () => {
+  for (let i = 0; i < 30; i++) db.prepare("INSERT INTO fb_matches (league, season, match_date, home_id, away_id, home_goals, away_goals, result) VALUES ('parada', 2020, '20200301', ?, 'b', 1, 0, 'H')").run(`l${i}`);
+  futbol('parada', '20261220');
+  assert.ok(archivoCaducado('football', 'parada', new Date('2026-12-24T12:00:00Z')));
+  for (let i = 0; i < 20; i++) db.prepare("INSERT INTO fb_matches (league, season, match_date, home_id, away_id, home_goals, away_goals, result) VALUES ('parada', 2026, '20261221', ?, 'b', 1, 0, 'H')").run(`n${i}`);
+  assert.equal(archivoCaducado('football', 'parada', new Date('2026-12-24T12:00:00Z')), null, 'con la temporada de verdad, sí');
+  const hoy = new Date('2025-11-22T15:00:00Z');
+  assert.equal(archivoAlDia('2025-11-09', hoy, 28).estado, 'ok');
+  assert.equal(archivoAlDia('2025-11-09', hoy).estado, 'aviso');
 });

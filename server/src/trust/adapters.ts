@@ -23,8 +23,7 @@ import type { UfcUpcomingRow } from '../ufc/repo.ts';
 import { OFFSEASON_GAP_DAYS } from '../basketball/predict.ts';
 import { getPlayerInfo } from '../repo.ts';
 import { deTenis, deFutbol, deBaloncesto, deBeisbol, deNfl, deNhl, deUfc } from '../prematch/adapters.ts';
-import { archivoCaducado } from './archivo.ts';
-import { ultimoResultadoDe } from '../monitoring/vencidas.ts';
+import { archivoCaducado, ultimoResultadoDe } from './archivo.ts';
 import { ok, aviso, desconocido, graduado, cuotasRecientes, archivoAlDia } from './dataQuality.ts';
 import type { EventoConfianza, Factor, ItemDato, Ood } from './types.ts';
 import { dec, explica, frases, int, sinTexto, txt, type ExplicacionConTexto } from '../explicaciones/index.ts';
@@ -170,7 +169,7 @@ export function confianzaFutbol(row: FbUpcomingRow, p: FbPrediction, now = new D
       ? ok(explica('confianza.dato.noticias'), 5)
       : aviso(explica('confianza.dato.sinNoticias'), 5, 2.5),
     cuotasRecientes(row.updated_at, row.source === 'fixture', now),
-    archivoAlDia(ultimoResultadoDe('football', row.league), now),
+    archivoAlDia(ultimoResultadoDe('football', row.league), now, 28),
   ];
   const ood: Ood[] = [];
   const caducado = archivoCaducado('football', row.league, now);

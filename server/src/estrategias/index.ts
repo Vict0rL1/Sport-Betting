@@ -39,7 +39,8 @@ import { anotarEnCubos, cabeEnCubos, cubosDe } from '../staking/cubos.ts';
 import { avisoMuestra, type AvisoMuestra } from '../evaluation/sample.ts';
 import { maxDrawdown } from '../evaluation/betting.ts';
 import { empezado } from '../prematch/tiempo.ts';
-import { motivoArchivoAtrasado } from '../monitoring/vencidas.ts';
+import { archivoCaducado } from '../trust/archivo.ts';
+import { competicionDe, motivoArchivoAtrasado } from '../monitoring/vencidas.ts';
 import { horasArchivoAtrasado } from '../trust/decision.ts';
 import type { SportId } from '../sports.ts';
 
@@ -277,6 +278,11 @@ export function colocarEstrategias(now = new Date(), candidatas?: Candidato[]): 
       const horas = horasArchivoAtrasado();
       if (horas > 0 && motivoArchivoAtrasado(c.sport as SportId, c.match_key, now, horas)) {
         rechazo('archivo de resultados atrasado');
+        continue;
+      }
+      // Y lo mismo si a la competición le falta la temporada entera, aunque aún no haya partidos que lo prueben.
+      if (archivoCaducado(c.sport as SportId, competicionDe(c.match_key), now)) {
+        rechazo('archivo sin la temporada actual');
         continue;
       }
       // Un precio más viejo que el máximo de la política no se apuesta, mire o no la estrategia la capa de

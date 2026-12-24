@@ -39,11 +39,14 @@ export function cuotasRecientes(oddsAt: string | null, demo: boolean, now = new 
     : aviso(explica('confianza.dato.cuotasViejas', { h: txt(h.toFixed(0)) }), 15);
 }
 
-/** El archivo de resultados al día (común a los cinco). */
-export function archivoAlDia(fechaDatos: string | null, now = new Date()): ItemDato {
+/**
+ * El archivo de resultados de la competición, al día. `limiteDias`: una liga de fútbol para trece días en cada
+ * fecha de selecciones y hasta cuatro semanas en invierno sin que falte nada (revisión quant, 24-dic).
+ */
+export function archivoAlDia(fechaDatos: string | null, now = new Date(), limiteDias = 10): ItemDato {
   if (!fechaDatos) return aviso(explica('confianza.dato.archivoDesconocido'), 10);
   const d = (now.getTime() - Date.parse(fechaDatos)) / 86_400_000;
-  return d <= 10
+  return d <= limiteDias
     ? ok(explica('confianza.dato.archivoAlDia', { fecha: txt(fechaDatos.slice(0, 10)) }), 10)
     : aviso(explica('confianza.dato.archivoViejo', { fecha: txt(fechaDatos.slice(0, 10)), dias: int(d) }), 10);
 }

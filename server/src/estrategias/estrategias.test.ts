@@ -200,3 +200,22 @@ test('una estrategia sin capa de confianza tampoco apuesta donde la fuente de re
   assert.equal(p.colocadas, 0);
   assert.equal(p.rechazos['archivo de resultados atrasado'], 1, JSON.stringify(p.rechazos));
 });
+
+test('una estrategia sin capa de confianza tampoco apuesta en una competición sin la temporada actual (revisión quant, 24-dic)', async () => {
+  const { olvidarArchivoAtrasado } = await import('../monitoring/vencidas.ts');
+  const nueva = crearEstrategia({ nombre: 'Sin confianza 2', deportes: ['football'], confianza: false, calibracion: false, staking: { minEdge: 0.021 } }).id;
+  db.prepare("INSERT INTO fb_matches (league, season, match_date, home_id, away_id, home_goals, away_goals, result) VALUES ('argentina', 2020, '20200309', 'boc', 'ald', 1, 0, 'H')").run();
+  db.prepare(
+    `INSERT INTO fb_upcoming (id, league, commence_time, home_name, away_name, home_id, away_id, odds_home, odds_draw, odds_away, books, source, updated_at)
+     VALUES ('boca-aldosivi', 'argentina', ?, 'Boca', 'Aldosivi', 'boc', 'ald', 2.5, 3.4, 3.0, 6, 'live', ?)`,
+  ).run(INICIO, iso(ahora - 30 * 60_000));
+  db.prepare(
+    `INSERT INTO fb_prediction_log (match_key, league, upcoming_id, commence_time, home_id, away_id, home_name, away_name,
+       prob_home, prob_draw, prob_away, shown_home, shown_draw, shown_away, market_prob_home, market_prob_draw, market_prob_away, reliability, predicted_at)
+     VALUES ('argentina|boc|ald', 'argentina', 'boca-aldosivi', ?, 'boc', 'ald', 'Boca', 'Aldosivi', 0.54, 0.24, 0.22, 0.52, 0.25, 0.23, 0.385, 0.283, 0.332, 'high', ?)`,
+  ).run(INICIO, iso(ahora - 1 * H));
+  olvidarArchivoAtrasado();
+  const p = colocarEstrategias(new Date(ahora)).find((x) => x.id === nueva)!;
+  assert.equal(p.rechazos['archivo sin la temporada actual'], 1, JSON.stringify(p));
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM strategy_bets WHERE event_id = 'boca-aldosivi'").get()!.n, 0);
+});
