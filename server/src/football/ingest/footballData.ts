@@ -317,12 +317,19 @@ export interface FilaParaEmparejar {
  *   más cercana en la que ese nombre sí quedó emparejado.
  * - Si no hay nada de eso, el nombre: un id existente con el mismo slug, o el mismo nombre
  *   normalizado (sin prefijos: «Paris FC» no es el PSG; ver openfootball.ts).
+ * - Dos grafías que solo cambian en mayúsculas, acentos o signos («Colon Santa FE», «Colon Santa Fe») son un
+ *   nombre: contadas como dos, elegían el mismo id y las dos se quedaban sin él (Argentina, 24-dic).
  * - Y si tampoco, se da de alta como antes (`slugify`). Se devuelve en `creados` para que se vea.
  */
 export function emparejarNombres(
   league: string,
-  filas: FilaParaEmparejar[],
+  originales: FilaParaEmparejar[],
 ): { idDe: (nombre: string, season: number) => string; aprendidos: number; creados: string[]; alias: { alias: string; teamId: string; season: number }[] } {
+  const grafias = new Map<string, string>();
+  for (const f of originales) for (const n of [f.homeName, f.awayName]) if (!grafias.has(slugify(n))) grafias.set(slugify(n), n);
+  const unica = (n: string): string => grafias.get(slugify(n)) ?? n;
+  const filas = originales.map((f) => ({ ...f, homeName: unica(f.homeName), awayName: unica(f.awayName) }));
+
   const db = getDb();
   const existentes = new Set((db.prepare('SELECT id FROM fb_teams WHERE league = ?').all(league) as { id: string }[]).map((r) => r.id));
   const indice = buildTeamIndex(league as never);
@@ -401,10 +408,10 @@ export function emparejarNombres(
   }
   // Lo que se da de alta: los nombres cuyo id final no es de ningún equipo que ya exista.
   const creados = [...new Set([...final].filter(([, id]) => !existentes.has(id)).map(([k]) => k.slice(k.indexOf('\u0000') + 1)))].sort();
-  const idDe = (n: string, s: number): string => final.get(clave(n, s)) ?? resolver(n, s).id;
+  const idDe = (n: string, s: number): string => final.get(clave(unica(n), s)) ?? resolver(unica(n), s).id;
   // Para los alias: el id de cada nombre en su temporada más reciente.
   const ultima = new Map<string, number>();
-  for (const f of filas) for (const n of [f.homeName, f.awayName]) ultima.set(n, Math.max(ultima.get(n) ?? -Infinity, f.season));
+  for (const f of originales) for (const n of [f.homeName, f.awayName]) ultima.set(n, Math.max(ultima.get(n) ?? -Infinity, f.season));
   const alias = [...ultima].map(([n, s]) => ({ alias: n, teamId: idDe(n, s), season: s }));
   return { idDe, aprendidos: temporadasDe.size, creados, alias };
 }

@@ -88,6 +88,8 @@ jobs:
         run: npm run verify:data
 
       - name: Exportar
+        # En un ensayo, también si lo de arriba falla: es cuando hace falta mirar la base. Publicar, nunca.
+        if: success() || (!cancelled() && github.event_name == 'workflow_dispatch' && !inputs.publish)
         # Desde la Fase 2 se publica SOLO la historia (history.db). `db:export-history` hace
         # un `VACUUM INTO`: un único fichero consistente aunque haya WAL, con integridad
         # comprobada y sin ninguna tabla del libro mayor dentro. El libro mayor (ledger.db:
@@ -95,12 +97,15 @@ jobs:
         run: npm run db:export-history -- data/history.export.db
 
       - name: Comprobar que no se publica nada personal
+        id: publicable
+        if: success() || (!cancelled() && github.event_name == 'workflow_dispatch' && !inputs.publish)
         # Sobre el fichero EXPORTADO, que es el que se sube (lote B, B5): antes se comprobaba
         # data/history.db y se publicaba otro fichero.
         run: npm run check-publishable -- data/history.export.db
 
       - name: Comprimir
         id: pack
+        if: "!cancelled() && steps.publicable.outcome == 'success'"
         run: |
           gzip -9 -c data/history.export.db > history.db.gz
           sha256sum history.db.gz | cut -d' ' -f1 > history.db.gz.sha256
@@ -110,7 +115,7 @@ jobs:
       - name: Guardar el ensayo para revisarlo
         # Sin publicar no quedaba nada que mirar: así se comprueba un cambio de ingesta con las fuentes reales
         # antes de fusionarlo. Es el mismo fichero que se publicaría, ya comprobado arriba.
-        if: github.event_name == 'workflow_dispatch' && !inputs.publish
+        if: "!cancelled() && steps.pack.outcome == 'success' && github.event_name == 'workflow_dispatch' && !inputs.publish"
         uses: actions/upload-artifact@v4
         with:
           name: base-ensayo
@@ -119,7 +124,7 @@ jobs:
           compression-level: 0
 
       - name: Publicar en la release rodante
-        if: github.event_name == 'schedule' || inputs.publish
+        if: success() && (github.event_name == 'schedule' || inputs.publish)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
