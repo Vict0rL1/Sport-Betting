@@ -9,6 +9,7 @@
 // Las que no necesitan red ni disco son funciones PURAS (reciben lo que miran), y son
 // las que fijan los tests de doctor/checks.test.ts.
 
+import type { DatabaseSync } from 'node:sqlite';
 import { ACCION_POR_FALLO, classifyFailure, type KeyOutcome, type OddsApiFailure } from '../oddsApi.ts';
 import { MIN_DIAS_PRUEBA, VENTANA_PRUEBA_DIAS, type Vencidas } from '../monitoring/vencidas.ts';
 import { featureEncendida, soloArranque } from '../features.ts';
@@ -1346,4 +1347,42 @@ export function comprobarVencidas(v: Vencidas, banco?: { saldo: number; topeTota
     );
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// NOMBRES SIN EQUIPO (24-dic): un partido cuyo club escriben distinto las casas sale sin predicción. No es
+// un error (mejor ninguno que otro club), pero nadie lo sabía.
+// ---------------------------------------------------------------------------
+export interface NombreSinEquipo {
+  liga: string;
+  nombre: string;
+}
+
+/** Los nombres de fb_upcoming y bb_upcoming con cuota real y sin id, solo de ligas con partidos (con modelo). */
+export function nombresSinEquipo(db: DatabaseSync): NombreSinEquipo[] {
+  const de = (orden: number, proximos: string, partidos: string) =>
+    ['home', 'away'].map(
+      (lado) =>
+        `SELECT ${orden} AS orden, league AS liga, ${lado}_name AS nombre FROM ${proximos}
+          WHERE source = 'live' AND ${lado}_id IS NULL AND EXISTS (SELECT 1 FROM ${partidos} p WHERE p.league = ${proximos}.league)`,
+    );
+  // UNION y no UNION ALL: cada nombre, una vez.
+  const sql = [...de(1, 'fb_upcoming', 'fb_matches'), ...de(2, 'bb_upcoming', 'bb_games')].join(' UNION ');
+  return db.prepare(`SELECT liga, nombre FROM (${sql}) ORDER BY orden, liga, nombre`).all() as unknown as NombreSinEquipo[];
+}
+
+/** Con las universidades pueden ser cientos: se escriben estos, y cuántos faltan. */
+const MAX_NOMBRES = 40;
+
+export function comprobarNombresSinEquipo(filas: NombreSinEquipo[]): Hallazgo[] {
+  if (filas.length === 0) return [];
+  const porLiga = new Map<string, string[]>();
+  for (const f of filas.slice(0, MAX_NOMBRES)) porLiga.set(f.liga, [...(porLiga.get(f.liga) ?? []), f.nombre]);
+  const lista = [...porLiga].map(([liga, nombres]) => `${liga}: ${nombres.join(', ')}`).join('; ');
+  const resto = filas.length > MAX_NOMBRES ? ` y ${filas.length - MAX_NOMBRES} más` : '';
+  return [
+    h('DEPORTES', 'aviso', `${filas.length} nombre(s) de las cuotas sin equipo en el archivo; sus partidos salen sin predicción — ${lista}${resto}`, {
+      accion: ['En fútbol, si el club está en el archivo con otra grafía: añadirla a ALIAS_REVISADOS (server/src/football/ingest/teamNames.ts). Si no está, no hay historial suyo'],
+    }),
+  ];
 }

@@ -25,7 +25,8 @@ import { parse } from 'csv-parse/sync';
 import { getDb } from '../../db.ts';
 import { RAW_DIR, footballConfig } from '../../config.ts';
 import { slugify } from './footballcsv.ts';
-import { buildTeamIndex, normalizeTeamName } from './teamNames.ts';
+import { buildTeamIndex, normalizeTeamName, sembrarAliasRevisados } from './teamNames.ts';
+import { senalDeTiempo } from '../../oddsApi.ts';
 import type { LeagueConfig } from '../types.ts';
 
 export const MANUAL_DIR = path.join(RAW_DIR, 'football', 'football-data');
@@ -94,6 +95,23 @@ export const FUENTE_POR_CABECERA: Record<string, string> = {
   b365h: 'Bet365', b365ch: 'Bet365 (cierre)',
 };
 
+const leerFilas = (csv: string) =>
+  parse(csv, {
+    columns: true,
+    skipEmptyLines: true,
+    relaxColumnCount: true,
+    relaxQuotes: true,
+    trim: true,
+    bom: true,
+  }) as Record<string, string>[];
+
+/** Los nombres de liga que trae un fichero «extra», para decirlos cuando ninguno es el que se busca. */
+function ligasDelFichero(csv: string): string[] {
+  const filas = leerFilas(csv);
+  const col = pick(Object.keys(filas[0] ?? {}), ['league']);
+  return col ? [...new Set(filas.map((f) => (f[col] ?? '').trim()).filter(Boolean))].sort() : [];
+}
+
 /**
  * Parse one football-data.co.uk CSV. `leagueFilter` applies only to the "extra"
  * multi-league files, where one file holds several competitions.
@@ -103,14 +121,7 @@ export function parseFootballData(
   source: string,
   leagueFilter?: string,
 ): ParsedFdMatch[] {
-  const rows = parse(csv, {
-    columns: true,
-    skipEmptyLines: true,
-    relaxColumnCount: true,
-    relaxQuotes: true,
-    trim: true,
-    bom: true,
-  }) as Record<string, string>[];
+  const rows = leerFilas(csv);
   if (rows.length === 0) return [];
 
   const headers = Object.keys(rows[0]);
@@ -200,20 +211,49 @@ function manualFile(name: string): string | null {
   return fs.existsSync(p) && fs.statSync(p).size > 100 ? p : null;
 }
 
-async function download(url: string, dest: string): Promise<string | null> {
+/**
+ * ¿Se vuelve a pedir el fichero de esta temporada aunque haya copia? La en curso (cambia el 1 de julio,
+ * como en updateData.ts), y hasta septiembre también la que acaba de cerrarse: su última jornada pudo
+ * publicarse después de la última descarga.
+ */
+export function temporadaViva(season: number, ahora = new Date()): boolean {
+  const mes = ahora.getUTCMonth() + 1;
+  const actual = mes >= 7 ? ahora.getUTCFullYear() + 1 : ahora.getUTCFullYear();
+  return season >= actual || (season === actual - 1 && mes >= 7 && mes <= 9);
+}
+
+/**
+ * Baja un fichero a la caché y devuelve su ruta. La copia vale para siempre en una temporada cerrada. Con
+ * `refrescar` se vuelve a pedir en cada pasada (24-dic: antes se bajaba una vez, y en una máquina que
+ * conserva data/raw la MLS, el Brasileirão y las cuotas de la temporada en curso se quedaban como el
+ * primer día). Si la petición falla o no trae una CSV entera, se queda la copia y se dice.
+ */
+async function download(url: string, dest: string, refrescar: boolean): Promise<string | null> {
   fs.mkdirSync(path.dirname(dest), { recursive: true });
-  if (fs.existsSync(dest) && fs.statSync(dest).size > 100) return dest;
+  const copia = fs.existsSync(dest) ? fs.statSync(dest).size : 0;
+  const hayCopia = copia > 100;
+  if (hayCopia && !refrescar) return dest;
+  let motivo: string;
   try {
-    const res = await fetch(url);
-    if (!res.ok) return null;
-    const text = await res.text();
+    const res = await fetch(url, { signal: senalDeTiempo() });
+    const text = res.ok ? await res.text() : '';
     // A blocked request often returns a short HTML error page with a 200.
-    if (text.length < 100 || /^\s*</.test(text)) return null;
-    fs.writeFileSync(dest, text);
-    return dest;
-  } catch {
-    return null;
+    if (!res.ok) motivo = `HTTP ${res.status}`;
+    else if (/^\s*</.test(text)) motivo = 'no es una CSV';
+    // Estos ficheros solo crecen: menos de la mitad de la copia es una respuesta cortada.
+    else if (text.length < Math.max(100, hayCopia ? copia / 2 : 0)) motivo = `solo ${text.length} caracteres`;
+    else {
+      // A un temporal y renombrado: una escritura a medias no deja una copia rota.
+      fs.writeFileSync(`${dest}.descarga`, text);
+      fs.renameSync(`${dest}.descarga`, dest);
+      return dest;
+    }
+  } catch (e) {
+    motivo = (e as Error).message;
   }
+  if (!hayCopia) return null;
+  process.stderr.write(`  ⚠️  ${path.basename(dest)}: no se pudo renovar (${motivo}); se usa la copia de data/raw (puede ir atrasada)\n`);
+  return dest;
 }
 
 export interface FootballDataResult {
@@ -407,25 +447,31 @@ export async function ingestFootballData(
       const code = seasonCode(season);
       const name = `${league.id}-${code}.csv`;
       const url = `${footballConfig.history.footballDataBase}/${code}/${league.footballData.div}.csv`;
-      const f = manualFile(name) ?? (await download(url, path.join(cacheDir, name)));
+      const f = manualFile(name) ?? (await download(url, path.join(cacheDir, name), temporadaViva(season)));
       if (f) files.push({ file: f, season });
     }
   } else {
     // One file per country covering many seasons; the season comes from the row.
     const name = league.footballData.file;
     const url = `${footballConfig.history.footballDataExtraBase}/${name}`;
-    const f = manualFile(name) ?? (await download(url, path.join(cacheDir, name)));
+    const f = manualFile(name) ?? (await download(url, path.join(cacheDir, name), true)); // trae la temporada en curso
     if (f) files.push({ file: f, season: null });
   }
 
   // Todo leído antes de escribir nada: los ids salen de todas las temporadas a la vez.
   const leidos: { m: ParsedFdMatch; s: number }[][] = [];
   for (const { file, season } of files) {
-    const parsed = parseFootballData(
-      fs.readFileSync(file, 'utf8'),
-      path.basename(file),
-      league.footballData.kind === 'extra' ? league.footballData.league : undefined,
-    );
+    const csv = fs.readFileSync(file, 'utf8');
+    const liga = league.footballData.kind === 'extra' ? league.footballData.league : undefined;
+    const parsed = parseFootballData(csv, path.basename(file), liga);
+    // Con filas y ninguna de la liga pedida, la fuente pudo cambiarle el nombre: se dice cuáles trae, en
+    // vez de sumar 0 en silencio (24-dic).
+    if (liga && parsed.length === 0) {
+      const vistas = ligasDelFichero(csv);
+      if (vistas.length && !vistas.includes(liga)) {
+        process.stderr.write(`  ⚠️  ${path.basename(file)}: ninguna fila es de «${liga}»; ligas en el fichero: ${vistas.join(', ')}\n`);
+      }
+    }
     const filas: { m: ParsedFdMatch; s: number }[] = [];
     for (const m of parsed) {
       // For the multi-season files, derive the season from the match date:
@@ -528,6 +574,9 @@ export async function ingestFootballData(
       throw e;
     }
   }
+
+  // Con los equipos ya dados de alta, y aunque hoy no haya llegado ningún fichero.
+  sembrarAliasRevisados(league.id);
 
   return { league: league.id, matches, withOdds, seasons: used.sort(), aprendidos: ids.aprendidos, creados: ids.creados, descartados, porFecha };
 }

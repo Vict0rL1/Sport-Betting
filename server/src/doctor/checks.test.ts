@@ -12,6 +12,8 @@ const {
   comprobarAlmacenamiento,
   comprobarAperturaBase,
   comprobarVencidas,
+  comprobarNombresSinEquipo,
+  nombresSinEquipo,
   resultado,
   enmascarar,
 } = await import('./checks.ts');
@@ -714,4 +716,33 @@ test('almacenamiento: avisa si no cabe la próxima copia y si hay apuestas liqui
   assert.match(de({ libre: { copiasMb: 90_000, temporalMb: 2000, mismoDisco: false } }), /No hay sitio.*temporal/);
   assert.match(de({ liquidadasMal: { papel: 3, estrategias: 2 } }), /aviso: 5 apuesta\(s\).*3 del banco, 2 de estrategias/);
   assert.doesNotMatch(de({ liquidadasMal: { papel: 0, estrategias: 0 } }), /otro partido/);
+});
+
+test('las cuotas reales cuyo equipo no está en el archivo se listan por liga, una vez, y solo donde hay modelo (24-dic)', async () => {
+  const { getDb } = await import('../db.ts');
+  const db = getDb();
+  // Hay modelo donde hay partidos: bundesliga y ncaab sí; la Champions y la Euroliga, no.
+  db.exec("INSERT INTO fb_matches (league, season, match_date, home_id, away_id, home_goals, away_goals, result) VALUES ('bundesliga', 2027, '20261205', 'a', 'b', 1, 0, 'H')");
+  db.exec("INSERT INTO bb_games (league, season, game_date, home_id, away_id, home_pts, away_pts) VALUES ('ncaab', 2027, '20261205', 'a', 'b', 70, 60)");
+  const fb = db.prepare("INSERT INTO fb_upcoming (id, league, commence_time, home_name, away_name, home_id, away_id, source) VALUES (?, ?, '2026-12-28T15:00:00Z', ?, ?, ?, ?, ?)");
+  fb.run('f1', 'bundesliga', 'TSG Nueva', 'FC Conocido', null, 'fc-conocido', 'live');
+  fb.run('f2', 'bundesliga', 'Otro Nuevo', 'TSG Nueva', null, null, 'live');
+  fb.run('f3', 'bundesliga', 'Inventado', 'FC Conocido', null, 'fc-conocido', 'fixture');
+  fb.run('f4', 'ucl', 'Sin Modelo', 'Tampoco', null, null, 'live');
+  const bb = db.prepare("INSERT INTO bb_upcoming (id, league, commence_time, home_name, away_name, home_id, away_id, source) VALUES (?, ?, '2026-12-28T15:00:00Z', ?, ?, ?, ?, 'live')");
+  bb.run('b1', 'ncaab', 'Colegio Perdido', 'Colegio Bueno', null, 'colegio-bueno');
+  bb.run('b2', 'euroleague', 'Club Europeo', 'Otro Europeo', null, null);
+  const filas = nombresSinEquipo(db);
+  assert.deepEqual(filas.map((f) => `${f.liga}: ${f.nombre}`), ['bundesliga: Otro Nuevo', 'bundesliga: TSG Nueva', 'ncaab: Colegio Perdido']);
+
+  const [uno, ...resto] = comprobarNombresSinEquipo(filas);
+  assert.equal(resto.length, 0, 'una sola línea');
+  assert.equal(uno.nivel, 'aviso');
+  assert.match(uno.texto, /^3 nombre\(s\).*bundesliga: Otro Nuevo, TSG Nueva; ncaab: Colegio Perdido$/);
+  assert.ok(uno.accion?.length);
+  assert.deepEqual(comprobarNombresSinEquipo([]), []);
+  // Con cientos de universidades no se imprime todo, y se dice cuántos faltan.
+  const muchos = comprobarNombresSinEquipo(Array.from({ length: 60 }, (_, i) => ({ liga: 'ncaab', nombre: `Colegio ${i}` })))[0].texto;
+  assert.match(muchos, /^60 nombre/);
+  assert.match(muchos, /Colegio 39 y 20 más$/);
 });

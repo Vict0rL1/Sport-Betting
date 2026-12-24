@@ -55,8 +55,9 @@ esos deportes están en su parón entre temporadas.
 Lo que sí llega a la temporada en curso, desde tu máquina, son fuentes que **no**
 están en GitHub y que este sandbox no alcanza: `tennis-data.co.uk` (ATP **y** WTA, con
 cuotas de cierre) y `statsapi.mlb.com` (béisbol). Las dos están ya implementadas y
-`npm run update-data` / `update-data:bsb` las intentan solas. Desde una red normal
-deberían completar los dos huecos sin que toques nada.
+`npm run update-data` / `update-data:bsb` las intentan, pero `tennis-data.co.uk` solo para
+un circuito del que GitHub no trae ningún partido: así entra la WTA, y la ATP se queda
+donde se congeló TML (ver `--source` más abajo, en «Actualizar datos»).
 
 Mientras estén incompletos, la app **lo dice en la propia pestaña** con un aviso
 ámbar que indica cuántos meses de retraso lleva el historial; no finge estar al día.

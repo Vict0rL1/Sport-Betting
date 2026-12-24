@@ -50,6 +50,8 @@ import {
   comprobarProducto,
   comprobarOperacion,
   comprobarVencidas,
+  comprobarNombresSinEquipo,
+  nombresSinEquipo,
   type EstadoOperacion,
   type EstadoProducto,
   type EstadoAlmacenamiento,
@@ -247,6 +249,7 @@ for (const d of DEPORTES) {
   deportesConfig.push(conf);
 }
 hallazgos.push(...comprobarDeportes(deportesConfig, listado?.status === 200 ? listado.deportes : null, !!env.oddsApiKey));
+hallazgos.push(...comprobarNombresSinEquipo(conBase(() => nombresSinEquipo(getDb()), [])));
 
 // ---------------------------------------------------------------------------
 // BASE DE DATOS y ACTUALIZACIÓN

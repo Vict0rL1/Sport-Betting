@@ -65,3 +65,49 @@ test('si SQLite ya deshizo la transacción, se ve el error de verdad y no «no t
     fs.rmSync(fichero);
   }
 });
+
+test('el año en curso se vuelve a pedir en cada pasada; uno cerrado, una vez; y si falla se usa la copia (24-dic)', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { RAW_DIR } = await import('../config.ts');
+  const { temporadaTenisViva } = await import('./tennisData.ts');
+  const cache = path.join(RAW_DIR, 'tennis-data-cache');
+  const actual = new Date().getUTCFullYear();
+  // Solo se mira si es un .xlsx («PK» y más de 1000 bytes): el contenido no se lee aquí.
+  const xlsx = (letra: string, n = 3000) => new Response('PK' + letra.repeat(n));
+  const pedidas: string[] = [];
+  let responder: () => Response | Promise<Response> = () => xlsx('a');
+  let sinLimite = 0;
+  simularFetch((url, init) => {
+    if (!init?.signal) sinLimite++;
+    pedidas.push(url.match(/(\d{4})\.xlsx$/)![1]);
+    return responder();
+  });
+  const errores: string[] = [];
+  const real = process.stderr.write;
+  process.stderr.write = ((s: string | Uint8Array) => (errores.push(String(s)), true)) as typeof process.stderr.write;
+  try {
+    for (const y of [actual - 3, actual]) assert.equal((await preflightTennisData('wta', y)).ok, true);
+    responder = () => xlsx('b');
+    for (const y of [actual - 3, actual]) assert.equal((await preflightTennisData('wta', y)).ok, true);
+    assert.deepEqual(pedidas, [actual - 3, actual, actual].map(String));
+    assert.equal(sinLimite, 0, 'todas las peticiones llevan límite de tiempo');
+    const copia = path.join(cache, `wta-${actual}.xlsx`);
+    assert.equal(fs.readFileSync(copia, 'utf8').slice(0, 3), 'PKb', 'la del año en curso, renovada');
+    assert.deepEqual(errores, []);
+    for (const f of [() => new Response('no', { status: 503 }), () => new Response('<html>bloqueado</html>'.repeat(100)), () => xlsx('c', 1200), () => Promise.reject(new Error('ECONNRESET'))]) {
+      responder = f;
+      errores.length = 0;
+      assert.deepEqual(await preflightTennisData('wta', actual), { ok: true, fichero: copia });
+      assert.equal(fs.readFileSync(copia, 'utf8').slice(0, 3), 'PKb', 'la copia sigue intacta');
+      assert.match(errores.join(''), /wta-\d{4}\.xlsx.*copia/);
+    }
+  } finally {
+    process.stderr.write = real;
+    simularFetch(null);
+  }
+  const vivas = (dia: string) => [2025, 2026, 2027].filter((y) => temporadaTenisViva(y, new Date(`${dia}T12:00:00Z`)));
+  assert.deepEqual(vivas('2026-12-24'), [2026, 2027]);
+  assert.deepEqual(vivas('2027-01-10'), [2026, 2027], 'en enero, también el año que acaba de cerrarse');
+  assert.deepEqual(vivas('2027-02-01'), [2027]);
+});
