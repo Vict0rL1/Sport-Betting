@@ -22,8 +22,8 @@ await app.ready();
 
 // Solo el tenis tiene archivo en esta base: es el único deporte que se puede pedir.
 getDb().prepare("INSERT OR IGNORE INTO players (id, tour, name) VALUES (1, 'atp', 'Jannik Sinner'), (2, 'atp', 'Carlos Alcaraz')").run();
-setMeta('odds:requestsUsed', '1000');
-setMeta('odds:requestsRemaining', '19000');
+setMeta('odds:requestsUsed', '100');
+setMeta('odds:requestsRemaining', '19900');
 setMeta('odds:planTotal', '20000');
 setMeta('odds:quotaCheckedAt', new Date().toISOString());
 
@@ -32,7 +32,7 @@ let odds = 0;
 let listados = 0;
 let puerta: Promise<void> | null = null;
 simularFetch(async (url) => {
-  const h = { 'x-requests-remaining': '19000', 'x-requests-used': '1000', 'content-type': 'application/json' };
+  const h = { 'x-requests-remaining': '19900', 'x-requests-used': '100', 'content-type': 'application/json' };
   if (url.includes('/v4/sports/?')) {
     listados++;
     return new Response(JSON.stringify([{ key: 'tennis_atp_aus_open', group: 'Tennis', title: 'ATP Australian Open', active: true, has_outrights: false }]), { status: 200, headers: h });

@@ -143,7 +143,9 @@ test('la renovación detectada con el libro mayor ocupado por otro proceso no ti
   const { simularFetch } = await import('./test/setup.ts');
   cupo({ used: 15000, remaining: 5000, plan: 20000, checkedAt: new Date().toISOString() });
   simularFetch(() => new Response('[]', { status: 200, headers: { 'x-requests-used': '3', 'x-requests-remaining': '19997' } }));
-  const otra = new DatabaseSync(ficherosDe().ledger);
+  const mayor = ficherosDe().ledger;
+  assert.ok(mayor, 'los tests corren con la disposición partida (split)');
+  const otra = new DatabaseSync(mayor);
   otra.exec('BEGIN IMMEDIATE');
   try {
     const r = await requestOdds('soccer_epl', { manual: true });

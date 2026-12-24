@@ -49,7 +49,7 @@ const esEstadistica = (c: string) => /^[wl]_/.test(c);
 const lado = (c: string) => c.slice(0, 2);
 
 export function leerTml(csv: string, fichero: string): LecturaTml {
-  const registros = parse(csv, { relax_column_count: true, skip_empty_lines: true, info: true }) as { record: string[]; info: { lines: number } }[];
+  const registros = parse(csv, { relax_column_count: true, skip_empty_lines: true, info: true }) as unknown as { record: string[]; info: { lines: number } }[];
   const anomalias: AnomaliaIngesta[] = [];
   if (registros.length === 0) return { filas: [], anomalias };
   const cabecera = registros[0].record.map((c) => c.trim());

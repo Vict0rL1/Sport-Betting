@@ -29,7 +29,9 @@ let respuesta: Record<string, Respuesta> = {};
 let llamadas: Record<string, number> = {};
 /** Si está, cada /odds espera a que se resuelva (para solapar peticiones a propósito). */
 let puerta: Promise<void> | null = null;
-let cupo = { used: 1000, remaining: 19000 };
+// 100 y no 1.000: el día 1 del mes la línea del ritmo son 387 de 20.000, y con 1.000 todo esto fallaba los
+// días 1 y 2 de cada mes (24-dic, con el reloj adelantado al 1 de enero).
+let cupo = { used: 100, remaining: 19900 };
 
 function cabeceras() {
   return { 'x-requests-remaining': String(cupo.remaining), 'x-requests-used': String(cupo.used), 'content-type': 'application/json' };
@@ -105,7 +107,7 @@ beforeEach(() => {
   respuesta = {};
   llamadas = {};
   puerta = null;
-  cupo = { used: 1000, remaining: 19000 };
+  cupo = { used: 100, remaining: 19900 };
   setMeta('odds:requestsUsed', String(cupo.used));
   setMeta('odds:requestsRemaining', String(cupo.remaining));
   setMeta('odds:planTotal', '20000');
@@ -462,9 +464,9 @@ test('Q6 · un ciclo frenado o a medias no cuenta como completo (no acorta el in
   assert.equal(resumen!.completo, false, 'frenado');
   getDb().prepare("DELETE FROM meta WHERE key LIKE 'cuotas:%'").run();
   getDb().prepare(`DELETE FROM ${LEDGER_SCHEMA === 'main' ? '' : `${LEDGER_SCHEMA}.`}settings WHERE key LIKE 'programador-cuotas:%'`).run();
-  cupo = { used: 1000, remaining: 19000 };
-  setMeta('odds:requestsUsed', '1000');
-  setMeta('odds:requestsRemaining', '19000');
+  cupo = { used: 100, remaining: 19900 };
+  setMeta('odds:requestsUsed', '100');
+  setMeta('odds:requestsRemaining', '19900');
   const doble = deporteDoble('football', 'fb_', 'soccer_epl', 'soccer_spain_la_liga');
   respuesta.soccer_spain_la_liga = '500';
   const q = programador({ deportes: [doble] });

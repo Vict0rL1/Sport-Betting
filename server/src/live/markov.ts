@@ -34,6 +34,11 @@
 // Es la diferencia entre un modelo previo y uno en vivo, y condiciona el diseño entero:
 // no hay una función «probabilidad de ganar un juego», hay «probabilidad de ganar un
 // juego DESDE 30-40». Cada nivel toma el marcador como entrada.
+//
+// CADA MARCADOR SE CALCULA UNA VEZ (24-dic). A un 4-4 se llega por muchos caminos, y la recursión
+// directa lo recalculaba en todos: un 0-0 al mejor de cinco tardaba 6 segundos por punto, con el
+// servidor entero parado. Ahora cada llamada de fuera lleva su propia memoria de marcadores. Es la
+// misma cuenta en el mismo orden: el número sale igual hasta el último bit (markov.test.ts).
 
 /** Los cuatro puntos de un juego, como índice: 0, 15, 30, 40. */
 export const POINT_LABELS = ['0', '15', '30', '40'] as const;
@@ -124,6 +129,10 @@ export function tiebreakProb(
   opener: 1 | 2 = 1,
   target = 7,
 ): number {
+  return tiebreakDesde(p1, p2, a, b, opener, target, new Map());
+}
+
+function tiebreakDesde(p1: number, p2: number, a: number, b: number, opener: 1 | 2, target: number, memo: Map<number, number>): number {
   if (a >= target && a - b >= 2) return 1;
   if (b >= target && b - a >= 2) return 0;
 
@@ -139,12 +148,16 @@ export function tiebreakProb(
     return a > b ? p1WinsNext + (1 - p1WinsNext) * tied : p1WinsNext * tied;
   }
 
+  const clave = a * 1000 + b;
+  const ya = memo.get(clave);
+  if (ya !== undefined) return ya;
   const server = tiebreakServer(a + b, opener);
   const p1WinsNext = server === 1 ? p1 : 1 - p2;
-  return (
-    p1WinsNext * tiebreakProb(p1, p2, a + 1, b, opener, target) +
-    (1 - p1WinsNext) * tiebreakProb(p1, p2, a, b + 1, opener, target)
-  );
+  const r =
+    p1WinsNext * tiebreakDesde(p1, p2, a + 1, b, opener, target, memo) +
+    (1 - p1WinsNext) * tiebreakDesde(p1, p2, a, b + 1, opener, target, memo);
+  memo.set(clave, r);
+  return r;
 }
 
 export interface SetOptions {
@@ -192,6 +205,20 @@ export function setProb(
   pointState: { server: number; returner: number } | null = null,
   opts: SetOptions = {},
 ): number {
+  return setDesde(p1, p2, g1, g2, server, pointState, opts, new Map());
+}
+
+/** `memo` es de UNA llamada: mismos saques y mismas reglas. Un juego empezado (`pointState`) no se guarda. */
+function setDesde(
+  p1: number,
+  p2: number,
+  g1: number,
+  g2: number,
+  server: 1 | 2,
+  pointState: { server: number; returner: number } | null,
+  opts: SetOptions,
+  memo: Map<number, number>,
+): number {
   const tiebreak = opts.tiebreak ?? true;
   const tbTo = opts.tiebreakTo ?? 7;
 
@@ -220,16 +247,21 @@ export function setProb(
     return g1 > g2 ? holdNow + (1 - holdNow) * tied : holdNow * tied;
   }
 
+  const clave = pointState ? -1 : (g1 * 100 + g2) * 10 + server;
+  const ya = memo.get(clave);
+  if (ya !== undefined) return ya;
+
   // El juego en curso. `pointState` va del punto de vista del SACADOR.
   const pServe = server === 1 ? p1 : p2;
   const serverWinsGame = gameProb(pServe, pointState?.server ?? 0, pointState?.returner ?? 0);
   const p1WinsGame = server === 1 ? serverWinsGame : 1 - serverWinsGame;
   const next: 1 | 2 = server === 1 ? 2 : 1;
 
-  return (
-    p1WinsGame * setProb(p1, p2, g1 + 1, g2, next, null, opts) +
-    (1 - p1WinsGame) * setProb(p1, p2, g1, g2 + 1, next, null, opts)
-  );
+  const r =
+    p1WinsGame * setDesde(p1, p2, g1 + 1, g2, next, null, opts, memo) +
+    (1 - p1WinsGame) * setDesde(p1, p2, g1, g2 + 1, next, null, opts, memo);
+  if (clave >= 0) memo.set(clave, r);
+  return r;
 }
 
 export interface MatchOptions extends SetOptions {

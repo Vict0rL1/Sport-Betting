@@ -194,6 +194,8 @@ console.log(
   `\n  ${placed.length} apuestas pasarían las ocho puertas · ${book.entries.length - placed.length} paradas · ` +
     `${book.totalStake.toFixed(2)} en riesgo (${((100 * book.totalStake) / bankroll).toFixed(1)} % del banco)`,
 );
+// Se contaban y no se decían: un partido sin predicción faltaba en la lista sin explicación.
+if (skipped) console.log(`  ${skipped} partido(s) fuera: el modelo no pudo predecirlos (equipo sin rating).`);
 for (const [gate, n] of [...blockedBy].sort((a, b) => b[1] - a[1])) {
   console.log(`    ${String(n).padStart(4)} × ${gate}`);
 }

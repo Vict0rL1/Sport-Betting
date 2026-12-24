@@ -185,8 +185,8 @@ test('S5 · un error del proveedor que repite la URL no guarda ni enseña la cla
 test('Q7 · una petición «al usar» que falla (sin red o no 2xx) devuelve su parte del tope', async () => {
   const { setMeta } = await import('./db.ts');
   const { gastoUsoHoy, gastoUsoMes } = await import('./oddsQuota.ts');
-  setMeta('odds:requestsRemaining', '19000');
-  setMeta('odds:requestsUsed', '1000');
+  setMeta('odds:requestsRemaining', '19900');
+  setMeta('odds:requestsUsed', '100');
   setMeta('odds:planTotal', '20000');
   setMeta('odds:quotaCheckedAt', new Date().toISOString());
   setMeta('odds:usoDia', 'null');

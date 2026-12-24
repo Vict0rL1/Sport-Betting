@@ -11,7 +11,7 @@ const { refreshOdds } = await import('./odds.ts');
 const { getDb, getMeta, setMeta } = await import('../db.ts');
 const { olvidarListaDeportes } = await import('../oddsQuota.ts');
 
-const cabeceras = { 'x-requests-remaining': '19000', 'x-requests-used': '1000', 'content-type': 'application/json' };
+const cabeceras = { 'x-requests-remaining': '19900', 'x-requests-used': '100', 'content-type': 'application/json' };
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: cabeceras });
 const SPORTS = [{ key: 'tennis_atp_aus_open', group: 'Tennis', title: 'ATP Australian Open', active: true, has_outrights: false }];
 const kickoff = new Date(Date.now() + 2 * 86_400_000).toISOString().replace(/\.\d{3}Z$/, 'Z');
@@ -36,8 +36,8 @@ const filas = () => getDb().prepare('SELECT id, source, p1_odds FROM upcoming_ma
 beforeEach(async () => {
   olvidarListaDeportes();
   // Un cupo sano de este mes: el freno de ritmo no salta salvo en el test que lo provoca.
-  setMeta('odds:requestsUsed', '1000');
-  setMeta('odds:requestsRemaining', '19000');
+  setMeta('odds:requestsUsed', '100');
+  setMeta('odds:requestsRemaining', '19900');
   setMeta('odds:planTotal', '20000');
   setMeta('odds:quotaCheckedAt', new Date().toISOString());
   api(() => json(200, [EVENTO]));
