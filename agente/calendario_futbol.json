@@ -1,30 +1,12 @@
 {
  "fuente": "calendario de ESPN (site.api.espn.com, scoreboard por liga y día)",
  "metodo": "leído en el navegador integrado con agente/espn_calendario.js y copiado aquí; el texto copiado coincide byte a byte (SHA-256) con el del navegador",
- "consultado_utc": "2026-12-22T03:47:58Z",
- "desde": "2026-12-22T03:47:00Z",
- "hasta": "2026-12-29T03:47:00Z",
+ "consultado_utc": "2026-12-24T03:47:53Z",
+ "desde": "2026-12-24T03:47:00Z",
+ "hasta": "2026-12-31T03:47:00Z",
  "formato_texto": "id_espn|liga_espn|inicio_utc|local|visitante|N si campo neutral|estado de ESPN",
- "sha256_texto": "292666f326978bd3eef77eb804275173398f78293e678dcbd92372e3d6673a50",
+ "sha256_texto": "7dcfab373c673801278d347eef81ef6fbe6d7bbc8baa0d5b8cbecf34ee0bc991",
  "partidos": [
-  {
-   "id_espn": "401885363",
-   "liga_espn": "por.1",
-   "inicio_utc": "2026-12-22T18:45:00Z",
-   "local": "Braga",
-   "visitante": "Académico de Viseu",
-   "neutral": false,
-   "estado": "STATUS_SCHEDULED"
-  },
-  {
-   "id_espn": "401885358",
-   "liga_espn": "por.1",
-   "inicio_utc": "2026-12-22T20:45:00Z",
-   "local": "Sporting CP",
-   "visitante": "Estoril",
-   "neutral": false,
-   "estado": "STATUS_SCHEDULED"
-  },
   {
    "id_espn": "401878737",
    "liga_espn": "eng.1",
@@ -346,6 +328,231 @@
    "inicio_utc": "2026-12-28T20:45:00Z",
    "local": "FC Porto",
    "visitante": "C.D. Nacional",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401879666",
+   "liga_espn": "eng.2",
+   "inicio_utc": "2026-12-29T18:00:00Z",
+   "local": "Wrexham",
+   "visitante": "Blackburn Rovers",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401885357",
+   "liga_espn": "por.1",
+   "inicio_utc": "2026-12-29T18:45:00Z",
+   "local": "Casa Pia",
+   "visitante": "FC Famalicao",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401879186",
+   "liga_espn": "eng.1",
+   "inicio_utc": "2026-12-29T19:30:00Z",
+   "local": "Tottenham Hotspur",
+   "visitante": "Brighton & Hove Albion",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401879190",
+   "liga_espn": "eng.1",
+   "inicio_utc": "2026-12-29T19:30:00Z",
+   "local": "Hull City",
+   "visitante": "Leeds United",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401879667",
+   "liga_espn": "eng.2",
+   "inicio_utc": "2026-12-29T19:45:00Z",
+   "local": "West Bromwich Albion",
+   "visitante": "Preston North End",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401879668",
+   "liga_espn": "eng.2",
+   "inicio_utc": "2026-12-29T19:45:00Z",
+   "local": "Watford",
+   "visitante": "Wolverhampton Wanderers",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401879669",
+   "liga_espn": "eng.2",
+   "inicio_utc": "2026-12-29T19:45:00Z",
+   "local": "Swansea City",
+   "visitante": "Queens Park Rangers",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401879671",
+   "liga_espn": "eng.2",
+   "inicio_utc": "2026-12-29T19:45:00Z",
+   "local": "Norwich City",
+   "visitante": "Charlton Athletic",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401879672",
+   "liga_espn": "eng.2",
+   "inicio_utc": "2026-12-29T19:45:00Z",
+   "local": "Millwall",
+   "visitante": "Portsmouth",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401879673",
+   "liga_espn": "eng.2",
+   "inicio_utc": "2026-12-29T19:45:00Z",
+   "local": "Middlesbrough",
+   "visitante": "Bolton Wanderers",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401879674",
+   "liga_espn": "eng.2",
+   "inicio_utc": "2026-12-29T19:45:00Z",
+   "local": "Derby County",
+   "visitante": "Sheffield United",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401879675",
+   "liga_espn": "eng.2",
+   "inicio_utc": "2026-12-29T19:45:00Z",
+   "local": "Burnley",
+   "visitante": "Lincoln City",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401879676",
+   "liga_espn": "eng.2",
+   "inicio_utc": "2026-12-29T19:45:00Z",
+   "local": "Bristol City",
+   "visitante": "Stoke City",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401879677",
+   "liga_espn": "eng.2",
+   "inicio_utc": "2026-12-29T20:00:00Z",
+   "local": "Birmingham City",
+   "visitante": "Cardiff City",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401879192",
+   "liga_espn": "eng.1",
+   "inicio_utc": "2026-12-29T20:15:00Z",
+   "local": "Everton",
+   "visitante": "Manchester City",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401879670",
+   "liga_espn": "eng.2",
+   "inicio_utc": "2026-12-29T20:15:00Z",
+   "local": "Southampton",
+   "visitante": "West Ham United",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401885350",
+   "liga_espn": "por.1",
+   "inicio_utc": "2026-12-29T20:45:00Z",
+   "local": "Benfica",
+   "visitante": "Sporting CP",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401878730",
+   "liga_espn": "eng.1",
+   "inicio_utc": "2026-12-30T19:30:00Z",
+   "local": "Coventry City",
+   "visitante": "Brentford",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401879187",
+   "liga_espn": "eng.1",
+   "inicio_utc": "2026-12-30T19:30:00Z",
+   "local": "Newcastle United",
+   "visitante": "Nottingham Forest",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401879188",
+   "liga_espn": "eng.1",
+   "inicio_utc": "2026-12-30T19:30:00Z",
+   "local": "Manchester United",
+   "visitante": "Sunderland",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401879191",
+   "liga_espn": "eng.1",
+   "inicio_utc": "2026-12-30T19:30:00Z",
+   "local": "Fulham",
+   "visitante": "Arsenal",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401879193",
+   "liga_espn": "eng.1",
+   "inicio_utc": "2026-12-30T19:30:00Z",
+   "local": "Crystal Palace",
+   "visitante": "AFC Bournemouth",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401879189",
+   "liga_espn": "eng.1",
+   "inicio_utc": "2026-12-30T20:15:00Z",
+   "local": "Ipswich Town",
+   "visitante": "Chelsea",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401879194",
+   "liga_espn": "eng.1",
+   "inicio_utc": "2026-12-30T20:15:00Z",
+   "local": "Aston Villa",
+   "visitante": "Liverpool",
+   "neutral": false,
+   "estado": "STATUS_SCHEDULED"
+  },
+  {
+   "id_espn": "401885356",
+   "liga_espn": "por.1",
+   "inicio_utc": "2026-12-30T20:15:00Z",
+   "local": "Estoril",
+   "visitante": "Alverca",
    "neutral": false,
    "estado": "STATUS_SCHEDULED"
   }
