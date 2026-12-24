@@ -23,13 +23,15 @@ export interface OpcionesHistoria {
   source: FuenteHistoria;
   /** `fetch` inyectable para ESPN (los tests no salen a la red). */
   fetch?: typeof fetch;
+  /** Espera inyectable entre los reintentos de ESPN. */
+  esperar?: (ms: number) => Promise<void>;
   log?: (linea: string) => void;
 }
 
 export interface ResultadoHistoria {
   /** Partidos guardados en total. */
   total: number;
-  /** Ligas que se quedaron sin datos (la base no se tocó para ellas). */
+  /** Ligas que se quedaron sin datos nuevos (la base no se tocó para ellas). */
   fallidas: string[];
   /** Equipos con rating por liga. */
   ratings: Record<string, number>;
@@ -39,7 +41,35 @@ export interface ResultadoHistoria {
 /** Lo descargado de una liga, listo para guardarse: cada parte escribe sin transacción propia. */
 interface Plan {
   fuente: string;
+  partidos: PartidoBajado[];
   guardar: () => { teams: number; games: number };
+}
+
+type PartidoBajado = { season: number; isPlayoff: boolean };
+
+/** Por debajo de esto no es ESPN corrigiendo un partido suelto: es una descarga a medias. */
+const MINIMO_DE_LO_GUARDADO = 0.9;
+/** La postemporada son pocos partidos y los fallos sueltos pesan más: aquí solo se para una caída entera. */
+const MINIMO_DE_POSTEMPORADA = 0.5;
+
+/**
+ * Por qué una descarga NO puede sustituir a lo guardado, o null si puede (24-dic). Con la lista de
+ * equipos bien y los calendarios caídos llegaban 0 partidos, y la liga entera se cambiaba por eso.
+ * Temporada a temporada, y la postemporada aparte: la que está en curso, o unos playoffs, son menos
+ * del 10 % del total y se perderían sin que se notara. Solo las temporadas pedidas: las demás se van
+ * de la ventana a propósito.
+ */
+function descargaCorta(league: string, seasons: number[], partidos: PartidoBajado[]): string | null {
+  if (partidos.length === 0) return 'la descarga no trae ningún partido';
+  const guardados = getDb().prepare('SELECT COUNT(*) AS total, COALESCE(SUM(is_playoff), 0) AS post FROM bb_games WHERE league = ? AND season = ?');
+  for (const season of seasons) {
+    const hay = guardados.get(league, season) as { total: number; post: number };
+    const trae = partidos.filter((p) => p.season === season);
+    const post = trae.filter((p) => p.isPlayoff).length;
+    if (trae.length < hay.total * MINIMO_DE_LO_GUARDADO) return `la descarga trae ${trae.length} partidos de ${season} y hay ${hay.total} guardados`;
+    if (post < hay.post * MINIMO_DE_POSTEMPORADA) return `la descarga trae ${post} partidos de postemporada de ${season} y hay ${hay.post} guardados`;
+  }
+  return null;
 }
 
 export async function actualizarHistoriaBaloncesto(o: OpcionesHistoria): Promise<ResultadoHistoria> {
@@ -63,8 +93,10 @@ export async function actualizarHistoriaBaloncesto(o: OpcionesHistoria): Promise
       }
     } else {
       try {
-        const d = await descargarEspn(league, o.seasons, { fetch: o.fetch, log });
-        plan.push({ fuente: 'espn', guardar: () => guardarEspn(league, d) });
+        const d = await descargarEspn(league, o.seasons, { fetch: o.fetch, esperar: o.esperar, log });
+        const corta = descargaCorta(league.id, o.seasons, d.games);
+        if (corta) throw new Error(`${corta}; no se sustituye lo que hay`);
+        plan.push({ fuente: 'espn', partidos: d.games, guardar: () => guardarEspn(league, d) });
       } catch (e) {
         log(`  ⚠️  ESPN falló para ${league.id}: ${(e as Error).message}`);
         if (o.source === 'espn') {
@@ -81,6 +113,7 @@ export async function actualizarHistoriaBaloncesto(o: OpcionesHistoria): Promise
         const games = await cargarFiveThirtyEight();
         plan.push({
           fuente: 'fivethirtyeight',
+          partidos: games,
           guardar: () => {
             const r = guardarFiveThirtyEight(games);
             log(`  FiveThirtyEight: ${r.games} partidos reales (${r.from}–${r.to}), ${r.teams} franquicias`);
@@ -96,6 +129,7 @@ export async function actualizarHistoriaBaloncesto(o: OpcionesHistoria): Promise
           if (games.length > 0) {
             plan.push({
               fuente: 'hoopr',
+              partidos: games,
               guardar: () => {
                 const r = guardarHoopr(games);
                 log(
@@ -108,6 +142,12 @@ export async function actualizarHistoriaBaloncesto(o: OpcionesHistoria): Promise
           }
         } catch (e) {
           log(`  ⚠️  hoopR falló: ${(e as Error).message}`);
+        }
+        // La reserva tampoco sustituye a algo mejor: sin hoopR, FiveThirtyEight acaba en 2015.
+        const corta = plan.length > 0 ? descargaCorta(league.id, o.seasons, plan.flatMap((p) => p.partidos)) : null;
+        if (corta) {
+          log(`  ⚠️  La reserva no llega: ${corta}; no se sustituye lo que hay`);
+          plan.length = 0;
         }
       }
     }

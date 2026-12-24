@@ -28,6 +28,7 @@
 // Exit code is non-zero on failure, so it can gate a data refresh.
 
 import { equiposSinPartidos } from '../audit/equipos.ts';
+import { temporadasSinPostemporada, type TemporadaConPostemporada } from '../audit/postemporada.ts';
 import { validacionEnVivo, MIN_N } from '../evaluation/validation.ts';
 import { evaluacionEnVivo } from '../evaluation/live.ts';
 import { rendimientoEnVivo } from '../evaluation/betting.ts';
@@ -380,6 +381,19 @@ function auditSport(s: SportSpec): void {
 
   // --- 5. Season completeness — the check nothing else would make. ---------
   if (s.seasonLeague) auditSeasons(s.label, s.games, s.seasonLeague);
+  if (s.games === 'bb_games') avisarSinPostemporada();
+}
+
+/** Aviso, no comprobación: que la fuente no dé los playoffs no debe parar la publicación (24-dic). */
+function avisarSinPostemporada(): void {
+  const filas = getDb()
+    .prepare(
+      `SELECT league, season, SUM(is_playoff) AS postemporada FROM bb_games
+        WHERE league IN ('nba', 'ncaab') GROUP BY league, season ORDER BY league, season`,
+    )
+    .all() as unknown as TemporadaConPostemporada[];
+  const faltan = temporadasSinPostemporada(filas);
+  if (faltan.length) console.log(`  ⚠️  temporadas acabadas sin un solo partido de postemporada: ${faltan.join(', ')}`);
 }
 
 /**

@@ -39,7 +39,7 @@ import { parse } from 'csv-parse/sync';
 import { getDb } from '../../db.ts';
 import { RAW_DIR } from '../../config.ts';
 import { slugify } from './fivethirtyeight.ts';
-import { buildNameIndex, resolve } from './teamNames.ts';
+import { buildNameIndex, normalize, resolve } from './teamNames.ts';
 
 export const CACHE_DIR = path.join(RAW_DIR, 'basketball', 'hoopr');
 export const SCHEDULE_URL =
@@ -95,7 +95,7 @@ const ALIASES: Record<string, string> = {
   'seattle supersonics': 'thunder',
   supersonics: 'thunder',
   'new orleans hornets': 'pelicans',
-  'new orleans/oklahoma city hornets': 'pelicans',
+  'new orleans oklahoma city hornets': 'pelicans',
   'charlotte bobcats': 'charlotte-hornets',
   bobcats: 'charlotte-hornets',
   'charlotte hornets': 'charlotte-hornets',
@@ -103,13 +103,7 @@ const ALIASES: Record<string, string> = {
 
 /** Normalised the same way the name index normalises, so lookups agree. */
 function aliasOf(name: string): string | null {
-  const n = name
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[.'-]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  const n = normalize(name);
   return ALIASES[n] ?? ALIASES[n.split(' ').slice(-1)[0]] ?? null;
 }
 

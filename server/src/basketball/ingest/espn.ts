@@ -8,7 +8,8 @@
 // TWO ENDPOINTS, CHOSEN FOR REQUEST COUNT
 // ---------------------------------------
 //   • /teams                       → one request per league for the registry.
-//   • /teams/{id}/schedule?season= → every game of one team in one season.
+//   • /teams/{id}/schedule?season=&seasontype= → every game of one team in one
+//     season: the regular season (2) and the postseason (3), one request each.
 //
 // The obvious alternative — walking the daily scoreboard — costs ~250 requests
 // per season instead of ~30, for the same data. Each game comes back twice (once
@@ -23,9 +24,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { getDb } from '../../db.ts';
 import { RAW_DIR, basketballConfig } from '../../config.ts';
+import { senalDeTiempo } from '../../oddsApi.ts';
 import type { LeagueConfig, LeagueId } from '../types.ts';
 
-/** Where a manually captured JSON payload can be dropped. */
+/** Where a manually captured JSON payload can be dropped. Postseason schedules end in `-post`. */
 export const MANUAL_DIR = path.join(RAW_DIR, 'basketball', 'espn');
 
 function base(league: LeagueConfig): string {
@@ -33,10 +35,30 @@ function base(league: LeagueConfig): string {
   return `${basketballConfig.history.espnBase}/${league.espn.sport}/${league.espn.league}`;
 }
 
-async function getJson(url: string, f: typeof fetch): Promise<unknown> {
-  const res = await f(url, { headers: { accept: 'application/json' } });
-  if (!res.ok) throw new Error(`ESPN HTTP ${res.status} en ${url}`);
-  return res.json();
+/** Lo que se espera antes de cada reintento de un 429 o un 5xx (24-dic). Corto: son cientos de peticiones. */
+const ESPERAS_MS = [1_000, 3_000];
+/**
+ * Calendarios seguidos sin respuesta con los que se deja la liga. Reintentar uno a uno los cientos que
+ * quedan pasaría de los 25 minutos del planificador, que mata la pasada antes de llegar a la reserva.
+ */
+const MAX_SEGUIDOS = 5;
+
+const dormir = (ms: number): Promise<void> => new Promise((listo) => setTimeout(listo, ms));
+
+class EspnHttpError extends Error {
+  constructor(public readonly status: number, url: string) {
+    super(`ESPN HTTP ${status} en ${url}`);
+  }
+}
+
+async function getJson(url: string, f: typeof fetch, esperar: (ms: number) => Promise<void>, esperas = ESPERAS_MS): Promise<unknown> {
+  for (let intento = 0; ; intento++) {
+    const res = await f(url, { headers: { accept: 'application/json' }, signal: senalDeTiempo() });
+    if (res.ok) return res.json();
+    const pasajero = res.status === 429 || res.status >= 500;
+    if (!pasajero || intento >= esperas.length) throw new EspnHttpError(res.status, url);
+    await esperar(esperas[intento]);
+  }
 }
 
 /** Team name → slug, matching the ids used elsewhere. */
@@ -104,6 +126,13 @@ export interface ParsedGame {
   isPlayoff: boolean;
 }
 
+/**
+ * Partes de la temporada en ESPN. Se piden las dos por su nombre (24-dic): sin decir cuál, el archivo
+ * se quedaba sin los playoffs de la NBA ni el torneo masculino de la NCAA.
+ */
+const TEMPORADA_REGULAR = 2;
+const POSTEMPORADA = 3;
+
 /** ISO timestamp → YYYYMMDD (UTC). */
 function isoToYmd(iso: string): string | null {
   const d = new Date(iso);
@@ -122,8 +151,10 @@ function isoToYmd(iso: string): string | null {
  *
  * Unfinished games are skipped: a scheduled fixture has no score, and storing it
  * as 0–0 would poison every rating that touched it.
+ *
+ * `pedida` es la parte de la temporada que se pidió: solo cuenta si el partido no dice la suya.
  */
-export function parseSchedule(payload: unknown, season: number, forfaits?: Set<string>): ParsedGame[] {
+export function parseSchedule(payload: unknown, season: number, forfaits?: Set<string>, pedida?: number): ParsedGame[] {
   const root = payload as { events?: Record<string, unknown>[] };
   const events = root?.events;
   if (!Array.isArray(events)) return [];
@@ -183,8 +214,9 @@ export function parseSchedule(payload: unknown, season: number, forfaits?: Set<s
     const seasonType = (ev.seasonType ?? comp.seasonType) as
       | { type?: number; name?: string }
       | undefined;
+    const tipo = seasonType ? seasonType.type : pedida;
     const isPlayoff =
-      seasonType?.type === 3 || /post|playoff/i.test(String(seasonType?.name ?? ''));
+      tipo === POSTEMPORADA || /post|playoff/i.test(String(seasonType?.name ?? ''));
 
     out.push({
       date,
@@ -225,11 +257,17 @@ export interface DescargaEspn {
   seasons: number[];
   /** Forfaits que ESPN daba por partidos acabados (un equipo con 0 puntos): no se guardan. */
   forfaits?: number;
+  /** Calendarios que no contestaron: sus partidos solo están si los trajo el rival. */
+  fallidos: number;
+  /** Lo mismo de la postemporada, aparte: una que aún no ha empezado puede contestar con un error. */
+  fallidosPostemporada: number;
 }
 
 export interface OpcionesDescarga {
   /** `fetch` inyectable: los tests no salen a la red. */
   fetch?: typeof fetch;
+  /** Espera inyectable entre reintentos: los tests no esperan de verdad. */
+  esperar?: (ms: number) => Promise<void>;
   log?: (linea: string) => void;
 }
 
@@ -240,10 +278,11 @@ export interface OpcionesDescarga {
  */
 export async function descargarEspn(league: LeagueConfig, seasons: number[], opts: OpcionesDescarga = {}): Promise<DescargaEspn> {
   const f = opts.fetch ?? fetch;
+  const esperar = opts.esperar ?? dormir;
   const log = opts.log ?? ((l: string) => process.stdout.write(`${l}\n`));
   const root = base(league);
 
-  const teamsPayload = manualPayload(`${league.id}-teams`) ?? (await getJson(`${root}/teams`, f));
+  const teamsPayload = manualPayload(`${league.id}-teams`) ?? (await getJson(`${root}/teams`, f, esperar));
   const teams = parseTeams(teamsPayload);
   if (teams.length === 0) {
     throw new Error(`ESPN no devolvió equipos para ${league.id}.`);
@@ -252,23 +291,57 @@ export async function descargarEspn(league: LeagueConfig, seasons: number[], opt
   const games: ParsedGame[] = [];
   const done = new Set<string>();
   const forfaits = new Set<string>();
+  const regular = { fallidos: 0, seguidos: 0, ultimo: '' };
+  const post = { fallidos: 0, seguidos: 0, ultimo: '' };
+  /** Un calendario, o null si no contestó (contado: antes un fallo era «sin partidos»). */
+  const calendario = async (url: string, cuenta: typeof regular): Promise<unknown | null> => {
+    try {
+      // La postemporada que no contesta no deja la liga, pero tampoco se espera por ella equipo a equipo.
+      const p = await getJson(url, f, esperar, cuenta.seguidos >= MAX_SEGUIDOS ? [] : ESPERAS_MS);
+      if (!Array.isArray((p as { events?: unknown } | null)?.events)) throw new Error(`ESPN contestó sin calendario en ${url}`);
+      cuenta.seguidos = 0;
+      return p;
+    } catch (e) {
+      cuenta.fallidos++;
+      cuenta.ultimo = (e as Error).message;
+      // Un 404 es una respuesta («ese equipo no tiene calendario»), no una fuente caída.
+      if (!(e instanceof EspnHttpError && e.status === 404)) cuenta.seguidos++;
+      return null;
+    }
+  };
+  const apuntar = (payload: unknown | null, season: number, pedida: number) => {
+    if (!payload) return;
+    for (const g of parseSchedule(payload, season, forfaits, pedida)) {
+      const key = `${g.date}|${slugify(g.homeName)}|${slugify(g.awayName)}`;
+      if (done.has(key)) continue; // same game seen from the other team
+      done.add(key);
+      games.push(g);
+    }
+  };
   for (const season of seasons) {
     for (const team of teams) {
-      const payload =
-        manualPayload(`${league.id}-schedule-${team.espnId}-${season}`) ??
-        (await getJson(`${root}/teams/${team.espnId}/schedule?season=${season}`, f).catch(() => null));
-      if (!payload) continue;
-      for (const g of parseSchedule(payload, season, forfaits)) {
-        const key = `${g.date}|${slugify(g.homeName)}|${slugify(g.awayName)}`;
-        if (done.has(key)) continue; // same game seen from the other team
-        done.add(key);
-        games.push(g);
+      const captura = `${league.id}-schedule-${team.espnId}-${season}`;
+      const url = `${root}/teams/${team.espnId}/schedule?season=${season}&seasontype=`;
+      const aMano = manualPayload(captura);
+      apuntar(aMano ?? (await calendario(`${url}${TEMPORADA_REGULAR}`, regular)), season, TEMPORADA_REGULAR);
+      if (regular.seguidos >= MAX_SEGUIDOS) {
+        const motivo = `${regular.seguidos} calendarios seguidos sin respuesta; el último: ${regular.ultimo}`;
+        // La más nueva puede no existir todavía (la WNBA de 2027 en diciembre): se deja de preguntar por
+        // ella y las demás valen. Si ya tenía partidos guardados, actualizar.ts no deja que se pierdan.
+        if (season < Math.max(...seasons)) throw new Error(motivo);
+        log(`  ⚠️  ${league.name} ${season}: ${motivo}`);
+        regular.seguidos = 0;
+        break;
       }
+      // Quien deja el calendario a mano está sin red: su postemporada, también a mano o ninguna.
+      apuntar(manualPayload(`${captura}-post`) ?? (aMano ? null : await calendario(`${url}${POSTEMPORADA}`, post)), season, POSTEMPORADA);
     }
     log(`  ${league.name} ${season}: ${games.length} partidos acumulados`);
   }
   if (forfaits.size) log(`  ${league.name}: ${forfaits.size} forfait(s) (un equipo con 0 puntos): no se guardan como partidos`);
-  return { teams, games, seasons, forfaits: forfaits.size };
+  if (regular.fallidos) log(`  ⚠️  ${league.name}: ${regular.fallidos} calendario(s) sin respuesta de ESPN`);
+  if (post.fallidos) log(`  ${league.name}: ${post.fallidos} calendario(s) de postemporada sin respuesta (normal si la temporada aún no la tiene)`);
+  return { teams, games, seasons, forfaits: forfaits.size, fallidos: regular.fallidos, fallidosPostemporada: post.fallidos };
 }
 
 /**
