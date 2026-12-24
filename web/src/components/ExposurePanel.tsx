@@ -24,6 +24,7 @@
  * predicciones fuera de muestra). Así que cuando no hay vínculos que enseñar, este panel
  * lo dice y explica que es una medición — no un cálculo que se olvidó de hacer.
  */
+import { agruparEnlaces, type Enlace } from '../lib/enlaces';
 import { useCallback, useEffect, useState } from 'react';
 import { Panel, SectionTitle, Disclosure } from './ui';
 import { money } from '../lib/bets';
@@ -70,7 +71,7 @@ interface Book {
   naiveStake: number;
   totalStake: number;
   aggregate: { naive: number; effective: number; concentration: number; positions: number };
-  links: { a: string; b: string; rho: number; reason: string }[];
+  links: Enlace[];
   /** `used` null con `sinCota`: lo ya en juego no tiene cota (un importe pendiente ilegible). */
   caps: { scope: string; limit: number; used: number | null; sinCota?: boolean; factor: number }[];
   notes: string[];
@@ -82,6 +83,9 @@ interface Book {
     n: number;
   };
 }
+
+/** El nombre de una apuesta de la cartera por su clave. */
+const nombreEn = (entries: BookEntry[]) => (clave: string) => entries.find((e) => e.key === clave)?.label ?? clave;
 
 const pct = (x: number): string => `${pctF(x, 1)}`;
 
@@ -270,15 +274,15 @@ export default function ExposurePanel({ onListo }: { onListo?: () => void } = {}
             <SectionTitle>{t('cartera.correlacion')}</SectionTitle>
             {book.links.length > 0 ? (
               <ul className="space-y-1">
-                {book.links.map((l) => (
-                  <li key={`${l.a}-${l.b}`} className="text-[13px] leading-relaxed text-(--ink-soft)">
-                    <span
-                      className={`tabular-nums ${l.rho > 0 ? 'text-amber-300/90' : 'text-emerald-300/90'}`}
-                    >
-                      ρ {l.rho >= 0 ? '+' : ''}
-                      {numF(l.rho, 3)}
+                {agruparEnlaces(book.links, correlation.used).map((g) => (
+                  <li key={g.pares[0].join('|')} className="text-[13px] leading-relaxed text-(--ink-soft)">
+                    <span className={`tabular-nums ${g.rho > 0 ? 'text-amber-300/90' : 'text-emerald-300/90'}`}>
+                      ρ {g.rho >= 0 ? '+' : ''}
+                      {numF(g.rho, 3)}
                     </span>{' '}
-                    {l.reason}
+                    {g.mismaJornada
+                      ? t('cartera.enlaceJornada')
+                      : t('cartera.enlacePartido', { a: nombreEn(book.entries)(g.pares[0][0]), b: nombreEn(book.entries)(g.pares[0][1]) })}
                   </li>
                 ))}
               </ul>

@@ -353,7 +353,7 @@ apuestas y las apuestas no puntúan a ningún modelo.
 Cada predicción lleva un panel **«¿Cuánto fiarse?»** y la app tiene una pestaña
 **📊 Confianza**. La idea: no solo «qué cree el modelo», sino si ese número merece confianza y
 por qué. El detalle, los criterios y el estado de cada fase están en
-[`docs/CONFIANZA.md`](docs/CONFIANZA.md).
+[`docs/CONFIANZA.md`](CONFIANZA.md).
 
 - **Decisión BET / NO BET con razones**: la ventaja tiene que sobrevivir a la incertidumbre y
   a las simulaciones de sensibilidad, con datos suficientes, sin señales de fuera de

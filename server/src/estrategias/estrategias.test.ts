@@ -104,7 +104,7 @@ test('lo apostado queda congelado y no se borra; una estrategia no se edita', ()
 });
 
 test('se liquida una vez con el resultado real, y el banco de la estrategia se mueve solo', () => {
-  db.prepare("UPDATE fb_prediction_log SET home_goals = 2, away_goals = 0, resolved_at = ? WHERE match_key = 'lab|ars|che'").run(iso(ahora));
+  db.prepare("UPDATE fb_prediction_log SET home_goals = 2, away_goals = 0, resolved_at = ? WHERE match_key = 'lab|ars|che'").run(iso(ahora + 51 * H));
   const r = liquidarEstrategias(new Date(ahora + 72 * H));
   assert.equal(r.liquidadas, 1);
   const a = db.prepare('SELECT * FROM strategy_bets WHERE strategy_id = ?').get(id) as Record<string, number | string>;

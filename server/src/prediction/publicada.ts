@@ -14,6 +14,7 @@
 
 import { getDb } from '../db.ts';
 import type { SportId } from '../sports.ts';
+import { alinearVeredicto } from './veredicto.ts';
 
 interface Columnas {
   log: string;
@@ -153,5 +154,5 @@ export function aplicarPublicada<P extends object>(sport: SportId, clave: string
   cab.escribir(p, pub.probs);
   const difiere = actual.some((x, i) => Math.abs(x - pub.probs[i]) >= UMBRAL_DIFIERE);
   p.publicada = { en: pub.en, actual, difiere };
-  return prediction;
+  return alinearVeredicto(sport, prediction);
 }

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-// Lote K: la app en el móvil (docs/plans/fixes-K.md). A 390 px, con pantalla táctil: sin hover y
+// Lote K: la app en el móvil. A 390 px, con pantalla táctil: sin hover y
 // con puntero grueso, como un teléfono.
 // Sin service worker: sus fetch no pasan por page.route, y aquí se retrasan respuestas a propósito.
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
@@ -426,7 +426,7 @@ test.describe('en el escritorio, sin máscara', () => {
 });
 
 // ---------------------------------------------------------------------------------------------
-// Lote L (docs/plans/fixes-L.md).
+// Lote L.
 // ---------------------------------------------------------------------------------------------
 
 test('L7: «atrás» desde un partido vuelve a la altura a la que se dejó la lista', async ({ page }) => {
@@ -670,7 +670,7 @@ test('N15: si se sale de Confianza mientras llega lo de encima, la vuelta siguie
   expect(Math.abs(despues - antes), `antes ${Math.round(antes)}, después ${Math.round(despues)}`).toBeLessThan(40);
 });
 
-// Lote M (docs/plans/fixes-M.md): lo que la revisión del lote K vio y ya pasaba antes.
+// Lote M: lo que la revisión del lote K vio y ya pasaba antes.
 
 // Rediseño de noviembre: «¿Acertó?» vive en Rendimiento, sin el interruptor «Hoy / ¿Acertó?». Test retirado.
 

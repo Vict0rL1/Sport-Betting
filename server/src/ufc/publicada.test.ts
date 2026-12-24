@@ -183,12 +183,13 @@ test('registro: la primera predicción manda, el puntero sigue a la pelea y el r
   a.peleas.push({ id: 'peleareal0000001', evento_id: 'eventoreal000001', fecha: fechaUfc(cuando), orden: 0, luchador_a: L.hill.id, luchador_b: L.pereira.id, nombre_a: 'Jamahal Hill', nombre_b: 'Alex Pereira', resultado: 'B', categoria: 'Light Heavyweight Title Bout', metodo: 'KO/TKO', asalto: 1, tiempo: '3:14', ambigua: false, sin_ficha: false });
   guardarArchivo(a);
   olvidarEstado();
-  assert.ok(resolveUfcPredictions().resolved >= 1);
+  const despuesDeLaPelea = dia(2);
+  assert.ok(resolveUfcPredictions(despuesDeLaPelea).resolved >= 1);
   const r = d.prepare('SELECT home_score, away_score, outcome, metodo FROM ufc_prediction_log WHERE match_key = ?').get(matchKey(primera)) as { home_score: number; away_score: number; outcome: string; metodo: string };
   assert.deepEqual([r.home_score, r.away_score, r.outcome, r.metodo], [1, 0, 'A', 'KO/TKO'], 'desde el lado de la predicción: A (Pereira) ganó');
   assert.deepEqual(liquidador()({ sport: 'ufc', match_key: matchKey(primera), selection: 'Alex Pereira' }), { status: 'won', resultado: 'ganó Alex Pereira (KO/TKO)' });
   assert.equal(liquidador()({ sport: 'ufc', match_key: matchKey(primera), selection: 'Jamahal Hill' })?.status, 'lost');
-  assert.deepEqual(findGameResult('ufc', { league: 'ufc', homeId: L.pereira.id, awayId: L.hill.id, commenceTime: cuando }), { homeScore: 1, awayScore: 0, playedOn: fechaUfc(cuando).replace(/-/g, '') });
+  assert.deepEqual(findGameResult('ufc', { league: 'ufc', homeId: L.pereira.id, awayId: L.hill.id, commenceTime: cuando }, despuesDeLaPelea), { homeScore: 1, awayScore: 0, playedOn: fechaUfc(cuando).replace(/-/g, '') });
   const tr = getUfcTrackRecord();
   assert.equal(tr.resolved, 1);
   assert.equal(tr.recent[0].method, 'KO/TKO');

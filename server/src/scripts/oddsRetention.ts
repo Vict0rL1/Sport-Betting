@@ -34,6 +34,7 @@ try {
     return { rowsUpdated: x.borradas, detail: x.archivo ?? undefined, archivo: x.archivo };
   });
   console.log(`${C.green}✓${C.off} ${(r as { rowsUpdated: number }).rowsUpdated} filas archivadas en ${(r as { archivo: string }).archivo} y borradas. El trigger de no-borrado está otra vez.`);
+  console.log(`${C.dim}· ledger.db no encoge: el hueco se queda dentro y lo ocupan las cuotas nuevas. La próxima copia de seguridad sí sale más pequeña.${C.off}`);
 } catch (e) {
   console.error(`${C.red}✗ ${(e as Error).message}${C.off}`);
   process.exit(1);

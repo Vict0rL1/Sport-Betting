@@ -18,9 +18,8 @@
 // franchise-folded first. Writing a second matcher here would mean the card and
 // the track record could disagree about whether the same game had finished.
 //
-// So this mirrors the resolvers' rule — league + home + away, nearest date inside
-// a ±1 day window — and nothing else. If that rule ever changes it changes in both
-// places, and the audit compares them.
+// So both go through emparejar.ts: same rule, same zone, same answer. It never returns a game for
+// a fixture that has not started, nor yesterday's game of the same series.
 //
 // WHAT THIS CANNOT DO: invent a result. Scores arrive with `update-data`, so a
 // game finished ten minutes ago is not in the archive yet. The card says
@@ -28,6 +27,8 @@
 // that the match never happened.
 
 import { getDb } from './db.ts';
+import { emparejar, emparejarTenis } from './emparejar.ts';
+import { empezado } from './prematch/tiempo.ts';
 
 /** A finished game's score, from the point of view of the fixture's home side. */
 export interface GameResult {
@@ -61,71 +62,13 @@ function shiftYmd(ymd: string, days: number): string {
   return `${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}`;
 }
 
-/**
- * A day either side.
- *
- * Not generosity — necessity. A 21:00 kick-off in Los Angeles is the next day in
- * UTC, and the two feeds do not agree on which day that is. One day of slack
- * absorbs it; more than one would start matching a different fixture of the same
- * pairing in a double-header.
- */
+/** La UFC: un día a cada lado, por los husos (Abu Dabi, Australia). Los mismos dos no repiten en tres días. */
 const WINDOW_DAYS = 1;
 
-/** Team-sport table shapes, so one query serves four sports. */
-const TABLES: Record<string, { table: string; dateCol: string; home: string; away: string }> = {
-  football: { table: 'fb_matches', dateCol: 'match_date', home: 'home_goals', away: 'away_goals' },
-  basketball: { table: 'bb_games', dateCol: 'game_date', home: 'home_pts', away: 'away_pts' },
-  baseball: { table: 'bsb_games', dateCol: 'game_date', home: 'home_runs', away: 'away_runs' },
-  nfl: { table: 'naf_games', dateCol: 'game_date', home: 'home_points', away: 'away_points' },
-};
-
-export function findGameResult(sport: string, q: ResultQuery): GameResult | null {
-  if (sport === 'nhl') return findNhlResult(q);
-  if (sport === 'ufc') return findUfcResult(q);
-  const t = TABLES[sport];
-  if (!t || !q.homeId || !q.awayId) return null;
-  const target = ymdOf(q.commenceTime);
-  if (!target) return null;
-
-  const row = getDb()
-    .prepare(
-      `SELECT ${t.home} AS h, ${t.away} AS a, ${t.dateCol} AS d
-         FROM ${t.table}
-        WHERE league = ? AND home_id = ? AND away_id = ?
-          AND ${t.dateCol} >= ? AND ${t.dateCol} <= ?
-          AND ${t.home} IS NOT NULL AND ${t.away} IS NOT NULL
-        ORDER BY ABS(CAST(${t.dateCol} AS INTEGER) - CAST(? AS INTEGER)) ASC
-        LIMIT 1`,
-    )
-    .get(
-      q.league,
-      q.homeId,
-      q.awayId,
-      shiftYmd(target, -WINDOW_DAYS),
-      shiftYmd(target, WINDOW_DAYS),
-      target,
-    ) as unknown as { h: number; a: number; d: string } | undefined;
-
-  return row ? { homeScore: row.h, awayScore: row.a, playedOn: row.d } : null;
-}
-
-/**
- * La NHL: una sola liga (sin columna `league`) y fechas con guiones (YYYY-MM-DD). Mismo margen de un
- * día a cada lado; los mismos dos equipos no repiten partido en tres días.
- */
-function findNhlResult(q: ResultQuery): GameResult | null {
-  if (!q.homeId || !q.awayId) return null;
-  const target = ymdOf(q.commenceTime);
-  if (!target) return null;
-  const guion = (ymd: string) => `${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6, 8)}`;
-  const row = getDb()
-    .prepare(
-      `SELECT home_goals AS h, away_goals AS a, game_date AS d FROM nhl_games
-        WHERE home_id = ? AND away_id = ? AND game_date >= ? AND game_date <= ?
-        ORDER BY ABS(julianday(game_date) - julianday(?)) ASC LIMIT 1`,
-    )
-    .get(q.homeId, q.awayId, guion(shiftYmd(target, -WINDOW_DAYS)), guion(shiftYmd(target, WINDOW_DAYS)), guion(target)) as { h: number; a: number; d: string } | undefined;
-  return row ? { homeScore: row.h, awayScore: row.a, playedOn: row.d.replace(/-/g, '') } : null;
+export function findGameResult(sport: string, q: ResultQuery, ahora: Date = new Date()): GameResult | null {
+  if (sport === 'ufc') return findUfcResult(q, ahora);
+  const g = emparejar(sport, q, ahora);
+  return g ? { homeScore: g.local, awayScore: g.visitante, playedOn: g.dia } : null;
 }
 
 /**
@@ -133,8 +76,8 @@ function findNhlResult(q: ResultQuery): GameResult | null {
  * canónico), el mismo margen de un día. «Marcador» 1-0 para quien ganó y 0-0 para el empate o el «sin
  * resultado», desde el lado de la fila: el banco devuelve la apuesta en los dos y ¿Acertó? no lo puntúa.
  */
-function findUfcResult(q: ResultQuery): GameResult | null {
-  if (!q.homeId || !q.awayId) return null;
+function findUfcResult(q: ResultQuery, ahora: Date): GameResult | null {
+  if (!q.homeId || !q.awayId || empezado(q.commenceTime, ahora) !== true) return null;
   const target = ymdOf(q.commenceTime);
   if (!target) return null;
   const guion = (ymd: string) => `${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6, 8)}`;
@@ -168,38 +111,9 @@ export interface TennisResult {
   playedOn: string;
 }
 
-export function findTennisResult(
-  tour: string,
-  p1Id: number | null,
-  p2Id: number | null,
-  commenceTime: string | null,
-): TennisResult | null {
-  if (p1Id == null || p2Id == null) return null;
-  const target = ymdOf(commenceTime);
-  if (!target) return null;
-
-  const row = getDb()
-    .prepare(
-      `SELECT winner_id AS w, score AS s, tourney_date AS d
-         FROM matches
-        WHERE tour = ?
-          AND ((winner_id = ? AND loser_id = ?) OR (winner_id = ? AND loser_id = ?))
-          AND tourney_date >= ? AND tourney_date <= ?
-        ORDER BY ABS(CAST(tourney_date AS INTEGER) - CAST(? AS INTEGER)) ASC
-        LIMIT 1`,
-    )
-    .get(
-      tour,
-      p1Id,
-      p2Id,
-      p2Id,
-      p1Id,
-      shiftYmd(target, -WINDOW_DAYS),
-      shiftYmd(target, WINDOW_DAYS),
-      target,
-    ) as unknown as { w: number; s: string | null; d: string } | undefined;
-
-  return row ? { winnerId: row.w, score: row.s, playedOn: row.d } : null;
+export function findTennisResult(tour: string, p1Id: number | null, p2Id: number | null, commenceTime: string | null, ahora: Date = new Date()): TennisResult | null {
+  const m = emparejarTenis({ tour, p1Id, p2Id, commenceTime }, ahora);
+  return m ? { winnerId: m.ganador, score: m.marcador, playedOn: m.dia } : null;
 }
 
 /**

@@ -8,7 +8,7 @@ está mal planteado.
 
 El trabajo grande va por fases (`docs/plans/`), y cada una sigue el mismo ciclo:
 
-1. **Plan primero**: `docs/plans/phase-N.md` con lo que se va a hacer, en lotes pequeños, antes de
+1. **Plan primero**: `docs/plans/<tema>.md` con lo que se va a hacer, en lotes pequeños, antes de
    escribir código. Se adapta lo que ya existe; no se duplica.
 2. **Implementar por lotes**, un commit por lote, cada uno revisable por separado.
 3. **Cada función de cara a la persona** va detrás de un interruptor en `config/features.json`
@@ -84,7 +84,8 @@ están mal.
 
 | Para | Lee |
 |---|---|
-| El mapa del código | `docs/plans/00-codebase-map.md`, `docs/ARQUITECTURA.md` |
+| El mapa del código | `docs/ARQUITECTURA.md` |
+| Lo que sigue abierto | `docs/PENDIENTES.md` |
 | La API | `docs/API.md` (y `/docs` con el servidor en marcha) |
 | Los modelos y su evaluación | `docs/MODEL.md`, `docs/EXPERIMENTOS.md` |
 | El dinero y el riesgo | `docs/DINERO_Y_RIESGO.md`, `docs/CONFIANZA.md` |

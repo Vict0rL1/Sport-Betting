@@ -85,7 +85,8 @@ export const CLAVES_LEDGER: readonly string[] = [
  * `programador-cuotas:` (6-dic): el estado del programador de cuotas lleva las horas a las que se usó la app; no
  * viaja con una copia de la historia, y una historia nueva no provoca un ciclo de más (data-guardian).
  */
-export const PREFIJOS_LEDGER: readonly string[] = ['backup:', 'retention:', 'policy:', 'scheduler:', 'telegram:', 'programador-cuotas:'];
+// `emparejar:` (24-dic): qué registros ya se repasaron. Publicada con la historia, haría saltarse el repaso a otros.
+export const PREFIJOS_LEDGER: readonly string[] = ['emparejar:', 'backup:', 'retention:', 'policy:', 'scheduler:', 'telegram:', 'programador-cuotas:'];
 
 /**
  * Las claves del dueño que la migración 27 recoge de `main.meta` (y que su copia en la historia

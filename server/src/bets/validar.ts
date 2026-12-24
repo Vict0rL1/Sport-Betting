@@ -1,6 +1,7 @@
 // LA VALIDACIÓN DE UNA APUESTA, una sola para la API (POST y PATCH /api/bets) y la importación por CSV
 // (bets/importar.ts). Antes vivía en routes/bets.ts y la importación no pasaba por ella: una fila con
 // deporte «foo» o cuota 5000 entraba en el libro mayor (revisión data-guardian del 21-nov).
+import { importeEscrito } from '../dinero.ts';
 import { BET_CURRENCIES, BET_MARKETS, BET_SPORTS, BET_STATUSES, normalizarEtiquetas, type BetInput, type BetStatus } from '../bets.ts';
 
 /** A finite number, accepting the comma decimal separator a Spanish keyboard gives. */
@@ -93,8 +94,9 @@ export function parseBet(body: unknown, partial: boolean): { input: Partial<BetI
     else out.odds = v;
   }
   if (has('stake') || !partial) {
-    const v = num(b.stake);
-    if (v == null) errors.push({ field: 'stake', code: 'apuesta.cantidad-no-numero', message: 'La cantidad tiene que ser un número.' });
+    const v = importeEscrito(b.stake);
+    if (v === 'ambiguo') errors.push({ field: 'stake', code: 'apuesta.cantidad-ambigua', params: { valor: String(b.stake).trim() }, message: `No se sabe si «${String(b.stake).trim()}» son miles o decimales: escribe la cantidad sin separador de miles (1000) o con dos decimales (1,00).` });
+    else if (v == null) errors.push({ field: 'stake', code: 'apuesta.cantidad-no-numero', message: 'La cantidad tiene que ser un número.' });
     else if (v <= 0) errors.push({ field: 'stake', code: 'apuesta.cantidad-minima', message: 'La cantidad tiene que ser mayor que 0.' });
     // Céntimos y no más (D8): 10,005 es un error de tecleo, no 10,00. No se trunca nunca.
     else if (Math.abs(Math.round(v * 100) - v * 100) > 1e-6) errors.push({ field: 'stake', code: 'apuesta.dos-decimales', message: 'Como mucho 2 decimales.' });
@@ -120,8 +122,9 @@ export function parseBet(body: unknown, partial: boolean): { input: Partial<BetI
     else out.placed_on = v;
   }
   if (has('payout')) {
-    const v = b.payout === null ? null : num(b.payout);
-    if (v != null && v < 0) errors.push({ field: 'payout', code: 'apuesta.retorno-negativo', message: 'El retorno no puede ser negativo.' });
+    const v = b.payout === null ? null : importeEscrito(b.payout);
+    if (v === 'ambiguo') errors.push({ field: 'payout', code: 'apuesta.cantidad-ambigua', params: { valor: String(b.payout).trim() }, message: `No se sabe si «${String(b.payout).trim()}» son miles o decimales: escribe la cantidad sin separador de miles (1000) o con dos decimales (1,00).` });
+    else if (v != null && v < 0) errors.push({ field: 'payout', code: 'apuesta.retorno-negativo', message: 'El retorno no puede ser negativo.' });
     else out.payout = v;
   }
   for (const [key, max] of [['league', 80], ['notes', 500], ['match_key', 200]] as const) {

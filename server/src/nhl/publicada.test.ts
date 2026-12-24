@@ -153,9 +153,10 @@ test('registro: la primera predicción manda, el puntero sigue al partido y el r
 
   // El resultado llega al archivo (con fecha de Nueva York) y se anota; el banco liquida.
   guardarPartidos([{ id: 2026029999, season: 2026, game_type: 2, game_date: fechaNhl(cuando), home_id: 'TOR', away_id: 'MTL', home_name: null, away_name: null, home_goals: 4, away_goals: 3, final_period: null, fuente: 'sportsdataverse' }]);
-  assert.equal(resolveNhlPredictions().resolved >= 1, true);
+  const despuesDelPartido = dia(2);
+  assert.equal(resolveNhlPredictions(despuesDelPartido).resolved >= 1, true);
   assert.equal(liquidador()({ sport: 'nhl', match_key: matchKey(conPrecio), selection: 'Toronto Maple Leafs' })?.status, 'won');
-  assert.deepEqual(findGameResult('nhl', { league: 'nhl', homeId: 'TOR', awayId: 'MTL', commenceTime: cuando }), { homeScore: 4, awayScore: 3, playedOn: fechaNhl(cuando).replace(/-/g, '') });
+  assert.deepEqual(findGameResult('nhl', { league: 'nhl', homeId: 'TOR', awayId: 'MTL', commenceTime: cuando }, despuesDelPartido), { homeScore: 4, awayScore: 3, playedOn: fechaNhl(cuando).replace(/-/g, '') });
   const tr = getNhlTrackRecord();
   assert.equal(tr.resolved, 1);
   assert.ok(tr.totalMae != null);

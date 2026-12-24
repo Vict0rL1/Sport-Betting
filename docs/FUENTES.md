@@ -12,7 +12,7 @@ De dónde sale cada dato de cada deporte, cómo se actualiza y cómo se verifica
 | Datos de jugador | Incluidos en el histórico | Ranking oficial + puntos, país y mano. (El ATP Tour no ofrece API pública, y hacer scraping de su web sería frágil y de legalidad dudosa.) |
 | Odds | [The Odds API](https://the-odds-api.com) | Cuotas head-to-head de partidos próximos, **de tenis y de baloncesto**, con la misma key. Plan gratuito (500 req/mes). |
 | Resultados de baloncesto | [ESPN API pública](https://site.api.espn.com) | Gratis y sin key. Cubre NBA, WNBA y NCAA (M y F). |
-| Histórico NBA profundo | [FiveThirtyEight `nba-elo`](https://github.com/fivethirtyeight/data/tree/master/nba-elo) | 59.008 partidos reales 1946–2015. Con esto se **ajusta y valida** el modelo de baloncesto; termina en 2015, así que nunca es la fuente de los ratings de hoy. Detalles en [docs/BASKETBALL.md](docs/BASKETBALL.md). |
+| Histórico NBA profundo | [FiveThirtyEight `nba-elo`](https://github.com/fivethirtyeight/data/tree/master/nba-elo) | 59.008 partidos reales 1946–2015. Con esto se **ajusta y valida** el modelo de baloncesto; termina en 2015, así que nunca es la fuente de los ratings de hoy. Detalles en [docs/BASKETBALL.md](BASKETBALL.md). |
 | Baloncesto: **temporada actual sin depender de ESPN** | [sportsdataverse `hoopR-nba-data`](https://github.com/sportsdataverse/hoopR-NBA-data) | Espejo del calendario de ESPN en un CSV público, 2002 → hoy. Cierra el hueco de once años que dejaba 538 **sin necesitar más que GitHub**: con esto el archivo llega a junio de 2026 en vez de junio de 2015. Cuesta una descarga de 37 MB la primera vez (un solo CSV con todas las temporadas), luego caché de 24 h. |
 | Fútbol: resultados + cuotas 1X2 | [football-data.co.uk](https://www.football-data.co.uk) | Fuente principal de fútbol: temporadas actuales de las grandes ligas **con cuotas de cierre 1X2**. |
 | Fútbol: **resultados hasta la temporada actual** | [openfootball/football.json](https://github.com/openfootball/football.json) | La fuente principal de resultados de fútbol. Gratis, sin key, solo GitHub, y llega a mayo de 2026. Añadió Serie A, Ligue 1, Eredivisie, Primeira, Liga MX y Argentina, que antes no tenían modelo: de 4 a 10 ligas con Elo y de 19.483 a 21.591 partidos. Trae también el marcador al descanso. |
@@ -203,7 +203,7 @@ sin clave no hace ni una petición HTTP ni gasta cuota.
 - Además: bandas de «por cuánto gana» en unidades de anotación, marcadores más probables, historial
   directo, pitagórico con el exponente 2.37 de la NFL y ficha por equipo.
 
-Detalles y todas las mediciones en **[docs/NFL.md](docs/NFL.md)**.
+Detalles y todas las mediciones en **[docs/NFL.md](NFL.md)**.
 
 ## Qué incluye — 🏀 Baloncesto
 
@@ -277,7 +277,7 @@ Detalles y todas las mediciones en **[docs/NFL.md](docs/NFL.md)**.
 - **Modelo calibrado y verificado:** `npm run backtest` mide la exactitud real — **65.3% de
   acierto** y probabilidades calibradas dentro de ~1 pp, sobre **22.062 partidos ATP
   out-of-sample** (2015–2026). Incluye baseline de ranking y análisis de las discrepancias con el
-  mercado. Ver [docs/MODEL.md](docs/MODEL.md).
+  mercado. Ver [docs/MODEL.md](MODEL.md).
 - **Elo que aprovecha el marcador:** la K se escala con el **margen de games** (un 6-0 6-0 no
   informa lo mismo que un 7-6 6-7 7-6), penaliza la **inactividad** (volver de un parón largo hace
   rendir peor de lo que dice el Elo — medido, no supuesto) y **calibra distinto al mejor de 3 que al
@@ -309,7 +309,7 @@ Detalles y todas las mediciones en **[docs/NFL.md](docs/NFL.md)**.
 - Datos guardados localmente en **SQLite**, en dos ficheros (`data/history.db`, la historia
   reconstruible, y `data/ledger.db`, lo tuyo: apuestas, predicciones registradas, precios
   observados), para no depender de llamadas repetidas a las APIs. Ver
-  [docs/BASE_DE_DATOS.md](docs/BASE_DE_DATOS.md).
+  [docs/BASE_DE_DATOS.md](BASE_DE_DATOS.md).
 
 ## Actualizar datos (histórico + odds)
 

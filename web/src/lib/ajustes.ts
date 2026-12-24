@@ -1,5 +1,6 @@
 // Los formularios de Ajustes (D11 de la revisión del 8 de octubre), sin React para probarlos.
 
+import { importeEscrito } from './dinero.ts';
 import { es, type Clave } from '../i18n/es';
 
 /**
@@ -43,13 +44,8 @@ export async function errorDeRespuesta(r: Response): Promise<string | null> {
   return typeof j?.error === 'string' && j.error ? j.error : `HTTP ${r.status}`;
 }
 
-/**
- * Un importe escrito a mano: coma o punto como decimal, sin separador de miles (con los dos,
- * «1.250,5», no se adivina cuál es cuál). Vacío, negativo o ilegible → null.
- */
+/** Un importe escrito a mano (dinero.ts → importeEscrito). Vacío, negativo, ilegible o ambiguo («1.000») → null. */
 export function leerImporte(texto: string): number | null {
-  const s = texto.trim();
-  if (!s || (s.includes(',') && s.includes('.'))) return null;
-  const n = Number(s.replace(',', '.'));
-  return Number.isFinite(n) && n >= 0 ? n : null;
+  const n = importeEscrito(texto);
+  return typeof n === 'number' && n >= 0 ? n : null;
 }

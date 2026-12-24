@@ -92,8 +92,8 @@ test('un modelo que rinde lo prometido no sale «en contra»', () => {
 
 test('señales por tramo de ventaja: solo se afirma algo cuando los intervalos no se tocan', () => {
   const ins = db.prepare(
-    `INSERT INTO edge_signals (created_at, sport, event_id, selection, model_probability_calibrated, odds, edge, decision, stake, commence_time, closing_odds, clv)
-     VALUES ('2026-09-01T10:00:00Z', 'football', ?, 'A', 0.5, 2.2, ?, 'rechazada', 0, '2026-09-01T18:00:00Z', 2.1, ?)`,
+    `INSERT INTO edge_signals (created_at, sport, event_id, selection, model_probability_calibrated, odds, edge, decision, stake, commence_time, closing_observed_at, closing_odds, clv)
+     VALUES ('2026-09-01T10:00:00Z', 'football', ?, 'A', 0.5, 2.2, ?, 'rechazada', 0, '2026-09-01T18:00:00Z', '2026-09-01T17:30:00Z', 2.1, ?)`,
   );
   // Pequeñas: le ganan al cierre un 3 %. Grandes: pierden contra él un 2 %. Mucha muestra.
   for (let i = 0; i < 40; i++) ins.run(`s${i}`, 0.02, 0.03 + ((i % 5) - 2) * 0.002);

@@ -3,6 +3,7 @@ import type { UfcFactor, UfcPrediction, UfcSide } from '../../lib/ufc';
 import { AWAY_COLOR, HOME_COLOR, NEUTRAL_COLOR, pct } from '../../lib/theme';
 import { CompareRow, FactorValue, FormDots, Panel, SectionTitle } from '../ui';
 import { useI18n, type Clave } from '../../i18n';
+import { fechaCorta } from '../../lib/format';
 import { num as numF } from '../../lib/formato';
 import { escribir, escribirTodas } from '../../lib/explicacion';
 
@@ -120,7 +121,7 @@ export function Detail({ prediction }: { prediction: UfcPrediction }) {
           <ul className="space-y-1 text-[13px]">
             {h2h.map((m) => (
               <li key={m.date} className="flex justify-between gap-3 text-(--ink-body)">
-                <span className="shrink-0 text-(--ink-muted)">{m.date}</span>
+                <span className="shrink-0 text-(--ink-muted)">{fechaCorta(m.date, idioma)}</span>
                 <span className="break-words text-right">
                   {m.result === 'W' ? t('ufcd.gano', { nombre: a.name }) : m.result === 'L' ? t('ufcd.gano', { nombre: b.name }) : m.result === 'D' ? t('ufcd.empate') : t('ufcd.sinResultado')}
                   {m.method ? ` · ${m.method}` : ''}

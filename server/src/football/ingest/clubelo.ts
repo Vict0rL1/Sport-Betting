@@ -8,7 +8,7 @@
 // así que puede entrar en el walk-forward como baseline sin mirar al futuro: si nuestro modelo
 // no bate a ClubElo fuera de muestra, eso hay que saberlo. No entra en ninguna predicción.
 // Tennis Abstract, en cambio, solo publica el Elo ACTUAL (HTML, sin histórico), que no sirve
-// como baseline de walk-forward: se documenta en docs/plans/phase-2.md.
+// como baseline de walk-forward.
 //
 // Los nombres de club no coinciden letra a letra con los nuestros («Man City» / «Manchester
 // City FC»): se resuelven con el mismo índice que usa la ingesta de cuotas (teamNames.ts),

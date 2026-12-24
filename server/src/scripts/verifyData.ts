@@ -27,6 +27,7 @@
 //
 // Exit code is non-zero on failure, so it can gate a data refresh.
 
+import { equiposSinPartidos } from '../audit/equipos.ts';
 import { validacionEnVivo, MIN_N } from '../evaluation/validation.ts';
 import { evaluacionEnVivo } from '../evaluation/live.ts';
 import { rendimientoEnVivo } from '../evaluation/betting.ts';
@@ -525,12 +526,10 @@ function auditFranchiseIds(label: string, teams: string, games: string): void {
           ).map((r) => r.k),
         )
       : new Set<string>();
-  const orphanTeams = rows.filter((r) => r.n === 0 && !seededIds.has(`${r.league}|${r.id}`));
-  check(
-    `${label}: ningún equipo sin partidos`,
-    orphanTeams.length === 0,
-    orphanTeams.slice(0, 6).map((r) => r.id).join(', '),
-  );
+  // Una franquicia nueva sale en la lista oficial meses antes de jugar: no es un huérfano (audit/equipos.ts).
+  const { huerfanos, nuevos } = equiposSinPartidos(rows, seededIds);
+  check(`${label}: ningún equipo sin partidos`, huerfanos.length === 0, huerfanos.slice(0, 6).join(', '));
+  if (nuevos.length) console.log(`  ${label}: ${nuevos.join(', ')} aún no ha jugado (equipo nuevo en la lista oficial)`);
 }
 
 /** Leagues whose schedule is a complete round robin — see auditFranchiseIds. */

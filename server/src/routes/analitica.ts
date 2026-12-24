@@ -9,6 +9,7 @@ import { monitorizacion } from '../monitoring/series.ts';
 import { simulacionDelDia } from '../simulation/season.ts';
 import { torneoTenis } from '../simulation/torneo.ts';
 import { combinada, validarPatas } from '../picks/parlay.ts';
+import { cacheado } from '../cache/respuestas.ts';
 import { inteligenciaMercado } from '../odds/intel.ts';
 import { historiaElo } from '../elo/historia.ts';
 import { tarjetaSvg } from '../picks/tarjeta.ts';
@@ -136,7 +137,9 @@ export async function registerAnaliticaRoutes(app: FastifyInstance): Promise<voi
   );
   app.get('/api/odds/intel', { schema: { tags: ['analítica'], summary: 'Steam moves, surebets y referencia afilada (aproximación)', response: { 200: ESQUEMA_INTEL, 404: ESQUEMA_ERROR } } }, async (_req, reply) => {
     if (!featureEncendida('mercado.inteligencia')) return reply.code(404).send({ error: 'apagado (features.json: mercado.inteligencia)' });
-    return inteligenciaMercado();
+    // Los mismos precios dan lo mismo: se guarda un minuto o hasta la siguiente descarga de cuotas.
+    const { u } = getDb().prepare('SELECT MAX(id) AS u FROM odds_snapshots').get() as { u: number | null };
+    return cacheado('intel', String(u), () => inteligenciaMercado(), Date.now(), 60_000);
   });
 
   // ---- Fase 5: lo que piden las páginas nuevas ----

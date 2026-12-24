@@ -1,5 +1,9 @@
 # Seguimiento del PR #18: riesgo, explicaciones, Partidos, Rendimiento, importación y avisos (noviembre de 2026)
 
+> Los planes que cita (`revision-pr17-2026-11`, `rediseno-2026-11`, `fixes-*`, `auditoria-*`) se borraron el
+> 24-dic, ya terminados: `git show 32bc227:docs/plans/<nombre>.md`. Lo que sigue abierto está en
+> [PENDIENTES](../PENDIENTES.md).
+
 Encargo: el brief de seguimiento del PR #18 (fases A–G). Este documento sigue la convención de
 `revision-pr17-2026-11.md`: plan, matriz, hallazgos confirmados y por verificar, decisiones, pruebas,
 revisiones, diferido e informe de entrega. Se actualiza en cada fase.

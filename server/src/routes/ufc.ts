@@ -12,12 +12,12 @@ import { aplicarPublicada } from '../prediction/publicada.ts';
 import { cacheado, firmaDe, registrarCalentador } from '../cache/respuestas.ts';
 import { versionsFor } from '../versions.ts';
 import { env } from '../config.ts';
-import { getDb, getMeta } from '../db.ts';
+import { getMeta } from '../db.ts';
 import { buildPrediction, type UfcPrediction } from '../ufc/predict.ts';
-import { countFighters, countFights, estadoUfc, getFighterInfo, getPowerRanking, getUpcoming, HOLDOUT_UFC, lastOddsUpdate, latestDate, listUpcoming, type UfcUpcomingRow } from '../ufc/repo.ts';
+import { countFighters, countFights, getFighterInfo, getPowerRanking, getUpcoming, HOLDOUT_UFC, lastOddsUpdate, latestDate, listUpcoming, type UfcUpcomingRow } from '../ufc/repo.ts';
 import { fechaUfc, getUfcTrackRecord, logUfcPrediction, resolveUfcPredictions } from '../ufc/trackRecord.ts';
-import { CANDIDATOS, MODELO_PUBLICADO, evaluacionPublicada } from '../ufc/combinado.ts';
-import { leerFichas, leerPeleas, REFERENCIAS, VALIDACION } from '../ufc/evaluacion.ts';
+import { backtestAparte } from '../evaluation/backtestAparte.ts';
+import { CANDIDATOS, MODELO_PUBLICADO } from '../ufc/combinado.ts';
 import { recordSnapshot } from '../prematch/snapshots.ts';
 import { deUfc } from '../prematch/adapters.ts';
 import { confianzaUfc } from '../trust/adapters.ts';
@@ -78,59 +78,6 @@ function proximas(withPred: boolean, limit = 40) {
 }
 registrarCalentador('ufc', () => proximas(true));
 
-let memoBacktest: { firma: string; valor: unknown } | null = null;
-
-/** La evaluación del modelo publicado (la prueba con la que se publicó), en memoria hasta que cambie el archivo. */
-export function backtestUfc() {
-  const f = getDb().prepare('SELECT COUNT(*) AS n, MAX(ingested_at) AS i, MAX(fecha) AS u FROM ufc_fights').get() as { n: number; i: string | null; u: string | null };
-  const clave = `${f.n}|${f.i}`;
-  if (memoBacktest?.firma === clave) return memoBacktest.valor;
-  const peleas = leerPeleas();
-  const r = evaluacionPublicada(peleas, leerFichas());
-  const m = r.modelo;
-  const clavePorNombre = (nombre: string) => REFERENCIAS.find((x) => x.nombre === nombre)?.clave ?? 'otra';
-  const tramo = (t: NonNullable<typeof r.prueba>['todo']) => ({
-    n: t.n,
-    modelo: t.modelo,
-    referencias: t.referencias.map((x) => ({ clave: clavePorNombre(x.nombre), nombre: x.nombre, logLoss: x.ll, mean: x.mean, lo: x.lo, hi: x.hi, p: x.p })),
-    contraElo: t.contraElo,
-  });
-  const e = peleas.length ? estadoUfc() : null;
-  const valor = {
-    peleas: r.peleas,
-    puntuadas: r.puntuadas,
-    holdoutExcluido: r.holdoutExcluido,
-    sinAtribuir: r.sinAtribuir,
-    sinGanador: r.sinGanador,
-    ultimo: f.u,
-    modelo: m ? { n: m.n, logLoss: m.logLoss, brier: m.brier, accuracy: m.accuracy, ece: m.ece } : null,
-    eloSolo: r.eloSolo,
-    referencias: r.referencias,
-    porAnio: r.porAnio,
-    prueba: r.prueba
-      ? {
-          validacion: VALIDACION,
-          eleccion: r.prueba.eleccion.map((x) => ({ candidato: x.candidato, rasgos: [...CANDIDATOS[x.candidato]], llEntrenamiento: x.llEntrenamiento })),
-          elegido: r.prueba.elegido,
-          todo: tramo(r.prueba.todo),
-          enValidacion: tramo(r.prueba.validacion),
-          pasa: r.prueba.pasa,
-          mejoraAlElo: r.prueba.mejoraAlElo,
-        }
-      : null,
-    pesos: e ? Object.fromEntries(CANDIDATOS[MODELO_PUBLICADO].map((k, i) => [k, e.pesos[i] ?? 0])) : {},
-    ajustadaCon: e?.ajustadaCon ?? 0,
-    holdoutDesde: HOLDOUT_UFC,
-    aviso: r.aviso,
-    nota:
-      peleas.length === 0
-        ? 'sin peleas en ufc_fights: corre npm run update-data:ufc donde la red alcance raw.githubusercontent.com.'
-        : 'Walk-forward por año: cada año se predice con una logística ajustada solo con los anteriores. El holdout no se puntúa.',
-  };
-  memoBacktest = { firma: clave, valor };
-  return valor;
-}
-
 export async function registerUfcRoutes(app: FastifyInstance): Promise<void> {
   app.get('/meta', async () => ({
     updatedAt: getMeta('ufc:updatedAt'),
@@ -181,7 +128,7 @@ export async function registerUfcRoutes(app: FastifyInstance): Promise<void> {
     return getUfcTrackRecord();
   });
 
-  app.get('/backtest', { schema: { tags: ['modelos'], summary: 'UFC: evaluación del backtest con la que se publicó (sin el holdout)', response: { 200: ESQUEMA_UFC_BACKTEST, 404: ESQUEMA_ERROR } } }, async () => backtestUfc());
+  app.get('/backtest', { schema: { tags: ['modelos'], summary: 'UFC: evaluación del backtest con la que se publicó (sin el holdout)', response: { 200: ESQUEMA_UFC_BACKTEST, 404: ESQUEMA_ERROR } } }, async () => backtestAparte('ufc'));
 
   app.post('/refresh', async (_req, reply) => {
     if (countFights() === 0) return reply.code(409).send({ error: 'No hay archivo de la UFC. Corre `npm run update-data:ufc` primero.' });

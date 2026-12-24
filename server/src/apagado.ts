@@ -6,6 +6,7 @@
 
 import { cerrarDb } from './db.ts';
 import { parar } from './scheduler/registry.ts';
+import { pararGuiones } from './scheduler/proceso.ts';
 
 export interface OpcionesApagado {
   senal: string;
@@ -27,6 +28,7 @@ export async function apagar(o: OpcionesApagado): Promise<void> {
   let codigo = 0;
   try {
     parar();
+    pararGuiones(); // la copia y la simulación corren en procesos hijo
   } catch (e) {
     codigo = 1;
     log(`al parar los trabajos: ${(e as Error).message}`);

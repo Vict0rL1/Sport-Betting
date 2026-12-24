@@ -3,6 +3,7 @@ import type { NhlPrediction } from '../../lib/nhl';
 import { AWAY_COLOR, HOME_COLOR, NEUTRAL_COLOR, pct } from '../../lib/theme';
 import { BarRow, CompareRow, FactorValue, FormDots, Panel, SectionTitle, TeamCrest } from '../ui';
 import { useI18n } from '../../i18n';
+import { fechaCorta } from '../../lib/format';
 import { num as numF } from '../../lib/formato';
 import { escribir, escribirTodas } from '../../lib/explicacion';
 
@@ -114,7 +115,7 @@ export function Detail({ prediction }: { prediction: NhlPrediction }) {
           <ul className="space-y-1 text-[13px]">
             {h2h.recent.map((m) => (
               <li key={`${m.date}-${m.homeId}`} className="flex justify-between gap-3 text-(--ink-body)">
-                <span className="shrink-0 text-(--ink-muted)">{m.date}</span>
+                <span className="shrink-0 text-(--ink-muted)">{fechaCorta(m.date, idioma)}</span>
                 <span className="break-words text-right">
                   {m.awayId === away.id ? away.name : home.name} {m.awayGoals}–{m.homeGoals} {m.homeId === home.id ? home.name : away.name}
                 </span>

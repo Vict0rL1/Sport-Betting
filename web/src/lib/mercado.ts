@@ -10,7 +10,7 @@
 //     tienen su propio cálculo (resultadoApuesta) o no se calculan.
 //   · Nada de NaN ni infinitos hacia la pantalla: lo que no se puede calcular es null.
 
-import { resultadoExacto } from './dinero';
+import { importeEscrito, resultadoExacto } from './dinero';
 
 export type Validacion<T> = { ok: true; valor: T } | { ok: false; motivo: string };
 
@@ -150,7 +150,8 @@ export const IMPORTE_MAXIMO = 1_000_000;
  * trunca nunca: 10,005 es un error, no 10,00.
  */
 export function validarImporte(v: unknown): Validacion<number> {
-  const n = leerNumero(v);
+  const n = importeEscrito(v);
+  if (n === 'ambiguo') return { ok: false, motivo: 'No se sabe si son miles o decimales: escribe la cantidad sin separador de miles.' };
   if (n == null) return { ok: false, motivo: 'La cantidad tiene que ser un número.' };
   if (n <= 0) return { ok: false, motivo: 'La cantidad tiene que ser mayor que 0.' };
   if (n > IMPORTE_MAXIMO) return { ok: false, motivo: 'Cantidad demasiado alta: revisa el número.' };

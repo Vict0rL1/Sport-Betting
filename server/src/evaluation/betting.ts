@@ -165,7 +165,7 @@ export function rendimientoEnVivo(): Rendimiento {
 
   // Señales: la muestra grande. ¿Le gana al cierre más una ventaja grande que una pequeña?
   const senales = db
-    .prepare('SELECT edge, clv FROM edge_signals WHERE edge > 0 AND clv IS NOT NULL')
+    .prepare('SELECT edge, clv FROM edge_signals WHERE edge > 0 AND clv IS NOT NULL AND julianday(closing_observed_at) > julianday(created_at)')
     .all() as { edge: number; clv: number }[];
   const senalesPorEdge = TRAMOS_EDGE.map(([lo, hi, etiqueta]) => ({
     etiqueta,

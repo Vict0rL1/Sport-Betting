@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { DATA_DIR } from '../config.ts';
 import { getDb, getMeta, setMeta } from '../db.ts';
 import { LEDGER_SCHEMA, LAYOUT, ficherosDe, directorioCopias, PATRON_COPIA, apartarLateralesHuerfanos, apartarLibroVacio, nombreLibre } from './layout.ts';
 import { subirS3, configS3 } from './s3.ts';
@@ -91,7 +92,7 @@ function conSufijo(destino: string, n: number): string {
  * borraba por ella una copia de verdad. Si algo falla, el temporal propio se quita y el error sube;
  * si el proceso muere, queda el `.parcial` (y quizá su `-journal`), que no es una copia.
  */
-export function escribirCopiaAtomica(destino: string, escribir: (temporal: string) => void): { fichero: string; integridad: string } {
+export function escribirCopiaAtomica(destino: string, escribir: (temporal: string) => void, comprobar?: (temporal: string) => void): { fichero: string; integridad: string } {
   const temporal = `${destino}.${process.pid}-${randomBytes(4).toString('hex')}.parcial`;
   try {
     escribir(temporal);
@@ -103,6 +104,8 @@ export function escribirCopiaAtomica(destino: string, escribir: (temporal: strin
     } finally {
       fs.closeSync(fd);
     }
+    // Antes de tener nombre de copia: cortada aquí, no ocupa sitio en la rotación (24-dic).
+    comprobar?.(temporal);
     let fichero = destino;
     for (let n = 2; ; n++) {
       try {
@@ -143,43 +146,102 @@ export function escribirCopiaAtomica(destino: string, escribir: (temporal: strin
   }
 }
 
-export async function hacerCopia(opts: { dir?: string; ahora?: Date; entorno?: NodeJS.ProcessEnv; subir?: boolean } = {}): Promise<Copia> {
+/** Pasado esto, un resto de copia es de un proceso que ya no existe, diga lo que diga su número. */
+const RESTO_TRAS_HORAS = 24;
+
+const procesoVivo = (pid: number): boolean => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return (e as NodeJS.ErrnoException).code === 'EPERM';
+  }
+};
+
+/**
+ * Lo que deja una copia cortada a mitad (parar la app, un corte de luz): su `.parcial` y la carpeta de la
+ * restauración de prueba, que en el temporal de esta máquina lleva el número de su proceso. Ninguno es una
+ * copia y cada uno pesa como el libro mayor (2,2 GB el 24-dic). Solo se quitan los nombres que escribe este
+ * fichero, si su proceso ya no existe; en un BACKUP_DIR de fuera, que puede ser de varias máquinas, solo
+ * pasado un día.
+ */
+export function limpiarRestosDeCopia(dir: string, tmp: string = os.tmpdir(), ahora = Date.now()): number {
+  let n = 0;
+  const quitar = (carpeta: string, patron: RegExp, sinDueno: (pid: number) => boolean) => {
+    let nombres: string[] = [];
+    try {
+      nombres = fs.readdirSync(carpeta);
+    } catch {
+      return;
+    }
+    for (const f of nombres) {
+      const m = patron.exec(f);
+      if (!m) continue;
+      const ruta = path.join(carpeta, f);
+      try {
+        const viejo = ahora - fs.lstatSync(ruta).mtimeMs >= RESTO_TRAS_HORAS * 3_600_000;
+        if (!viejo && !(m[1] && sinDueno(Number(m[1])))) continue;
+        fs.rmSync(ruta, { recursive: true, force: true });
+        n++;
+      } catch {
+        // De otro usuario o ya quitado: no es cosa de esta copia.
+      }
+    }
+  };
+  // Dentro de DATA_DIR solo escribe esta máquina (el candado): ahí basta con que su proceso no exista.
+  const propia = !path.relative(path.resolve(DATA_DIR), path.resolve(dir)).startsWith('..');
+  quitar(dir, /^ledger-.+\.db\.(\d+)-[0-9a-f]{8}\.parcial(?:-journal|-wal|-shm)?$/, (pid) => propia && !procesoVivo(pid));
+  quitar(tmp, /^verificar-restauracion-(?:(\d+)-)?[A-Za-z0-9]{6}$/, (pid) => !procesoVivo(pid));
+  return n;
+}
+
+export async function hacerCopia(opts: { dir?: string; ahora?: Date; entorno?: NodeJS.ProcessEnv; subir?: boolean; verificar?: (fichero: string) => VerificacionRestauracion } = {}): Promise<Copia> {
   const dir = opts.dir ?? directorioCopias(opts.entorno);
   const ahora = opts.ahora ?? new Date();
   fs.mkdirSync(dir, { recursive: true });
+  limpiarRestosDeCopia(dir);
   const db = getDb();
   // Dos copias en el mismo segundo no se pisan: la segunda queda como `ledger-<fecha>-2.db`.
-  const { fichero, integridad } = escribirCopiaAtomica(path.join(dir, `ledger-${sello(ahora)}.db`), (temporal) =>
-    db.exec(`VACUUM ${LEDGER_SCHEMA} INTO '${temporal.replace(/'/g, "''")}'`),
+  const destino = path.join(dir, `ledger-${sello(ahora)}.db`);
+  let verificacion: VerificacionRestauracion | null = null;
+  const { fichero, integridad } = escribirCopiaAtomica(
+    destino,
+    (temporal) => db.exec(`VACUUM ${LEDGER_SCHEMA} INTO '${temporal.replace(/'/g, "''")}'`),
+    (temporal) => {
+      let v: VerificacionRestauracion;
+      try {
+        v = (opts.verificar ?? verificarRestauracion)(temporal);
+      } catch (e) {
+        v = { fichero: destino, tablas: 0, filas: 0, diferencias: [], error: (e as Error).message };
+      }
+      verificacion = v;
+      if (!v.diferencias.length && !v.error) return;
+      // Una copia que no se restaura igual (o que no se pudo comprobar) no entra en la rotación ni se
+      // sube: se aparta con un nombre que no es de copia, sin borrarla (puede ser lo único que hay), y
+      // solo se guarda la última apartada. El doctor lo enseña como error (revisión data-guardian del
+      // 20 de octubre, hallazgo 5).
+      for (const f of fs.readdirSync(dir)) if (f.endsWith('.sin-verificar')) fs.rmSync(path.join(dir, f), { force: true });
+      const apartada = nombreLibre(`${destino}.sin-verificar`);
+      fs.renameSync(temporal, apartada);
+      setMeta(CLAVE_ULTIMA_VERIFICACION, JSON.stringify({ cuando: ahora.toISOString(), ...v, fichero: apartada }));
+      throw new Error(
+        `La copia ${path.basename(destino)} ${v.error ? `no se pudo restaurar de prueba (${v.error})` : `no se restaura igual: ${v.diferencias.map((d) => `${d.tabla} ${d.a ?? '—'}→${d.b ?? '—'}${d.contenidoDistinto ? ' (contenido distinto)' : ''}`).join(', ')}`}; apartada como ${path.basename(apartada)}`,
+      );
+    },
   );
   const bytes = fs.statSync(fichero).size;
-  let verificacion: VerificacionRestauracion;
-  try {
-    verificacion = verificarRestauracion(fichero);
-  } catch (e) {
-    verificacion = { fichero, tablas: 0, filas: 0, diferencias: [], error: (e as Error).message };
-  }
-  if (verificacion.diferencias.length || verificacion.error) {
-    // Una copia que no se restaura igual (o que no se pudo comprobar) no entra en la rotación ni se
-    // sube: se aparta con un nombre que no es de copia, sin borrarla (puede ser lo único que hay), y
-    // solo se guarda la última apartada. El doctor lo enseña como error (revisión data-guardian del
-    // 20 de octubre, hallazgo 5).
-    for (const f of fs.readdirSync(dir)) if (f.endsWith('.sin-verificar')) fs.rmSync(path.join(dir, f), { force: true });
-    const apartada = nombreLibre(`${fichero}.sin-verificar`);
-    fs.renameSync(fichero, apartada);
-    setMeta(CLAVE_ULTIMA_VERIFICACION, JSON.stringify({ cuando: ahora.toISOString(), ...verificacion, fichero: apartada }));
-    throw new Error(
-      `La copia ${path.basename(fichero)} ${verificacion.error ? `no se pudo restaurar de prueba (${verificacion.error})` : `no se restaura igual: ${verificacion.diferencias.map((d) => `${d.tabla} ${d.a ?? '—'}→${d.b ?? '—'}${d.contenidoDistinto ? ' (contenido distinto)' : ''}`).join(', ')}`}; apartada como ${path.basename(apartada)}`,
-    );
-  }
-  setMeta(CLAVE_ULTIMA_VERIFICACION, JSON.stringify({ cuando: ahora.toISOString(), ...verificacion }));
+  const verificada: VerificacionRestauracion = { ...verificacion!, fichero };
+  setMeta(CLAVE_ULTIMA_VERIFICACION, JSON.stringify({ cuando: ahora.toISOString(), ...verificada }));
   // Rotación: las últimas N.
   const borradas: string[] = [];
   for (const c of copiasLocales(dir).slice(COPIAS_LOCALES)) {
     fs.rmSync(c.fichero, { force: true });
     borradas.push(c.fichero);
   }
-  const out: Copia = { fichero, bytes, integridad, verificacion, borradas };
+  const out: Copia = { fichero, bytes, integridad, verificacion: verificada, borradas };
+  // Hecha y verificada: se anota ya. Una subida lenta que se cortase la daba por no hecha y se repetía entera.
+  setMeta(CLAVE_ULTIMA, ahora.toISOString());
+  setMeta(CLAVE_ULTIMO_FICHERO, fichero);
   const s3 = configS3(opts.entorno);
   if (s3 && opts.subir !== false) {
     try {
@@ -189,8 +251,6 @@ export async function hacerCopia(opts: { dir?: string; ahora?: Date; entorno?: N
       out.s3 = { subido: false, error: (e as Error).message };
     }
   }
-  setMeta(CLAVE_ULTIMA, ahora.toISOString());
-  setMeta(CLAVE_ULTIMO_FICHERO, fichero);
   return out;
 }
 
@@ -210,7 +270,7 @@ export interface VerificacionRestauracion {
  * mayor ni BACKUP_DIR: todo pasa en un directorio temporal que se borra al acabar.
  */
 export function verificarRestauracion(fichero: string): VerificacionRestauracion {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'verificar-restauracion-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `verificar-restauracion-${process.pid}-`));
   try {
     // Ni el manifiesto se lee del original: abrir una base con su -wal al lado le crea un -shm.
     const trabajo = copiaDeTrabajo(fichero, dir);

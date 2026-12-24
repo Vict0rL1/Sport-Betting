@@ -28,6 +28,7 @@ import {
   conMercadoActual,
   horasDePrecioViejo,
   juicioDeConfianza,
+  beneficioDe,
   liquidador,
   providerId,
   type Candidato,
@@ -366,10 +367,11 @@ export function liquidarEstrategias(now = new Date()): { liquidadas: number } {
   const bancos = new Map<number, number>();
   let liquidadas = 0;
   for (const a of pend) {
+    if (empezado(a.commence_time, now) === false) continue;
     // Sin resultado sigue pendiente, como en el banco principal (paper/bankroll.ts → settle).
     const final = resultado(a);
     if (!final) continue;
-    const profit = final.status === 'won' ? Math.round(a.stake * (a.odds - 1) * 100) / 100 : final.status === 'lost' ? -a.stake : 0;
+    const profit = beneficioDe(a.stake, a.odds, final.status);
     const banco = (bancos.get(a.strategy_id) ?? bancoDe(a.strategy_id)) + profit;
     bancos.set(a.strategy_id, banco);
     upd.run(final.status, now.toISOString(), profit, final.resultado, Math.round(banco * 100) / 100, a.id);

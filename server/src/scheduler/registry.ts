@@ -94,11 +94,12 @@ export function cadenciaDe(nombre: string): number {
  */
 export function configurar(nombre: string, cambios: { enabled?: boolean; cadenciaMin?: number | null }): EstadoTrabajo | null {
   if (!trabajos.has(nombre) && !fila(nombre)) return null;
+  // Se valida todo antes de escribir nada: un cambio rechazado no puede dejar el trabajo apagado.
+  if (cambios.cadenciaMin != null && !(cambios.cadenciaMin >= 1 && cambios.cadenciaMin <= 7 * 24 * 60)) throw new Error('cadenciaMin: entre 1 minuto y 7 días, o null para la del código');
   const db = getDb();
   const ahora = reloj().toISOString();
   if (cambios.enabled !== undefined) db.prepare('UPDATE scheduler_jobs SET enabled = ?, updated_at = ? WHERE name = ?').run(cambios.enabled ? 1 : 0, ahora, nombre);
   if (cambios.cadenciaMin !== undefined) {
-    if (cambios.cadenciaMin != null && !(cambios.cadenciaMin >= 1 && cambios.cadenciaMin <= 7 * 24 * 60)) throw new Error('cadenciaMin: entre 1 minuto y 7 días, o null para la del código');
     db.prepare('UPDATE scheduler_jobs SET cadence_override = ?, updated_at = ? WHERE name = ?').run(cambios.cadenciaMin, ahora, nombre);
     if (arrancado && trabajos.has(nombre)) {
       const t = temporizadores.get(nombre);

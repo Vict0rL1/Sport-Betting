@@ -126,6 +126,21 @@ export function resultadoExacto(stake: number, odds: number, estado: string, cas
   return { pago: p / 100, neto: (p - s) / 100 };
 }
 
+/**
+ * Un importe ESCRITO A MANO (formulario, CSV, ajustes). Entiende los miles cuando no hay duda («1.000,50»,
+ * «1,000.50», «1.000.000») y lo dice cuando la hay: «1.000» es mil para quien escribe en español y uno con
+ * decimales para la máquina. Se guardaba como 1 sin avisar (24-dic). null: no es un importe.
+ */
+export function importeEscrito(v: unknown): number | 'ambiguo' | null {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  if (typeof v !== 'string') return null;
+  const s = v.trim();
+  if (/^[1-9]\d{0,2}[.,]\d{3}$/.test(s)) return 'ambiguo';
+  if (/^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(s)) return Number(s.replace(/\./g, '').replace(',', '.'));
+  if (/^[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(s)) return Number(s.replace(/,/g, ''));
+  return /^-?\d+([.,]\d+)?$/.test(s) ? Number(s.replace(',', '.')) : null;
+}
+
 /** De céntimos enteros a unidades (para sumar en céntimos y dividir una sola vez al final). */
 export const deCentimos = (c: number): number => c / 100;
 

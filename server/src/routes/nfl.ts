@@ -28,6 +28,7 @@ import { recordSnapshot } from '../prematch/snapshots.ts';
 import { deNfl } from '../prematch/adapters.ts';
 import { confianzaNfl } from '../trust/adapters.ts';
 import { evaluarParaServir } from '../trust/assess.ts';
+import { alinearVeredicto } from '../prediction/veredicto.ts';
 import { ELO_PER_POINT } from '../nfl/model.ts';
 import type { NafUpcomingRow } from '../nfl/types.ts';
 import { findGameResult, hasStarted } from '../results.ts';
@@ -35,9 +36,15 @@ import { readCalibration } from '../staking/calibration.ts';
 import { climaDe } from '../weather/openMeteo.ts';
 import { featureEncendida } from '../features.ts';
 
+/** En la NFL la cabecera es la mezcla con el mercado, no el modelo crudo: la frase, también (prediction/veredicto.ts). */
+function predecir(input: Parameters<typeof buildPrediction>[0]): NafPrediction | null {
+  const p = buildPrediction(input);
+  return p && alinearVeredicto('nfl', p);
+}
+
 function predictRow(row: NafUpcomingRow): NafPrediction | null {
   if (!row.home_id || !row.away_id) return null;
-  return buildPrediction({
+  return predecir({
     league: row.league,
     homeId: row.home_id,
     awayId: row.away_id,
@@ -235,7 +242,7 @@ export async function registerNflRoutes(app: FastifyInstance): Promise<void> {
     if (!league || !home || !away) {
       return reply.code(400).send({ error: 'league, home and away are required' });
     }
-    const prediction = buildPrediction({
+    const prediction = predecir({
       league,
       homeId: home,
       awayId: away,

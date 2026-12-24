@@ -9,9 +9,7 @@ import { getDb } from '../db.ts';
 import type { NhlPrediction } from './predict.ts';
 import type { NhlUpcomingRow } from './repo.ts';
 import { prepartidoSql } from '../prematch/tiempo.ts';
-
-/** Un partido aplazado se busca hasta dos días después de su hora. */
-const VENTANA_DIAS = 2;
+import { deshacerAjenas, emparejar } from '../emparejar.ts';
 
 /** La fecha del partido en Nueva York, que es la del calendario de la NHL. */
 export function fechaNhl(iso: string): string {
@@ -69,25 +67,21 @@ export function logNhlPrediction(row: NhlUpcomingRow, p: NhlPrediction): void {
 }
 
 /** Anota el resultado de las predicciones cuyo partido ya está en el archivo. */
-export function resolveNhlPredictions(): { resolved: number } {
+export function resolveNhlPredictions(ahora: Date = new Date()): { resolved: number } {
+  deshacerAjenas('nhl');
   const d = getDb();
-  const pendientes = d.prepare('SELECT match_key, home_id, away_id, commence_time FROM nhl_prediction_log WHERE resolved_at IS NULL').all() as {
+  const pendientes = d.prepare('SELECT match_key, upcoming_id, home_id, away_id, commence_time FROM nhl_prediction_log WHERE resolved_at IS NULL').all() as { upcoming_id: string | null;
     match_key: string;
     home_id: string;
     away_id: string;
     commence_time: string | null;
   }[];
-  if (!pendientes.length) return { resolved: 0 };
-  const buscar = d.prepare('SELECT id, home_goals, away_goals FROM nhl_games WHERE home_id = ? AND away_id = ? AND game_date BETWEEN ? AND ? ORDER BY game_date LIMIT 1');
   const anotar = d.prepare('UPDATE nhl_prediction_log SET home_goals = ?, away_goals = ?, game_id = ?, resolved_at = ? WHERE match_key = ?');
   let resolved = 0;
   for (const p of pendientes) {
-    if (!p.commence_time || Number.isNaN(Date.parse(p.commence_time))) continue;
-    const desde = fechaNhl(p.commence_time);
-    const hasta = fechaNhl(new Date(Date.parse(p.commence_time) + VENTANA_DIAS * 86_400_000).toISOString());
-    const g = buscar.get(p.home_id, p.away_id, desde, hasta) as { id: number; home_goals: number; away_goals: number } | undefined;
+    const g = emparejar('nhl', { league: 'nhl', homeId: p.home_id, awayId: p.away_id, commenceTime: p.commence_time, eventId: p.upcoming_id }, ahora);
     if (!g) continue;
-    anotar.run(g.home_goals, g.away_goals, g.id, new Date().toISOString(), p.match_key);
+    anotar.run(g.local, g.visitante, g.id, ahora.toISOString(), p.match_key);
     resolved++;
   }
   return { resolved };

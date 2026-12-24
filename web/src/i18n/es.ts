@@ -1,6 +1,6 @@
 // Catálogo en español: la FUENTE DE VERDAD (Fase 5.25). Cada clave nueva se escribe aquí
 // primero; en.ts la traduce. Las tarjetas por deporte siguen con el texto en el componente
-// y se van extrayendo al tocarlas (ver docs/plans/phase-5.md).
+// y se van extrayendo al tocarlas.
 export const es = {
   'app.nombre': 'Sports Predictor',
   'app.lema': 'medidos contra resultados reales',
@@ -830,6 +830,7 @@ export const es = {
   'apiError.apuesta.cuota-minima': 'La cuota decimal tiene que ser mayor que 1 (ej. 1,85).',
   'apiError.apuesta.cuota-alta': 'Cuota demasiado alta: revisa el número.',
   'apiError.apuesta.cantidad-no-numero': 'La cantidad tiene que ser un número.',
+  'apiError.apuesta.cantidad-ambigua': 'No se sabe si «{valor}» son miles o decimales: escribe la cantidad sin separador de miles (1000) o con dos decimales (1,00).',
   'apiError.apuesta.cantidad-minima': 'La cantidad tiene que ser mayor que 0.',
   'apiError.apuesta.dos-decimales': 'Como mucho 2 decimales.',
   'apiError.apuesta.cantidad-alta': 'Cantidad demasiado alta: revisa el número.',
@@ -974,6 +975,8 @@ export const es = {
   'cartera.correlacion': 'Correlación entre posiciones',
   'cartera.sinCorrelacion': 'Ninguna correlación relevante entre estas posiciones, y {medicion}: se comprobó si las apuestas de una misma liga y jornada se arrastran entre sí y salió ρ = {rho}, con un intervalo que incluye el cero. La que sí existe es entre mercados del mismo partido, y aquí solo hay una apuesta por encuentro.',
   'cartera.medicion': 'eso es una medición, no un olvido',
+  'cartera.enlaceJornada': 'apuestas distintas de una misma liga y jornada (se usa el extremo alto de lo medido; la medida en sí es casi cero)',
+  'cartera.enlacePartido': 'mismo partido: {a} y {b}',
   'cartera.queSeMidio': 'Qué se midió, y en qué se convierte',
   'cartera.sobre': 'Sobre {n} predicciones fuera de muestra del Dixon-Coles, comparando los {errores} del modelo entre pares de apuestas.',
   'cartera.errores': 'errores',
@@ -2135,7 +2138,7 @@ export const es = {
   "funcion.rendimiento.cacheProximos": "Las listas de próximos se guardan en memoria mientras no cambien sus datos (firma de la tabla y PRAGMA data_version) y como mucho dos minutos; el ciclo pre-partido las calienta. No cambia ninguna probabilidad.",
   "funcion.tenis.enVivo": "Fase 8 (ampliación): modo punto a punto en el motor en vivo del tenis; el marcador avanza con la regla del servidor (POST /api/live/avanzar) y el saque de hoy y el último juego salen del registro de puntos. Sin fuente de marcador en vivo: se teclea.",
   "funcion.asistente.telegram": "Fase 8 (ampliación): el asistente determinista por un bot de Telegram (mismo token que las notificaciones), solo para los chats de TELEGRAM_CHAT_ID y TELEGRAM_ASISTENTE_CHATS.",
-  "funcion.apuestas.propsNba": "Fase 8 (ampliación): reservado. Evaluado y descartado por ahora: no hay box scores de la NBA gratuitos, legítimos y alcanzables (docs/plans/phase-8.md).",
+  "funcion.apuestas.propsNba": "Fase 8 (ampliación): reservado. Evaluado y descartado por ahora: no hay box scores de la NBA gratuitos, legítimos y alcanzables.",
   "funcion.interfaz.muestras": "Galería de componentes con datos de EJEMPLO (/_muestras) para las capturas de Playwright. Apagada por defecto: no es una pantalla de uso.",
   'aj.apagadoParen': '(apagado)',
   'aj.cada': 'cada',

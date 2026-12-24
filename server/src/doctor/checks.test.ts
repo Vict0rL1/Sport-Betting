@@ -700,3 +700,18 @@ test('APP_TIMEZONE mal escrita: error, porque los límites de pérdida quedan si
   assert.equal(buscar(bien, /APP_TIMEZONE/)?.nivel ?? 'ok', 'ok');
   assert.equal(buscar(comprobarConfiguracion(base), /APP_TIMEZONE.*no es una zona/), undefined);
 });
+
+test('almacenamiento: avisa si no cabe la próxima copia y si hay apuestas liquidadas con otro partido (24-dic)', () => {
+  const base = {
+    layout: 'split' as const, history: { ruta: '/d/history.db', mb: 40 }, ledger: { ruta: '/d/ledger.db', mb: 1200 }, preSplit: [], legacySinPartir: null, legadoFaltan: [], migracionesFallidas: [],
+    backup: null, copiasLocales: 0, backupHoras: 24, s3: false, apuestasRegistradas: 0, retencion: null, snapshots: 0, ejecuciones: [], muertas: 0,
+  };
+  const ahora = new Date('2026-12-24T10:00:00Z');
+  const de = (x: object) => comprobarAlmacenamiento({ ...base, ...x }, ahora).map((y) => `${y.nivel}: ${y.texto}`).join('\n');
+  assert.doesNotMatch(de({}), /No hay sitio|otro partido/);
+  assert.doesNotMatch(de({ libre: { copiasMb: 9000, temporalMb: 9000, mismoDisco: true } }), /No hay sitio/);
+  assert.match(de({ libre: { copiasMb: 4000, temporalMb: 4000, mismoDisco: true } }), /error: No hay sitio.*4800 MB/);
+  assert.match(de({ libre: { copiasMb: 90_000, temporalMb: 2000, mismoDisco: false } }), /No hay sitio.*temporal/);
+  assert.match(de({ liquidadasMal: { papel: 3, estrategias: 2 } }), /aviso: 5 apuesta\(s\).*3 del banco, 2 de estrategias/);
+  assert.doesNotMatch(de({ liquidadasMal: { papel: 0, estrategias: 0 } }), /otro partido/);
+});

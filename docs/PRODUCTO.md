@@ -3,8 +3,7 @@
 Lo que se construye encima de los modelos, el banco de papel y los precios guardados. Ninguna de
 estas funciones cambia una probabilidad publicada ni un parámetro del modelo, y ninguna toca una
 fila de las tablas inmutables: leen de ellas y escriben en tablas propias. Cada una tiene su
-interruptor en `config/features.json` y se apaga sin tocar código. El plan está en
-[plans/phase-6.md](plans/phase-6.md).
+interruptor en `config/features.json` y se apaga sin tocar código.
 
 ## Laboratorio de estrategias
 
@@ -39,7 +38,7 @@ otras: ordenar por ROI con once apuestas sería coronar al azar.
 y del banco principal sale de sus propias apuestas liquidadas hoy y desde el lunes (hora local),
 con la misma regla (`perdidasRealizadas` en `staking/policy.ts`). Hasta el seguimiento de la hoja
 de ruta, el banco principal leía el registro personal (`bets`) y, con él vacío, no tenía límite de
-pérdida; ver [plans/seguimiento.md](plans/seguimiento.md).
+pérdida.
 
 ## «¿Qué habría pasado?»
 
@@ -133,8 +132,7 @@ escribe; con los volúmenes de hoy se calcula al vuelo.
 
 ## Ampliaciones (Fase 8)
 
-Todas detrás de un interruptor **apagado por defecto**. El plan, con lo que no se pudo hacer en el
-entorno donde se construyeron, está en [plans/phase-8.md](plans/phase-8.md).
+Todas detrás de un interruptor **apagado por defecto**.
 
 ### Tenis en vivo punto a punto
 

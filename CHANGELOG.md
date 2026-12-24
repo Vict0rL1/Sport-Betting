@@ -1,8 +1,74 @@
 # Cambios
 
-Por fases de la hoja de ruta (ver `docs/plans/`). Cada fase termina con doctor, tests,
-`verify:data`, typecheck, lint y build en verde; las cifras de antes y después van aquí cuando
-cambian.
+Cada cambio termina con tests, `verify:data`, typecheck, lint y build en verde; las cifras de antes y
+después van aquí cuando cambian. Los planes que citan las entradas antiguas (`docs/plans/phase-*`,
+`fixes-*`, `auditoria-*`…) se borraron el 24-dic: `git show 32bc227:docs/plans/<nombre>.md`.
+
+## Revisión de toda la aplicación (2026-12-24)
+
+Lo más importante:
+
+- **Un partido podía recibir el resultado de otro.** Las predicciones y las apuestas de papel se resolvían con
+  el partido más cercano de los mismos dos equipos, también el de ayer y antes de empezar el suyo.
+  - Con ocho días reales de la MLB: 70 de 98 con el marcador equivocado y 33 con el ganador equivocado. Ahora,
+    0 de 88.
+  - En la MLB era casi seguro (el 65 % repite rival al día siguiente); en la NBA, la NHL y el tenis, un 3 %.
+  - Un solo módulo decide qué partido es (`server/src/emparejar.ts`): nunca antes de empezar, el día exacto en
+    la zona de cada archivo, y si hay duda se queda pendiente. Lo usan los resolutores y las tarjetas. Con el
+    archivo real, 55.008 partidos y ninguno mal emparejado; quitando el suyo, ninguno de la NBA, la NHL, la MLB
+    o la NFL coge otro.
+  - Las predicciones que ya llevaban el resultado de otro partido vuelven a pendiente y se resuelven con el
+    suyo; queda anotado cuáles eran y qué marcador tenían (`ingestion_runs`, `resultados:corregidos`). Las
+    apuestas de papel ya liquidadas no se reescriben: `npm run doctor` dice cuántas hay.
+  - El primer partido de una doble jornada de la MLB se guardaba como si fuera suelto; ahora, como en Retrosheet.
+  - Un walkover de tenis anula la apuesta y no puntúa. Antes la ganaba o la perdía.
+  - En la MLB, la clave del partido lleva el día de Nueva York: la noche del sábado y el mediodía del domingo
+    compartían clave. Cambiado con la temporada cerrada.
+- **La copia diaria congelaba la app dos minutos y medio** con un libro mayor de 1,25 GB, y la simulación de
+  temporadas, otro medio minuto. Corren en su propio proceso (`server/src/scheduler/proceso.ts`): con las dos a
+  la vez, la peor respuesta es de 23 ms, y la app se para en 0,1 s en vez de que haya que matarla.
+  - Una copia solo tiene nombre de copia después de restaurarse de prueba, y los restos de una copia cortada
+    se quitan solos.
+- **Destacados tardaba de 10 a 14 s en cada visita**, con todo lo demás esperando. Ahora, 1,2 s la primera y al
+  momento las siguientes. Diagnóstico, de 1 s a 2 ms; desplegar una apuesta propia, de 1,7 s a 0,08 s.
+- **La base publicada llevaba parada desde el 13 de diciembre.** Houston Comets entró en la lista oficial de
+  la WNBA antes de jugar; «ningún equipo sin partidos» falló, y con ella la publicación de los siete
+  deportes. Una franquicia nueva de una liga cerrada ya no es un error. Sí lo siguen siendo una franquicia
+  partida en dos ids y más de dos «nuevos» a la vez (`server/src/audit/equipos.ts`).
+- **«Backtests nocturnos», en rojo desde al menos el 3 de noviembre, sin que ningún modelo empeorara.**
+  Comparaba el baloncesto y el fútbol con una muestra distinta (85.562 partidos frente a 8.346). La
+  referencia es ahora la medida en la base publicada (`experiments/backtest_publicada.json`); si la muestra
+  cambia más de un 10 %, lo avisa en vez de comparar, y si no compara nada, falla.
+- **Tenis en vivo: de 5.898 ms a 7,6 ms por punto**, con el mismo número hasta el último bit. Cada marcador
+  se recalculaba miles de veces y el servidor entero esperaba (`server/src/live/markov.ts`).
+- **Diagnóstico ya no para el servidor.** Las evaluaciones de la NHL (7,5 s) y la UFC (2,8 s) se calculan en
+  otro hilo. Mientras tanto, la peor respuesta de `/healthz` es de 10 ms.
+- **Dependencias al día: de 18 vulnerabilidades (4 críticas) a 0.** Suben de versión mayor nodemailer 11,
+  `@fastify/swagger-ui` 6 y csv-parse 7. TypeScript 7, Vite 8, React Router 8 y otras se dejan: no cierran
+  ninguna vulnerabilidad y rompen compatibilidad.
+- **La frase y las barras decían favoritos distintos.** «Gana Houston» encima de Filadelfia 55 % – Houston 45 %:
+  la frase salía del cálculo crudo, no de lo publicado (`server/src/prediction/veredicto.ts`). Pasaba en la NFL
+  y en el fútbol siempre, y en los demás cuando el favorito había cambiado desde que se publicó.
+- **«1.000» se guardaba como 1** en una apuesta a mano, en el CSV y en el banco personal. «1.000,50» se entiende
+  y «1.000» a secas se rechaza diciendo por qué.
+- **CLV:** el de las señales podía medirse con un precio anterior a la propia señal, y el de una apuesta propia,
+  con otro partido de la serie. El ROI del banco contaba como arriesgado lo devuelto. El beneficio del banco
+  perdía a veces un céntimo.
+- **`npm run odds:retention` se niega con la app en marcha:** a la vez, una descarga de cuotas ya pagada se
+  perdía. Y ya no se queda sin memoria al archivar más de 1,2 millones de filas.
+- `npm run doctor` avisa si no hay sitio para la próxima copia.
+- Las fechas de las fichas de jugador, luchador y equipo salen legibles («10 nov 2025»), y las correlaciones de
+  «Mis apuestas», agrupadas y traducidas.
+- **Ajustes que no se podían leer se pisaban con los valores por defecto** al cambiar cualquier otro, y el
+  banco personal se perdía. Ahora se niega (409) y no toca lo guardado.
+- **Un cambio de trabajo rechazado se aplicaba a medias:** con la cadencia inválida, el trabajo ya quedaba
+  apagado.
+- `GET /api/points` con un circuito que no existe contesta 400, no «trae más datos» (503).
+- La copia que deja una restauración interrumpida (`data/.restaurar-*`) no entra en la imagen de Docker.
+- Las pruebas de cuotas fallaban los días 1 y 2 de cada mes (el ritmo del plan, visto adelantando el reloj).
+- **Documentos:** 35 borrados (33 planes ya terminados y los dos «PROMPT»). Lo que seguía abierto en ellos
+  está en `docs/PENDIENTES.md`. Doce enlaces rotos arreglados en los que quedan. También sale un guion de
+  estudio que nada usaba (`_promo.ts`).
 
 ## Las cuotas vuelven solas al usar la app (2026-12-06)
 

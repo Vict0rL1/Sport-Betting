@@ -24,13 +24,13 @@ Los siete deportes están separados a propósito en todas las capas —tablas, m
 pestaña— porque discrepan justo en los campos que un modelo necesita: el tenis tiene superficie y no
 tiene campo propio; el baloncesto tiene cancha y margen de puntos; el fútbol tiene **empate** y
 mercados de goles; el béisbol tiene **abridor**; y el fútbol americano tiene un margen que se
-amontona en el 3 y el 7 en vez de seguir una curva. El razonamiento está en [docs/BASKETBALL.md](docs/BASKETBALL.md) y
-[docs/FOOTBALL.md](docs/FOOTBALL.md).
+amontona en el 3 y el 7 en vez de seguir una curva. El razonamiento está en [docs/BASKETBALL.md](BASKETBALL.md) y
+[docs/FOOTBALL.md](FOOTBALL.md).
 
 ## Cómo funciona el modelo
 
-Fútbol: **[docs/FOOTBALL.md](docs/FOOTBALL.md)** · Béisbol: **[docs/BASEBALL.md](docs/BASEBALL.md)** · Fútbol americano: **[docs/NFL.md](docs/NFL.md)** · Baloncesto: **[docs/BASKETBALL.md](docs/BASKETBALL.md)** ·
-Tenis: **[docs/MODEL.md](docs/MODEL.md)** para la explicación completa del cálculo del Elo, cómo
+Fútbol: **[docs/FOOTBALL.md](FOOTBALL.md)** · Béisbol: **[docs/BASEBALL.md](BASEBALL.md)** · Fútbol americano: **[docs/NFL.md](NFL.md)** · Baloncesto: **[docs/BASKETBALL.md](BASKETBALL.md)** ·
+Tenis: **[docs/MODEL.md](MODEL.md)** para la explicación completa del cálculo del Elo, cómo
 se combinan las señales y las limitaciones. La lógica también está comentada en el código
 (`server/src/model/`).
 
@@ -605,56 +605,89 @@ npm run dev:fixed                      # 7373 y 7374 a pelo, sin red de segurida
 `node scripts/estructura.mjs` — ficheros rastreados por directorio, dos niveles bajo `server/src` y `web/src`.
 
 ```
-.                                          11 ficheros
+.                                          14 ficheros
+.claude                                     1 ficheros
+.claude/agents                              6 ficheros
+.claude/hooks                               2 ficheros
 .githooks                                   1 ficheros
-.github/workflows                           2 ficheros
-config                                      9 ficheros
+.github/workflows                           3 ficheros
+config                                     13 ficheros
 data/raw                                    1 ficheros
-docs                                       11 ficheros
-docs/plans                                  4 ficheros
-experiments                                 6 ficheros
-experiments/walkforward                     5 ficheros
-scripts                                    16 ficheros
+docs                                       23 ficheros
+docs/plans                                  3 ficheros
+experiments                                 9 ficheros
+experiments/estrategias                     1 ficheros
+experiments/walkforward                     7 ficheros
+scripts                                    33 ficheros
 server                                      2 ficheros
-server/src                                 23 ficheros  3 tests
+server/src                                 27 ficheros  12 tests
+server/src/ajustes                          1 ficheros  1 tests
 server/src/alerts                           3 ficheros
+server/src/api                              1 ficheros  1 tests
+server/src/archivo                          1 ficheros  1 tests
 server/src/ask                              6 ficheros  1 tests
-server/src/audit                            2 ficheros  1 tests
-server/src/auth                             6 ficheros  1 tests
-server/src/baseball                        14 ficheros  1 tests
-server/src/basketball                      13 ficheros
-server/src/db                               8 ficheros  3 tests
+server/src/audit                            3 ficheros  2 tests
+server/src/auth                             6 ficheros  3 tests
+server/src/bandeja                          2 ficheros  1 tests
+server/src/baseball                        15 ficheros  2 tests
+server/src/basketball                      15 ficheros  4 tests
+server/src/bets                             4 ficheros  7 tests
+server/src/buscar                           1 ficheros  1 tests
+server/src/cache                            1 ficheros  1 tests
+server/src/db                              12 ficheros  14 tests
 server/src/doctor                           1 ficheros  2 tests
-server/src/evaluation                       8 ficheros  5 tests
-server/src/experiments                      2 ficheros  1 tests
-server/src/football                        31 ficheros  4 tests
-server/src/ingest                           8 ficheros  3 tests
+server/src/elo                              1 ficheros  1 tests
+server/src/estrategias                      3 ficheros  5 tests
+server/src/evaluation                      17 ficheros  19 tests
+server/src/experiments                      3 ficheros  2 tests
+server/src/explicaciones                    4 ficheros  1 tests
+server/src/exports                          1 ficheros  1 tests
+server/src/football                        33 ficheros  9 tests
+server/src/http                             1 ficheros  1 tests
+server/src/informes                         7 ficheros  2 tests
+server/src/ingest                           9 ficheros  5 tests
 server/src/latency                          5 ficheros
-server/src/live                             6 ficheros
+server/src/live                             6 ficheros  2 tests
 server/src/market                           1 ficheros
 server/src/markets                          3 ficheros
-server/src/model                            7 ficheros
-server/src/news                             4 ficheros
-server/src/nfl                             10 ficheros
-server/src/odds                             5 ficheros  4 tests
-server/src/paper                            3 ficheros  2 tests
-server/src/picks                            1 ficheros  1 tests
-server/src/points                           4 ficheros
+server/src/model                            8 ficheros  1 tests
+server/src/monitoring                       3 ficheros  2 tests
+server/src/news                             4 ficheros  1 tests
+server/src/nfl                             11 ficheros
+server/src/nhl                             12 ficheros  3 tests
+server/src/notifications                    4 ficheros  4 tests
+server/src/observability                    1 ficheros  1 tests
+server/src/odds                            10 ficheros  9 tests
+server/src/paper                            3 ficheros  10 tests
+server/src/partidos                         1 ficheros  1 tests
+server/src/picks                            3 ficheros  4 tests
+server/src/points                           4 ficheros  1 tests
 server/src/postprocess                      5 ficheros
-server/src/prematch                         5 ficheros  1 tests
-server/src/recent                           1 ficheros  1 tests
-server/src/routes                           9 ficheros
-server/src/scripts                         49 ficheros
-server/src/security                         3 ficheros  1 tests
+server/src/prediction                       2 ficheros  5 tests
+server/src/prematch                         6 ficheros  3 tests
+server/src/recent                           1 ficheros  5 tests
+server/src/routes                          18 ficheros
+server/src/scheduler                        5 ficheros  3 tests
+server/src/scripts                         59 ficheros  13 tests
+server/src/security                         4 ficheros  2 tests
 server/src/shadow                           4 ficheros  1 tests
-server/src/staking                          8 ficheros  1 tests
-server/src/test                             2 ficheros  1 tests
-server/src/trust                           10 ficheros  5 tests
+server/src/simulation                       5 ficheros  3 tests
+server/src/staking                         12 ficheros  5 tests
+server/src/telegram                         1 ficheros  1 tests
+server/src/test                             3 ficheros  3 tests
+server/src/trust                           10 ficheros  6 tests
+server/src/ufc                             12 ficheros  3 tests
+server/src/watchlist                        3 ficheros  2 tests
 server/src/weather                          2 ficheros  1 tests
-web                                         6 ficheros
-web/public                                  5 ficheros
+web                                         7 ficheros
+web/e2e                                    15 ficheros
+web/e2e/fixtures                            7 ficheros
+web/e2e/rutas.spec.ts-snapshots             6 ficheros
+web/public                                  6 ficheros
 web/public/flags                          212 ficheros
-web/src                                     3 ficheros
-web/src/components                         46 ficheros
-web/src/lib                                20 ficheros
+web/src                                     4 ficheros
+web/src/components                        103 ficheros  3 tests
+web/src/i18n                                4 ficheros  8 tests
+web/src/lib                                63 ficheros  36 tests
+web/src/pages                              20 ficheros
 ```

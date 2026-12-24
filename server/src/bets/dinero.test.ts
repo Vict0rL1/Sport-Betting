@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import '../test/setup.ts';
 
 const { createBet, summarizeBets, payoutOf, profitOf, riskedOf } = await import('../bets.ts');
-const { aCentimos, cuotaRacional, pagoEnCentimos, CASOS_DINERO } = await import('../dinero.ts');
+const { aCentimos, cuotaRacional, importeEscrito, pagoEnCentimos, CASOS_DINERO } = await import('../dinero.ts');
 
 const fila = (stake: number, odds: number, status: string, payout: number | null = null) => ({ stake, odds, status, payout }) as Parameters<typeof payoutOf>[0];
 
@@ -116,4 +116,10 @@ test('Etiquetas a mano (data-guardian): mismos límites que la API (sin repetida
   assert.equal(r.importadas, 2);
   assert.deepEqual(getBet(r.ids[0])?.tags, ['a', 'x'.repeat(30)]);
   assert.deepEqual(getBet(r.ids[1])?.tags, ['['.repeat(30)], 'una celda enorme no entra entera en el libro mayor');
+});
+
+test('un importe escrito a mano: los miles se entienden si no hay duda, y «1.000» no se guarda como 1 (24-dic)', () => {
+  for (const [s, n] of [['1000', 1000], ['12,50', 12.5], ['12.50', 12.5], ['1.000,50', 1000.5], ['1,000.50', 1000.5], ['1.000.000', 1e6], ['0,125', 0.125], [' 7 ', 7], ['-3', -3], [2.5, 2.5]] as const) assert.equal(importeEscrito(s), n, String(s));
+  for (const s of ['1.000', '1,000', '12.345']) assert.equal(importeEscrito(s), 'ambiguo', s);
+  for (const s of ['', 'mil', '1.00.0', '1e3', null, NaN]) assert.equal(importeEscrito(s), null, String(s));
 });

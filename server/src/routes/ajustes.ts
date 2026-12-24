@@ -12,7 +12,7 @@ import { ultimaCopia } from '../db/backup.ts';
 import { contarErrores, leerErrores } from '../security/errors.ts';
 import { estado as estadoTrabajos } from '../scheduler/registry.ts';
 import { leerFeatures, fijarAnulacion, estadoFeatures, CLAVE_ANULACIONES, featureEncendida, soloArranque } from '../features.ts';
-import { leerAjustes, guardarAjustes, idiomaDeAcceptLanguage } from '../ajustes/index.ts';
+import { leerAjustes, guardarAjustes, idiomaDeAcceptLanguage, AjustesIlegibles } from '../ajustes/index.ts';
 import { listarSeguidos, seguir, dejarDeSeguir, validarSeguido } from '../watchlist/index.ts';
 import { anotarGuardada, guardarInstantanea, listarGuardadas, NOTA_MAX, quitarGuardada } from '../watchlist/guardadas.ts';
 import { SPORT_IDS, type SportId } from '../sports.ts';
@@ -131,12 +131,12 @@ export async function registerAjustesRoutes(app: FastifyInstance): Promise<void>
     ajustes: leerAjustes(),
     idiomaNavegador: idiomaDeAcceptLanguage(req.headers['accept-language']),
   }));
-  app.put<{ Body: Record<string, unknown> }>('/api/ajustes', { schema: { tags: ['interfaz'], summary: 'Cambiar ajustes (solo claves conocidas y válidas)', body: { type: 'object', additionalProperties: true }, response: { 200: ESQUEMA_AJUSTES, 400: ESQUEMA_ERROR, 404: ESQUEMA_ERROR } } }, async (req, reply) => {
+  app.put<{ Body: Record<string, unknown> }>('/api/ajustes', { schema: { tags: ['interfaz'], summary: 'Cambiar ajustes (solo claves conocidas y válidas)', body: { type: 'object', additionalProperties: true }, response: { 200: ESQUEMA_AJUSTES, 400: ESQUEMA_ERROR, 404: ESQUEMA_ERROR, 409: ESQUEMA_ERROR } } }, async (req, reply) => {
     if (!featureEncendida('interfaz.ajustes')) return reply.code(404).send({ error: 'apagado (features.json: interfaz.ajustes)' });
     try {
       return { ajustes: guardarAjustes(req.body ?? {}), idiomaNavegador: idiomaDeAcceptLanguage(req.headers['accept-language']) };
     } catch (e) {
-      return reply.code(400).send({ error: (e as Error).message });
+      return reply.code(e instanceof AjustesIlegibles ? 409 : 400).send({ error: (e as Error).message });
     }
   });
 

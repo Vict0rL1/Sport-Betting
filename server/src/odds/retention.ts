@@ -27,6 +27,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { DATA_DIR } from '../config.ts';
 import { getDb, setMeta } from '../db.ts';
+import { tomarCandado } from '../db/candado.ts';
 import { LEDGER_SCHEMA } from '../db/layout.ts';
 import { ledgerize } from '../db/ledgerize.ts';
 
@@ -95,28 +96,70 @@ export function directorioArchivo(): string {
   return path.join(DATA_DIR, 'archive');
 }
 
-/** Exporta las filas a borrar (completas) y las borra, con el trigger quitado solo durante la transacción. */
-export function aplicar(plan: PlanRetencion, opts: { confirmar: boolean; ahora?: Date }): { borradas: number; archivo: string | null } {
+/** Cuántas filas se archivan de una vez. */
+const TROZO = 50_000;
+
+/**
+ * Escribe las filas en trozos, cada uno un gzip completo (seguidos se leen como un solo fichero), y relee
+ * cada trozo del disco. Un solo texto con todo pasaba del máximo de Node a partir de 1,2 millones de filas.
+ */
+function archivar(ids: number[], archivo: string, trozo: number): number {
+  const sel = getDb().prepare('SELECT * FROM odds_snapshots WHERE id = ?');
+  const fd = fs.openSync(archivo, 'wx+');
+  let escritas = 0;
+  let pos = 0;
+  try {
+    for (let i = 0; i < ids.length; i += trozo) {
+      const lineas = ids.slice(i, i + trozo).flatMap((id) => {
+        const fila = sel.get(id);
+        return fila ? [JSON.stringify(fila)] : [];
+      });
+      if (!lineas.length) continue;
+      const gz = zlib.gzipSync(Buffer.from(lineas.join('\n') + '\n'));
+      fs.writeSync(fd, gz, 0, gz.length, pos);
+      const leido = Buffer.alloc(gz.length);
+      fs.readSync(fd, leido, 0, gz.length, pos);
+      const releidas = zlib.gunzipSync(leido).toString('utf8').trim().split('\n').filter(Boolean).length;
+      if (releidas !== lineas.length) throw new Error(`El archivo no se releyó entero (${releidas} de ${lineas.length}); no se borra nada.`);
+      pos += gz.length;
+      escritas += lineas.length;
+    }
+    fs.fsyncSync(fd);
+  } catch (e) {
+    fs.rmSync(archivo, { force: true });
+    throw e;
+  } finally {
+    fs.closeSync(fd);
+  }
+  return escritas;
+}
+
+/**
+ * Exporta las filas a borrar (completas) y las borra, con el trigger quitado solo durante la transacción.
+ * Solo con la app parada: el borrado es una transacción larga, y una descarga de cuotas que llegase a la
+ * vez fallaba con «database is locked» con los créditos ya gastados (24-dic).
+ */
+export function aplicar(plan: PlanRetencion, opts: { confirmar: boolean; ahora?: Date; trozo?: number }): { borradas: number; archivo: string | null } {
   if (!opts.confirmar) return { borradas: 0, archivo: null };
   if (plan.borrar.length === 0) return { borradas: 0, archivo: null };
+  const candado = tomarCandado(DATA_DIR, { esperaMs: 0 });
+  if (!candado) {
+    throw new Error('La app está en marcha (en una ventana o en segundo plano). Párala antes: npm run servicio -- --parar, o Ctrl+C en su ventana. No se ha borrado nada.');
+  }
+  try {
+    return aplicarConCandado(plan, opts.ahora ?? new Date(), opts.trozo ?? TROZO);
+  } finally {
+    candado.soltar();
+  }
+}
+
+function aplicarConCandado(plan: PlanRetencion, ahora: Date, trozo: number): { borradas: number; archivo: string } {
   const db = getDb();
-  const ahora = opts.ahora ?? new Date();
   const dir = directorioArchivo();
   fs.mkdirSync(dir, { recursive: true });
   const archivo = path.join(dir, `odds_snapshots-${ahora.toISOString().replace(/[:.]/g, '-').slice(0, 19)}.jsonl.gz`);
   // Primero el archivo, y comprobado, y solo después el borrado.
-  const sel = db.prepare('SELECT * FROM odds_snapshots WHERE id = ?');
-  const lineas: string[] = [];
-  for (const id of plan.borrar) {
-    const fila = sel.get(id);
-    if (fila) lineas.push(JSON.stringify(fila));
-  }
-  fs.writeFileSync(archivo, zlib.gzipSync(Buffer.from(lineas.join('\n') + '\n')));
-  const releido = zlib.gunzipSync(fs.readFileSync(archivo)).toString('utf8').trim().split('\n').filter(Boolean).length;
-  if (releido !== lineas.length) {
-    fs.rmSync(archivo, { force: true });
-    throw new Error(`El archivo no se releyó entero (${releido} de ${lineas.length}); no se borra nada.`);
-  }
+  archivar(plan.borrar, archivo, trozo);
   const trigger = (db.prepare(`SELECT sql FROM ${LEDGER_SCHEMA === 'main' ? '' : `${LEDGER_SCHEMA}.`}sqlite_master WHERE type = 'trigger' AND name = 'odds_snapshots_no_delete'`).get() as { sql: string } | undefined)?.sql;
   db.exec('BEGIN');
   try {
@@ -128,6 +171,7 @@ export function aplicar(plan: PlanRetencion, opts: { confirmar: boolean; ahora?:
     db.exec('COMMIT');
     setMeta('retention:last_at', ahora.toISOString());
     setMeta('retention:last_removed', String(borradas));
+    db.exec(`PRAGMA ${LEDGER_SCHEMA}.wal_checkpoint(TRUNCATE)`); // el borrado entero estaba en el -wal: ocupaba el doble
     return { borradas, archivo };
   } catch (e) {
     db.exec('ROLLBACK');

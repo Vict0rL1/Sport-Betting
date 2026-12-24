@@ -16,6 +16,7 @@
 // puede encadenar: `npm run doctor && npm run dev`.
 
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import {
   ROOT,
@@ -84,7 +85,7 @@ import { monitorizacion as monitorizacionDe } from '../monitoring/series.ts';
 import { predicciones as prediccionesEnVivo } from '../evaluation/live.ts';
 import { HORAS_GRACIA, vencidas } from '../monitoring/vencidas.ts';
 import { horasArchivoAtrasado } from '../trust/decision.ts';
-import { bancoActual } from '../paper/bankroll.ts';
+import { liquidadasConOtroPartido, bancoActual } from '../paper/bankroll.ts';
 import { politica } from '../staking/policyStore.ts';
 import { leerDiagramasBacktest } from '../evaluation/reliability.ts';
 import { CLAVE_ANULACIONES } from '../features.ts';
@@ -435,6 +436,17 @@ if (baseAbre) {
     snapshots: uno(() => (db.prepare('SELECT COUNT(*) AS n FROM odds_snapshots').get() as { n: number }).n, 0),
     ejecuciones: uno(() => ultimasEjecuciones(), []),
     muertas: uno(() => marcarMuertas(ahora), 0),
+    libre: uno(() => {
+      // La carpeta de copias puede no existir todavía: se mira el disco de la primera que exista por encima.
+      let dir = path.resolve(directorioCopias());
+      while (!fs.existsSync(dir) && path.dirname(dir) !== dir) dir = path.dirname(dir);
+      const mbLibres = (d: string) => {
+        const x = fs.statfsSync(d);
+        return (x.bavail * x.bsize) / 1048576;
+      };
+      return { copiasMb: mbLibres(dir), temporalMb: mbLibres(os.tmpdir()), mismoDisco: fs.statSync(dir).dev === fs.statSync(os.tmpdir()).dev };
+    }, null),
+    liquidadasMal: uno(() => liquidadasConOtroPartido(), null),
   };
   hallazgos.push(...comprobarAlmacenamiento(estado, ahora));
 }

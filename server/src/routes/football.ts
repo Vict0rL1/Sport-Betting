@@ -10,6 +10,7 @@ import { versionsFor } from '../versions.ts';
 import type { FastifyInstance } from 'fastify';
 import { env, footballConfig } from '../config.ts';
 import { getMeta } from '../db.ts';
+import { alinearVeredicto } from '../prediction/veredicto.ts';
 import { buildFootballPrediction, type FbPrediction } from '../football/predict.ts';
 import { refreshFootballOdds } from '../football/ingest/odds.ts';
 import { impliedFrom1X2 } from '../football/model.ts';
@@ -39,12 +40,15 @@ function idList(v: string | undefined): string[] {
   return (v ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 }
 
+/** La cabecera es la publicada (calibrada y mezclada con el mercado): la frase sale de ella (prediction/veredicto.ts). */
+const predecir = (...a: Parameters<typeof buildFootballPrediction>): FbPrediction => alinearVeredicto('football', buildFootballPrediction(...a));
+
 function predictRow(
   row: FbUpcomingRow,
   out: { home?: string[]; away?: string[] } = {},
 ): FbPrediction | null {
   if (!row.home_id || !row.away_id) return null;
-  return buildFootballPrediction(
+  return predecir(
     row.league,
     row.home_id,
     row.away_id,
@@ -245,7 +249,7 @@ export async function registerFootballRoutes(app: FastifyInstance): Promise<void
     if (!league || !home || !away) {
       return reply.code(400).send({ error: 'league, home and away are required' });
     }
-    return buildFootballPrediction(
+    return predecir(
       league, home, away,
       { oddsHome: oddsHome ?? null, oddsDraw: oddsDraw ?? null, oddsAway: oddsAway ?? null },
       { neutral: !!neutral, outHome, outAway },

@@ -97,6 +97,8 @@ export async function ingestMlbSeason(
        away_sp = COALESCE(excluded.away_sp, bsb_games.away_sp)`,
   );
 
+  const quitarSuelto = db.prepare('DELETE FROM bsb_games WHERE league = ? AND game_date = ? AND home_id = ? AND away_id = ? AND game_number = 0');
+
   let games = 0;
   let withStarters = 0;
   let through: string | null = null;
@@ -157,11 +159,15 @@ export async function ingestMlbSeason(
         }
         if (homeSp && awaySp) withStarters++;
 
+        // Como Retrosheet: 0 el partido suelto; 1 y 2 en una doble jornada. Con el primero en 0, las dos fuentes lo
+        // guardaban dos veces y nada decía que faltaba el segundo (24-dic). Si ya estaba como suelto, se sustituye.
+        const doble = g?.doubleHeader === 'Y' || g?.doubleHeader === 'S' || Number(g?.gameNumber ?? 0) > 1;
+        if (doble && Number(g?.gameNumber ?? 1) === 1) quitarSuelto.run(league, date, homeId, awayId);
         insertGame.run(
           league,
           season,
           date,
-          Number(g?.gameNumber ?? 0) > 1 ? Number(g.gameNumber) : 0,
+          doble ? Number(g?.gameNumber ?? 1) : 0,
           homeId,
           awayId,
           homeRuns,

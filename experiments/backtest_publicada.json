@@ -1,0 +1,38 @@
+{
+  "$comment": "Referencia del trabajo «Backtests nocturnos»: los mismos backtests, medidos sobre la base publicada (npm run fetch-data), que es la que mide ese trabajo. La ficha de cada modelo sigue en backtest_metrics.json. Se renueva a mano al publicar un modelo o si el trabajo avisa de que la muestra ha cambiado.",
+  "tennis": {
+    "n": 22055,
+    "logLoss": 0.6131976020032375,
+    "medidoEn": "2026-12-24T09:12:25.028Z"
+  },
+  "football": {
+    "n": 28164,
+    "logLoss": 1.0200531787490623,
+    "medidoEn": "2026-12-24T09:08:56.520Z"
+  },
+  "basketball": {
+    "n": 8346,
+    "logLoss": 0.6246328663402669,
+    "medidoEn": "2026-12-24T09:11:00.866Z"
+  },
+  "baseball": {
+    "n": 14428,
+    "logLoss": 0.6756246104888524,
+    "medidoEn": "2026-12-24T09:11:22.440Z"
+  },
+  "nfl": {
+    "n": 3781,
+    "logLoss": 0.6284136332089296,
+    "medidoEn": "2026-12-24T09:12:01.791Z"
+  },
+  "nhl": {
+    "n": 20202,
+    "logLoss": 0.6730533111017103,
+    "medidoEn": "2026-12-24T09:12:19.085Z"
+  },
+  "ufc": {
+    "n": 7806,
+    "logLoss": 0.6663747626881199,
+    "medidoEn": "2026-12-24T09:12:22.849Z"
+  }
+}

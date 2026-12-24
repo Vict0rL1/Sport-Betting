@@ -748,6 +748,10 @@ export interface EstadoAlmacenamiento {
   muertas: number;
   /** Restos de copias cortadas a medias (`.parcial` y su `-journal`) en la carpeta de copias (lote J, J2). */
   parciales?: { fichero: string; mb: number; minutos: number }[];
+  /** Megas libres donde van las copias y en el temporal, donde se restauran de prueba. */
+  libre?: { copiasMb: number; temporalMb: number; mismoDisco: boolean } | null;
+  /** Apuestas de papel cobradas con el resultado de otro partido (fallo corregido el 24-dic). */
+  liquidadasMal?: { papel: number; estrategias: number } | null;
 }
 
 /**
@@ -821,8 +825,29 @@ export function comprobarAlmacenamiento(e: EstadoAlmacenamiento, ahora: Date): H
   if (restos.length) {
     const total = restos.reduce((n, p) => n + p.mb, 0);
     out.push(
-      h(S, 'info', `${restos.length === 1 ? '1 resto de una copia cortada' : `${restos.length} restos de copias cortadas`} a medias en la carpeta de copias (${mb(total)}): no son copias y se pueden borrar a mano`, {
+      h(S, 'info', `${restos.length === 1 ? '1 resto de una copia cortada' : `${restos.length} restos de copias cortadas`} a medias en la carpeta de copias (${mb(total)}): no son copias, y la próxima los quita pasado un día`, {
         detalle: restos.map((p) => `${p.fichero} · ${mb(p.mb)}`),
+      }),
+    );
+  }
+  // La copia escribe el libro mayor una vez y su restauración de prueba, tres (medido: 1.115 y 3.345 MB
+  // con un libro mayor de 1.190). Sin sitio falla cada día, y solo se veía en el registro.
+  if (e.libre && e.ledger && e.backupHoras > 0) {
+    const copia = e.ledger.mb;
+    const falta = e.libre.mismoDisco ? e.libre.copiasMb < 4 * copia : e.libre.copiasMb < copia || e.libre.temporalMb < 3 * copia;
+    if (falta) {
+      out.push(
+        h(S, 'error', `No hay sitio para la próxima copia del libro mayor: necesita ${mb(4 * copia)} libres mientras se hace${e.libre.mismoDisco ? ` y quedan ${mb(e.libre.copiasMb)}` : ` (${mb(copia)} en la carpeta de copias, donde quedan ${mb(e.libre.copiasMb)}, y ${mb(3 * copia)} en la temporal, donde quedan ${mb(e.libre.temporalMb)})`}`, {
+          accion: ['Libera espacio, o lleva las copias a otro disco con BACKUP_DIR en .env'],
+        }),
+      );
+    }
+  }
+  const mal = (e.liquidadasMal?.papel ?? 0) + (e.liquidadasMal?.estrategias ?? 0);
+  if (mal > 0) {
+    out.push(
+      h(S, 'aviso', `${mal} apuesta(s) de papel se liquidaron con el resultado de otro partido de los mismos equipos (${e.liquidadasMal!.papel} del banco, ${e.liquidadasMal!.estrategias} de estrategias)`, {
+        detalle: ['Fallo corregido el 24 de diciembre de 2026: no puede volver a pasar. Una apuesta liquidada no se reescribe; tenlo en cuenta al leer el beneficio de esas fechas.'],
       }),
     );
   }
@@ -1130,7 +1155,7 @@ function comprobarAmpliaciones(a: NonNullable<EstadoProducto['ampliaciones']>): 
     out.push(h(S, 'aviso', `Asistente por Telegram encendido pero ${!t.token ? 'sin TELEGRAM_BOT_TOKEN' : 'sin chats permitidos'}: no contesta a nadie`, { accion: ['Pon TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID (y, si quieres más, TELEGRAM_ASISTENTE_CHATS) en .env'] }));
   else out.push(h(S, 'ok', `Asistente por Telegram: ${t.chats} chat(s) permitido(s); ${t.offset == null ? 'todavía no ha leído ningún mensaje' : `última actualización leída: la ${t.offset - 1}`}`));
   out.push(h(S, 'info', a.enVivo ? 'Tenis en vivo punto a punto encendido: el marcador se teclea a mano (no hay fuente en vivo gratuita y fiable)' : 'Tenis en vivo punto a punto apagado (features.json: tenis.enVivo)'));
-  if (a.propsNba) out.push(h(S, 'aviso', 'Props de la NBA encendidos, pero no hay modelo: sin una fuente de box scores legítima y alcanzable el interruptor no hace nada (docs/plans/phase-8.md)'));
+  if (a.propsNba) out.push(h(S, 'aviso', 'Props de la NBA encendidos, pero no hay modelo: sin una fuente de box scores legítima y alcanzable el interruptor no hace nada (docs/PENDIENTES.md)'));
   return out;
 }
 
@@ -1308,7 +1333,7 @@ export function comprobarVencidas(v: Vencidas, banco?: { saldo: number; topeTota
   if (banco && enPapel > 0 && enPapel >= 0.5 * banco.topeTotal * banco.saldo) {
     out.push(
       h(S, 'error', `El banco de papel tiene ${enPapel.toFixed(2)} en apuestas vencidas sin resultado: ${Math.round((enPapel / (banco.topeTotal * banco.saldo)) * 100)} % de su tope de exposición (${(banco.topeTotal * banco.saldo).toFixed(2)}). Mientras no se liquiden, apuesta menos o nada`, {
-        accion: ['traer los resultados (abajo, por competición)', 'si la fuente no los va a traer nunca (p. ej. los playoffs de la MLB), es una decisión: docs/plans/auditoria-17-octubre.md › acciones'],
+        accion: ['traer los resultados (abajo, por competición)', 'si la fuente no los va a traer nunca (p. ej. los playoffs de la MLB), es una decisión: docs/PENDIENTES.md › Decisiones del propietario'],
       }),
     );
   }

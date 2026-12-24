@@ -311,3 +311,32 @@ test('un h2h de dos salidas en un deporte con empate que se devuelve (UFC, NFL, 
   assert.equal(surebetDe('h2h_q1', 'basketball', dos(2.1, 2.1))?.margenMinimoPct, 0);
   assert.equal(surebetDe('h2h_p1', 'nhl', dos(2.1, 2.1))?.margenMinimoPct, 0);
 });
+
+test('EL FALLO: el movimiento rápido se busca desde el último precio, sin rehacer la historia entera (10-14 s por visita con 950 partidos)', async () => {
+  const { history, historyReciente } = await import('./snapshots.ts');
+  const db = getDb();
+  const ins = db.prepare(
+    `INSERT INTO odds_snapshots (event_id, sport, league, market, selection, bookmaker, odds_decimal, line, home_team, away_team, commence_time, observed_at, source, is_live, withdrawn)
+     VALUES (?, 'football', 'soccer_epl', 'h2h', 'L', ?, ?, NULL, 'L', 'V', '2026-12-30T20:00:00Z', ?, 'test', 0, ?)`,
+  );
+  const t0 = Date.parse('2026-12-20T00:00:00Z');
+  let semilla = 7;
+  const azar = () => ((semilla = (semilla * 16807) % 2147483647) / 2147483647);
+  for (let e = 0; e < 12; e++) {
+    let precio = 1.6 + azar();
+    for (let i = 0; i < 40; i++) {
+      precio = Math.max(1.1, precio + (azar() - 0.5) * 0.25);
+      const cuando = new Date(t0 + i * 17 * 60_000 + e * 1000).toISOString();
+      for (const c of ['a', 'b', 'c', 'd']) if (azar() > 0.3) ins.run(`rev${e}`, c, Math.round((precio + azar() * 0.05) * 100) / 100, cuando, azar() < 0.08 ? 1 : 0);
+    }
+  }
+  let movimientos = 0;
+  for (let e = 0; e < 12; e++) {
+    const entera = steamDe(history(`rev${e}`, 'h2h', 'L'));
+    const corta = historyReciente(`rev${e}`, 'h2h', 'L', 60);
+    assert.deepEqual(steamDe(corta), entera, `rev${e}`);
+    assert.ok(corta.length <= 5, `${corta.length} puntos: una hora, no la historia`);
+    if (entera) movimientos++;
+  }
+  assert.ok(movimientos > 2, 'la prueba tiene movimientos de verdad');
+});

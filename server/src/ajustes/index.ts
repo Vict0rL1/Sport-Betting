@@ -21,10 +21,31 @@ export interface Ajustes {
 
 export const AJUSTES_POR_DEFECTO: Ajustes = { deportesOcultos: [], tema: 'auto', idioma: 'es', bancoPersonal: null, recorridoVisto: false, silencio: null };
 
+/** Lo guardado no se entiende: no se reescribe, porque dentro puede seguir el banco personal. */
+export class AjustesIlegibles extends Error {
+  constructor() {
+    super(`${CLAVE_AJUSTES} no se puede leer: no se reescribe para no perder lo que haya dentro`);
+    this.name = 'AjustesIlegibles';
+  }
+}
+
+/** Lo guardado tal cual; lanza si no es un objeto JSON. */
+function guardado(): Partial<Ajustes> {
+  const raw = getMeta(CLAVE_AJUSTES);
+  if (!raw) return {};
+  let o: unknown;
+  try {
+    o = JSON.parse(raw);
+  } catch {
+    throw new AjustesIlegibles();
+  }
+  if (o === null || typeof o !== 'object' || Array.isArray(o)) throw new AjustesIlegibles();
+  return o as Partial<Ajustes>;
+}
+
 export function leerAjustes(): Ajustes {
   try {
-    const raw = getMeta(CLAVE_AJUSTES);
-    const a = raw ? { ...AJUSTES_POR_DEFECTO, ...(JSON.parse(raw) as Partial<Ajustes>) } : { ...AJUSTES_POR_DEFECTO };
+    const a = { ...AJUSTES_POR_DEFECTO, ...guardado() };
     // Lo guardado se vuelve a validar al leerlo (revisiones de seguridad y data-guardian de G3): una
     // configuración editada a mano o de otra versión no puede tumbar los avisos; si no vale, apagada.
     try {
@@ -80,6 +101,7 @@ export function validarAjustes(cambios: unknown): Partial<Ajustes> {
 }
 
 export function guardarAjustes(cambios: unknown): Ajustes {
+  guardado(); // ilegible: lanza antes de escribir los valores por defecto encima
   const nuevo = { ...leerAjustes(), ...validarAjustes(cambios) };
   setMeta(CLAVE_AJUSTES, JSON.stringify(nuevo));
   return nuevo;

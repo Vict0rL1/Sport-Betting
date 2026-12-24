@@ -17,9 +17,7 @@ import { getDb } from '../db.ts';
 import type { GamePrediction } from './predict.ts';
 import type { UpcomingGameRow } from './types.ts';
 import { prepartidoSql } from '../prematch/tiempo.ts';
-
-/** Scheduled tip-off can slip a day across time zones; allow a small window. */
-const RESOLVE_WINDOW_DAYS = 3;
+import { deshacerAjenas, emparejar } from '../emparejar.ts';
 
 export interface BasketballTrackRecord {
   resolved: number;
@@ -66,16 +64,6 @@ const ymdOf = (iso: string | null): string => {
   );
 };
 
-function shiftYmd(ymd: string, days: number): string {
-  const d = new Date(Date.UTC(+ymd.slice(0, 4), +ymd.slice(4, 6) - 1, +ymd.slice(6, 8)));
-  d.setUTCDate(d.getUTCDate() + days);
-  return (
-    `${d.getUTCFullYear()}` +
-    `${String(d.getUTCMonth() + 1).padStart(2, '0')}` +
-    `${String(d.getUTCDate()).padStart(2, '0')}`
-  );
-}
-
 /** Stable identity for a fixture, independent of the odds feed's event id. */
 export function gameKey(league: string, homeId: string, awayId: string, commence: string | null): string {
   return `${league}|${homeId}|${awayId}|${ymdOf(commence)}`;
@@ -118,49 +106,18 @@ export function logGamePrediction(row: UpcomingGameRow, prediction: GamePredicti
 }
 
 /** Score pending predictions against results now present in bb_games. */
-export function resolveGamePredictions(): { resolved: number } {
+export function resolveGamePredictions(ahora: Date = new Date()): { resolved: number } {
+  deshacerAjenas('basketball');
   const db = getDb();
   const pending = db
-    .prepare(
-      `SELECT game_key, league, home_id, away_id, commence_time
-       FROM bb_prediction_log WHERE resolved_at IS NULL`,
-    )
-    .all() as unknown as {
-    game_key: string;
-    league: string;
-    home_id: string;
-    away_id: string;
-    commence_time: string | null;
-  }[];
-  if (pending.length === 0) return { resolved: 0 };
-
-  const find = db.prepare(
-    `SELECT id, home_pts, away_pts FROM bb_games
-     WHERE league = ? AND home_id = ? AND away_id = ?
-       AND game_date >= ? AND game_date <= ?
-     ORDER BY ABS(CAST(game_date AS INTEGER) - CAST(? AS INTEGER)) ASC
-     LIMIT 1`,
-  );
-  const update = db.prepare(
-    `UPDATE bb_prediction_log
-     SET home_pts = ?, away_pts = ?, game_id = ?, resolved_at = ?
-     WHERE game_key = ?`,
-  );
-
+    .prepare('SELECT game_key, league, upcoming_id, home_id, away_id, commence_time FROM bb_prediction_log WHERE resolved_at IS NULL')
+    .all() as unknown as { upcoming_id: string | null; game_key: string; league: string; home_id: string; away_id: string; commence_time: string | null }[];
+  const update = db.prepare('UPDATE bb_prediction_log SET home_pts = ?, away_pts = ?, game_id = ?, resolved_at = ? WHERE game_key = ?');
   let resolved = 0;
-  const now = new Date().toISOString();
   for (const p of pending) {
-    const target = ymdOf(p.commence_time);
-    const hit = find.get(
-      p.league,
-      p.home_id,
-      p.away_id,
-      shiftYmd(target, -RESOLVE_WINDOW_DAYS),
-      shiftYmd(target, RESOLVE_WINDOW_DAYS),
-      target,
-    ) as unknown as { id: number; home_pts: number; away_pts: number } | undefined;
-    if (!hit) continue;
-    update.run(hit.home_pts, hit.away_pts, hit.id, now, p.game_key);
+    const g = emparejar('basketball', { league: p.league, homeId: p.home_id, awayId: p.away_id, commenceTime: p.commence_time, eventId: p.upcoming_id }, ahora);
+    if (!g) continue;
+    update.run(g.local, g.visitante, g.id, ahora.toISOString(), p.game_key);
     resolved++;
   }
   return { resolved };

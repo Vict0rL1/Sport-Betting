@@ -49,15 +49,15 @@ test('el signo de «a favor» se respeta: en log loss, negativo es mejor', () =>
 test('en vivo: el CLV de las señales, separado en apostadas y rechazadas', () => {
   const db = getDb();
   const ins = db.prepare(
-    `INSERT INTO edge_signals (created_at, sport, event_id, selection, model_probability_calibrated, odds, edge, decision, stake, commence_time, closing_odds, clv)
-     VALUES ('2026-09-01T10:00:00Z', 'football', ?, 'A', 0.55, 2.2, 0.21, ?, 0, '2026-09-01T18:00:00Z', 2.0, ?)`,
+    `INSERT INTO edge_signals (created_at, sport, event_id, selection, model_probability_calibrated, odds, edge, decision, stake, commence_time, closing_observed_at, closing_odds, clv)
+     VALUES ('2026-09-01T10:00:00Z', 'football', ?, 'A', 0.55, 2.2, 0.21, ?, 0, '2026-09-01T18:00:00Z', '2026-09-01T17:30:00Z', 2.0, ?)`,
   );
   const r0 = rng(3);
   for (let i = 0; i < MIN_N + 10; i++) ins.run(`ev${i}`, i % 4 === 0 ? 'apostada' : 'rechazada', 0.06 + (r0() - 0.5) * 0.03);
   // Una señal sin ventaja no cuenta como «edge detectado».
   db.prepare(
-    `INSERT INTO edge_signals (created_at, sport, event_id, selection, model_probability_calibrated, odds, edge, decision, stake, commence_time, closing_odds, clv)
-     VALUES ('2026-09-01T10:00:00Z', 'football', 'sin-edge', 'A', 0.4, 2.2, -0.12, 'rechazada', 0, '2026-09-01T18:00:00Z', 2.5, -0.5)`,
+    `INSERT INTO edge_signals (created_at, sport, event_id, selection, model_probability_calibrated, odds, edge, decision, stake, commence_time, closing_observed_at, closing_odds, clv)
+     VALUES ('2026-09-01T10:00:00Z', 'football', 'sin-edge', 'A', 0.4, 2.2, -0.12, 'rechazada', 0, '2026-09-01T18:00:00Z', '2026-09-01T17:30:00Z', 2.5, -0.5)`,
   ).run();
   const v = validacionEnVivo();
   assert.equal(v.clvSenales.n, MIN_N + 10);

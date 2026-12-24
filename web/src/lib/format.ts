@@ -2,7 +2,7 @@
 // sin idioma, español (la fuente de verdad), así que lo que no lo pasa sigue como estaba.
 import { localeDe, tr, type Clave, type Idioma } from '../i18n';
 import { pct as pctFormato } from './formato';
-import { formatearInstante, leerZona } from './zona';
+import { diaDeCalendario, formatearInstante, leerZona } from './zona';
 import { diaEn } from './explorador';
 
 export function pct(p: number | null | undefined, digits = 0): string {
@@ -39,6 +39,12 @@ export function formatDate(yyyymmdd: string | null): string {
     return `${yyyymmdd.slice(0, 4)}-${yyyymmdd.slice(4, 6)}-${yyyymmdd.slice(6, 8)}`;
   }
   return yyyymmdd;
+}
+
+/** Un día de calendario para leer: «10 nov 2025». Lo que no sea un día sale tal cual. */
+export function fechaCorta(dia: string | null | undefined, idioma: Idioma = 'es'): string {
+  const d = diaDeCalendario(dia);
+  return d ? d.toLocaleDateString(localeDe(idioma), { day: 'numeric', month: 'short', year: 'numeric' }) : (dia ?? '');
 }
 
 export function formatDateTime(iso: string, idioma: Idioma = 'es'): string {

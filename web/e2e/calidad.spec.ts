@@ -3,7 +3,7 @@ import { recogerErrores } from './util';
 import { es } from '../src/i18n/es';
 
 // Lote E de la revisión del 8 de octubre de 2026: las pruebas que habrían cazado los defectos de
-// los lotes A–D. Cada una se pasó contra el código de antes de su arreglo (docs/plans/fixes-E.md).
+// los lotes A–D. Cada una se pasó contra el código de antes de su arreglo.
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('predictor.recorrido', '1'));
 });

@@ -22,9 +22,8 @@ import { horasDesdeEntorno as horasDeCadencia } from './scheduler/horas.ts';
 import { instalarApagado } from './apagado.ts';
 import { cicloClima } from './weather/openMeteo.ts';
 import { cicloMonitorizacion } from './monitoring/series.ts';
-import { cicloSimulacion } from './simulation/season.ts';
 import { ingestBullpen } from './baseball/ingest/bullpen.ts';
-import { hacerCopia, ultimaCopia } from './db/backup.ts';
+import { copiaProgramada, simulacionProgramada } from './scheduler/trabajosPesados.ts';
 import { featureEncendida } from './features.ts';
 import {
   getQuota,
@@ -519,17 +518,7 @@ async function main() {
       cadenciaMin: backupHoras * 60,
       primeraEnMin: 2,
       cuando: () => featureEncendida('datos.backupProgramado') && backupHoras > 0,
-      fn: (log) =>
-        conRegistro('backup', async () => {
-          const ultima = ultimaCopia();
-          if (ultima && Date.now() - Date.parse(ultima.cuando) < backupHoras * 3_600_000 * 0.9) {
-            log(`Copia del libro mayor: la última es reciente (${ultima.cuando}); se deja para el siguiente tic.`);
-            return { rowsAdded: 0, detail: 'reciente, no hacía falta' };
-          }
-          const c = await hacerCopia();
-          log(`Copia del libro mayor: ${c.fichero} (${(c.bytes / 1048576).toFixed(1)} MB)${c.s3 ? (c.s3.subido ? ' · subida a S3' : ` · S3 falló: ${c.s3.error}`) : ''}`);
-          return { rowsAdded: 1, detail: c.fichero };
-        }),
+      fn: async (log) => void (await copiaProgramada(log, backupHoras)),
     });
     // Resultados de los deportes con archivo propio, en procesos hijo (ver ingest/scheduler.ts).
     registrar({
@@ -588,7 +577,7 @@ async function main() {
       cadenciaMin: 24 * 60,
       primeraEnMin: 8,
       cuando: () => featureEncendida('simulacion.temporada'),
-      fn: (log) => cicloSimulacion(log),
+      fn: (log) => simulacionProgramada(log),
     });
     // Informes (Fase 6.7–6.8): cada hora se mira si toca; se generan una vez por periodo.
     registrar({

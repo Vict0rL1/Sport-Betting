@@ -62,6 +62,7 @@ import { ROOT } from '../config.ts';
 import { partidosDeHoy, historialReciente, VENTANAS } from '../today.ts';
 import { mejoresPartidos, HORIZONTES } from '../picks/top.ts';
 import { evaluate } from '../live/engine.ts';
+import { TOURS } from '../ask/validate.ts';
 import { matchupServe } from '../live/serve.ts';
 import { describe as describeState, advancePoint, validate as validarMarcador, type LiveState } from '../live/state.ts';
 import { predictFromPoints } from '../points/predict.ts';
@@ -334,6 +335,9 @@ export async function registerRoutes(app: FastifyInstance): Promise<void> {
     const id2 = Number(req.query.p2);
     if (!Number.isFinite(id1) || !Number.isFinite(id2)) {
       return reply.code(400).send({ error: 'hacen falta los ids `p1` y `p2`' });
+    }
+    if (!(TOURS as readonly string[]).includes(tour)) {
+      return reply.code(400).send({ error: `circuito desconocido: ${String(tour).slice(0, 40)} (${TOURS.join(' o ')})` });
     }
     const surfaceRaw = (req.query.surface ?? 'Hard').toLowerCase();
     const surface: PointsSurface =

@@ -9,7 +9,7 @@ import { DatabaseSync } from 'node:sqlite';
 import '../test/setup.ts';
 
 const { getDb } = await import('../db.ts');
-const { hacerCopia, copiasLocales, ultimaCopia, restaurarCopia, COPIAS_LOCALES } = await import('./backup.ts');
+const { hacerCopia, copiasLocales, ultimaCopia, restaurarCopia, verificarRestauracion, COPIAS_LOCALES } = await import('./backup.ts');
 const { configS3, firmarPut } = await import('./s3.ts');
 const { TABLAS_LEDGER } = await import('./tables.ts');
 
@@ -200,5 +200,42 @@ test('H1: una base vacía, o sin las tablas del libro mayor, tampoco es una copi
   );
   assert.deepEqual(copiasLocales(dir), []);
   assert.deepEqual(fs.readdirSync(dir), [], 'ni copia ni temporal');
+  fs.rmSync(dir, { recursive: true });
+});
+
+test('EL FALLO: una copia cortada durante la restauración de prueba quedaba con nombre de copia buena (varios reinicios seguidos echaban copias antiguas de la rotación)', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'copia-cortada-'));
+  const vistas: string[][] = [];
+  await hacerCopia({
+    dir,
+    subir: false,
+    // En mitad de la verificación, la carpeta no puede tener nada con nombre de copia.
+    verificar: (f) => {
+      vistas.push(copiasLocales(dir).map((c) => c.fichero));
+      return verificarRestauracion(f);
+    },
+  });
+  assert.deepEqual(vistas, [[]]);
+  assert.equal(copiasLocales(dir).length, 1, 'y al acabar, sí');
+  // Si no se restaura igual, se aparta y no cuenta como copia.
+  await assert.rejects(hacerCopia({ dir, subir: false, verificar: (f) => ({ fichero: f, tablas: 1, filas: 1, diferencias: [], error: 'no cuadra' }) }), /no cuadra.*apartada/);
+  assert.equal(copiasLocales(dir).length, 1);
+  assert.equal(fs.readdirSync(dir).filter((f) => f.endsWith('.sin-verificar')).length, 1);
+  fs.rmSync(dir, { recursive: true });
+});
+
+test('la copia local queda anotada antes de subirla: una subida lenta que se corta no la da por no hecha (revisión data-guardian)', async (t) => {
+  const { getMeta, setMeta } = await import('../db.ts');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'copia-s3-'));
+  setMeta('backup:last_at', '');
+  let anotada: string | null = null;
+  t.mock.method(globalThis, 'fetch', async () => {
+    anotada = getMeta('backup:last_at');
+    throw new Error('sin red');
+  });
+  const ahora = new Date('2026-12-24T10:00:00Z');
+  const c = await hacerCopia({ dir, ahora, entorno: { BACKUP_S3_BUCKET: 'b', BACKUP_S3_ACCESS_KEY: 'a', BACKUP_S3_SECRET_KEY: 's' } as NodeJS.ProcessEnv });
+  assert.equal(c.s3?.subido, false);
+  assert.equal(anotada, ahora.toISOString());
   fs.rmSync(dir, { recursive: true });
 });

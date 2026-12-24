@@ -225,6 +225,27 @@ export function history(eventId: string, market: string, selection: string): Mar
   return times.map((t) => marketAt(eventId, market, selection, t.observed_at)).filter((p): p is MarketPoint => p != null);
 }
 
+/**
+ * Los puntos de la última hora (o `minutos`) antes del último precio, en orden: lo que mira un movimiento
+ * rápido. Se recorren de nuevo a viejo y se para: con toda la historia de cada partido vivo eran 54.512
+ * consultas por visita a Destacados y 10-14 s con el servidor parado (24-dic).
+ */
+export function historyReciente(eventId: string, market: string, selection: string, minutos: number): MarketPoint[] {
+  const veces = getDb()
+    .prepare('SELECT DISTINCT observed_at AS t FROM odds_snapshots WHERE event_id = ? AND market = ? AND selection = ? ORDER BY observed_at DESC')
+    .all(eventId, market, selection) as { t: string }[];
+  const puntos: MarketPoint[] = [];
+  let ultimo: number | null = null;
+  for (const { t } of veces) {
+    if (ultimo != null && ultimo - Date.parse(t) > minutos * 60_000) break;
+    const p = marketAt(eventId, market, selection, t);
+    if (!p) continue;
+    ultimo ??= Date.parse(p.at);
+    puntos.push(p);
+  }
+  return puntos.reverse();
+}
+
 /** Las selecciones que tiene un evento en un mercado (para pintar su evolución entera). */
 export function selectionsOf(eventId: string, market: string): string[] {
   return (
