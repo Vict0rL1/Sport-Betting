@@ -19,7 +19,7 @@
 import { getDb, setMeta } from '../../db.ts';
 import { baseballConfig } from '../../config.ts';
 import { ingestRetrosheet } from '../ingest/retrosheet.ts';
-import { ingestMlbSeason } from '../ingest/mlbStatsApi.ts';
+import { esFalloSinPartidos, ingestMlbSeason } from '../ingest/mlbStatsApi.ts';
 import { refreshBaseballOdds } from '../ingest/odds.ts';
 import { recomputeBaseballRatings } from '../ratings.ts';
 import { countGames, countTeams, getLeagueLatestDate } from '../repo.ts';
@@ -104,6 +104,10 @@ async function main() {
   );
 
   // The season in progress, which Retrosheet has not published yet.
+  // Lo que no llegó: un fallo si la temporada está en marcha (se lanza al final, con los ratings ya rehechos); si no,
+  // queda dicho en el detalle de la pasada. Antes era solo un aviso por consola y la pasada acababa «ok» (24-dic).
+  const fallos: string[] = [];
+  const avisos: string[] = [];
   if (!skipLive) {
     const current = new Date().getUTCFullYear();
     console.log('\n▸ Temporada en curso (MLB Stats API)…');
@@ -116,8 +120,14 @@ async function main() {
             `${live.through ? ` (hasta ${live.through})` : ''}` +
             `${live.withStarters > 0 ? `, ${live.withStarters} con abridor` : ''}`,
         );
+        if (live.sinReconocer.length) {
+          const m = `MLB ${season}: partidos sin guardar, equipos sin reconocer: ${live.sinReconocer.join(', ')}`;
+          console.warn(`  ⚠️  ${m}`);
+          avisos.push(m);
+        }
       } catch (e) {
         console.warn(`  ⚠️  ${season} no disponible: ${(e as Error).message}`);
+        (esFalloSinPartidos(season, e) ? fallos : avisos).push(`MLB ${season}: ${(e as Error).message}`);
       }
     }
   }
@@ -168,10 +178,12 @@ async function main() {
 
   setMeta('bsb_data_source', 'retrosheet');
   setMeta('bsb_updated_at', new Date().toISOString());
+  if (fallos.length) throw new Error([...fallos, ...avisos].join(' · '));
   console.log(
     `\n✅ Listo. ${countTeams()} equipos y ${countGames()} partidos.` +
       `\n   Arranca con:  npm run dev   → pestaña ⚾ Béisbol\n`,
   );
+  return { detail: avisos.join(' · ') || undefined };
 }
 
 // Cada ejecución queda en ingestion_runs (ok o error con su mensaje): ver ingest/runs.ts.

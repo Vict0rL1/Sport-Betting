@@ -20,7 +20,7 @@ import { env, baseballConfig } from '../../config.ts';
 import { listSports, OddsBudgetSkip, type ModoGasto } from '../../oddsQuota.ts';
 import { demoKickoffs } from '../../demoSchedule.ts';
 import { eloExpectation, HOME_ADVANTAGE } from '../model.ts';
-import { findPitcherByName } from '../repo.ts';
+import { equipoRetrosheet } from './mlbStatsApi.ts';
 import type { LeagueId } from '../types.ts';
 
 
@@ -69,7 +69,7 @@ async function fetchLive(sportKey: string, manual: ModoGasto): Promise<{ events:
 // Probable starters
 // ---------------------------------------------------------------------------
 export interface Probables {
-  /** "YYYYMMDD|HOMEABBR|AWAYABBR" → { home, away } pitcher names. */
+  /** "YYYYMMDD|HOME|AWAY", with Retrosheet codes → { home, away } pitcher names. */
   byGame: Map<string, { home: string | null; away: string | null }>;
   games: number;
 }
@@ -89,7 +89,7 @@ export async function fetchProbables(daysAhead = 3): Promise<Probables> {
     const iso = (d: Date) => d.toISOString().slice(0, 10);
     const url =
       `${baseballConfig.history.mlbStatsApi}/schedule?sportId=1` +
-      `&startDate=${iso(today)}&endDate=${iso(end)}&hydrate=probablePitcher`;
+      `&startDate=${iso(today)}&endDate=${iso(end)}&hydrate=team,probablePitcher`;
     // Con tiempo máximo, como las cuotas: colgada, dejaba el latido y ↻ esperando (data-guardian, 6-dic).
     const res = await fetch(url, { signal: senalDeTiempo() });
     if (!res.ok) return { byGame, games: 0 };
@@ -99,7 +99,12 @@ export async function fetchProbables(daysAhead = 3): Promise<Probables> {
         const date = String(g?.gameDate ?? '').slice(0, 10).replace(/-/g, '');
         const home = g?.teams?.home;
         const away = g?.teams?.away;
-        const key = `${date}|${home?.team?.abbreviation ?? ''}|${away?.team?.abbreviation ?? ''}`;
+        // Con el código de Retrosheet, que es el id de los equipos en la base: con el de MLB (NYY por NYA) se
+        // perdían los abridores de 14 equipos (24-dic). Sin equipo no hay clave que valga para nadie.
+        const homeId = equipoRetrosheet(home?.team);
+        const awayId = equipoRetrosheet(away?.team);
+        if (!homeId || !awayId) continue;
+        const key = `${date}|${homeId}|${awayId}`;
         byGame.set(key, {
           home: home?.probablePitcher?.fullName ?? null,
           away: away?.probablePitcher?.fullName ?? null,
@@ -161,6 +166,25 @@ function resolve(idx: Map<string, string>, name: string): string | null {
     if (idx.has(tail)) return idx.get(tail)!;
   }
   return null;
+}
+
+/**
+ * El id del abridor anunciado, que llega por su nombre.
+ *
+ * La temporada en curso guarda a cada lanzador como `mlb<id>`, aparte de su fila de Retrosheet: con dos filas del
+ * mismo nombre no se elegía ninguna y se perdían los abridores de siempre (24-dic). Vale la de Retrosheet, que es
+ * la que tiene el historial, si es una sola; dos de verdad con el mismo nombre siguen sin adivinarse. Sin acentos:
+ * Retrosheet escribe «Pablo Lopez» y MLB «Pablo López». Aquí y no en repo.ts porque ese fichero entra en la
+ * huella del modelo (versions.ts) y esto no cambia el modelo.
+ */
+function abridorPorNombre(league: LeagueId, nombre: string): string | null {
+  const n = normalize(nombre);
+  const filas = (getDb().prepare('SELECT id, name FROM bsb_pitchers WHERE league = ?').all(league) as unknown as { id: string; name: string }[]).filter(
+    (f) => normalize(f.name) === n,
+  );
+  if (filas.length === 1) return filas[0].id;
+  const deRetrosheet = filas.filter((f) => !f.id.startsWith('mlb'));
+  return deRetrosheet.length === 1 ? deRetrosheet[0].id : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -342,14 +366,10 @@ export async function refreshBaseballOdds(manual: ModoGasto = false): Promise<Ba
         const homeId = resolve(idx, ev.home);
         const awayId = resolve(idx, ev.away);
         const date = ev.commence_time.slice(0, 10).replace(/-/g, '');
-        // The probables feed keys by MLB's own abbreviations; try the team id and
-        // the resolved name, and accept a miss rather than guessing.
-        const probable =
-          probables.byGame.get(`${date}|${homeId ?? ''}|${awayId ?? ''}`) ??
-          probables.byGame.get(`${date}|${ev.home}|${ev.away}`) ??
-          null;
-        const homeSp = probable?.home ? findPitcherByName(league, probable.home)?.id ?? null : null;
-        const awaySp = probable?.away ? findPitcherByName(league, probable.away)?.id ?? null : null;
+        // Both sides key by Retrosheet code; accept a miss rather than guessing.
+        const probable = probables.byGame.get(`${date}|${homeId ?? ''}|${awayId ?? ''}`) ?? null;
+        const homeSp = probable?.home ? abridorPorNombre(league, probable.home) : null;
+        const awaySp = probable?.away ? abridorPorNombre(league, probable.away) : null;
         if (homeSp && awaySp) withStarters++;
         insert.run(
           ev.id,
