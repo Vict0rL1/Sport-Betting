@@ -93,15 +93,18 @@ function numeroPorHora(iso: string, local: string): 1 | 2 | null {
   return hora < 15.5 ? 1 : hora >= 18 ? 2 : null;
 }
 
+/** La última hora que el proveedor dio a un evento (registrado otra vez al cambiar de día), o la de la fila. */
+function horaVigente(registro: string, eventId: string | null | undefined, commence: string): string {
+  if (!eventId) return commence;
+  const u = getDb().prepare(`SELECT commence_time AS c FROM ${registro} WHERE upcoming_id = ? AND julianday(commence_time) IS NOT NULL ORDER BY julianday(predicted_at) DESC, rowid DESC LIMIT 1`).get(eventId) as { c: string } | undefined;
+  return u?.c ?? commence;
+}
+
 export function emparejar(deporte: string, q: Consulta, ahora: Date = new Date()): PartidoArchivo | null {
   const r = REGLAS[deporte];
   if (!r || !q.homeId || !q.awayId || !q.commenceTime) return null;
   const db = getDb();
-  let commence = q.commenceTime;
-  if (q.eventId) {
-    const ultima = db.prepare(`SELECT commence_time AS c FROM ${r.registro} WHERE upcoming_id = ? AND julianday(commence_time) IS NOT NULL ORDER BY julianday(predicted_at) DESC, rowid DESC LIMIT 1`).get(q.eventId) as { c: string } | undefined;
-    if (ultima) commence = ultima.c;
-  }
+  const commence = horaVigente(r.registro, q.eventId, q.commenceTime);
   // Las dos horas: resuelto antes de la que guarda su fila, deshacerAjenas lo daría por imposible, una y otra vez.
   if (empezado(commence, ahora) !== true || empezado(q.commenceTime, ahora) !== true) return null;
   const previsto = diaEn(commence, r.zona);
@@ -237,9 +240,9 @@ function ajenas(deporte: string): FilaResuelta[] {
     `SELECT REPLACE(${r.fecha}, '-', '') AS dia, ${r.local} AS local, ${r.visitante} AS visitante FROM ${r.tabla}
       WHERE ${r.sinLiga ? '' : 'league = ? AND '}home_id = ? AND away_id = ? AND ${r.fecha} BETWEEN ? AND ?`,
   );
-  const filas = db.prepare(`SELECT ${clave} AS clave, league, home_id, away_id, commence_time, resolved_at, ${columnas.join(', ')} FROM ${registro} WHERE resolved_at IS NOT NULL AND ${columnas[0]} IS NOT NULL AND julianday(commence_time) IS NOT NULL`).all() as unknown as FilaResuelta[];
+  const filas = db.prepare(`SELECT ${clave} AS clave, league, upcoming_id, home_id, away_id, commence_time, resolved_at, ${columnas.join(', ')} FROM ${registro} WHERE resolved_at IS NOT NULL AND ${columnas[0]} IS NOT NULL AND julianday(commence_time) IS NOT NULL`).all() as unknown as FilaResuelta[];
   return filas.filter((f) => {
-    const previsto = diaEn(f.commence_time!, r.zona);
+    const previsto = diaEn(horaVigente(registro, f.upcoming_id as string | null, f.commence_time!), r.zona);
     const cerca = vecinos.all(...(r.sinLiga ? [] : [f.league]), f.home_id, f.away_id, enArchivo(masDias(previsto, -3)), enArchivo(masDias(previsto, 3))) as { dia: string; local: number; visitante: number }[];
     const igual = (x: { local: number; visitante: number }) => x.local === f[columnas[0]] && x.visitante === f[columnas[1]];
     const suyos = cerca.filter((x) => x.dia === previsto);

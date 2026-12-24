@@ -11,6 +11,8 @@ Cada punto dice qué pasa hoy. Lo que se cierra se quita de aquí y se cuenta en
   fuente no trae nunca ese resultado (los playoffs de la MLB, por ejemplo), el banco se queda sin margen.
   Tres opciones: traer esos resultados para liquidar, una regla de política que saque de los topes lo
   vencido hace más de N días, o una anulación manual con prueba de la fuente.
+- **Una apuesta de papel a un partido aplazado semanas** se liquida cuando se juega, si el proveedor mantiene su
+  identificador. Muchas casas la anularían pasados uno o dos días. Falta decidir el plazo.
 - **Límites de pérdida por fecha de liquidación.** Si se liquida un atraso de golpe, todo cae en el mismo
   día y bloquea el banco. Cambiarlo a la fecha del partido es política.
 - **Ligas de fútbol con el plan gratuito.** Con 500 créditos, 17 ligas se refrescan poco. Con el plan de
@@ -49,6 +51,8 @@ Cada punto dice qué pasa hoy. Lo que se cierra se quita de aquí y se cuenta en
   (`server/src/emparejar.ts`). Si no, se queda pendiente: no se adivina cuál es. El doctor los enseña.
 - **Una doble jornada de la MLB que empieza entre las 15:30 y las 18:00 del estadio** se queda pendiente: el
   archivo guarda el número del partido, no la hora, y a esa hora puede ser cualquiera de los dos.
+- **Dobles jornadas de la MLB ya resueltas con el otro partido del día** por el código de antes del 24-dic: no se
+  corrigen solas (el repaso solo mira otros días). No se sabe si hay alguna.
 - **`npm run auto`, `update-data` y `fetch-data --force` no toman el candado de la carpeta.** Con la app
   abierta en una ventana, `auto` puede caer a `update-all`, que vacía tablas del tenis bajo el servidor.
   Con el servicio de macOS, `auto` ya se niega.

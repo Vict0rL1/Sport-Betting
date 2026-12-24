@@ -294,3 +294,18 @@ test('el repaso no se da por hecho con la historia a medio cargar, y si algo fal
   assert.equal(deNba('repaso'), 100);
   assert.ok(getMeta(marca));
 });
+
+test('un partido movido de día no entra en el repaso como ajeno mientras la historia no está completa (revisión quant)', async () => {
+  const { setMeta } = await import('./db.ts');
+  setMeta('emparejar:revisado:bb_prediction_log', '');
+  // Otra liga sin historia: el repaso no se puede dar por hecho y se repite en cada pasada.
+  db.prepare("INSERT INTO bb_prediction_log (game_key, league, commence_time, home_id, away_id, home_name, away_name, prob_home, reliability, predicted_at, home_pts, away_pts, resolved_at) VALUES (?, 'liga-sin-historia', '2027-01-20T00:30:00Z', 'x', 'y', 'X', 'Y', 0.5, 'high', '2026-01-01T00:00:00Z', 1, 0, '2027-01-20T09:00:00Z')").run(`sin${n}`);
+  nba('20270120', 88, 77);
+  predNba('adelantado', '2027-01-21T00:30:00Z');
+  db.prepare("INSERT INTO bb_prediction_log (game_key, league, upcoming_id, commence_time, home_id, away_id, home_name, away_name, prob_home, reliability, predicted_at) VALUES (?, 'nba', ?, '2027-01-20T00:30:00Z', ?, ?, 'Local', 'Visita', 0.6, 'high', '2027-01-09T00:00:00Z')").run(`nuevo${n}`, `ev-adelantado${n}`, eq[0], eq[1]);
+  const trazas = () => (db.prepare("SELECT COUNT(*) AS c FROM ingestion_runs WHERE source = 'resultados:corregidos'").get() as { c: number }).c;
+  resolveGamePredictions(T('2027-01-22T12:00:00Z'));
+  const antes = trazas();
+  for (let i = 0; i < 3; i++) resolveGamePredictions(T('2027-01-22T13:00:00Z'));
+  assert.deepEqual([deNba('adelantado'), deNba('nuevo'), trazas() - antes], [88, 88, 0]);
+});
