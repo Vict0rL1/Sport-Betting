@@ -97,7 +97,7 @@ function parejas(league: string): (Omit<Fusion, 'hueco'> & { dudosa: boolean })[
 export const clubesDoblados = (league: string): Omit<Fusion, 'hueco'>[] =>
   parejas(league)
     .filter((p) => !p.dudosa)
-    .map(({ dudosa: _, ...f }) => f);
+    .map(({ league: liga, viejo, nuevo, nombreViejo, nombreNuevo }) => ({ league: liga, viejo, nuevo, nombreViejo, nombreNuevo }));
 /** Las que no se deciden solas: verify:data las dice. */
 export const parejasDudosas = (league: string): string[] =>
   parejas(league)
