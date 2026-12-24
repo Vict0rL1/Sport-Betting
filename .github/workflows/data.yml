@@ -123,6 +123,13 @@ jobs:
           retention-days: 3
           compression-level: 0
 
+      - name: Medir los modelos con la base del ensayo
+        # Los mismos backtests que cada noche, antes de publicar: un cambio de historia mueve los números.
+        if: github.event_name == 'workflow_dispatch' && !inputs.publish
+        run: |
+          for x in backtest:fb backtest:bb backtest:bsb backtest:naf backtest:nhl backtest:ufc backtest; do npm run $x; done
+          node scripts/regresion-backtests.mjs experiments/backtest_publicada.json experiments/backtest_metrics.json
+
       - name: Publicar en la release rodante
         if: success() && (github.event_name == 'schedule' || inputs.publish)
         env:
