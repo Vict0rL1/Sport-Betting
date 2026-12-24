@@ -3,7 +3,7 @@ import { ClvPropio, Etiquetas, LoHabriaApostado } from './ExtrasApuesta';
 import { useState } from 'react';
 import { deporteDe, estadoDe, mercadoDe, money, pctSigned, signed, type Bet, type BetStatus, type BetSummary } from '../../lib/bets';
 import { localeDe, useI18n } from '../../i18n';
-import { NEUTRAL_TEXT, PROFIT_TEXT, LOSS_TEXT } from '../../lib/theme';
+import { NEUTRAL_TEXT, PROFIT_TEXT, LOSS_TEXT, STATUS } from '../../lib/theme';
 import { Card, SectionTitle } from '../ui';
 import { pct as pctF, num as numF, porCiento } from '../../lib/formato';
 import { formatearInstante } from '../../lib/zona';
@@ -172,12 +172,15 @@ export const SETTLE_OPTIONS: BetStatus[] = ['won', 'lost', 'void', 'push', 'half
 export function BetRow({
   bet,
   minEdge,
+  error,
   onSettle,
   onEdit,
   onDelete,
 }: {
   bet: Bet;
   minEdge: number | null;
+  /** Por qué no se pudo cambiar o borrar esta apuesta la última vez que se intentó. */
+  error?: string;
   onSettle: (b: Bet, s: BetStatus) => void;
   onEdit: (b: Bet) => void;
   onDelete: (b: Bet) => void;
@@ -289,6 +292,7 @@ export function BetRow({
               </button>
             </div>
           )}
+          {error && <p role="alert" className="mt-2 text-[13px]" style={{ color: STATUS.critical }}>{error}</p>}
         </div>
       </div>
     </Card>

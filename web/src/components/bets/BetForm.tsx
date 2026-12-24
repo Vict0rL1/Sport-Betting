@@ -19,6 +19,8 @@ import { num as numF, porCiento } from '../../lib/formato';
 import { formatearInstante, horaLocalDe, instanteDeHoraLocal, leerZona } from '../../lib/zona';
 
 const MARKETS = ['moneyline', 'spread', 'total', 'btts', 'score', 'other'];
+/** Los campos con su error debajo; `sport` solo tiene el suyo al escribir a mano o editar. */
+const CON_CAMPO = ['event', 'market', 'selection', 'odds', 'stake', 'placed_on', 'commence_time', 'notes', 'tags', 'currency'];
 const SPORTS = ['football', 'basketball', 'baseball', 'nfl', 'nhl', 'ufc', 'tennis', 'other'];
 
 /**
@@ -118,12 +120,17 @@ export default function BetForm({
   );
 
   // G2: el error en el idioma de la pantalla por su código; si el código no se conoce, el texto del servidor.
-  const errorFor = (field: string) => {
-    const e = errors.find((x) => x.field === field);
-    if (!e) return undefined;
+  const textoDe = (e: FieldError) => {
     const clave = `apiError.${e.code}` as Clave;
     return e.code && existeClave(clave) ? t(clave, e.params ?? {}) : e.message;
   };
+  const errorFor = (field: string) => {
+    const e = errors.find((x) => x.field === field);
+    return e && textoDe(e);
+  };
+  // Los que no tienen campo a la vista (la estimación enlazada, la probabilidad…) van junto al botón
+  // (24-dic): el servidor rechazaba la apuesta y nada en la pantalla decía por qué.
+  const sinCampo = errors.filter((e) => !(CON_CAMPO.includes(e.field) || (e.field === 'sport' && (manual || editing))));
 
   const submit = async () => {
     setBusy(true);
@@ -222,6 +229,10 @@ export default function BetForm({
                       setPickedKey(key);
                       const c = candidates.find((x) => x.matchKey === key);
                       if (c) {
+                        // Otro partido que el del borrador (24-dic): ni su estimación, que el servidor
+                        // rechaza, ni su hora valen para este.
+                        const otro = key !== b('match_key');
+                        const horaBorrador = horaLocalDe(b('commence_time') || null);
                         setForm((f) => ({
                           ...f,
                           sport: c.sport,
@@ -229,8 +240,10 @@ export default function BetForm({
                           event: c.event,
                           selection: '',
                           odds: '',
+                          commence_time: otro && f.commence_time === horaBorrador ? '' : f.commence_time,
                         }));
                         setProbs({ model: null, market: null });
+                        if (otro) setEnlace(null);
                       }
                     }}
                   >
@@ -425,7 +438,9 @@ export default function BetForm({
           </div>
 
           <div className="sm:col-span-2">
-            {errorFor('_') && <p className="mb-2 text-[14px] text-[#d95926]">{errorFor('_')}</p>}
+            {sinCampo.map((e) => (
+              <p key={`${e.field}-${e.code ?? ''}`} role="alert" className="mb-2 text-[14px] text-[#d95926]">{textoDe(e)}</p>
+            ))}
             <button
               onClick={submit}
               disabled={busy}

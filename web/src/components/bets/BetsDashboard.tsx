@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { deleteBet, deporteDe, fetchBetSummary, fetchBets, patchBet, type Bet, type BetStatus, type BetSummary } from '../../lib/bets';
+import { contadorDePeticiones } from '../../lib/carga';
 import { dayLabel, groupByDay } from '../../lib/format';
 import { Card, DayHeading, EmptyState, Panel, SkeletonList, pillClass, SeccionDia } from '../ui';
 import ExposurePanel from '../ExposurePanel';
@@ -79,23 +80,32 @@ export default function BetsDashboard() {
   // La moneda del resumen (D8, T29): undefined = la que elija el servidor (la de más apuestas).
   // Nunca se suman monedas distintas; con varias, se cambia de una a otra.
   const [moneda, setMoneda] = useState<string | undefined>(undefined);
+  // Solo escribe la última petición, y siempre con el filtro que hay AHORA (24-dic): la respuesta tardía
+  // del filtro anterior pisaba la lista, y liquidar y cambiar de filtro enseguida volvía al de antes.
+  const [peticiones] = useState(contadorDePeticiones);
+  const filtro = useRef({ sport, moneda });
+  filtro.current = { sport, moneda };
   const load = useCallback(() => {
+    const { sport, moneda } = filtro.current;
     const q: Record<string, string> = sport ? { sport } : {};
     const qResumen: Record<string, string> = moneda === undefined ? q : { ...q, currency: moneda };
+    const n = peticiones.nueva();
     Promise.all([fetchBets(q), fetchBetSummary(qResumen)])
       .then(([b, s]) => {
+        if (!peticiones.esUltima(n)) return;
         setBets(b);
         setSummary(s);
         setErrorCarga(false);
       })
       .catch(() => {
+        if (!peticiones.esUltima(n)) return;
         setBets([]);
         setSummary(null);
         setErrorCarga(true);
       });
-  }, [sport, moneda]);
+  }, [peticiones]);
 
-  useEffect(load, [load]);
+  useEffect(load, [load, sport, moneda]);
 
   const shown = useMemo(
     () => (bets ?? []).filter((b) => (!day || b.placed_on === day) && (estadoFiltro === 'todas' || (estadoFiltro === 'abiertas' ? b.status === 'pending' : b.status !== 'pending'))),
@@ -104,6 +114,22 @@ export default function BetsDashboard() {
   const abiertas = (bets ?? []).filter((b) => b.status === 'pending').length;
   const groups = useMemo(() => groupByDay(shown, (b) => `${b.placed_on}T12:00:00`, idioma), [shown, idioma]);
 
+  // Lo que no se pudo cambiar o borrar, por apuesta (24-dic): el fallo no se veía en ningún sitio y
+  // parecía que el clic no había hecho nada.
+  const [fallos, setFallos] = useState<Record<number, string>>({});
+  const intentar = async (b: Bet, clave: 'registro.errorCambiar' | 'registro.errorBorrar', hacer: () => Promise<unknown>) => {
+    setFallos((f) => ({ ...f, [b.id]: '' }));
+    try {
+      await hacer();
+    } catch (e) {
+      // Un TypeError es que no hubo respuesta; lo demás trae el texto del servidor o el código HTTP.
+      const error = e instanceof TypeError ? t('aj.sinRed') : (e as Error).message;
+      setFallos((f) => ({ ...f, [b.id]: t(clave, { error }) }));
+      return;
+    }
+    load();
+  };
+
   const settle = async (b: Bet, status: BetStatus) => {
     // A cashout needs an amount the odds cannot supply, so it is only settable
     // from the edit form — see the note in bets.ts.
@@ -111,14 +137,12 @@ export default function BetsDashboard() {
       setEditing(b);
       return;
     }
-    await patchBet(b.id, { status });
-    load();
+    await intentar(b, 'registro.errorCambiar', () => patchBet(b.id, { status }));
   };
 
   const remove = async (b: Bet) => {
     if (!confirm(t('registro.confirmarBorrar', { sel: b.selection, evento: b.event }))) return;
-    await deleteBet(b.id);
-    load();
+    await intentar(b, 'registro.errorBorrar', () => deleteBet(b.id));
   };
 
   if (bets == null) return <SkeletonList etiqueta={t('comun.cargando')} />;
@@ -142,6 +166,8 @@ export default function BetsDashboard() {
         setAdding(false);
         setEditing(null);
         setFormArriba(false);
+        // Sin esto, la siguiente apuesta nueva salía con el partido del borrador cancelado (24-dic).
+        setBorrador(null);
       }}
     />
   );
@@ -277,7 +303,7 @@ export default function BetsDashboard() {
             />
             <div className="space-y-2">
               {g.items.map((b) => (
-                <BetRow key={b.id} bet={b} minEdge={minEdge} onSettle={settle} onEdit={setEditing} onDelete={remove} />
+                <BetRow key={b.id} bet={b} minEdge={minEdge} error={fallos[b.id]} onSettle={settle} onEdit={setEditing} onDelete={remove} />
               ))}
             </div>
           </SeccionDia>

@@ -154,12 +154,14 @@ async function send<T>(url: string, init?: RequestInit): Promise<T> {
     headers: init?.body ? { 'content-type': 'application/json' } : undefined,
   });
   if (res.status === 204) return undefined as T;
-  const body = res.status === 400 || res.ok ? await res.json().catch(() => null) : null;
+  const body = await res.json().catch(() => null);
   if (!res.ok) {
     if (body && Array.isArray((body as { errors?: FieldError[] }).errors)) {
       throw new BetRequestError((body as { errors: FieldError[] }).errors);
     }
-    throw new Error(`HTTP ${res.status}`);
+    // El motivo del servidor si lo dio (24-dic): antes se tiraba y solo quedaba el código.
+    const error = (body as { error?: unknown } | null)?.error;
+    throw new Error(typeof error === 'string' && error ? error : `HTTP ${res.status}`);
   }
   return body as T;
 }

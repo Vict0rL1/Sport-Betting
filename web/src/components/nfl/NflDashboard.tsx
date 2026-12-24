@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { rutaEquipo } from '../../rutas';
 import { useLigaEnRuta, ligaRecordada, useFiltroQuery } from '../../lib/rutas';
@@ -43,6 +43,10 @@ export default function NflDashboard() {
   // listas, al llegar encima, los empujaban.
   const [partidosCargados, setPartidosCargados] = useState(false);
   const [peticiones] = useState(contadorDePeticiones);
+  // La liga que hay AHORA (24-dic): «Actualizar» tarda, y al acabar escribía los partidos de la liga de
+  // cuando se pulsó debajo de la elegida mientras tanto.
+  const ligaActual = useRef(league);
+  ligaActual.current = league;
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
   // El de los partidos va aparte (N16, lote N): es de esa liga, y se borra al pedir otra. Antes se
   // quedaba encima de la liga nueva y tapaba que no tenía partidos.
@@ -120,7 +124,7 @@ export default function NflDashboard() {
       ]);
       setMeta(m);
       setLeagues(l);
-      setGames(g);
+      if (ligaActual.current === league) setGames(g);
     } catch (e) {
       setErrorCarga(tr('comun.errorActualizar', { error: String(e) }));
     } finally {

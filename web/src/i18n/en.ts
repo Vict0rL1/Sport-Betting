@@ -936,6 +936,8 @@ export const en: Partial<Record<Clave, string>> = {
   'registro.vacioTitulo': 'You have not recorded any bets yet',
   'registro.vacio': 'Press "Record bet". If you pick it from an upcoming match, the app also stores what the model and the market thought at that moment, and over time it can tell you whether following it helped.',
   'registro.errorCargar': 'Your bets could not be loaded. Try again in a moment: what you recorded is still saved.',
+  'registro.errorCambiar': 'The change could not be saved: {error}',
+  'registro.errorBorrar': 'It could not be deleted: {error}',
   'cartera.titulo': 'Portfolio exposure',
   'cartera.errorLeer': 'Could not read /api/staking/book: {error}',
   'cartera.banco': 'bank',

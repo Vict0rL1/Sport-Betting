@@ -936,6 +936,8 @@ export const es = {
   'registro.vacioTitulo': 'Todavía no has registrado ninguna apuesta',
   'registro.vacio': 'Pulsa «Registrar apuesta». Si la eliges de un partido próximo, la app guarda también lo que pensaban el modelo y el mercado en ese momento, y con el tiempo podrá decirte si seguirlo te sirvió.',
   'registro.errorCargar': 'No se han podido cargar tus apuestas. Prueba otra vez en un momento: lo que registraste sigue guardado.',
+  'registro.errorCambiar': 'No se pudo guardar el cambio: {error}',
+  'registro.errorBorrar': 'No se pudo borrar: {error}',
   'cartera.titulo': 'Exposición de la cartera',
   'cartera.errorLeer': 'No se pudo leer /api/staking/book: {error}',
   'cartera.banco': 'banco',

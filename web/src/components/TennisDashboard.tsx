@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { rutaJugador } from '../rutas';
 import { useLigaEnRuta, ligaRecordada, useFiltroQuery } from '../lib/rutas';
@@ -46,6 +46,10 @@ export default function TennisDashboard() {
   // listas, al llegar encima, los empujaban más de 500 px.
   const [partidosCargados, setPartidosCargados] = useState(false);
   const [peticiones] = useState(contadorDePeticiones);
+  // El circuito y el torneo que hay AHORA (24-dic): «Actualizar» tarda, y al acabar escribía los
+  // partidos y los torneos de cuando se pulsó debajo de lo elegido mientras tanto.
+  const actual = useRef({ tour, tournamentId });
+  actual.current = { tour, tournamentId };
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
   // Un jugador abre su página (Fase 5.12).
@@ -66,8 +70,9 @@ export default function TennisDashboard() {
         api.upcoming(tour, tournamentId ?? undefined),
       ]);
       setMeta(m);
+      if (actual.current.tour !== tour) return;
       setTournaments(tt.tournaments);
-      setMatches(up);
+      if (actual.current.tournamentId === tournamentId) setMatches(up);
     } catch (e) {
       setError(t('comun.errorActualizar', { error: String(e) }));
     } finally {
