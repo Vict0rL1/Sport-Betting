@@ -39,8 +39,8 @@ const PATRONES = [
   {
     nombre: 'Contraseña en claro junto a su variable',
     // Con «:», solo como en un JSON (la clave entre comillas) o un YAML (la línea entera): en el código es un objeto
-    // de prueba. Un valor entre comillas puede llevar espacios.
-    re: /(APP_PASSWORD|SMTP_PASS|BACKUP_S3_SECRET_KEY|TOTP_SECRET)(\s*=\s*|["']\s*:\s*)("[^"]{8,}"|'[^']{8,}'|[^\s"'#]{8,})|^\s*(-\s+)?\w*(APP_PASSWORD|SMTP_PASS|BACKUP_S3_SECRET_KEY|TOTP_SECRET):\s+("[^"]{8,}"|'[^']{8,}'|[^\s"'#{][^\s"'#]{7,})\s*(#.*)?$/g,
+    // de prueba. Un valor entre comillas puede llevar espacios; `${…}` es una referencia, no un valor.
+    re: /(APP_PASSWORD|SMTP_PASS|BACKUP_S3_SECRET_KEY|TOTP_SECRET)(\s*=\s*|["']\s*:\s*)("[^"]{8,}"|'[^']{8,}'|["']?[^\s"'#]{8,})|^\s*(-\s+)?\w*(APP_PASSWORD|SMTP_PASS|BACKUP_S3_SECRET_KEY|TOTP_SECRET):\s+(?!["']?\$\{)("[^"]{8,}"|'[^']{8,}'|[^\s"'#{][^\s"'#]{6,}[^\s"'#,])\s*(#.*)?$/g,
   },
 ];
 

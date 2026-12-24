@@ -85,10 +85,15 @@ Cada punto dice qué pasa hoy. Lo que se cierra se quita de aquí y se cuenta en
   comprobar en su documentación.
 - `versionsFor` calcula la versión del modelo una vez por proceso: tras actualizar el código hay que
   reiniciar (`npm run go` ya lo hace).
+- Un `PATCH` a mano con `payout: null` deja un cashout sin importe (el formulario no puede hacerlo).
 - El `fsync` de la carpeta de copias ignora cualquier error, no solo «no se puede en este sistema».
 
 ## Interfaz
 
+- **En el móvil, el error de un campo** (el importe de un cashout, por ejemplo) sale junto al campo, lejos del botón
+  de guardar: hay que subir para verlo. Convendría llevar la vista al primer campo con error.
+- **Cambiar el partido de una apuesta enlazada** vacía su hora aunque se hubiera corregido a mano otro día. Se ve
+  vacía antes de guardar.
 - Las vistas guardadas, la densidad y la zona viven en cada navegador. Llevarlas a la cuenta pide una tabla.
 - El enlace de una apuesta a su instantánea no viaja por CSV: en otra instalación ese id no existe.
 - **Props de la NBA:** no hay una fuente de estadísticas de jugadores gratuita, legítima y alcanzable

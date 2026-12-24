@@ -31,7 +31,7 @@ cuenta como su red `/64`: una conexión doméstica tiene todas esas direcciones.
 **Un código, una sesión**: el TOTP con el que se entró no vuelve a valer (tampoco los anteriores).
 Para entrar en otro dispositivo, espera al siguiente, 30 segundos como mucho. Con Basic Auth el código
 sí se repite, porque cada petición lo lleva, salvo que ya haya abierto una sesión. Repetir un código
-gastado con la contraseña buena se rechaza igual, pero no cuenta para el bloqueo.
+gastado se rechaza siempre, y no cuenta para el bloqueo.
 
 **Comparación en tiempo constante** (`auth/compare.ts`): usuario y contraseña se comparan siempre
 los dos, sin cortocircuito, para que el tiempo de respuesta no diga nada.

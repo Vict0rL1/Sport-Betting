@@ -94,7 +94,13 @@ test('un nombre que git leería como una etapa del índice («1:notas.json») no
 
 test('una contraseña en JSON o en YAML se encuentra como en un .env', () => {
   const frase = 'una-frase-secreta-larga';
-  const formas = [['{"APP_', `PASSWORD": "${frase}"}`], ['APP_', `PASSWORD: ${frase}`], ['SMTP_', `PASS = ${frase}`], ['PROD_APP_', `PASSWORD=${frase}`], ['export STAGING_SMTP_', `PASS=${frase}`], ['  APP_', 'PASSWORD: "una frase secreta larga"'], ['  - "APP_', `PASSWORD": una,frase(secreta)larga`], ['APP_', `PASSWORD="una frase secreta larga"`]].map((t) => t.join(''));
+  const formas = [['{"APP_', `PASSWORD": "${frase}"}`], ['APP_', `PASSWORD: ${frase}`], ['SMTP_', `PASS = ${frase}`], ['PROD_APP_', `PASSWORD=${frase}`], ['export STAGING_SMTP_', `PASS=${frase}`], ['  APP_', 'PASSWORD: "una frase secreta larga"'], ['  - "APP_', `PASSWORD": una,frase(secreta)larga`], ['APP_', `PASSWORD="una frase secreta larga"`], ['APP_', `PASSWORD="${frase}`]].map((t) => t.join(''));
   const dir = repoCon(Object.fromEntries(formas.map((t, i) => [`f${i}.txt`, `${t}\n`])));
   assert.equal(escanear(dir, '--staged').con.length, formas.length);
+});
+
+test('una referencia a otra variable no es una contraseña', () => {
+  const formas = ['PASSWORD: ${APP_PASSWORD}', 'PASSWORD: ${APP_PASSWORD:?falta}', 'PASSWORD: "${{secrets.APP_PASSWORD}}"', 'PASSWORD: ${{ secrets.APP_PASSWORD }}', 'PASSWORD: configuracion.password,'].map((t) => `  APP_${t}`);
+  const dir = repoCon(Object.fromEntries(formas.map((t, i) => [`f${i}.yml`, `${t}\n`])));
+  assert.deepEqual(escanear(dir, '--staged').con, []);
 });
