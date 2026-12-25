@@ -80,6 +80,8 @@ export interface SportCalibration {
     media?: number;
   }[];
   measuredAt: string;
+  /** Cuándo se midió contra el cierre, si no fue a la vez que lo demás (ver `conservarVeredicto`). */
+  cierreMedidoEn?: string;
 }
 
 export type CalibrationFile = Record<string, SportCalibration>;
@@ -187,15 +189,18 @@ export interface CalibrationDecision {
   motivo?: string;
 }
 
-export type VeredictoCierre = Required<Pick<SportCalibration, 'beatsMarket' | 'vsMarketLogLoss' | 'nMarket'>>;
+export type VeredictoCierre = Required<Pick<SportCalibration, 'beatsMarket' | 'vsMarketLogLoss' | 'nMarket'>> & Pick<SportCalibration, 'cierreMedidoEn'>;
 
 /** Partidos con cierre que hacen falta para dar un veredicto. */
 export const CIERRES_MIN = 1000;
 
-/** Medir sobre una base sin cierres (otra instalación, una fuente caída) no borra el veredicto que ya había. */
+/**
+ * Medir sobre una base sin cierres (otra instalación, una fuente caída) no quita un freno que ya estaba puesto.
+ * Solo se conserva el veredicto que frena: uno favorable subiría el importe de un modelo que ya no es el medido.
+ */
 export function conservarVeredicto(nuevo: VeredictoCierre, antes: SportCalibration | undefined): VeredictoCierre {
-  if (nuevo.beatsMarket !== null || antes?.beatsMarket == null) return nuevo;
-  return { beatsMarket: antes.beatsMarket, vsMarketLogLoss: antes.vsMarketLogLoss, nMarket: antes.nMarket ?? 0 };
+  if (nuevo.beatsMarket !== null || antes?.beatsMarket !== false) return nuevo;
+  return { beatsMarket: false, vsMarketLogLoss: antes.vsMarketLogLoss, nMarket: antes.nMarket ?? antes.n, cierreMedidoEn: antes.cierreMedidoEn ?? antes.measuredAt };
 }
 
 /** Un partido ya jugado: lo que dijo el modelo, lo que decía el cierre (sin margen) y lo que pasó (el índice). */
@@ -208,22 +213,26 @@ export interface PartidoConCierre {
 /**
  * ¿Le gana el modelo a la línea de cierre? Solo con los partidos que tienen precio, y los dos sobre los mismos.
  * Positivo es que el modelo tiene MÁS log loss: es peor. Con menos de `minimo` precios no hay veredicto: un solo
- * partido acertado decía «mejor que el mercado» y quitaba el freno (quant-reviewer, 25-dic).
+ * partido acertado decía «mejor que el mercado» y quitaba el freno (quant-reviewer, 25-dic). Y para decir «mejor» la
+ * diferencia tiene que pasar de dos errores típicos; si no, es ruido y tampoco hay veredicto. Para «peor» no se pide
+ * margen: ante la duda, no se apuesta.
  */
 export function contraElCierre(partidos: Iterable<PartidoConCierre>, minimo = CIERRES_MIN): VeredictoCierre {
   const ll = (p: number) => -Math.log(Math.max(p, 1e-9));
-  let modelo = 0;
-  let cierre = 0;
+  let suma = 0;
+  let cuadrados = 0;
   let n = 0;
   for (const x of partidos) {
     if (!x.cierre) continue;
-    modelo += ll(x.modelo[x.y]);
-    cierre += ll(x.cierre[x.y]);
+    const d = ll(x.modelo[x.y]) - ll(x.cierre[x.y]);
+    suma += d;
+    cuadrados += d * d;
     n++;
   }
   if (n < Math.max(1, minimo)) return { beatsMarket: null, vsMarketLogLoss: null, nMarket: n };
-  const diff = modelo / n - cierre / n;
-  return { beatsMarket: diff < 0, vsMarketLogLoss: diff, nMarket: n };
+  const diff = suma / n;
+  const error = Math.sqrt(Math.max(0, cuadrados / n - diff * diff) / n);
+  return { beatsMarket: diff >= 0 ? false : diff + 2 * error < 0 ? true : null, vsMarketLogLoss: diff, nMarket: n };
 }
 
 /**
@@ -275,7 +284,7 @@ export function calibrationMultiplier(
     reason:
       `ECE ${(c.ece * 100).toFixed(2)} pp sobre ${c.n.toLocaleString('es')} predicciones` +
       (c.beatsMarket === null
-        ? ' · sin cuotas históricas para comprobarlo contra el mercado, así que tope de la mitad'
+        ? ' · sin cuotas históricas que basten para saber si le gana al mercado, así que tope de la mitad'
         : ' · mejor que la línea de cierre'),
   };
 }

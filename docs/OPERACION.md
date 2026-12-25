@@ -154,10 +154,10 @@ una calibración medida, no dimensiona, y con un modelo medido peor que el cierr
 | **Fútbol** | ECE 0,74 pp · 92.535 predicciones, y medido **peor que las cuotas de cierre** | **nunca** |
 | **NFL** | ECE 1,82 pp, y medido **peor que la línea de cierre** | **nunca** |
 
-Los cinco backtests escriben ahora su propia calibración donde la lee la política
-(`npm run backtest`, `:bb`, `:bsb`, `:fb`). Se escribe desde el backtest y no desde un
-script aparte a propósito: duplicar el cálculo habría creado dos ECE del mismo deporte
-que se separan en cuanto uno de los dos se toque.
+Cinco backtests escriben su calibración donde la lee la política (`npm run backtest`, `:bb`,
+`:bsb`, `:nhl` y `:ufc`); la del fútbol y la de la NFL las escribe `npm run study:calibration`.
+Cada deporte tiene un solo sitio que la escribe: con dos habría dos ECE del mismo deporte, que
+se separan en cuanto uno de los dos se toque.
 
 El «tamaño a la mitad» de los que apuestan no es prudencia decorativa. Un modelo
 puede estar impecablemente calibrado consigo mismo y ser peor que el precio — es

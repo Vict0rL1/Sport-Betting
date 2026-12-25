@@ -36,6 +36,9 @@ test('la ficha de un partido con BET lo aclara, y la sugerencia de importe avisa
   const item = JSON.parse(fs.readFileSync(new URL('./fixtures/football-ficha.json', import.meta.url), 'utf8'));
   item.confianza.decision = { ...item.confianza.decision, decision: 'BET', razones: [], razonesExplicadas: [], seleccion: { indice: 0, nombre: 'Local', p: 0.6, cuota: 1.9, edge: 0.14 }, contrafactual: ['la cuota baja'], contrafactualExplicado: [null], desaparece: 0.05 };
   item.confianza.sinBanco = true;
+  // Y una discrepancia con el precio: gris y «Discrepa», no una etiqueta verde de valor.
+  item.fixture.source = 'odds-api';
+  item.prediction.market = { ...item.prediction.market, verdict: 'value_home' };
   await page.route('**/api/football/fixtures/**', (r) => r.fulfill({ json: item }));
   await page.route('**/api/prematch/**', (r) => r.fulfill({ status: 404, json: { error: 'sin instantáneas' } }));
   await page.route('**/api/odds/casas/**', (r) => r.fulfill({ status: 404, json: { error: 'sin cuotas' } }));
@@ -46,6 +49,8 @@ test('la ficha de un partido con BET lo aclara, y la sugerencia de importe avisa
   for (let i = 0; i < 20 && !(await page.getByText(NO_APUESTA).count()); i++) await page.locator('section[aria-labelledby="ficha-vigente"] button[aria-expanded="false"]').first().click();
   await expect(page.getByText(NO_APUESTA)).toBeVisible();
   await expect(page.locator('[data-panel="confianza"]').getByText('BET, sin banco')).toBeVisible();
+  await expect(page.getByText(/^Discrepa: /)).toHaveCount(1);
+  await expect(page.getByText(/^Value: /)).toHaveCount(0);
 
   const pedidas: string[] = [];
   await page.route('**/api/bets/sugerencia**', (r) => {

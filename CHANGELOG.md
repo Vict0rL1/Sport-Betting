@@ -19,8 +19,10 @@ después van aquí cuando cambian. Los planes que citan las entradas antiguas (`
 - La prueba de carga de la CI pide 200 veces cada ruta en vez de 60, con los mismos límites: con 60, una sola pausa del
   servidor la hacía fallar (268 ms en una ruta que tarda 2,4). Una ruta lenta de verdad sigue fallando.
 - `npm run verify:data` falla si hay miles de cuotas de cierre de fútbol y ningún veredicto contra ellas.
-- Hacen falta 1.000 cierres para dar un veredicto, y medir sobre una base con menos no borra el que ya había: con uno solo
-  acertado, el freno se quitaba.
+- Hacen falta 1.000 cierres y una diferencia mayor que el ruido para decir que un modelo le gana al mercado, también en el
+  tenis; con menos, el freno que ya estaba se queda. Antes bastaba un partido acertado para quitarlo.
+- En fútbol, la etiqueta verde «Value» de la tarjeta pasa a «Discrepa», en gris, como en la NFL, y la explicación no dice
+  «posible value». El aviso de la ficha decía que el modelo usa las cuotas, y no las usa.
 
 ## Argentina vuelve, y la Liga MX deja de contar partidos dos veces (2026-12-24)
 

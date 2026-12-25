@@ -31,6 +31,16 @@ test('el aviso del fútbol dice que es peor que el cierre, con los partidos de l
   assert.match(en, /less accurate than the closing odds.*the paper bank does not bet on football/);
 });
 
+test('en fútbol una discrepancia con el precio no se llama «posible value»', () => {
+  assert.doesNotMatch(tr('es', 'explica.futbol.mercado.value'), /value|valor/i);
+  assert.doesNotMatch(tr('en', 'explica.futbol.mercado.value'), /value/i);
+  const tarjeta = fs.readFileSync(new URL('../components/football/MatchCard.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(tarjeta, /eq\.value/, 'la etiqueta verde de la tarjeta');
+  // Y el aviso de la ficha no dice que use las cuotas: el fútbol no se mezcla con el mercado.
+  assert.doesNotMatch(tr('es', 'explica.aviso.football'), /odds de mercado/);
+  assert.doesNotMatch(tr('en', 'explica.aviso.football'), /market odds/);
+});
+
 test('la NFL no se presenta como el único deporte medido contra el cierre', () => {
   assert.doesNotMatch(tr('es', 'nfl.lema'), /único deporte/);
   assert.doesNotMatch(tr('en', 'nfl.lema'), /only sport/);

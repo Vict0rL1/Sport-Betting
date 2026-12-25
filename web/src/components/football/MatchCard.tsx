@@ -222,10 +222,11 @@ export default function MatchCard({
                       slate from its own model, so a green "Value" badge here was the
                       card claiming to have found an edge against its own output —
                       while the panel above it said, in words, that those odds come
-                      from the model and comparing them says nothing. */}
+                      from the model and comparing them says nothing.
+                      Y en gris, como en la NFL: medido contra el cierre, el modelo es peor que el precio. */}
                   {realMarket(fixture.source) && prediction.market.verdict.startsWith('value_') && (
-                    <Badge tone="good" title={t('eq.valueTitulo')}>
-                      {t('eq.value', {
+                    <Badge tone="neutral" title={t('fbc.discrepaTitulo')}>
+                      {t('fbc.discrepa', {
                         nombre:
                           prediction.market.verdict === 'value_home'
                             ? homeName

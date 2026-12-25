@@ -83,6 +83,8 @@ Cada punto dice qué pasa hoy. Lo que se cierra se quita de aquí y se cuenta en
 
 ## Servidor y operación
 
+- La prueba de carga abre 50 conexiones en directo a la vez: una sola pausa del servidor en ese momento puede hacerla
+  fallar en la CI sin que haya nada lento (en las demás rutas se arregló el 25-dic pidiendo más veces).
 - El freno de ritmo de las cuotas compara el mes en UTC y cuenta los días en hora local.
 - Una liga que falla siempre deja el deporte como «viejo» hasta que empiezan sus partidos. El tope diario
   acota lo que gasta.

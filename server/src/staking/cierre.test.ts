@@ -3,6 +3,7 @@
 // La regla del proyecto para eso es la de la NFL: no apostar.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import '../test/setup.ts';
 
 const { calibrationMultiplier, conservarVeredicto, contraElCierre, peorQueElCierre, readCalibration } = await import('./calibration.ts');
@@ -58,10 +59,36 @@ test('las pantallas saben que el banco no apuesta en ese deporte', () => {
   assert.equal(peorQueElCierre('no-existe'), false);
 });
 
+test('una ventaja que cabe en el ruido no es un veredicto: no quita el freno', () => {
+  // 660 de 1.000 a favor: de media gana por 0,004, con un error de 0,007. Con el signo a secas decía «mejor que el mercado».
+  const partidos = Array.from({ length: 1000 }, (_, i) => ({ modelo: [0.7, 0.3], cierre: [0.6, 0.4], y: i % 50 < 33 ? 0 : 1 }));
+  const v = contraElCierre(partidos);
+  assert.ok(v.vsMarketLogLoss! < 0 && v.vsMarketLogLoss! > -0.01, String(v.vsMarketLogLoss));
+  assert.equal(v.beatsMarket, null);
+  // Al revés no hace falta margen: ante la duda, no se apuesta.
+  assert.equal(contraElCierre(partidos.map((p) => ({ ...p, modelo: p.cierre, cierre: p.modelo }))).beatsMarket, false);
+});
+
+test('ningún script decide por su cuenta si un deporte le gana al mercado', () => {
+  // El backtest del tenis lo hacía con un solo partido con cuota, y guardaba otra cantidad en vsMarketLogLoss.
+  const malos: string[] = [];
+  for (const f of (fs.readdirSync(new URL('..', import.meta.url), { recursive: true }) as string[]).filter((x) => x.endsWith('.ts'))) {
+    if (f.endsWith('.test.ts') || f.includes('verifyData') || f.includes('staking/calibration.ts') || f.includes('estrategias/index.ts')) continue;
+    const texto = fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+    for (const m of texto.matchAll(/\bbeatsMarket: (?!null\b)[^,\n]+/g)) malos.push(`${f}: ${m[0]}`);
+  }
+  assert.deepEqual(malos, []);
+});
+
 test('medir sobre una base con pocos cierres no borra el veredicto que ya había', () => {
   const antes = { ece: 0.01, n: 90000, beatsMarket: false, vsMarketLogLoss: 0.02, nMarket: 30000, measuredAt: '2026-12-25' };
   const sinMuestra = { beatsMarket: null, vsMarketLogLoss: null, nMarket: 12 };
-  assert.deepEqual(conservarVeredicto(sinMuestra, antes), { beatsMarket: false, vsMarketLogLoss: 0.02, nMarket: 30000 });
+  assert.deepEqual(conservarVeredicto(sinMuestra, antes), { beatsMarket: false, vsMarketLogLoss: 0.02, nMarket: 30000, cierreMedidoEn: '2026-12-25' });
+  // Guardado dos veces, la fecha sigue siendo la de la medida; y sin nMarket (entradas viejas) no dice «0 partidos».
+  assert.equal(conservarVeredicto(sinMuestra, { ...antes, measuredAt: '2027-06-01', cierreMedidoEn: '2026-12-25' }).cierreMedidoEn, '2026-12-25');
+  assert.equal(conservarVeredicto(sinMuestra, { ...antes, nMarket: undefined }).nMarket, 90000);
+  // Solo se conserva el que frena: uno favorable subiría el importe de un modelo que ya no es el que se midió.
+  assert.deepEqual(conservarVeredicto(sinMuestra, { ...antes, beatsMarket: true, vsMarketLogLoss: -0.01 }), sinMuestra);
   assert.deepEqual(conservarVeredicto(sinMuestra, undefined), sinMuestra);
   const nuevo = { beatsMarket: true, vsMarketLogLoss: -0.01, nMarket: 5000 };
   assert.deepEqual(conservarVeredicto(nuevo, antes), nuevo, 'con muestra manda lo nuevo');

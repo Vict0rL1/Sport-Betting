@@ -129,7 +129,7 @@ export function MarketGap({ model, market }: { model: number; market: number | n
   return (
     <span className="text-[12px] tabular-nums text-(--ink-muted)">
       <span className="mr-1 inline-block h-[9px] w-[2px] translate-y-[1px] bg-white/85" />
-      mercado, a {numF(Math.abs(pp), 1)} pp
+      {t('pb.mercadoA', { pp: numF(Math.abs(pp), 1) })}
     </span>
   );
 }
