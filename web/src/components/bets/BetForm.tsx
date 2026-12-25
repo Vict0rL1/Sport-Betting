@@ -482,7 +482,7 @@ export default function BetForm({
 
           <Payout odds={form.odds} stake={form.stake} moneda={form.currency || null} />
           <div className="sm:col-span-2">
-            <Sugerencia odds={Number(String(form.odds).replace(',', '.'))} prob={vale.model} />
+            <Sugerencia odds={Number(String(form.odds).replace(',', '.'))} prob={vale.model} sport={form.sport} />
           </div>
 
           <div className="sm:col-span-2">

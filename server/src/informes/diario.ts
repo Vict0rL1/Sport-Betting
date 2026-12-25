@@ -9,6 +9,7 @@ import { alertas } from '../alerts/engine.ts';
 import { avisoMuestra } from '../evaluation/sample.ts';
 import { featureEncendida } from '../features.ts';
 import { SPORT_IDS, type SportId } from '../sports.ts';
+import { peorQueElCierre } from '../staking/calibration.ts';
 import { fechaLarga, horaCorta, local, sumarDias, zonaApp } from './tiempo.ts';
 import { conSigno, dinero, pct, tabla } from './formato.ts';
 
@@ -118,7 +119,7 @@ export function markdownDiario(d: DatosDiario): { titulo: string; resumen: strin
     l.push(
       tabla(
         ['Partido', 'Deporte', 'Hora', 'Favorito', 'Prob.', 'Confianza'],
-        d.hoy.partidos.map((p) => [`[${p.partido}](${p.url})`, NOMBRE_DEPORTE[p.sport as SportId] ?? p.sport, horaCorta(p.cuando, d.zona), p.favorito, pct(p.probabilidad, 0), p.confianza ? `${p.confianza}${p.decision === 'BET' ? ' · con valor' : ''}` : 'sin evaluar']),
+        d.hoy.partidos.map((p) => [`[${p.partido}](${p.url})`, NOMBRE_DEPORTE[p.sport as SportId] ?? p.sport, horaCorta(p.cuando, d.zona), p.favorito, pct(p.probabilidad, 0), p.confianza ? `${p.confianza}${p.decision === 'BET' && !peorQueElCierre(p.sport) ? ' · con valor' : ''}` : 'sin evaluar']),
       ),
     );
     if (d.hoy.total > d.hoy.partidos.length) l.push('', `Y ${d.hoy.total - d.hoy.partidos.length} más en Destacados.`);

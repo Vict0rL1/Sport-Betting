@@ -4,6 +4,26 @@ Cada cambio termina con tests, `verify:data`, typecheck, lint y build en verde; 
 después van aquí cuando cambian. Los planes que citan las entradas antiguas (`docs/plans/phase-*`,
 `fixes-*`, `auditoria-*`…) se borraron el 24-dic: `git show 32bc227:docs/plans/<nombre>.md`.
 
+## El fútbol deja de apostar en papel (2026-12-25)
+
+- **El modelo de fútbol acierta menos que las cuotas de cierre**, y la regla del proyecto para eso es no apostar, como
+  en la NFL. No se aplicaba porque `study:calibration` daba por hecho que no había cuotas históricas de fútbol, y
+  football-data trae el cierre de Pinnacle: medido en 30.594 partidos, +0,0232 de log loss (la NFL, +0,0161).
+- El banco de papel deja de apostar en **todas** las ligas de fútbol (decisión del propietario). Las predicciones no
+  cambian y las apuestas de papel ya colocadas se liquidan como siempre. El resumen del banco da el motivo.
+- Donde una tarjeta o la ficha decían que se apostaría, y en la sugerencia de importe de «Mis apuestas», se dice que el
+  banco no apuesta en ese deporte y por qué. También en la NFL, donde faltaba.
+- El panel de fútbol decía que el modelo «nunca se ha medido contra las cuotas de cierre», y la NFL, que era el único
+  deporte que se podía medir. Un test compara ahora esos textos con `experiments/calibration.json`.
+- Un partido de fútbol o de la NFL ya no lanza el aviso «pasa a BET» ni sale «con valor» en el resumen del día.
+- La prueba de carga de la CI pide 200 veces cada ruta en vez de 60, con los mismos límites: con 60, una sola pausa del
+  servidor la hacía fallar (268 ms en una ruta que tarda 2,4). Una ruta lenta de verdad sigue fallando.
+- `npm run verify:data` falla si hay miles de cuotas de cierre de fútbol y ningún veredicto contra ellas.
+- Hacen falta 1.000 cierres y una diferencia mayor que el ruido para decir que un modelo le gana al mercado, también en el
+  tenis; con menos, el freno que ya estaba se queda. Antes bastaba un partido acertado para quitarlo.
+- En fútbol, la etiqueta verde «Value» de la tarjeta pasa a «Discrepa», en gris, como en la NFL, y la explicación no dice
+  «posible value». El aviso de la ficha decía que el modelo usa las cuotas, y no las usa.
+
 ## Argentina vuelve, y la Liga MX deja de contar partidos dos veces (2026-12-24)
 
 - **Argentina no tenía un resultado desde marzo de 2020.** football-data ya no llama a la liga «Primera División».

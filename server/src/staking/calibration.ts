@@ -50,6 +50,8 @@ export interface SportCalibration {
   beatsMarket: boolean | null;
   /** Diferencia de log loss contra el mercado, cuando se puede medir. */
   vsMarketLogLoss: number | null;
+  /** Partidos con precio sobre los que se midió esa diferencia (`n` cuenta predicciones: tres por partido en el fútbol). */
+  nMarket?: number;
   /**
    * Acierto REAL medido por banda de confianza, acumulado desde cada umbral.
    *
@@ -78,11 +80,23 @@ export interface SportCalibration {
     media?: number;
   }[];
   measuredAt: string;
+  /** Cuándo se midió contra el cierre, si no fue a la vez que lo demás (ver `conservarVeredicto`). */
+  cierreMedidoEn?: string;
 }
 
 export type CalibrationFile = Record<string, SportCalibration>;
 
+/** ¿El banco no apuesta en este deporte porque su modelo está medido peor que el cierre? Las pantallas lo dicen. */
+export const peorQueElCierre = (sport: string, cal: CalibrationFile = readCalibration()): boolean => cal[sport]?.beatsMarket === false;
+
+let dePrueba: CalibrationFile | null = null;
+/** Para los tests: otra calibración en vez del fichero (null vuelve a él). */
+export function fijarCalibracion(c: CalibrationFile | null): void {
+  dePrueba = c;
+}
+
 export function readCalibration(): CalibrationFile {
+  if (dePrueba) return dePrueba;
   if (!fs.existsSync(CALIBRATION_PATH)) return {};
   return JSON.parse(fs.readFileSync(CALIBRATION_PATH, 'utf8')) as CalibrationFile;
 }
@@ -171,6 +185,54 @@ export const ECE_ZERO = 0.05;
 export interface CalibrationDecision {
   multiplier: number;
   reason: string;
+  /** Con multiplicador cero, en pocas palabras: es lo que cuentan los rechazos del banco. */
+  motivo?: string;
+}
+
+export type VeredictoCierre = Required<Pick<SportCalibration, 'beatsMarket' | 'vsMarketLogLoss' | 'nMarket'>> & Pick<SportCalibration, 'cierreMedidoEn'>;
+
+/** Partidos con cierre que hacen falta para dar un veredicto. */
+export const CIERRES_MIN = 1000;
+
+/**
+ * Medir sobre una base sin cierres (otra instalación, una fuente caída) no quita un freno que ya estaba puesto.
+ * Solo se conserva el veredicto que frena: uno favorable subiría el importe de un modelo que ya no es el medido.
+ */
+export function conservarVeredicto(nuevo: VeredictoCierre, antes: SportCalibration | undefined): VeredictoCierre {
+  if (nuevo.beatsMarket !== null || antes?.beatsMarket !== false) return nuevo;
+  return { beatsMarket: false, vsMarketLogLoss: antes.vsMarketLogLoss, nMarket: antes.nMarket ?? antes.n, cierreMedidoEn: antes.cierreMedidoEn ?? antes.measuredAt };
+}
+
+/** Un partido ya jugado: lo que dijo el modelo, lo que decía el cierre (sin margen) y lo que pasó (el índice). */
+export interface PartidoConCierre {
+  modelo: number[];
+  cierre: number[] | null;
+  y: number;
+}
+
+/**
+ * ¿Le gana el modelo a la línea de cierre? Solo con los partidos que tienen precio, y los dos sobre los mismos.
+ * Positivo es que el modelo tiene MÁS log loss: es peor. Con menos de `minimo` precios no hay veredicto: un solo
+ * partido acertado decía «mejor que el mercado» y quitaba el freno (quant-reviewer, 25-dic). Y para decir «mejor» la
+ * diferencia tiene que pasar de dos errores típicos; si no, es ruido y tampoco hay veredicto. Para «peor» no se pide
+ * margen: ante la duda, no se apuesta.
+ */
+export function contraElCierre(partidos: Iterable<PartidoConCierre>, minimo = CIERRES_MIN): VeredictoCierre {
+  const ll = (p: number) => -Math.log(Math.max(p, 1e-9));
+  let suma = 0;
+  let cuadrados = 0;
+  let n = 0;
+  for (const x of partidos) {
+    if (!x.cierre) continue;
+    const d = ll(x.modelo[x.y]) - ll(x.cierre[x.y]);
+    suma += d;
+    cuadrados += d * d;
+    n++;
+  }
+  if (n < Math.max(1, minimo)) return { beatsMarket: null, vsMarketLogLoss: null, nMarket: n };
+  const diff = suma / n;
+  const error = Math.sqrt(Math.max(0, cuadrados / n - diff * diff) / n);
+  return { beatsMarket: diff >= 0 ? false : diff + 2 * error < 0 ? true : null, vsMarketLogLoss: diff, nMarket: n };
 }
 
 /**
@@ -198,8 +260,9 @@ export function calibrationMultiplier(
       multiplier: 0,
       reason:
         `Medido: el modelo de ${sport} es PEOR que la línea de cierre ` +
-        `(${c.vsMarketLogLoss?.toFixed(5)} de log loss sobre ${c.n.toLocaleString('es')} partidos). ` +
+        `(+${c.vsMarketLogLoss?.toFixed(5)} de log loss sobre ${(c.nMarket ?? c.n).toLocaleString('es')} partidos). ` +
         'Apostar contra un precio mejor que tu propia estimación es perder por definición.',
+      motivo: 'modelo peor que la línea de cierre',
     };
   }
   const fromEce = Math.max(0, 1 - c.ece / ECE_ZERO);
@@ -221,7 +284,7 @@ export function calibrationMultiplier(
     reason:
       `ECE ${(c.ece * 100).toFixed(2)} pp sobre ${c.n.toLocaleString('es')} predicciones` +
       (c.beatsMarket === null
-        ? ' · sin cuotas históricas para comprobarlo contra el mercado, así que tope de la mitad'
+        ? ' · sin cuotas históricas que basten para saber si le gana al mercado, así que tope de la mitad'
         : ' · mejor que la línea de cierre'),
   };
 }

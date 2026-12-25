@@ -152,7 +152,12 @@ export function Tarjeta({ p, puesto, elegido, onElegir }: { p: Pick; puesto: num
               i: num(p.confianza.incertidumbrePp, 1),
             })}
             {p.confianza.desacuerdo !== 'SIN COMPONENTES' && t('tj.desacuerdo', { d: codigo(t, p.confianza.desacuerdo).toLowerCase() })}
-            {p.confianza.decision === 'BET' ? (
+            {p.confianza.decision === 'BET' && p.confianza.sinBanco ? (
+              <span className="block text-(--ink-muted)">
+                <StatusMark estado="aviso" color={AMBAR} size={13} />
+                {t('freno.cierre')}
+              </span>
+            ) : p.confianza.decision === 'BET' ? (
               <span className="block" style={{ color: PROFIT_TEXT }}>
                 <StatusMark estado="ok" color={PROFIT_COLOR} size={13} />
                 {t('tj.apostaria')}

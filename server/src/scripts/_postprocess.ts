@@ -17,13 +17,13 @@
 // legítimo y se escribe tal cual.
 //
 // ===========================================================================
-// POR QUÉ EL PESO DE LA MEZCLA SOLO SE PUEDE AJUSTAR EN LA NFL
+// POR QUÉ EL PESO DE LA MEZCLA SOLO ESTÁ AJUSTADO EN LA NFL
 // ===========================================================================
 // Ajustar «cuánto peso darle al mercado» exige tener el precio de partidos YA JUGADOS.
-// En esta base de datos eso solo existe para la NFL: 5.281 moneylines de cierre reales.
-// El fútbol, el tenis, el baloncesto y el béisbol tienen cero cuotas históricas — la
-// fuente que las trae (football-data.co.uk) no es alcanzable desde aquí, y la API de
-// cuotas solo da partidos FUTUROS.
+// Cuando se midió (septiembre de 2026) eso solo existía para la NFL: 5.281 moneylines de
+// cierre reales. La base publicada ya trae las cuotas de football-data para el fútbol, pero
+// su mezcla no se ha vuelto a estudiar (docs/PENDIENTES.md). El tenis, el baloncesto y el
+// béisbol siguen sin cuotas históricas, y la API de cuotas solo da partidos FUTUROS.
 //
 // La respuesta a eso NO es poner un peso a ojo ni copiar el de la NFL. Es dejar la
 // mezcla apagada, decir por qué, y dejar montado el camino por el que se enciende sola:
@@ -140,8 +140,8 @@ function footballSamples(): Sample[] {
           season,
           p: [o.home, o.draw, o.away],
           outcome: match.result === 'H' ? 0 : match.result === 'D' ? 1 : 2,
-          // La columna existe; en esta base está vacía y por eso la mezcla queda
-          // apagada para el fútbol. Se lee igualmente: el día que haya cuotas, funciona.
+          // Vacía en la base con la que se midió la mezcla del fútbol, y por eso está apagada.
+          // La base publicada ya la trae: volver a correr el estudio puede encenderla.
           market:
             match.odds_home && match.odds_draw && match.odds_away
               ? devig([match.odds_home, match.odds_draw, match.odds_away]).probs

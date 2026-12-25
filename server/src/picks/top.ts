@@ -26,7 +26,7 @@
 
 import { getDb } from '../db.ts';
 import { CON_ARROBA, FUENTES, probSql, empateSql, visitanteSql, type Fuente, type PartidoDeHoy } from '../today.ts';
-import { readCalibration } from '../staking/calibration.ts';
+import { peorQueElCierre, readCalibration } from '../staking/calibration.ts';
 import type { SportId } from '../sports.ts';
 import { readOddsReason, type OddsReason, type SportPrefix } from '../oddsReason.ts';
 
@@ -70,6 +70,8 @@ export interface Pick {
     decision: 'BET' | 'NO BET' | 'SIN MERCADO';
     motivo: string | null;
     evaluadaEn: string;
+    /** El banco no apuesta en este deporte, diga lo que diga la decisión: su modelo es peor que el cierre. */
+    sinBanco: boolean;
   } | null;
   /** Lo que acertó el modelo en el backtest cuando dio una probabilidad de esta franja. */
   historico: { franja: string; acierto: number; n: number } | null;
@@ -274,6 +276,7 @@ export function mejoresPartidos(now = new Date(), horas: number = HORIZONTES[1])
                 decision: ev.decision,
                 motivo: typeof motivos[0] === 'string' ? motivos[0] : null,
                 evaluadaEn: ev.assessed_at,
+                sinBanco: peorQueElCierre(sport, calibracion),
               }
             : null,
           historico: franjaDe(calibracion[sport]?.bands, fav.p),

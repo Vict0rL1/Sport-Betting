@@ -24,10 +24,11 @@ Cada punto dice qué pasa hoy. Lo que se cierra se quita de aquí y se cuenta en
 
 ## Modelos y dinero (con `quant-reviewer`)
 
-- **El fútbol apuesta en papel aunque su modelo es peor que el cierre.** Con 27.520 partidos con precio: modelo 1,0201,
-  mercado 1,0007. La regla del proyecto para eso es no apostar (la NFL está a cero por +0,016), pero `_calibration.ts`
-  da por hecho que no hay cuotas históricas de fútbol, y las hay. Medirlo como en la NFL deja a cero las apuestas de
-  papel de **todas** las ligas de fútbol: lo decide el propietario.
+- **El panel de fútbol ordena por ventaja sobre el precio.** La NFL ordena por probabilidad porque su modelo es peor que
+  el cierre: ordenar por discrepancia pone arriba donde es más probable que el modelo se equivoque. Medido el 25-dic, al
+  fútbol le pasa lo mismo (`web/src/lib/picksNucleo.ts`, `basis`). Decide el propietario.
+- **La mezcla del fútbol con el mercado sigue apagada** porque se estudió con una base sin cuotas (septiembre de 2026). La
+  publicada ya las trae: `study:postprocess` podría ajustar el peso, por el registro de experimentos y con versión nueva.
 - **Argentina no tiene medida propia.** En el ensayo (2.498 partidos, 2020 a 2025), el modelo 1,066, el Elo básico 1,074
   y el mercado 1,053, pero se queda corto en los empates (predice cerca del 29 % y son el 32 %). Con la base ya
   publicada hay que compararlo con una constante hecha con las tasas de la propia liga.
@@ -82,6 +83,8 @@ Cada punto dice qué pasa hoy. Lo que se cierra se quita de aquí y se cuenta en
 
 ## Servidor y operación
 
+- La prueba de carga abre 50 conexiones en directo a la vez: una sola pausa del servidor en ese momento puede hacerla
+  fallar en la CI sin que haya nada lento (en las demás rutas se arregló el 25-dic pidiendo más veces).
 - El freno de ritmo de las cuotas compara el mes en UTC y cuenta los días en hora local.
 - Una liga que falla siempre deja el deporte como «viejo» hasta que empiezan sus partidos. El tope diario
   acota lo que gasta.

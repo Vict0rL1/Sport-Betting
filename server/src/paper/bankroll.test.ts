@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../test/setup.ts';
+import '../test/futbolApuesta.ts';
 
 const { getDb } = await import('../db.ts');
 const { place, settle, captureClosing, resumen } = await import('./bankroll.ts');

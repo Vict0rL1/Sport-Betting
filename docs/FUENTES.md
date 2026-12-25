@@ -188,7 +188,7 @@ sin clave no hace ni una petición HTTP ni gasta cuota.
 - **El viento y el techo, sobre el total.** El residuo del total cae de forma monótona con el viento
   (+0.6 puntos con 0–4 mph, −5.1 con más de 21) y bajo techo se anota 2.44 puntos de más. Los dos
   términos son independientes: juntos bajan el RMSE del total de 13.614 a **13.525** fuera de muestra.
-- **El único deporte que se puede medir contra el mercado — y no lo bate.** nflverse publica el
+- **Medido contra el mercado — y no lo bate.** nflverse publica el
   spread y el total de cierre del **100 %** de los partidos desde 1999. El modelo se queda a 0.28
   puntos de la línea (eran 0.34 antes del quarterback) y acierta el **50.6 %** contra el hándicap, por
   debajo del 52.4 % que hace falta solo para cubrir la comisión. Está escrito en el panel de aciertos, no en la letra pequeña: es la

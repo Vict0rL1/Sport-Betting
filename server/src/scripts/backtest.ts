@@ -37,7 +37,7 @@ import { H2H_MAX_DELTA, SHRINK_K } from '../model/h2h.ts';
 import { SURFACE_WEIGHT } from '../model/predict.ts';
 import { computeReliability } from '../model/reliability.ts';
 import { VALUE_THRESHOLD } from '../model/market.ts';
-import { readCalibration, writeCalibration } from '../staking/calibration.ts';
+import { conservarVeredicto, contraElCierre, readCalibration, writeCalibration, type PartidoConCierre } from '../staking/calibration.ts';
 import { walkForward, imprimirWalkForward, guardarWalkForward, type Juego } from '../evaluation/walkforward.ts';
 import { entrenarEnsemble, guardarEnsemble, registrarEnsemble } from '../shadow/ensemble.ts';
 import { registrarRecalibracion } from '../experiments/recalibracion.ts';
@@ -214,6 +214,8 @@ function main() {
     // does). This is the comparison that decides whether the model is worth
     // anything beyond the price you can already read off a bookmaker.
     let mkN = 0;
+    /** Los mismos partidos, para el veredicto que lee el sizing (`contraElCierre`). */
+    const conCuota: PartidoConCierre[] = [];
     let mkModelCorrect = 0;
     let mkMarketCorrect = 0;
     let mkModelBrier = 0;
@@ -372,6 +374,7 @@ function main() {
           const rawL = 1 / m.l_odds;
           const impliedWinner = rawW / (rawW + rawL);
           mkN++;
+          conCuota.push({ modelo: [pWinnerWins, 1 - pWinnerWins], cierre: [impliedWinner, 1 - impliedWinner], y: 0 });
           mkModelCorrect += pWinnerWins > 0.5 ? 1 : pWinnerWins === 0.5 ? 0.5 : 0;
           mkMarketCorrect += impliedWinner > 0.5 ? 1 : impliedWinner === 0.5 ? 0.5 : 0;
           mkModelBrier += (1 - pWinnerWins) ** 2;
@@ -569,10 +572,9 @@ function main() {
     // propósito: duplicar el cálculo habría creado dos ECE del tenis que se separan en
     // cuanto uno de los dos se toque.
     //
-    // `beatsMarket` se queda en NULL, y eso NO es un descuido: para saber si el modelo
-    // le gana al precio hacen falta cuotas históricas, y de tenis no hay guardadas. La
-    // política interpreta ese null como «posible, sin comprobar» y limita el tamaño a la
-    // mitad. Es exactamente lo que la evidencia sostiene.
+    // `beatsMarket` se queda en NULL mientras no haya cuotas de tenis guardadas: la política lo
+    // lee como «posible, sin comprobar» y limita el tamaño a la mitad. Si las hay, el veredicto
+    // lo da `contraElCierre`, como en el fútbol y la NFL.
     if (tour.id === 'atp' && scored > 0) {
       // ECE ponderado por tamaño de cubeta: el error medio que se comete al decir un
       // número, no el de la cubeta con más suerte.
@@ -593,18 +595,18 @@ function main() {
         bands.push({ desde: Number(orden[i][0].slice(0, 2)) / 100, n: nn, acierto: ac, media });
       }
       const cal = readCalibration();
+      const veredicto = conservarVeredicto(contraElCierre(conCuota), cal.tennis);
       cal.tennis = {
         ece,
         n: scored,
-        beatsMarket: mkN > 0 ? mkModelLog / mkN < mkMarketLog / mkN : null,
-        vsMarketLogLoss: mkN > 0 ? mkModelLog / mkN : null,
+        ...veredicto,
         measuredAt: new Date().toISOString(),
         bands,
       };
       writeCalibration(cal);
       console.log(
         `\nCalibración registrada para el sizing: ECE ${(ece * 100).toFixed(2)} pp sobre ` +
-          `${scored} predicciones · contra el mercado: ${mkN > 0 ? (mkModelLog / mkN < mkMarketLog / mkN ? 'gana' : 'pierde') : 'sin cuotas históricas para comprobarlo'}`,
+          `${scored} predicciones · contra el mercado: ${veredicto.beatsMarket === null ? 'sin cuotas históricas que basten para saberlo' : veredicto.beatsMarket ? 'gana' : 'pierde'}`,
       );
     }
 

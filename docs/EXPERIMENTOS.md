@@ -225,9 +225,9 @@ El Elo sobreestima la ventaja de campo en tres puntos; el Dixon-Coles la ajusta 
 con decaimiento temporal y la clava. El ECE que lee el sizing también venía del Elo
 (0,720 pp); medido sobre el camino real es **0,683 pp** (0,856 tras bajar la ventaja de campo
 del Elo a 35 — ver la sección del fútbol: con cubetas de 5 puntos sobre los 3.461 partidos del
-Elo el ECE es ruidoso, y por cubetas de 10 puntos y por log loss el cambio mejora). El banco de papel no cambia —en
-fútbol ya estaba topado a la mitad por no tener cuotas históricas—, pero ahora el número
-describe al modelo que apuesta.
+Elo el ECE es ruidoso, y por cubetas de 10 puntos y por log loss el cambio mejora). El banco de papel no cambió entonces —en
+fútbol estaba topado a la mitad por no haberse medido contra cuotas históricas—; desde el
+25 de diciembre de 2026, medido contra el cierre, no apuesta en fútbol.
 
 Comprobado que la comprobación sirve: con el signo de la línea de la NFL invertido a
 propósito, compararla con el umbral cazaba 1 de las 4 bandas rotas; compararla con lo

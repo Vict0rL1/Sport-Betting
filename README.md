@@ -8,7 +8,8 @@ Seis deportes en **pestañas separadas** (nunca mezclados), más una pestaña pa
 - **⚽ Fútbol** — las principales ligas del mundo, cada una en su **sub-pestaña**: Premier League,
   LaLiga, Bundesliga, Serie A, Ligue 1, Eredivisie, Primeira, Championship, MLS, Liga MX,
   Brasileirão, Argentina y Champions. **1X2** (con el empate como opción de primera), goles
-  esperados, over/under 2.5, ambos marcan y marcadores probables.
+  esperados, over/under 2.5, ambos marcan y marcadores probables. Medido en 30.594 partidos, acierta
+  menos que las cuotas de cierre: el banco de papel no apuesta en fútbol.
   Ver [docs/FOOTBALL.md](docs/FOOTBALL.md).
 - **⚾ Béisbol** — MLB (y NPB, KBO y universitario con probabilidades de mercado). El deporte donde
   **un solo jugador anunciado el día antes**, el lanzador abridor, mueve más el pronóstico que nada
@@ -18,9 +19,9 @@ Seis deportes en **pestañas separadas** (nunca mezclados), más una pestaña pa
   Ver [docs/BASEBALL.md](docs/BASEBALL.md).
 - **🏈 Fútbol americano** — NFL: hándicap, total y ganador con una distribución de margen que
   **conoce los números clave del deporte** (el margen acaba en 3 el 15 % de las veces y en 9 el
-  1.6 %) y que sabe **quién juega de quarterback**. Es el único deporte de la app cuyo modelo
-  **se puede medir contra la línea de cierre real** — y el backtest dice, sin adornos, que no la
-  bate, aunque ahora se queda más cerca.
+  1.6 %) y que sabe **quién juega de quarterback**. Su modelo está **medido contra la línea de cierre
+  real** — y el backtest dice, sin adornos, que no la bate, aunque ahora se queda más cerca. El
+  banco de papel no apuesta en ella.
   Ver [docs/NFL.md](docs/NFL.md).
 - **🏒 NHL** — Elo por equipo con la diferencia de goles y una Poisson ligada a ese Elo: ganador
   con prórroga y tanda, el partido a 60 minutos y el total de goles, de la misma distribución.

@@ -3,7 +3,7 @@
 //
 // No es «una nota»: cada pieza dice qué mide y con qué criterio, y lo que la app no sabe
 // aparece como desconocido. La decisión BET / NO BET es la misma que aplica el banco de
-// papel.
+// papel, salvo en los deportes en los que no apuesta nunca: ahí se dice (`sinBanco`).
 
 import { useEffect, useState } from 'react';
 import { LOSS_COLOR, PROFIT_COLOR, PROFIT_TEXT, LOSS_TEXT } from '../../lib/theme';
@@ -24,7 +24,7 @@ const COLOR: Record<string, string> = {
   ALTA: PROFIT_TEXT, BAJO: PROFIT_TEXT, BET: PROFIT_TEXT,
   MEDIA: AMBAR, MEDIO: AMBAR,
   BAJA: LOSS_TEXT, ALTO: LOSS_TEXT, 'NO BET': LOSS_TEXT,
-  'SIN MERCADO': GRIS, 'SIN DATOS': GRIS, 'SIN COMPONENTES': GRIS,
+  'SIN MERCADO': GRIS, 'BET SIN BANCO': GRIS, 'SIN DATOS': GRIS, 'SIN COMPONENTES': GRIS,
 };
 
 function Etiqueta({ texto }: { texto: string }) {
@@ -194,7 +194,7 @@ export default function EventTrustPanel({ confianza, prePartido }: { confianza?:
         <span className="text-[14px] font-medium text-(--ink-body)">{t('fiarse.titulo')}</span>
         <span className="flex flex-wrap items-center justify-end gap-1.5 text-[12px] text-(--ink-soft)">
           <ConfianzaBadge nivel={c.confianza.nivel} decision={c.decision.decision} compacta />
-          {c.decision.decision !== 'SIN MERCADO' && <Etiqueta texto={c.decision.decision} />}
+          {c.decision.decision !== 'SIN MERCADO' && <Etiqueta texto={c.decision.decision === 'BET' && c.sinBanco ? 'BET SIN BANCO' : c.decision.decision} />}
           <span className="text-(--ink-faint)">{open ? '▲' : '▼'}</span>
         </span>
       </button>
@@ -219,6 +219,7 @@ export default function EventTrustPanel({ confianza, prePartido }: { confianza?:
             )}
             {c.decision.decision === 'BET' && (
               <>
+                {c.sinBanco && <p className="text-(--ink-body)"><StatusMark estado="aviso" color={AMBAR} />{t('freno.cierre')}</p>}
                 {razones.length > 0 && <ul className="text-(--ink-soft)">{razones.map((r) => <li key={r}>– {r}</li>)}</ul>}
                 <p className="text-(--ink-soft)">{t('fiarse.dejaDeCumplir', { cosas: contrafactual.join(t('fiarse.o')) })}</p>
               </>

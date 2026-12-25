@@ -37,6 +37,7 @@ export interface Pick {
     decision: 'BET' | 'NO BET' | 'SIN MERCADO';
     motivo: string | null;
     evaluadaEn: string;
+    sinBanco?: boolean;
   } | null;
   historico: { franja: string; acierto: number; n: number } | null;
 }

@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../test/setup.ts';
+import '../test/futbolApuesta.ts';
 
 const { getDb } = await import('../db.ts');
 const { place } = await import('./bankroll.ts');

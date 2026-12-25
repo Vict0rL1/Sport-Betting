@@ -289,13 +289,19 @@ cero.
 
 | deporte | ECE | ¿mejor que el mercado? | multiplicador |
 |---|---|---|---|
-| fútbol | 0,72 pp | no medible (cero cuotas históricas) | **×0,50** |
-| NFL | 1,82 pp | **no**, +0.01609 de log loss | **×0,00** |
+| fútbol | 0,74 pp | **no**, +0,02324 de log loss en 30.594 partidos | **×0,00** |
+| NFL | 1,82 pp | **no**, +0,01609 de log loss en 4.712 partidos | **×0,00** |
+| tenis, baloncesto, béisbol, NHL y UFC | — | no medible (cero cuotas históricas) | **×0,50** |
 
-La NFL sale a cero y no porque alguien lo decidiera: está medido que su modelo es peor
-que la línea de cierre, y apostar contra un precio mejor que tu propia estimación es
-perder por definición. El fútbol se queda a la mitad porque sin cuotas históricas no se
-puede descartar que le pase lo mismo.
+El fútbol y la NFL salen a cero y no porque alguien lo decidiera: está medido que su modelo es
+peor que la línea de cierre, y apostar contra un precio mejor que tu propia estimación es perder
+por definición. Los demás se quedan a la mitad porque sin cuotas históricas no se puede descartar
+que les pase lo mismo.
+
+El fútbol estuvo a la mitad hasta el 25 de diciembre de 2026: `study:calibration` daba por hecho
+que no había cuotas históricas, y football-data trae el cierre de Pinnacle. Ahora `verify:data`
+falla si hay miles de cierres y ningún veredicto. Una estrategia del laboratorio puede apagar este
+freno (`calibracion: false`): es para experimentar, y apuesta su propio banco de papel.
 
 ### El drawdown, no solo el retorno
 

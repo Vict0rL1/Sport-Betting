@@ -147,7 +147,7 @@ export const EXPLICACIONES = {
   'futbol.h2h.reciente': 'Historial directo reciente ({temporadas} {temporadas|temporada|temporadas}): {local} {g}-{e}-{p} {visitante}. Histórico: {hg}-{he}-{hp} en {total} partidos. No entra en la probabilidad: el Elo ya recoge el nivel de ambos.',
   'futbol.h2h': 'Historial directo: {local} {hg}-{he}-{hp} {visitante} en {total} partidos. No entra en la probabilidad: el Elo ya recoge el nivel de ambos.',
   'futbol.mercado.coincide': 'Las casas coinciden a grandes rasgos ({pLocal} / {pEmpate} / {pVisitante}).',
-  'futbol.mercado.value': 'El modelo da {pp} pp más a {quien} que el mercado: posible value.',
+  'futbol.mercado.value': 'El modelo da {pp} pp más a {quien} que el mercado. No es una ventaja: en fútbol, las cuotas de cierre aciertan más que el modelo.',
   'futbol.elEmpate': 'el empate',
   'futbol.mercado.sin': 'Sin cuotas disponibles para comparar con el mercado.',
   'futbol.aviso.medium': '⚠️ Fiabilidad media: tómalo como un rango (±{margen} pp).',
@@ -267,7 +267,7 @@ export const EXPLICACIONES = {
   'sensibilidad.metodo.aproximada': 'Valores de Shapley sobre una APROXIMACIÓN logística local del modelo (que no es logístico en estos factores): suman exactamente final − base, pero el reparto entre factores es aproximado.',
   // --- Común: avisos de cada deporte (el DISCLAIMER de cada predict.ts sale de aquí) ---
   'aviso.tennis': 'Estimación estadística basada en Elo, forma reciente, head-to-head y odds de mercado. NO considera lesiones de último momento, clima, cansancio ni motivación (p. ej. exhibiciones). No es una certeza ni una recomendación para apostar.',
-  'aviso.football': 'Estimación estadística basada en Elo con ventaja de campo, goles esperados y odds de mercado. En la Premier League tiene en cuenta las bajas conocidas (lesiones y sanciones) y las que marques tú; en el resto de ligas no hay datos de plantilla, así que supone alineaciones habituales. Nunca sabe la alineación real hasta que se publica, ni si el partido no vale nada. No es una certeza ni una recomendación para apostar.',
+  'aviso.football': 'Estimación estadística basada en el ataque y la defensa de cada equipo, la ventaja de campo y los goles esperados, con el Elo donde no hay bastantes partidos. No usa las cuotas. En la Premier League tiene en cuenta las bajas conocidas (lesiones y sanciones) y las que marques tú; en el resto de ligas no hay datos de plantilla, así que supone alineaciones habituales. Nunca sabe la alineación real hasta que se publica, ni si el partido no vale nada. No es una certeza ni una recomendación para apostar.',
   'aviso.basketball': 'Estimación estadística basada en Elo con ventaja de campo, margen de puntos, descanso y odds de mercado. NO considera lesiones ni bajas de última hora, rotaciones, minutos de descanso a estrellas ni partidos sin importancia al final de temporada. No es una certeza ni una recomendación para apostar.',
   'aviso.baseball': 'Estimación estadística basada en Elo con ventaja de campo, el lanzador abridor anunciado, el factor del estadio y una distribución binomial negativa de carreras, comparada con las cuotas del mercado. NO conoce el bullpen, ni la alineación, ni las lesiones de última hora, ni el clima del día. No es una certeza ni una recomendación para apostar.',
   'aviso.nfl': 'Estimación estadística basada en Elo por equipo, una ventaja de campo que la liga actualiza sola, los ritmos de anotación de cada equipo, el quarterback titular y una distribución de margen con los números clave del deporte (3 y 7). Da por titular a quien jugó el último partido: NO conoce las bajas de esta semana, ni el viento del día (no hay previsión en el calendario), ni el estado del campo. No es una certeza ni una recomendación para apostar.',
@@ -314,7 +314,7 @@ export const EXPLICACIONES = {
   'futbol.rotacion.cargada': '{n} partidos en {dias} días.',
   'postproceso.nota.sinParametros': 'sin parámetros ajustados: corre `npm run study:postprocess`',
   'postproceso.nota.sinPrecio': 'sin precio para este partido',
-  'postproceso.nota.sinCuotasHistoricas': 'sin cuotas históricas suficientes para ajustar el peso de la mezcla, así que queda apagada',
+  'postproceso.nota.sinCuotasHistoricas': 'el peso de la mezcla todavía no se ha ajustado con cuotas históricas, así que queda apagada',
   'postproceso.nota.sinPeso': 'sin peso ajustado para este deporte',
   // --- El motor de confianza (trust/decision.ts): la misma frase que se guarda, ahora con su código ---
   'confianza.senal.sinCalibracion': 'tramo de probabilidad sin calibración histórica medida',

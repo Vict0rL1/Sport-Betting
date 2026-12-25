@@ -31,6 +31,7 @@ import { sugerenciaStake } from '../bets/sugerencia.ts';
 import { clvDeApuesta } from '../bets/clv.ts';
 import { parseBet } from '../bets/validar.ts';
 import { featureEncendida } from '../features.ts';
+import { peorQueElCierre } from '../staking/calibration.ts';
 
 export async function registerBetRoutes(app: FastifyInstance): Promise<void> {
   app.get<{ Querystring: { from?: string; to?: string; sport?: string; status?: string } }>(
@@ -96,11 +97,11 @@ export async function registerBetRoutes(app: FastifyInstance): Promise<void> {
     const r = importarCsv(csv, (input) => createBet(input));
     return r;
   });
-  app.get<{ Querystring: { odds?: string; prob?: string } }>('/sugerencia', async (req, reply) => {
+  app.get<{ Querystring: { odds?: string; prob?: string; sport?: string } }>('/sugerencia', async (req, reply) => {
     const odds = Number(req.query.odds);
     const prob = Number(req.query.prob);
     if (!(odds > 1) || !(prob > 0 && prob < 1)) return reply.code(400).send({ error: 'odds > 1 y prob entre 0 y 1' });
-    return sugerenciaStake(prob, odds);
+    return { ...sugerenciaStake(prob, odds), sinBanco: peorQueElCierre(req.query.sport ?? '') };
   });
   app.get<{ Params: { id: string } }>('/:id/clv', async (req, reply) => {
     const b = getBet(Number(req.params.id));

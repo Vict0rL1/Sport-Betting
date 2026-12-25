@@ -24,7 +24,7 @@ const opt = (n, d = null) => {
 const PRESUPUESTOS = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'presupuestos.json'), 'utf8'));
 const arrancar = !!opt('arrancar');
 const BASE = String(opt('url', arrancar ? 'http://localhost:7390' : 'http://localhost:7374')).replace(/\/$/, '');
-const N = Number(opt('n', PRESUPUESTOS.peticiones ?? 60));
+const N = Number(opt('n', PRESUPUESTOS.peticiones ?? 200));
 const CONC = Number(opt('concurrencia', PRESUPUESTOS.concurrencia ?? 6));
 
 function percentil(xs, p) {
