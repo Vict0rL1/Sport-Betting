@@ -1941,8 +1941,8 @@ function auditStaking(): void {
   // Puerta 2: la calibración lo para aunque haya ventaja de sobra.
   const malCal = decideStake({ sport: 'perdedor', p: 0.9, odds: 3, bankroll: bank, ...SIN_REGISTRO }, cfg, cal);
   check(
-    'puerta 2: calibración insuficiente para una ventaja enorme, cero',
-    malCal.stake === 0 && malCal.blockedBy === 'calibración insuficiente',
+    'puerta 2: un modelo peor que el cierre, con una ventaja enorme, cero',
+    malCal.stake === 0 && malCal.blockedBy === 'el modelo es peor que la línea de cierre',
     `${malCal.stake} · ${malCal.blockedBy}`,
   );
 
