@@ -1,6 +1,6 @@
 {
-  "$comment": "Presupuestos de latencia (Fase 7.3) para scripts/carga.mjs: p95 en ms, 60 peticiones por endpoint, 6 a la vez. Fijados tras medir (docs/RENDIMIENTO.md): unas cinco veces el p95 medido con la base de demostración del e2e, con un mínimo de 150 ms, para que una máquina de CI más lenta no dé falsos fallos y una regresión de verdad (decenas de veces más lento, como antes de la caché) sí falle.",
-  "peticiones": 60,
+  "$comment": "Presupuestos de latencia (Fase 7.3) para scripts/carga.mjs: p95 en ms, 200 peticiones por endpoint, 6 a la vez (con 60, una sola pausa del servidor retrasaba el 10 % de la muestra y decidía el p95). Fijados tras medir (docs/RENDIMIENTO.md): unas cinco veces el p95 medido con la base de demostración del e2e, con un mínimo de 150 ms, para que una máquina de CI más lenta no dé falsos fallos y una regresión de verdad (decenas de veces más lento, como antes de la caché) sí falle.",
+  "peticiones": 200,
   "concurrencia": 6,
   "endpoints": [
     { "ruta": "/api/estado", "p95Ms": 150 },

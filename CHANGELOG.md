@@ -13,7 +13,11 @@ después van aquí cuando cambian. Los planes que citan las entradas antiguas (`
   cambian y las apuestas de papel ya colocadas se liquidan como siempre. El resumen del banco da el motivo.
 - Donde una tarjeta o la ficha decían que se apostaría, y en la sugerencia de importe de «Mis apuestas», se dice que el
   banco no apuesta en ese deporte y por qué. También en la NFL, donde faltaba.
+- El panel de fútbol decía que el modelo «nunca se ha medido contra las cuotas de cierre», y la NFL, que era el único
+  deporte que se podía medir. Un test compara ahora esos textos con `experiments/calibration.json`.
 - Un partido de fútbol o de la NFL ya no lanza el aviso «pasa a BET» ni sale «con valor» en el resumen del día.
+- La prueba de carga de la CI pide 200 veces cada ruta en vez de 60, con los mismos límites: con 60, una sola pausa del
+  servidor la hacía fallar (268 ms en una ruta que tarda 2,4). Una ruta lenta de verdad sigue fallando.
 - `npm run verify:data` falla si hay miles de cuotas de cierre de fútbol y ningún veredicto contra ellas.
 - Hacen falta 1.000 cierres para dar un veredicto, y medir sobre una base con menos no borra el que ya había: con uno solo
   acertado, el freno se quitaba.

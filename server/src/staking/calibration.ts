@@ -253,7 +253,7 @@ export function calibrationMultiplier(
         `Medido: el modelo de ${sport} es PEOR que la línea de cierre ` +
         `(+${c.vsMarketLogLoss?.toFixed(5)} de log loss sobre ${(c.nMarket ?? c.n).toLocaleString('es')} partidos). ` +
         'Apostar contra un precio mejor que tu propia estimación es perder por definición.',
-      motivo: 'el modelo es peor que la línea de cierre',
+      motivo: 'modelo peor que la línea de cierre',
     };
   }
   const fromEce = Math.max(0, 1 - c.ece / ECE_ZERO);

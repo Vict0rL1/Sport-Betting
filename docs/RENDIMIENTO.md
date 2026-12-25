@@ -10,7 +10,7 @@ node scripts/carga.mjs --url http://host:puerto
 npm run carga:ci                              # arranca el servidor de e2e (base de demostración) y falla fuera de presupuesto
 ```
 
-`scripts/carga.mjs` pide cada endpoint de `config/presupuestos.json` 60 veces con 6 peticiones a
+`scripts/carga.mjs` pide cada endpoint de `config/presupuestos.json` 200 veces con 6 peticiones a
 la vez, por HTTP y aceptando compresión como un navegador, y calcula p50, p95 y máximo. Después
 abre 50 conexiones SSE a `/api/latency/stream` a la vez, mide el primer byte y comprueba que un
 endpoint normal sigue respondiendo con ellas abiertas. Sin dependencias.

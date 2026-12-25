@@ -314,7 +314,7 @@ export const EXPLICACIONES = {
   'futbol.rotacion.cargada': '{n} partidos en {dias} días.',
   'postproceso.nota.sinParametros': 'sin parámetros ajustados: corre `npm run study:postprocess`',
   'postproceso.nota.sinPrecio': 'sin precio para este partido',
-  'postproceso.nota.sinCuotasHistoricas': 'sin cuotas históricas suficientes para ajustar el peso de la mezcla, así que queda apagada',
+  'postproceso.nota.sinCuotasHistoricas': 'el peso de la mezcla todavía no se ha ajustado con cuotas históricas, así que queda apagada',
   'postproceso.nota.sinPeso': 'sin peso ajustado para este deporte',
   // --- El motor de confianza (trust/decision.ts): la misma frase que se guarda, ahora con su código ---
   'confianza.senal.sinCalibracion': 'tramo de probabilidad sin calibración histórica medida',

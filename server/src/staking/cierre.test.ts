@@ -35,7 +35,7 @@ test('un modelo medido peor que el cierre no apuesta, y el motivo lo dice', () =
   assert.match(m.reason, /PEOR que la línea de cierre \(\+0\.01940 de log loss sobre 30\.000 partidos\)/, 'los partidos con precio, no las predicciones');
   const d = decideEvent([{ label: 'A', p: 0.7, odds: 2 }], { sport: 'football', bankroll: 1000, openExposure: 0 } as never, undefined, cal);
   assert.equal(d?.stake ?? 0, 0);
-  assert.equal(d?.blockedBy, 'el modelo es peor que la línea de cierre');
+  assert.equal(d?.blockedBy, 'modelo peor que la línea de cierre');
 });
 
 test('el fichero del repositorio: el fútbol y la NFL, medidos contra el cierre, están a cero; los demás siguen igual', () => {

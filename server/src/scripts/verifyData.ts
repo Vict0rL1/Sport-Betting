@@ -1942,7 +1942,7 @@ function auditStaking(): void {
   const malCal = decideStake({ sport: 'perdedor', p: 0.9, odds: 3, bankroll: bank, ...SIN_REGISTRO }, cfg, cal);
   check(
     'puerta 2: un modelo peor que el cierre, con una ventaja enorme, cero',
-    malCal.stake === 0 && malCal.blockedBy === 'el modelo es peor que la línea de cierre',
+    malCal.stake === 0 && malCal.blockedBy === 'modelo peor que la línea de cierre',
     `${malCal.stake} · ${malCal.blockedBy}`,
   );
 

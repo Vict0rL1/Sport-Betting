@@ -264,7 +264,7 @@ function table(name: string, entries: [string, Row[]][], reference: string): voi
 }
 
 // ===========================================================================
-// NFL: el único deporte con cuotas reales, así que el único con ROI
+// NFL: el único con ROI en este estudio
 // ===========================================================================
 // Corte 2006–2015 para fijar la constante del baseline 2, y 2016–2025 para puntuar.
 // La constante del baseline 2 se mide SOLO con la parte de entrenamiento: usar la
@@ -590,7 +590,8 @@ console.log(
   `    y la capa de ataque/defensa aportan los ${(gainTotal - gainElo).toFixed(5)} restantes ` +
     `(${((100 * (gainTotal - gainElo)) / gainTotal).toFixed(0)} %).`,
 );
-console.log('  · ROI y CLV: NO SE PUEDEN CALCULAR. No hay cuotas históricas de fútbol.');
+console.log('  · ROI y CLV: este estudio no los calcula para el fútbol. Contra las cuotas de cierre lo miden');
+console.log('    `npm run backtest:fb` y `npm run study:calibration`, y ahí el modelo sale PEOR que ellas.');
 console.log('    Sin eso, «le gana al baseline» está dicho en log loss, no en dinero, y las');
 console.log('    dos cosas no son la misma: en la NFL, donde sí se puede mirar, el modelo');
 console.log('    gana en log loss a los baselines tontos y PIERDE más dinero que ellos.');

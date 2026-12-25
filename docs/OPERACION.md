@@ -142,14 +142,16 @@ npm run paper     # el banco desde la terminal: liquida, apuesta y resume
 ```
 
 **Qué deportes apuestan, y por qué no todos.** La política de sizing falla cerrado: sin
-una calibración medida, no dimensiona. Eso deja tres situaciones distintas:
+una calibración medida, no dimensiona, y con un modelo medido peor que el cierre, tampoco:
 
 | Deporte | Calibración medida | ¿Apuesta? |
 | --- | --- | --- |
 | **Tenis** | ECE 0,64 pp · 22.062 predicciones | **sí**, tamaño a la mitad |
-| **Fútbol** | ECE 0,86 pp · 71.319 predicciones | **sí**, tamaño a la mitad |
 | **Baloncesto** | ECE 0,12 pp · 85.562 predicciones | **sí**, tamaño a la mitad |
 | **Béisbol** | ECE 1,12 pp · 14.337 predicciones | **sí**, tamaño a la mitad |
+| **NHL** | ECE 1,45 pp · 20.214 predicciones | **sí**, tamaño a la mitad |
+| **UFC** | ECE 0,48 pp · 7.799 predicciones | **sí**, tamaño a la mitad |
+| **Fútbol** | ECE 0,74 pp · 92.535 predicciones, y medido **peor que las cuotas de cierre** | **nunca** |
 | **NFL** | ECE 1,82 pp, y medido **peor que la línea de cierre** | **nunca** |
 
 Los cinco backtests escriben ahora su propia calibración donde la lee la política
@@ -157,14 +159,14 @@ Los cinco backtests escriben ahora su propia calibración donde la lee la polít
 script aparte a propósito: duplicar el cálculo habría creado dos ECE del mismo deporte
 que se separan en cuanto uno de los dos se toque.
 
-El «tamaño a la mitad» de los cuatro que apuestan no es prudencia decorativa. Un modelo
+El «tamaño a la mitad» de los que apuestan no es prudencia decorativa. Un modelo
 puede estar impecablemente calibrado consigo mismo y ser peor que el precio — es
-exactamente lo que le pasa al de la NFL, bien calibrado y perdiendo dinero. Sin cuotas
+exactamente lo que les pasa al del fútbol y al de la NFL. Sin cuotas
 históricas con las que comprobarlo, esa posibilidad sigue abierta y el tamaño lo refleja.
 
-El fútbol y el baloncesto son donde este banco tiene más que hacer: trece ligas el uno y
-siete el otro, y la calibración medida sobre 71.319 y 85.562 predicciones. Y ahí el empate
-compite en igualdad con los dos equipos en vez de ganar por tener siempre la cuota más
+El fútbol dejó de apostar el 25 de diciembre de 2026. Lo que sigue vale para las apuestas de
+papel que ya estaban puestas y para una estrategia del laboratorio con el freno apagado: el
+empate compite en igualdad con los dos equipos en vez de ganar por tener siempre la cuota más
 alta — lo elige `bestSelection`, que aplica el mínimo de ventaja, y no un «la de más
 ventaja» a secas.
 

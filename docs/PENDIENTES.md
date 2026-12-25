@@ -24,6 +24,11 @@ Cada punto dice qué pasa hoy. Lo que se cierra se quita de aquí y se cuenta en
 
 ## Modelos y dinero (con `quant-reviewer`)
 
+- **El panel de fútbol ordena por ventaja sobre el precio.** La NFL ordena por probabilidad porque su modelo es peor que
+  el cierre: ordenar por discrepancia pone arriba donde es más probable que el modelo se equivoque. Medido el 25-dic, al
+  fútbol le pasa lo mismo (`web/src/lib/picksNucleo.ts`, `basis`). Decide el propietario.
+- **La mezcla del fútbol con el mercado sigue apagada** porque se estudió con una base sin cuotas (septiembre de 2026). La
+  publicada ya las trae: `study:postprocess` podría ajustar el peso, por el registro de experimentos y con versión nueva.
 - **Argentina no tiene medida propia.** En el ensayo (2.498 partidos, 2020 a 2025), el modelo 1,066, el Elo básico 1,074
   y el mercado 1,053, pero se queda corto en los empates (predice cerca del 29 % y son el 32 %). Con la base ya
   publicada hay que compararlo con una constante hecha con las tasas de la propia liga.
