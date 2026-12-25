@@ -187,6 +187,17 @@ export interface CalibrationDecision {
   motivo?: string;
 }
 
+export type VeredictoCierre = Required<Pick<SportCalibration, 'beatsMarket' | 'vsMarketLogLoss' | 'nMarket'>>;
+
+/** Partidos con cierre que hacen falta para dar un veredicto. */
+export const CIERRES_MIN = 1000;
+
+/** Medir sobre una base sin cierres (otra instalación, una fuente caída) no borra el veredicto que ya había. */
+export function conservarVeredicto(nuevo: VeredictoCierre, antes: SportCalibration | undefined): VeredictoCierre {
+  if (nuevo.beatsMarket !== null || antes?.beatsMarket == null) return nuevo;
+  return { beatsMarket: antes.beatsMarket, vsMarketLogLoss: antes.vsMarketLogLoss, nMarket: antes.nMarket ?? 0 };
+}
+
 /** Un partido ya jugado: lo que dijo el modelo, lo que decía el cierre (sin margen) y lo que pasó (el índice). */
 export interface PartidoConCierre {
   modelo: number[];
@@ -196,9 +207,10 @@ export interface PartidoConCierre {
 
 /**
  * ¿Le gana el modelo a la línea de cierre? Solo con los partidos que tienen precio, y los dos sobre los mismos.
- * Positivo es que el modelo tiene MÁS log loss: es peor. Sin ningún precio, no hay veredicto.
+ * Positivo es que el modelo tiene MÁS log loss: es peor. Con menos de `minimo` precios no hay veredicto: un solo
+ * partido acertado decía «mejor que el mercado» y quitaba el freno (quant-reviewer, 25-dic).
  */
-export function contraElCierre(partidos: Iterable<PartidoConCierre>): Required<Pick<SportCalibration, 'beatsMarket' | 'vsMarketLogLoss' | 'nMarket'>> {
+export function contraElCierre(partidos: Iterable<PartidoConCierre>, minimo = CIERRES_MIN): VeredictoCierre {
   const ll = (p: number) => -Math.log(Math.max(p, 1e-9));
   let modelo = 0;
   let cierre = 0;
@@ -209,7 +221,7 @@ export function contraElCierre(partidos: Iterable<PartidoConCierre>): Required<P
     cierre += ll(x.cierre[x.y]);
     n++;
   }
-  if (n === 0) return { beatsMarket: null, vsMarketLogLoss: null, nMarket: 0 };
+  if (n < Math.max(1, minimo)) return { beatsMarket: null, vsMarketLogLoss: null, nMarket: n };
   const diff = modelo / n - cierre / n;
   return { beatsMarket: diff < 0, vsMarketLogLoss: diff, nMarket: n };
 }

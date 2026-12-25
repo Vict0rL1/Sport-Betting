@@ -163,7 +163,7 @@ export function registrarEvaluacion(e: EventoConfianza, ev: Evaluacion, now = ne
       ev.mercado.calidad, dec.desaparece, JSON.stringify(e.ood.map(({ grave, texto }) => ({ grave, texto }))), e.regimen.etiqueta, JSON.stringify(dec.razones), versionsFor(e.sport).model_version,
     );
     const partido = e.outcomes.filter((o) => o !== 'Empate').join(' vs ');
-    for (const a of deEvaluacion(ultima ?? null, { decision: dec.decision, data_quality: ev.calidadDatos.puntuacion, razones: dec.razones, deriva: ev.deriva.startsWith('log loss') ? ev.deriva : null, seleccion: dec.seleccion?.nombre ?? null, edge: dec.seleccion?.edge ?? null }, partido)) {
+    for (const a of deEvaluacion(ultima ?? null, { decision: dec.decision, data_quality: ev.calidadDatos.puntuacion, razones: dec.razones, deriva: ev.deriva.startsWith('log loss') ? ev.deriva : null, seleccion: dec.seleccion?.nombre ?? null, edge: dec.seleccion?.edge ?? null, sinBanco: ev.sinBanco }, partido)) {
       emitirAlerta({ ...a, sport: e.sport, matchKey: a.type === 'deriva' ? null : e.matchKey }, now);
     }
     return 'nueva';

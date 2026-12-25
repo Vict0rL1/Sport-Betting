@@ -289,7 +289,7 @@ cero.
 
 | deporte | ECE | ¿mejor que el mercado? | multiplicador |
 |---|---|---|---|
-| fútbol | 0,75 pp | **no**, +0,02324 de log loss en 30.594 partidos | **×0,00** |
+| fútbol | 0,74 pp | **no**, +0,02324 de log loss en 30.594 partidos | **×0,00** |
 | NFL | 1,82 pp | **no**, +0,01609 de log loss en 4.712 partidos | **×0,00** |
 | tenis, baloncesto, béisbol, NHL y UFC | — | no medible (cero cuotas históricas) | **×0,50** |
 

@@ -44,11 +44,12 @@ export function deInstantanea(
 /** Entre dos evaluaciones de confianza del mismo partido (la primera puede no existir). */
 export function deEvaluacion(
   antes: { decision: string; data_quality: number } | null,
-  despues: { decision: string; data_quality: number; razones: string[]; deriva: string | null; seleccion: string | null; edge: number | null },
+  despues: { decision: string; data_quality: number; razones: string[]; deriva: string | null; seleccion: string | null; edge: number | null; sinBanco?: boolean },
   partido: string,
 ): Disparo[] {
   const out: Disparo[] = [];
-  if (despues.decision === 'BET' && antes?.decision !== 'BET') {
+  // En un deporte en el que el banco no apuesta (su modelo es peor que el cierre) no se anuncia un BET.
+  if (despues.decision === 'BET' && antes?.decision !== 'BET' && !despues.sinBanco) {
     out.push({ type: 'edge_umbral', severity: 'importante', title: `${partido}: pasa a BET`, body: `${despues.seleccion ?? ''} con ventaja ${despues.edge == null ? '—' : pp(despues.edge)}, y supera los criterios de confianza.` });
   }
   if (antes && antes.data_quality - despues.data_quality >= 20) {

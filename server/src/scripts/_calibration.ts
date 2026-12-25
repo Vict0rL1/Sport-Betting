@@ -38,7 +38,7 @@ import { DcWalkForward } from '../football/bayes/walkforward.ts';
 import { footballConfig } from '../config.ts';
 import { getDb } from '../db.ts';
 import { splitOf } from '../experiments/holdout.ts';
-import { writeCalibration, bandasDeAcierto, contraElCierre, type CalibrationFile, type PartidoConCierre } from '../staking/calibration.ts';
+import { writeCalibration, readCalibration, bandasDeAcierto, conservarVeredicto, contraElCierre, type CalibrationFile, type PartidoConCierre, type VeredictoCierre } from '../staking/calibration.ts';
 import { shin1X2 } from '../football/clv.ts';
 import { listGamesWithMarket } from '../nfl/repo.ts';
 import { replayGames } from '../nfl/ratings.ts';
@@ -76,8 +76,16 @@ function ece(preds: Pred[], bins = 20): number {
 }
 
 /** La línea del informe con el veredicto contra el cierre. */
-const contraElMercado = (c: ReturnType<typeof contraElCierre>): string =>
+const contraElMercado = (c: VeredictoCierre): string =>
   `         contra el cierre: ${c.vsMarketLogLoss === null ? 'no medible' : `${c.vsMarketLogLoss >= 0 ? '+' : ''}${c.vsMarketLogLoss.toFixed(5)} de log loss en ${c.nMarket.toLocaleString('es')} partidos → ${c.beatsMarket ? 'MEJOR' : 'PEOR'}`}`;
+
+/** Contra el cierre; si esta base no trae bastantes, se queda el veredicto anterior y se dice. */
+function veredicto(sport: string, partidos: PartidoConCierre[]): VeredictoCierre {
+  const nuevo = contraElCierre(partidos);
+  const v = conservarVeredicto(nuevo, readCalibration()[sport]);
+  if (v !== nuevo) console.log(`  ⚠️  ${sport}: solo ${nuevo.nMarket} partidos con cierre en esta base; se queda el veredicto medido antes`);
+  return v;
+}
 
 const out: CalibrationFile = {};
 const measuredAt = new Date().toISOString();
@@ -166,7 +174,7 @@ const measuredAt = new Date().toISOString();
     });
   }
   const e = ece(preds);
-  const cierre = contraElCierre(conCierre);
+  const cierre = veredicto('football', conCierre);
   out.football = {
     ece: e,
     n: preds.length,
@@ -240,7 +248,7 @@ const measuredAt = new Date().toISOString();
     },
   } as never);
   const e = ece(preds);
-  const cierre = contraElCierre(conCierre);
+  const cierre = veredicto('nfl', conCierre);
   out.nfl = {
     ece: e,
     n: preds.length,

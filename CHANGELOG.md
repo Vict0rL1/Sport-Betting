@@ -13,7 +13,10 @@ después van aquí cuando cambian. Los planes que citan las entradas antiguas (`
   cambian y las apuestas de papel ya colocadas se liquidan como siempre. El resumen del banco da el motivo.
 - Donde una tarjeta o la ficha decían que se apostaría, y en la sugerencia de importe de «Mis apuestas», se dice que el
   banco no apuesta en ese deporte y por qué. También en la NFL, donde faltaba.
+- Un partido de fútbol o de la NFL ya no lanza el aviso «pasa a BET» ni sale «con valor» en el resumen del día.
 - `npm run verify:data` falla si hay miles de cuotas de cierre de fútbol y ningún veredicto contra ellas.
+- Hacen falta 1.000 cierres para dar un veredicto, y medir sobre una base con menos no borra el que ya había: con uno solo
+  acertado, el freno se quitaba.
 
 ## Argentina vuelve, y la Liga MX deja de contar partidos dos veces (2026-12-24)
 
