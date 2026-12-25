@@ -24,6 +24,14 @@ Cada punto dice qué pasa hoy. Lo que se cierra se quita de aquí y se cuenta en
 
 ## Modelos y dinero (con `quant-reviewer`)
 
+- **El fútbol apuesta en papel aunque su modelo es peor que el cierre.** Con 27.520 partidos con precio: modelo 1,0201,
+  mercado 1,0007. La regla del proyecto para eso es no apostar (la NFL está a cero por +0,016), pero `_calibration.ts`
+  da por hecho que no hay cuotas históricas de fútbol, y las hay. Medirlo como en la NFL deja a cero las apuestas de
+  papel de **todas** las ligas de fútbol: lo decide el propietario.
+- **Argentina no tiene medida propia.** En el ensayo (2.498 partidos, 2020 a 2025), el modelo 1,066, el Elo básico 1,074
+  y el mercado 1,053, pero se queda corto en los empates (predice cerca del 29 % y son el 32 %). Con la base ya
+  publicada hay que compararlo con una constante hecha con las tasas de la propia liga.
+- **Un club con dos ids en una apuesta de papel abierta** puede contar aparte en el tope por equipo hasta que se liquide.
 - **El texto del motor de confianza** (`server/src/trust/`) sigue en español con la interfaz en inglés. Las
   razones se guardan como texto en `prediction_assessments.reasons` (tabla inmutable) y
   `trust/decision.ts` las clasifica por ese texto. Hacerlo bien pide una columna de códigos y reconocer
@@ -44,14 +52,10 @@ Cada punto dice qué pasa hoy. Lo que se cierra se quita de aquí y se cuenta en
 - **Clubes duplicados en pasadas incrementales** ([nocturno-datos](plans/nocturno-datos.md), F2 y F3). Si
   football-data publica un club antes que openfootball, puede quedar con dos ids hasta reconstruir. El
   nocturno siempre parte de cero.
-- **77 partidos de la liguilla de la Liga MX están dos veces**, con un día de diferencia: openfootball guarda
-  el día de México y football-data el siguiente. Cuentan doble en el Elo de esos equipos. Unirlos es de la
-  ingesta (mismo local, visitante y marcador a un día) y cambia los ratings al reconstruir.
-- **Fuentes que no se alcanzan desde donde se arreglaron** (24-dic): la API de la MLB, ESPN, football-data y Telegram.
-  Los arreglos se probaron con respuestas simuladas. Hay que mirar la primera pasada real: si entran partidos de
-  la MLB de 2026, si llegan los playoffs de la NBA y cuánto tarda el baloncesto (tiene 25 minutos).
+- **Sin ver con la fuente real** (24-dic): los resultados diarios de la API de la MLB, porque la temporada había acabado,
+  y los avisos por Telegram y correo. ESPN, football-data y Retrosheet se comprobaron en un ensayo del flujo de datos.
 - **La ATP está parada desde el 17 de enero de 2026** y no hay otra fuente gratuita que la app pruebe sola
-  ([FUENTES.md](FUENTES.md)). Tampoco se sabe por qué no llegan resultados de Argentina.
+  ([FUENTES.md](FUENTES.md)).
 - **La NBA de la fuente de reserva usa otros ids** («celtics» por «boston-celtics»). Solo pasa en una base creada sin
   acceso a ESPN: cuando ESPN vuelve, un partido ya registrado queda dos veces y la primera fila no se resuelve. Lo
   arreglaría una tabla fija de los 30 equipos en la reserva.

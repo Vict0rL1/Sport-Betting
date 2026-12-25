@@ -4,6 +4,30 @@ Cada cambio termina con tests, `verify:data`, typecheck, lint y build en verde; 
 después van aquí cuando cambian. Los planes que citan las entradas antiguas (`docs/plans/phase-*`,
 `fixes-*`, `auditoria-*`…) se borraron el 24-dic: `git show 32bc227:docs/plans/<nombre>.md`.
 
+## Argentina vuelve, y la Liga MX deja de contar partidos dos veces (2026-12-24)
+
+- **Argentina no tenía un resultado desde marzo de 2020.** football-data ya no llama a la liga «Primera División».
+  Ahora se leen «Liga Profesional» y «Copa de la Liga Profesional», que de 2020 a 2024 fue media temporada con los
+  mismos clubes: 3.674 partidos, hasta el 12 de diciembre. Vuelve a haber predicciones y apuestas de papel. Si un
+  fichero trae torneos que no se leen, la ingesta lo dice.
+- **Liga MX: siete clubes estaban partidos en dos** («Toluca» y «Deportivo Toluca», «Queretaro» y «Gallos Blancos»…)
+  y 626 partidos contaban dos veces en las valoraciones. football-data fecha en hora británica, un día después, y el
+  emparejado por fecha se confundía. Ahora dos nombres con el mismo calendario son un club
+  (`server/src/football/ingest/clubesDoblados.ts`). En las otras 14 ligas no une nada.
+  - El backtest de la Liga MX pasa de 1,0263 a 1,0298. No es peor: el número de antes puntuaba partidos repetidos,
+    el segundo ya con el resultado aprendido. En los mismos partidos no hay diferencia (+0,0003).
+- «Colon Santa FE» y «Colon Santa Fe» son un club: dos grafías que solo cambian en mayúsculas o acentos ya no se
+  descartan entre sí.
+- Un club que se sigue se sigue siguiendo aunque cambie de id al unir sus dos nombres.
+- `npm run verify:data` avisa de clubes dobles, partidos repetidos y cruces en los que las fuentes no dan el mismo
+  marcador (hay dos, de la Liga MX: Monarcas–América de 2019 y Atlas–América de 2021).
+- «¿Acertó?» enseñaba dos veces un partido si su fila del archivo se había rehecho, que en el baloncesto pasa en cada
+  actualización. Ahora sale una.
+- **El flujo de datos se puede ensayar entero:** lanzado sin publicar, deja la base para mirarla (también si una
+  comprobación falla) y mide los modelos con ella. El primer ensayo evitó parar otra vez la publicación.
+- Referencias de «Backtests nocturnos» renovadas para el fútbol, el baloncesto y el béisbol: cambia la muestra
+  (Argentina, los playoffs de la NBA, la MLB de 2026), no el modelo.
+
 ## Revisión de toda la aplicación (2026-12-24)
 
 Lo más importante:
@@ -71,8 +95,8 @@ De dónde salen los datos:
 
 - **No se apuesta en una competición sin su temporada actual.** Argentina acaba en marzo de 2020 y salía «al día»
   gracias a la Premier. Ahora cada liga responde por su fecha, y si falta más que su pausa más larga desde 2021
-  más 30 días, no hay apuesta (`server/src/trust/archivo.ts`). Hoy frena Argentina, la ATP (parada desde el 17 de
-  enero) y la MLB hasta que entre 2026. Una fecha de selecciones ya no cuenta como archivo viejo.
+  más 30 días, no hay apuesta (`server/src/trust/archivo.ts`). Ese día frenaba Argentina, la ATP (parada desde el 17
+  de enero) y la MLB. Una fecha de selecciones ya no cuenta como archivo viejo.
 - **Baloncesto universitario: otra universidad con el mismo apodo.** Texas A&M se leía como New Mexico State y
   Jackson State como Auburn. Si el nombre no se reconoce con seguridad, el partido se queda sin predicción.
 - **Baloncesto: si ESPN fallaba a medias, se borraba el historial de la liga** y la pasada se daba por buena.

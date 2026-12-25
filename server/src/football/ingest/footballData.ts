@@ -105,11 +105,25 @@ const leerFilas = (csv: string) =>
     bom: true,
   }) as Record<string, string>[];
 
-/** Los nombres de liga que trae un fichero «extra», para decirlos cuando ninguno es el que se busca. */
-function ligasDelFichero(csv: string): string[] {
+/** Un torneo de un fichero «extra» y sus partidos con marcador, se lean o no. */
+export interface TorneoDelFichero {
+  nombre: string;
+  partidos: number;
+  desde: string;
+  hasta: string;
+  leido: boolean;
+}
+
+/** Los torneos que trae un fichero «extra»: la fuente les cambia el nombre sin avisar (Argentina, 24-dic). */
+function torneosDelFichero(csv: string, fichero: string, pedidos: string[]): TorneoDelFichero[] {
   const filas = leerFilas(csv);
   const col = pick(Object.keys(filas[0] ?? {}), ['league']);
-  return col ? [...new Set(filas.map((f) => (f[col] ?? '').trim()).filter(Boolean))].sort() : [];
+  if (!col) return [];
+  const nombres = [...new Set(filas.map((f) => (f[col] ?? '').trim()).filter(Boolean))].sort();
+  return nombres.map((nombre) => {
+    const dias = parseFootballData(csv, fichero, [nombre]).map((m) => m.date).sort();
+    return { nombre, partidos: dias.length, desde: dias[0] ?? '', hasta: dias.at(-1) ?? '', leido: pedidos.includes(nombre) };
+  });
 }
 
 /**
@@ -119,7 +133,7 @@ function ligasDelFichero(csv: string): string[] {
 export function parseFootballData(
   csv: string,
   source: string,
-  leagueFilter?: string,
+  leagueFilter?: string[],
 ): ParsedFdMatch[] {
   const rows = leerFilas(csv);
   if (rows.length === 0) return [];
@@ -165,7 +179,7 @@ export function parseFootballData(
 
   const out: ParsedFdMatch[] = [];
   for (const r of rows) {
-    if (leagueFilter && leagueCol && (r[leagueCol] ?? '').trim() !== leagueFilter) continue;
+    if (leagueFilter && leagueCol && !leagueFilter.includes((r[leagueCol] ?? '').trim())) continue;
     const date = parseUkDate(r[dateCol]);
     const home = (r[homeCol] ?? '').trim();
     const away = (r[awayCol] ?? '').trim();
@@ -269,6 +283,8 @@ export interface FootballDataResult {
   descartados?: number;
   /** Partidos que openfootball tiene en otra fecha (1–3 días, o aplazado): se juntan con ese, no se duplican. */
   porFecha?: number;
+  /** Los torneos de un fichero «extra», leídos o no. */
+  torneos?: TorneoDelFichero[];
 }
 
 /** Un partido de football-data con su temporada, lo justo para emparejar nombres. */
@@ -301,12 +317,19 @@ export interface FilaParaEmparejar {
  *   más cercana en la que ese nombre sí quedó emparejado.
  * - Si no hay nada de eso, el nombre: un id existente con el mismo slug, o el mismo nombre
  *   normalizado (sin prefijos: «Paris FC» no es el PSG; ver openfootball.ts).
+ * - Dos grafías que solo cambian en mayúsculas, acentos o signos («Colon Santa FE», «Colon Santa Fe») son un
+ *   nombre: contadas como dos, elegían el mismo id y las dos se quedaban sin él (Argentina, 24-dic).
  * - Y si tampoco, se da de alta como antes (`slugify`). Se devuelve en `creados` para que se vea.
  */
 export function emparejarNombres(
   league: string,
-  filas: FilaParaEmparejar[],
+  originales: FilaParaEmparejar[],
 ): { idDe: (nombre: string, season: number) => string; aprendidos: number; creados: string[]; alias: { alias: string; teamId: string; season: number }[] } {
+  const grafias = new Map<string, string>();
+  for (const f of originales) for (const n of [f.homeName, f.awayName]) if (!grafias.has(slugify(n))) grafias.set(slugify(n), n);
+  const unica = (n: string): string => grafias.get(slugify(n)) ?? n;
+  const filas = originales.map((f) => ({ ...f, homeName: unica(f.homeName), awayName: unica(f.awayName) }));
+
   const db = getDb();
   const existentes = new Set((db.prepare('SELECT id FROM fb_teams WHERE league = ?').all(league) as { id: string }[]).map((r) => r.id));
   const indice = buildTeamIndex(league as never);
@@ -385,10 +408,10 @@ export function emparejarNombres(
   }
   // Lo que se da de alta: los nombres cuyo id final no es de ningún equipo que ya exista.
   const creados = [...new Set([...final].filter(([, id]) => !existentes.has(id)).map(([k]) => k.slice(k.indexOf('\u0000') + 1)))].sort();
-  const idDe = (n: string, s: number): string => final.get(clave(n, s)) ?? resolver(n, s).id;
+  const idDe = (n: string, s: number): string => final.get(clave(unica(n), s)) ?? resolver(unica(n), s).id;
   // Para los alias: el id de cada nombre en su temporada más reciente.
   const ultima = new Map<string, number>();
-  for (const f of filas) for (const n of [f.homeName, f.awayName]) ultima.set(n, Math.max(ultima.get(n) ?? -Infinity, f.season));
+  for (const f of originales) for (const n of [f.homeName, f.awayName]) ultima.set(n, Math.max(ultima.get(n) ?? -Infinity, f.season));
   const alias = [...ultima].map(([n, s]) => ({ alias: n, teamId: idDe(n, s), season: s }));
   return { idDe, aprendidos: temporadasDe.size, creados, alias };
 }
@@ -460,16 +483,18 @@ export async function ingestFootballData(
 
   // Todo leído antes de escribir nada: los ids salen de todas las temporadas a la vez.
   const leidos: { m: ParsedFdMatch; s: number }[][] = [];
+  let torneos: TorneoDelFichero[] = [];
   for (const { file, season } of files) {
     const csv = fs.readFileSync(file, 'utf8');
-    const liga = league.footballData.kind === 'extra' ? league.footballData.league : undefined;
-    const parsed = parseFootballData(csv, path.basename(file), liga);
-    // Con filas y ninguna de la liga pedida, la fuente pudo cambiarle el nombre: se dice cuáles trae, en
-    // vez de sumar 0 en silencio (24-dic).
-    if (liga && parsed.length === 0) {
-      const vistas = ligasDelFichero(csv);
-      if (vistas.length && !vistas.includes(liga)) {
-        process.stderr.write(`  ⚠️  ${path.basename(file)}: ninguna fila es de «${liga}»; ligas en el fichero: ${vistas.join(', ')}\n`);
+    const pedidos = league.footballData.kind === 'extra' ? [league.footballData.league].flat() : undefined;
+    const parsed = parseFootballData(csv, path.basename(file), pedidos);
+    // Con filas y ninguna de lo pedido, la fuente pudo cambiarle el nombre: se dice cuáles trae, en vez de
+    // sumar 0 en silencio (24-dic).
+    if (pedidos) {
+      torneos = torneosDelFichero(csv, path.basename(file), pedidos);
+      const vistos = torneos.map((t) => t.nombre);
+      for (const p of vistos.length ? pedidos.filter((x) => !vistos.includes(x)) : []) {
+        process.stderr.write(`  ⚠️  ${path.basename(file)}: ninguna fila es de «${p}»; ligas en el fichero: ${vistos.join(', ')}\n`);
       }
     }
     const filas: { m: ParsedFdMatch; s: number }[] = [];
@@ -505,9 +530,11 @@ export async function ingestFootballData(
   );
   const dia = (d: string) => Date.UTC(Number(d.slice(0, 4)), Number(d.slice(4, 6)) - 1, Number(d.slice(6, 8))) / 86_400_000;
   const vecesPareja = new Map<string, number>();
+  const delFichero = new Set<string>();
   for (const { m, s } of leidos.flat()) {
     const k = `${s}|${ids.idDe(m.homeName, s)}|${ids.idDe(m.awayName, s)}`;
     vecesPareja.set(k, (vecesPareja.get(k) ?? 0) + 1);
+    delFichero.add(`${m.date}|${ids.idDe(m.homeName, s)}|${ids.idDe(m.awayName, s)}`);
   }
   let porFecha = 0;
 
@@ -525,9 +552,12 @@ export async function ingestFootballData(
         if (!yaExiste.get(league.id, homeId)) insertTeam.run(homeId, league.id, m.homeName);
         if (!yaExiste.get(league.id, awayId)) insertTeam.run(awayId, league.id, m.awayName);
         let fecha = m.date;
-        if (!enSuFecha.get(league.id, m.date, homeId, awayId) && vecesPareja.get(`${s}|${homeId}|${awayId}`) === 1) {
+        if (!enSuFecha.get(league.id, m.date, homeId, awayId)) {
+          // Si la pareja se repite (liga y liguilla), solo a tres días. Antes entraba otra vez en cada pasada, y una
+          // cuota corregida por la fuente no llegaba (24-dic). Nunca sobre otro partido de este mismo fichero.
+          const margen = vecesPareja.get(`${s}|${homeId}|${awayId}`) === 1 ? 45 : 3;
           const cerca = (mismaPareja.all(league.id, s, homeId, awayId, m.homeGoals, m.awayGoals, m.date) as { d: string }[]).filter(
-            (x) => Math.abs(dia(x.d) - dia(m.date)) <= 45,
+            (x) => Math.abs(dia(x.d) - dia(m.date)) <= margen && !delFichero.has(`${x.d}|${homeId}|${awayId}`),
           );
           if (cerca.length === 1) {
             fecha = cerca[0].d;
@@ -578,5 +608,5 @@ export async function ingestFootballData(
   // Con los equipos ya dados de alta, y aunque hoy no haya llegado ningún fichero.
   sembrarAliasRevisados(league.id);
 
-  return { league: league.id, matches, withOdds, seasons: used.sort(), aprendidos: ids.aprendidos, creados: ids.creados, descartados, porFecha };
+  return { league: league.id, matches, withOdds, seasons: used.sort(), aprendidos: ids.aprendidos, creados: ids.creados, descartados, porFecha, torneos };
 }

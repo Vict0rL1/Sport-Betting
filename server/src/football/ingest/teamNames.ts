@@ -85,6 +85,15 @@ export function sembrarAliasRevisados(league: LeagueId): void {
 }
 
 /**
+ * El id que tiene hoy un club guardado con otro: al unir dos nombres, uno se retira y queda como alias. Las filas
+ * del libro mayor y el seguimiento no se reescriben; se leen con este.
+ */
+export function idActual(league: LeagueId, id: string, indice?: Map<string, string>): string {
+  if (getDb().prepare('SELECT 1 FROM fb_teams WHERE league = ? AND id = ?').get(league, id)) return id;
+  return (indice ?? buildTeamIndex(league)).get(normalizeTeamName(id.replace(/-/g, ' '))) ?? id;
+}
+
+/**
  * Resolve a feed's club name to a team id, or null.
  *
  * Prefix matching is allowed because a feed's shorter name is usually a prefix of

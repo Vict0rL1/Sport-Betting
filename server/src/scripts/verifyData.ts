@@ -28,6 +28,7 @@
 // Exit code is non-zero on failure, so it can gate a data refresh.
 
 import { equiposSinPartidos } from '../audit/equipos.ts';
+import { clubesDoblados, crucesContradictorios, parejasDudosas, partidosDoblados } from '../football/ingest/clubesDoblados.ts';
 import { temporadasSinPostemporada, type TemporadaConPostemporada } from '../audit/postemporada.ts';
 import { validacionEnVivo, MIN_N } from '../evaluation/validation.ts';
 import { evaluacionEnVivo } from '../evaluation/live.ts';
@@ -3153,6 +3154,16 @@ function auditClubNameSplits(): void {
       .join('; '),
   );
   console.log(`  ${rows.length} equipos · ${byKey.size} clubes distintos tras normalizar el nombre`);
+  // Con nombres que no se parecen («Gallos Blancos» y «Queretaro») solo se ve en los partidos. La ingesta los une;
+  // aquí se avisa, sin parar la publicación de los siete deportes por una liga.
+  for (const l of new Set(rows.map((r) => r.league))) {
+    const dobles = clubesDoblados(l);
+    const repetidos = partidosDoblados(l);
+    if (dobles.length) console.log(`  ⚠️  ${l}: el mismo club con dos ids: ${dobles.map((f) => `${f.viejo} y ${f.nuevo}`).join(', ')}`);
+    if (repetidos) console.log(`  ⚠️  ${l}: ${repetidos} partido(s) están dos veces`);
+    for (const x of parejasDudosas(l)) console.log(`  ⚠️  ${l}: el mismo calendario en más de dos ids, sin unir: ${x}`);
+    for (const x of crucesContradictorios(l)) console.log(`  ⚠️  ${l}: las fuentes no dan el mismo marcador: ${x}`);
+  }
 }
 
 // ===========================================================================

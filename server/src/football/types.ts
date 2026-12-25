@@ -25,7 +25,8 @@ export interface LeagueConfig {
    */
   footballData:
     | { kind: 'main'; div: string }
-    | { kind: 'extra'; file: string; league: string }
+    /** `league`: como lo llama la columna League; varios si la primera se juega en más de un torneo. */
+    | { kind: 'extra'; file: string; league: string | string[] }
     | null;
   /**
    * The PRIMARY results source: openfootball/football.json on GitHub.

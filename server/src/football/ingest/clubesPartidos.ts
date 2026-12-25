@@ -111,33 +111,39 @@ export function unificarClubesPartidos(league: string): Fusion[] {
   const fusiones = clubesPartidos(league);
   if (!fusiones.length) return [];
   const db = getDb();
-  const existe = new Set((db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map((r) => r.name));
-  const ahora = new Date().toISOString();
   db.exec('BEGIN');
   try {
-    for (const f of fusiones) {
-      for (const { tabla, columnas, filtro } of TABLAS) {
-        if (!existe.has(tabla)) continue;
-        const y = filtro ? ` AND ${filtro}` : '';
-        for (const c of columnas) {
-          // OR IGNORE + DELETE: lo que no se pudo mover choca con una fila que el id nuevo ya tiene (el
-          // mismo partido, la misma alineación…), así que sobra.
-          db.prepare(`UPDATE OR IGNORE ${tabla} SET ${c} = ? WHERE league = ? AND ${c} = ?${y}`).run(f.nuevo, league, f.viejo);
-          db.prepare(`DELETE FROM ${tabla} WHERE league = ? AND ${c} = ?${y}`).run(league, f.viejo);
-        }
-      }
-      // El rating se vuelve a calcular con los partidos ya unidos.
-      db.prepare('DELETE FROM fb_team_ratings WHERE league = ? AND team_id = ?').run(league, f.viejo);
-      db.prepare('DELETE FROM fb_teams WHERE league = ? AND id = ?').run(league, f.viejo);
-      db.prepare(
-        `INSERT INTO fb_team_aliases (league, alias, team_id, fuente, season, updated_at) VALUES (?, ?, ?, 'openfootball', NULL, ?)
-         ON CONFLICT(league, alias) DO UPDATE SET team_id = excluded.team_id, fuente = excluded.fuente, updated_at = excluded.updated_at`,
-      ).run(league, f.nombreViejo, f.nuevo, ahora);
-    }
+    unirClubes(league, fusiones);
     db.exec('COMMIT');
   } catch (e) {
     db.exec('ROLLBACK');
     throw e;
   }
   return fusiones;
+}
+
+/** Pasa todo lo del id viejo al nuevo y deja el nombre viejo como alias. SIN transacción: la abre quien llama. */
+export function unirClubes(league: string, fusiones: Pick<Fusion, 'viejo' | 'nuevo' | 'nombreViejo'>[]): void {
+  const db = getDb();
+  const existe = new Set((db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map((r) => r.name));
+  const ahora = new Date().toISOString();
+  for (const f of fusiones) {
+    for (const { tabla, columnas, filtro } of TABLAS) {
+      if (!existe.has(tabla)) continue;
+      const y = filtro ? ` AND ${filtro}` : '';
+      for (const c of columnas) {
+        // OR IGNORE + DELETE: lo que no se pudo mover choca con una fila que el id nuevo ya tiene (el
+        // mismo partido, la misma alineación…), así que sobra.
+        db.prepare(`UPDATE OR IGNORE ${tabla} SET ${c} = ? WHERE league = ? AND ${c} = ?${y}`).run(f.nuevo, league, f.viejo);
+        db.prepare(`DELETE FROM ${tabla} WHERE league = ? AND ${c} = ?${y}`).run(league, f.viejo);
+      }
+    }
+    // El rating se vuelve a calcular con los partidos ya unidos.
+    db.prepare('DELETE FROM fb_team_ratings WHERE league = ? AND team_id = ?').run(league, f.viejo);
+    db.prepare('DELETE FROM fb_teams WHERE league = ? AND id = ?').run(league, f.viejo);
+    db.prepare(
+      `INSERT INTO fb_team_aliases (league, alias, team_id, fuente, season, updated_at) VALUES (?, ?, ?, 'openfootball', NULL, ?)
+       ON CONFLICT(league, alias) DO UPDATE SET team_id = excluded.team_id, fuente = excluded.fuente, updated_at = excluded.updated_at`,
+    ).run(league, f.nombreViejo, f.nuevo, ahora);
+  }
 }

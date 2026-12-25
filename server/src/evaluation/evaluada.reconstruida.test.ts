@@ -43,3 +43,21 @@ test('hallazgo 4: el partido en vivo con final ilegible queda fuera, y no se cue
   assert.equal(h.evaluacion.excluidas, 1);
   assert.deepEqual(mismo(h), [], 'ni en vivo ni reconstruido: excluido y contado como excluido');
 });
+
+test('una predicción cuya fila del archivo se rehízo (otro id) no sale dos veces, ni esconde el partido del día siguiente', () => {
+  // El baloncesto borra y vuelve a meter su liga en cada pasada: el enlace se pierde. Y la misma pareja puede jugar
+  // en el mismo campo dos días seguidos (data-guardian, 24-dic).
+  const serie = db.prepare("INSERT INTO bb_games (league, season, game_date, home_id, away_id, home_pts, away_pts) VALUES ('nba', 2026, ?, 'a', 'f', 111, 99)");
+  for (const dia of ['20261001', '20261002', '20261003']) {
+    db.prepare("DELETE FROM bb_games WHERE game_date = ? AND (home_id IN ('a', 'f') OR away_id IN ('a', 'f'))").run(dia);
+    serie.run(dia);
+  }
+  const de = (h: ReturnType<typeof historialReciente>) => h.resultados.filter((r) => r.casaId === 'a' && r.fueraId === 'f').map((r) => r.dia).sort();
+  const sinRegistro = de(historialReciente(AHORA, 7));
+  assert.deepEqual(sinRegistro, ['2026-10-01', '2026-10-02', '2026-10-03']);
+  db.prepare(
+    `INSERT INTO bb_prediction_log (game_key, league, upcoming_id, commence_time, home_id, away_id, home_name, away_name, prob_home, reliability, predicted_at, home_pts, away_pts, game_id, resolved_at)
+     VALUES ('vivo-serie', 'nba', 'u2', '2026-10-02T18:00:00Z', 'a', 'f', 'Equipo A', 'Equipo F', 0.7, 'high', '2026-10-02T09:00:00Z', 111, 99, 99999999, '2026-10-03T09:00:00Z')`,
+  ).run();
+  assert.deepEqual(de(historialReciente(AHORA, 7)), sinRegistro, 'los tres, una vez cada uno');
+});

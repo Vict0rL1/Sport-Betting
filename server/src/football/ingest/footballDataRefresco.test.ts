@@ -157,3 +157,103 @@ test('un fichero con filas pero ninguna de la liga pedida dice qué ligas trae',
     simularFetch(null);
   }
 });
+
+test('Argentina: se leen los dos torneos de primera, con el nombre que la fuente les da ahora (24-dic)', async () => {
+  // Visto en el ensayo con la fuente real: «Primera División» ya no está en ARG.csv, y la liga llevaba sin un solo
+  // resultado desde marzo de 2020. Media temporada de 2021 a 2024 fue la «Copa de la Liga», con los mismos clubes.
+  const { footballConfig } = await import('../../config.ts');
+  const argentina = footballConfig.leagues.find((l) => l.id === 'argentina')!;
+  const csv = (liga: string, filas: Parameters<typeof extra>[1]) => extra(liga, filas).split('\n').slice(1).join('\n');
+  simularFetch(
+    () =>
+      new Response(
+        extra('Liga Profesional', [['20/07/2026', 'Uno', 'Dos', 1, 0], ['21/07/2026', 'Tres', 'Cuatro', 2, 1]]) +
+          csv('Copa De La Liga Profesional', [['10/02/2026', 'Dos', 'Uno', 1, 0]]) +
+          csv('Primera Nacional', [['11/02/2026', 'Cinco', 'Seis', 3, 0]]),
+      ),
+  );
+  try {
+    let r!: Awaited<ReturnType<typeof ingestFootballData>>;
+    const dicho = await conStderr(async () => (r = await ingestFootballData(argentina, [2026, 2027])));
+    assert.equal(r.matches, 3);
+    assert.equal(dicho, '');
+    // Lo que hay en el fichero y no se lee queda dicho: así se ve el próximo cambio de nombre.
+    assert.deepEqual(r.torneos, [
+      { nombre: 'Copa De La Liga Profesional', partidos: 1, desde: '20260210', hasta: '20260210', leido: true },
+      { nombre: 'Liga Profesional', partidos: 2, desde: '20260720', hasta: '20260721', leido: true },
+      { nombre: 'Primera Nacional', partidos: 1, desde: '20260211', hasta: '20260211', leido: false },
+    ]);
+  } finally {
+    simularFetch(null);
+  }
+});
+
+test('si uno de los dos torneos pedidos desaparece del fichero, se dice aunque el otro siga', async () => {
+  const L = { id: 't_ref_dos', footballData: { kind: 'extra', file: 'T_DOS.csv', league: ['Liga', 'Copa'] } } as never;
+  simularFetch(() => new Response(extra('Liga', [['05/12/2026', 'Uno', 'Dos', 1, 0]])));
+  try {
+    let r!: Awaited<ReturnType<typeof ingestFootballData>>;
+    assert.match(await conStderr(async () => (r = await ingestFootballData(L, [2027]))), /T_DOS\.csv: ninguna fila es de «Copa»; ligas en el fichero: Liga/);
+    assert.equal(r.matches, 1);
+  } finally {
+    simularFetch(null);
+  }
+});
+
+test('un club escrito de dos formas en la misma temporada («Colon Santa FE», «Colon Santa Fe») sigue siendo uno', async () => {
+  // Visto en ARG.csv: las dos grafías elegían el mismo club, la guarda de «dos nombres para un id» las descartaba a
+  // las dos, y el club quedaba partido. Eso paraba la publicación diaria de los siete deportes.
+  const db = getDb();
+  const liga = 't_ref_grafia';
+  const L = { id: liga, footballData: { kind: 'extra', file: 'T_GRAFIA.csv', league: 'Liga' } } as never;
+  const rivales = ['uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho'];
+  const equipo = db.prepare('INSERT INTO fb_teams (id, league, name) VALUES (?, ?, ?)');
+  equipo.run('colon-de-santa-fe', liga, 'Colón de Santa Fe');
+  for (const r of rivales) equipo.run(r, liga, r);
+  const partido = db.prepare("INSERT INTO fb_matches (league, season, match_date, home_id, away_id, home_goals, away_goals, result) VALUES (?, 2027, ?, 'colon-de-santa-fe', ?, 2, 1, 'H')");
+  rivales.forEach((r, i) => partido.run(liga, `2026120${i + 1}`, r));
+  simularFetch(() => new Response(extra('Liga', rivales.map((r, i) => [`0${i + 1}/12/2026`, i % 2 ? 'Colon Santa FE' : 'Colon Santa Fe', r, 2, 1]))));
+  try {
+    const r = await ingestFootballData(L, [2027]);
+    assert.deepEqual(r.creados, []);
+    assert.equal(partidos(liga), 8, 'los mismos ocho partidos, sin doblar');
+    assert.deepEqual(db.prepare('SELECT alias, team_id AS id FROM fb_team_aliases WHERE league = ? AND alias LIKE ? ORDER BY alias').all(liga, 'Colon%').map((x) => ({ ...x })), [
+      { alias: 'Colon Santa FE', id: 'colon-de-santa-fe' },
+      { alias: 'Colon Santa Fe', id: 'colon-de-santa-fe' },
+    ]);
+  } finally {
+    simularFetch(null);
+  }
+});
+
+test('si la pareja se repite en la temporada, el partido fechado un día después actualiza el suyo en vez de entrar otra vez', async () => {
+  // Entraba en cada pasada y se juntaba después: una cuota que la fuente corregía no llegaba nunca (data-guardian).
+  const db = getDb();
+  const liga = 't_ref_repite';
+  const L = { id: liga, footballData: { kind: 'extra', file: 'T_REPITE.csv', league: 'Liga' } } as never;
+  for (const t of ['uno', 'dos']) db.prepare('INSERT INTO fb_teams (id, league, name) VALUES (?, ?, ?)').run(t, liga, t);
+  const of = db.prepare("INSERT INTO fb_matches (league, season, match_date, home_id, away_id, home_goals, away_goals, result) VALUES (?, 2027, ?, 'uno', 'dos', 1, 0, 'H')");
+  of.run(liga, '20260905');
+  of.run(liga, '20261205');
+  const filas = (cuota: string) => extra('Liga', [['06/09/2026', 'uno', 'dos', 1, 0], ['06/12/2026', 'uno', 'dos', 1, 0]]).replaceAll('2.10', cuota);
+  try {
+    for (const cuota of ['2.10', '2.55']) {
+      simularFetch(() => new Response(filas(cuota)));
+      await ingestFootballData(L, [2027]);
+      assert.deepEqual(db.prepare('SELECT match_date AS f, odds_home AS o FROM fb_matches WHERE league = ? ORDER BY 1').all(liga).map((x) => [x.f, x.o]), [['20260905', Number(cuota)], ['20261205', Number(cuota)]]);
+    }
+  } finally {
+    simularFetch(null);
+  }
+});
+
+test('dos partidos seguidos de la misma pareja y con el mismo marcador, los dos en el fichero, son dos', async () => {
+  const L = { id: 't_ref_seguidos', footballData: { kind: 'extra', file: 'T_SEGUIDOS.csv', league: 'Liga' } } as never;
+  simularFetch(() => new Response(extra('Liga', [['17/09/2026', 'Uno', 'Dos', 1, 1], ['20/09/2026', 'Uno', 'Dos', 1, 1]])));
+  try {
+    for (let i = 0; i < 2; i++) await ingestFootballData(L, [2027]);
+    assert.equal(partidos('t_ref_seguidos'), 2);
+  } finally {
+    simularFetch(null);
+  }
+});
