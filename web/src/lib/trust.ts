@@ -70,6 +70,8 @@ export interface EvaluacionConfianza {
     contrafactualExplicado?: (Explicacion | null)[];
     desaparece: number | null;
   };
+  /** El banco de papel no apuesta en este deporte: su modelo es peor que el cierre. */
+  sinBanco?: boolean;
   deriva: string;
   derivaExplicacion?: Explicacion;
   nota: string;

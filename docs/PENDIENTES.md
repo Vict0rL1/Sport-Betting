@@ -24,10 +24,6 @@ Cada punto dice qué pasa hoy. Lo que se cierra se quita de aquí y se cuenta en
 
 ## Modelos y dinero (con `quant-reviewer`)
 
-- **El fútbol apuesta en papel aunque su modelo es peor que el cierre.** Con 27.520 partidos con precio: modelo 1,0201,
-  mercado 1,0007. La regla del proyecto para eso es no apostar (la NFL está a cero por +0,016), pero `_calibration.ts`
-  da por hecho que no hay cuotas históricas de fútbol, y las hay. Medirlo como en la NFL deja a cero las apuestas de
-  papel de **todas** las ligas de fútbol: lo decide el propietario.
 - **Argentina no tiene medida propia.** En el ensayo (2.498 partidos, 2020 a 2025), el modelo 1,066, el Elo básico 1,074
   y el mercado 1,053, pero se queda corto en los empates (predice cerca del 29 % y son el 32 %). Con la base ya
   publicada hay que compararlo con una constante hecha con las tasas de la propia liga.

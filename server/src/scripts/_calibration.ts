@@ -38,7 +38,8 @@ import { DcWalkForward } from '../football/bayes/walkforward.ts';
 import { footballConfig } from '../config.ts';
 import { getDb } from '../db.ts';
 import { splitOf } from '../experiments/holdout.ts';
-import { writeCalibration, bandasDeAcierto, type CalibrationFile } from '../staking/calibration.ts';
+import { writeCalibration, bandasDeAcierto, contraElCierre, type CalibrationFile, type PartidoConCierre } from '../staking/calibration.ts';
+import { shin1X2 } from '../football/clv.ts';
 import { listGamesWithMarket } from '../nfl/repo.ts';
 import { replayGames } from '../nfl/ratings.ts';
 import { buildDistribution, outcomeProbabilities as nflOutcomes } from '../nfl/model.ts';
@@ -73,6 +74,10 @@ function ece(preds: Pred[], bins = 20): number {
   }
   return total;
 }
+
+/** La línea del informe con el veredicto contra el cierre. */
+const contraElMercado = (c: ReturnType<typeof contraElCierre>): string =>
+  `         contra el cierre: ${c.vsMarketLogLoss === null ? 'no medible' : `${c.vsMarketLogLoss >= 0 ? '+' : ''}${c.vsMarketLogLoss.toFixed(5)} de log loss en ${c.nMarket.toLocaleString('es')} partidos → ${c.beatsMarket ? 'MEJOR' : 'PEOR'}`}`;
 
 const out: CalibrationFile = {};
 const measuredAt = new Date().toISOString();
@@ -113,6 +118,7 @@ const measuredAt = new Date().toISOString();
 {
   const preds: Pred[] = [];
   const favs: Pred[] = [];
+  const conCierre: PartidoConCierre[] = [];
   let viaDc = 0;
   let viaElo = 0;
   for (const l of footballConfig.leagues) {
@@ -146,6 +152,9 @@ const measuredAt = new Date().toISOString();
         const p = outcomeProbabilities(scoreDistribution(lam.home, lam.away, rho));
         const res =
           match.home_goals > match.away_goals ? 'H' : match.home_goals === match.away_goals ? 'D' : 'A';
+        // El cierre de Pinnacle sin margen, como en el backtest (football/clv.ts).
+        const { psc_home: ch, psc_draw: cd, psc_away: ca } = match;
+        conCierre.push({ modelo: [p.home, p.draw, p.away], cierre: ch && cd && ca ? shin1X2([ch, cd, ca]) : null, y: res === 'H' ? 0 : res === 'D' ? 1 : 2 });
         preds.push({ p: p.home, hit: res === 'H' });
         preds.push({ p: p.draw, hit: res === 'D' });
         preds.push({ p: p.away, hit: res === 'A' });
@@ -157,13 +166,13 @@ const measuredAt = new Date().toISOString();
     });
   }
   const e = ece(preds);
+  const cierre = contraElCierre(conCierre);
   out.football = {
     ece: e,
     n: preds.length,
-    // No hay ni una cuota histórica en fb_matches, así que no se puede saber. NULL, y
-    // el módulo de riesgo trata ese null como «tope a la mitad», no como un sí.
-    beatsMarket: null,
-    vsMarketLogLoss: null,
+    // Hasta el 24-dic decía «no hay ni una cuota histórica en fb_matches» y ponía null, que es apostar a la mitad.
+    // football-data trae el cierre de Pinnacle desde hace años: se mide, como en la NFL.
+    ...cierre,
     measuredAt,
     bands: bandasDeAcierto(favs),
   };
@@ -171,12 +180,11 @@ const measuredAt = new Date().toISOString();
   console.log(
     `         ${viaDc.toLocaleString('es')} partidos con Dixon-Coles · ${viaElo.toLocaleString('es')} con el Elo de respaldo`,
   );
-  console.log('         contra el mercado: NO MEDIBLE (cero cuotas históricas)');
+  console.log(contraElMercado(cierre));
 }
 
 // ---------------------------------------------------------------------------
-// NFL: el único con cuotas reales, así que el único donde se puede contestar la
-// pregunta que de verdad decide el tamaño.
+// NFL: con las cuotas de cierre de nflverse.
 // ---------------------------------------------------------------------------
 {
   const games = listGamesWithMarket('nfl');
@@ -197,9 +205,7 @@ const measuredAt = new Date().toISOString();
   for (const g of games as unknown as { id: string; close_spread: number | null }[]) {
     if (g.close_spread != null) spread.set(g.id, g.close_spread);
   }
-  let modelLL = 0;
-  let marketLL = 0;
-  let n = 0;
+  const conCierre: PartidoConCierre[] = [];
   replayGames(games as never, {
     onGame: ({ game, expectedMargin, expectedTotal }: {
       game: { id: string; season: number; home_points: number; away_points: number };
@@ -230,28 +236,20 @@ const measuredAt = new Date().toISOString();
       preds.push({ p, hit: won });
       const odds = ml;
       if (!odds) return;
-      const mp = devig(odds).probs[0];
-      const lg = (q: number): number => -Math.log(Math.max(won ? q : 1 - q, 1e-9));
-      modelLL += lg(p);
-      marketLL += lg(mp);
-      n++;
+      conCierre.push({ modelo: [p, 1 - p], cierre: devig(odds).probs, y: won ? 0 : 1 });
     },
   } as never);
   const e = ece(preds);
-  const diff = n > 0 ? modelLL / n - marketLL / n : null;
+  const cierre = contraElCierre(conCierre);
   out.nfl = {
     ece: e,
     n: preds.length,
-    // Positivo = el modelo tiene MÁS log loss = es peor.
-    beatsMarket: diff === null ? null : diff < 0,
-    vsMarketLogLoss: diff,
+    ...cierre,
     measuredAt,
     bands: bandasDeAcierto(favs),
   };
   console.log(`NFL      ECE ${(e * 100).toFixed(3)} pp sobre ${preds.length.toLocaleString('es')} predicciones`);
-  console.log(
-    `         contra el mercado: ${diff === null ? 'no medible' : (diff >= 0 ? '+' : '') + diff.toFixed(5) + ` de log loss en ${n.toLocaleString('es')} partidos → ${diff < 0 ? 'MEJOR' : 'PEOR'}`}`,
-  );
+  console.log(contraElMercado(cierre));
 }
 
 for (const [k, c] of Object.entries(out)) {

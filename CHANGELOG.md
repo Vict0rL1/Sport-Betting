@@ -4,6 +4,17 @@ Cada cambio termina con tests, `verify:data`, typecheck, lint y build en verde; 
 después van aquí cuando cambian. Los planes que citan las entradas antiguas (`docs/plans/phase-*`,
 `fixes-*`, `auditoria-*`…) se borraron el 24-dic: `git show 32bc227:docs/plans/<nombre>.md`.
 
+## El fútbol deja de apostar en papel (2026-12-25)
+
+- **El modelo de fútbol acierta menos que las cuotas de cierre**, y la regla del proyecto para eso es no apostar, como
+  en la NFL. No se aplicaba porque `study:calibration` daba por hecho que no había cuotas históricas de fútbol, y
+  football-data trae el cierre de Pinnacle: medido en 30.594 partidos, +0,0232 de log loss (la NFL, +0,0161).
+- El banco de papel deja de apostar en **todas** las ligas de fútbol (decisión del propietario). Las predicciones no
+  cambian y las apuestas de papel ya colocadas se liquidan como siempre. El resumen del banco da el motivo.
+- Donde una tarjeta o la ficha decían que se apostaría, y en la sugerencia de importe de «Mis apuestas», se dice que el
+  banco no apuesta en ese deporte y por qué. También en la NFL, donde faltaba.
+- `npm run verify:data` falla si hay miles de cuotas de cierre de fútbol y ningún veredicto contra ellas.
+
 ## Argentina vuelve, y la Liga MX deja de contar partidos dos veces (2026-12-24)
 
 - **Argentina no tenía un resultado desde marzo de 2020.** football-data ya no llama a la liga «Primera División».

@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import '../test/setup.ts';
+import '../test/futbolApuesta.ts';
 
 const { juegosDeFlujo, leerHistorico, reproducir, muestrear } = await import('./historico.ts');
 const { DEFAULT_CONFIG } = await import('../staking/policy.ts');

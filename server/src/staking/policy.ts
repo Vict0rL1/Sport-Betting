@@ -340,7 +340,7 @@ export function decideStake(
   // --- 2. Calibración del modelo ---
   const calib = calibrationMultiplier(req.sport, cal);
   steps.push({ gate: '2 · calibración', result: `×${calib.multiplier.toFixed(2)} — ${calib.reason}` });
-  if (calib.multiplier <= 0) return zero('calibración insuficiente');
+  if (calib.multiplier <= 0) return zero(calib.motivo ?? 'calibración insuficiente');
 
   // --- 3. Kelly fraccional ---
   const kelly = fractionalKelly(req.p, req.odds, cfg.kellyFraction);

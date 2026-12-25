@@ -50,6 +50,8 @@ export interface SportCalibration {
   beatsMarket: boolean | null;
   /** Diferencia de log loss contra el mercado, cuando se puede medir. */
   vsMarketLogLoss: number | null;
+  /** Partidos con precio sobre los que se midió esa diferencia (`n` cuenta predicciones: tres por partido en el fútbol). */
+  nMarket?: number;
   /**
    * Acierto REAL medido por banda de confianza, acumulado desde cada umbral.
    *
@@ -82,7 +84,17 @@ export interface SportCalibration {
 
 export type CalibrationFile = Record<string, SportCalibration>;
 
+/** ¿El banco no apuesta en este deporte porque su modelo está medido peor que el cierre? Las pantallas lo dicen. */
+export const peorQueElCierre = (sport: string, cal: CalibrationFile = readCalibration()): boolean => cal[sport]?.beatsMarket === false;
+
+let dePrueba: CalibrationFile | null = null;
+/** Para los tests: otra calibración en vez del fichero (null vuelve a él). */
+export function fijarCalibracion(c: CalibrationFile | null): void {
+  dePrueba = c;
+}
+
 export function readCalibration(): CalibrationFile {
+  if (dePrueba) return dePrueba;
   if (!fs.existsSync(CALIBRATION_PATH)) return {};
   return JSON.parse(fs.readFileSync(CALIBRATION_PATH, 'utf8')) as CalibrationFile;
 }
@@ -171,6 +183,35 @@ export const ECE_ZERO = 0.05;
 export interface CalibrationDecision {
   multiplier: number;
   reason: string;
+  /** Con multiplicador cero, en pocas palabras: es lo que cuentan los rechazos del banco. */
+  motivo?: string;
+}
+
+/** Un partido ya jugado: lo que dijo el modelo, lo que decía el cierre (sin margen) y lo que pasó (el índice). */
+export interface PartidoConCierre {
+  modelo: number[];
+  cierre: number[] | null;
+  y: number;
+}
+
+/**
+ * ¿Le gana el modelo a la línea de cierre? Solo con los partidos que tienen precio, y los dos sobre los mismos.
+ * Positivo es que el modelo tiene MÁS log loss: es peor. Sin ningún precio, no hay veredicto.
+ */
+export function contraElCierre(partidos: Iterable<PartidoConCierre>): Required<Pick<SportCalibration, 'beatsMarket' | 'vsMarketLogLoss' | 'nMarket'>> {
+  const ll = (p: number) => -Math.log(Math.max(p, 1e-9));
+  let modelo = 0;
+  let cierre = 0;
+  let n = 0;
+  for (const x of partidos) {
+    if (!x.cierre) continue;
+    modelo += ll(x.modelo[x.y]);
+    cierre += ll(x.cierre[x.y]);
+    n++;
+  }
+  if (n === 0) return { beatsMarket: null, vsMarketLogLoss: null, nMarket: 0 };
+  const diff = modelo / n - cierre / n;
+  return { beatsMarket: diff < 0, vsMarketLogLoss: diff, nMarket: n };
 }
 
 /**
@@ -198,8 +239,9 @@ export function calibrationMultiplier(
       multiplier: 0,
       reason:
         `Medido: el modelo de ${sport} es PEOR que la línea de cierre ` +
-        `(${c.vsMarketLogLoss?.toFixed(5)} de log loss sobre ${c.n.toLocaleString('es')} partidos). ` +
+        `(+${c.vsMarketLogLoss?.toFixed(5)} de log loss sobre ${(c.nMarket ?? c.n).toLocaleString('es')} partidos). ` +
         'Apostar contra un precio mejor que tu propia estimación es perder por definición.',
+      motivo: 'el modelo es peor que la línea de cierre',
     };
   }
   const fromEce = Math.max(0, 1 - c.ece / ECE_ZERO);

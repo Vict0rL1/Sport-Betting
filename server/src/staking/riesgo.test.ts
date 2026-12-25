@@ -11,6 +11,7 @@ process.env.APP_TIMEZONE = 'Europe/Madrid';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import '../test/setup.ts';
+import '../test/futbolApuesta.ts';
 
 const { getDb } = await import('../db.ts');
 const { lossState, pendingExposure, DEFAULT_CONFIG } = await import('./policy.ts');

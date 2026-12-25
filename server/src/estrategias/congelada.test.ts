@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../test/setup.ts';
+import '../test/futbolApuesta.ts';
 
 const { getDb } = await import('../db.ts');
 const { crearEstrategia, colocarEstrategias, configDe, limitesDeEstrategia } = await import('./index.ts');

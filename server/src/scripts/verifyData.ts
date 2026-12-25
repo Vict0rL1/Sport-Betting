@@ -1276,6 +1276,19 @@ function auditCalibrationFile(): void {
     faltan.length === 0,
     `faltan ${faltan.join(', ')} — el banco de papel no apostará en ellos`,
   );
+  // Un «no se puede comprobar contra el mercado» con miles de cierres en la base es apostar sin mirar: el fútbol
+  // estuvo así meses (25-dic). El tenis, de momento, no trae cuotas; si las trae, se avisa.
+  const conCierre = (tabla: string, cuota: string, desde2026: string): number => {
+    try {
+      return (getDb().prepare(`SELECT COUNT(*) AS n FROM ${tabla} WHERE ${cuota} IS NOT NULL AND ${desde2026}`).get() as { n: number }).n;
+    } catch {
+      return 0;
+    }
+  };
+  const futbol = conCierre('fb_matches', 'psc_home', 'season < 2026');
+  if (futbol > 1000) check('calibración football: hay cuotas de cierre, y está medida contra ellas', cal.football?.beatsMarket != null, `${futbol} partidos con cierre y ningún veredicto: npm run study:calibration`);
+  const tenis = conCierre('matches', 'w_odds', '1');
+  if (tenis > 1000 && cal.tennis?.beatsMarket == null) console.log(`  ⚠️  tenis: ${tenis} partidos con cuotas y su calibración sigue sin medirse contra ellas`);
   for (const d of esperados) {
     const c = cal[d];
     if (!c) continue;

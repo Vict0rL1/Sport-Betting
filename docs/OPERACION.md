@@ -173,8 +173,8 @@ como void —lo correcto en la NFL, donde el moneyline se devuelve— le regalar
 uno de cada cuatro partidos de fútbol sin riesgo.
 
 **Dos deportes no apuestan, y por buenas razones.** La política de sizing falla cerrado:
-sin una calibración medida, no dimensiona. La NFL está medida como **peor que la línea de
-cierre**, así que su multiplicador es cero y no apostará nunca — apostar contra un precio
+sin una calibración medida, no dimensiona. El fútbol y la NFL están medidos como **peores que la
+línea de cierre**, así que su multiplicador es cero y no apuestan — apostar contra un precio
 mejor que tu propia estimación es perder por definición. El tenis sí apuesta, pero con el
 tamaño limitado a la mitad porque no hay cuotas históricas con las que comprobar si le
 gana al mercado; ese `null` no es un «probablemente sí».

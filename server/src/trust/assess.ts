@@ -7,7 +7,7 @@
 // base no deja reescribirla ni borrarla.
 
 import { getDb } from '../db.ts';
-import { readCalibration } from '../staking/calibration.ts';
+import { peorQueElCierre, readCalibration } from '../staking/calibration.ts';
 import { versionsFor } from '../versions.ts';
 import type { SportId } from '../sports.ts';
 import { puntuar, type CalidadDatos } from './dataQuality.ts';
@@ -49,6 +49,8 @@ export interface Evaluacion {
   regimen: EventoConfianza['regimen'];
   confianza: Confianza;
   decision: Decision;
+  /** El banco no apuesta en este deporte, diga lo que diga `decision`: su modelo es peor que el cierre. No se guarda. */
+  sinBanco: boolean;
   deriva: string;
   derivaExplicacion?: Explicacion;
   /** Por qué no hay un «Trust Score» único: ver trust/README en docs/CONFIANZA.md. */
@@ -114,6 +116,7 @@ export function evaluar(e: EventoConfianza, opts: { pRegistrada?: number[] | nul
     regimen: e.regimen,
     confianza: confianza(ctx),
     decision: decidir({ ...ctx, desapareceDe: (i, cuota) => edgeDesaparece(e, i, cuota, politica().staking.minEdge) }),
+    sinBanco: peorQueElCierre(e.sport),
     deriva: d.texto,
     derivaExplicacion: d.explicacion,
     notaExplicacion: { codigo: 'confianza.nota', params: {} },

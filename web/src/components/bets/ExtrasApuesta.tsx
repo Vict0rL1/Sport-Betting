@@ -57,8 +57,8 @@ export function ClvPropio({ id }: { id: number }) {
   );
 }
 
-export function Sugerencia({ odds, prob }: { odds: number; prob: number | null }) {
-  const [s, setS] = useState<{ fraccion: number; importe: number | null; nota: string; bancoPersonal: number | null } | null>(null);
+export function Sugerencia({ odds, prob, sport }: { odds: number; prob: number | null; sport: string }) {
+  const [s, setS] = useState<{ fraccion: number; importe: number | null; nota: string; bancoPersonal: number | null; sinBanco?: boolean } | null>(null);
   const { t } = useI18n();
   useEffect(() => {
     if (!(odds > 1) || prob == null || !(prob > 0 && prob < 1)) {
@@ -66,11 +66,11 @@ export function Sugerencia({ odds, prob }: { odds: number; prob: number | null }
       return;
     }
     let vivo = true;
-    fetch(`/api/bets/sugerencia?odds=${odds}&prob=${prob}`).then((r) => (r.ok ? r.json() : null)).then((j) => vivo && setS(j)).catch(() => undefined);
+    fetch(`/api/bets/sugerencia?odds=${odds}&prob=${prob}&sport=${encodeURIComponent(sport)}`).then((r) => (r.ok ? r.json() : null)).then((j) => vivo && setS(j)).catch(() => undefined);
     return () => {
       vivo = false;
     };
-  }, [odds, prob]);
+  }, [odds, prob, sport]);
   if (!s) return null;
   return (
     <p className="text-[13px] text-(--ink-soft)" role="status">
@@ -81,6 +81,7 @@ export function Sugerencia({ odds, prob }: { odds: number; prob: number | null }
         }),
         { fraccion: <strong className="text-(--ink-strong)">{t('extras.delBanco', { p: numF(s.fraccion * 100, 2) })}</strong> },
       )}
+      {s.sinBanco && s.fraccion > 0 && <span className="block text-(--status-warning)">{t('freno.cierreSugerencia')}</span>}
     </p>
   );
 }
