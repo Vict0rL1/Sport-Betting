@@ -2,23 +2,23 @@
  "alertas_activas": {
   "pendientes:football": {
    "desde": "2026-12-12T22:01:01Z",
-   "texto": "Fútbol: 1 evento sin resultado más de 48 h después de su fecha. Se excluyen de la evaluación."
+   "texto": "Fútbol: 19 eventos sin resultado más de 48 h después de su fecha. Se excluyen de la evaluación."
   },
   "rendimiento:football:mejor": {
    "desde": "2026-12-27T16:23:10Z",
-   "texto": "Fútbol: en los últimos 14 días el Brier es mejor que antes (0,281 contra 0,316; IC 95 % de la diferencia -0,070 a -0,001; 103 y 123 casos)."
+   "texto": "Fútbol: en los últimos 14 días el Brier es mejor que antes (0,281 contra 0,316; IC 95 % de la diferencia -0,069 a -0,002; 103 y 123 casos)."
   }
  },
  "ultima_ejecucion": {
   "estado": "ok",
-  "fin": "2026-12-28T04:23:10Z",
-  "inicio": "2026-12-28T04:22:52Z"
+  "fin": "2026-12-28T16:23:20Z",
+  "inicio": "2026-12-28T16:23:03Z"
  },
  "ultima_pagina": {
-  "base": "2026-12-27T11:58:09Z",
-  "generado": "2026-12-28T04:23:09Z"
+  "base": "2026-12-28T14:43:02Z",
+  "generado": "2026-12-28T16:23:20Z"
  },
- "ultimo_resumen_fecha": "2026-12-27",
+ "ultimo_resumen_fecha": "2026-12-28",
  "versiones_vistas": {
   "basketball": [
    "basketball-34c92fdffb45",
